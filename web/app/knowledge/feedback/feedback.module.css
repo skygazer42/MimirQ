@@ -50,6 +50,7 @@
   border-radius: 999px;
   padding: 3px;
   background: hsl(var(--surface-2));
+  box-shadow: var(--shadow-subtle);
 }
 .headerTab {
   position: relative;
@@ -71,7 +72,9 @@
 }
 .headerTab[aria-pressed='true'] {
   background: hsl(var(--card));
-  box-shadow: 0 1px 3px hsl(var(--foreground) / 0.06);
+  box-shadow:
+    var(--shadow-subtle),
+    inset 0 0 0 1px hsl(var(--border));
   color: hsl(var(--foreground));
   font-weight: 500;
 }
@@ -90,7 +93,6 @@
 .headerActions button {
   height: 32px;
   border-radius: 6px;
-  box-shadow: none;
   font-size: 12.5px;
 }
 .headerActions svg {
@@ -131,7 +133,7 @@
   flex-shrink: 0;
   flex-direction: column;
   border-right: 1px solid hsl(var(--border));
-  background: hsl(var(--sidebar-background) / 0.45);
+  background: hsl(var(--surface-2));
 }
 .queueTools {
   flex-shrink: 0;
@@ -187,7 +189,6 @@
   background: hsl(var(--background));
   font-size: 12px;
   font-weight: 400;
-  box-shadow: none;
 }
 .filterControl > span {
   overflow: hidden;
@@ -247,7 +248,8 @@
 }
 .queueItem[aria-current='true'] {
   border-left-color: hsl(var(--accent));
-  background: hsl(var(--accent) / 0.055);
+  background: hsl(var(--muted));
+  box-shadow: var(--shadow-subtle);
 }
 .queueQuestion {
   display: -webkit-box;
@@ -294,6 +296,7 @@
   border-radius: 999px;
   padding: 0 6px;
   background: color-mix(in srgb, var(--rating-ink) 8%, hsl(var(--card)));
+  box-shadow: var(--shadow-subtle);
   color: var(--rating-ink);
   font-size: 12px;
   line-height: 20px;
@@ -366,7 +369,7 @@
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  background: hsl(var(--card));
+  background: hsl(var(--surface-2));
 }
 .recordBar {
   display: flex;
@@ -379,6 +382,7 @@
   background: hsl(var(--surface-2));
   color: hsl(var(--muted-foreground));
   font-size: 12px;
+  font-weight: 600;
 }
 .recordId {
   color: hsl(var(--foreground));
@@ -395,6 +399,7 @@
   border-radius: 999px;
   padding: 1px 7px;
   background: color-mix(in srgb, var(--state-ink) 8%, hsl(var(--card)));
+  box-shadow: var(--shadow-subtle);
   color: var(--state-ink);
   font-size: 12px;
   white-space: nowrap;
@@ -545,10 +550,11 @@
   --callout-ink: hsl(var(--success));
 }
 .answerSurface {
-  border: 1px solid hsl(var(--border) / 0.85);
+  border: 1px solid hsl(var(--border));
   border-radius: 8px;
   padding: 12px 14px;
-  background: hsl(var(--surface-2));
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
 }
 .expectedSurface {
   border: 1px solid hsl(var(--success) / 0.25);
@@ -764,7 +770,6 @@
   padding-inline: 11px;
   font-size: 12.5px;
   font-weight: 500;
-  box-shadow: none;
 }
 .actions svg {
   width: 14px;

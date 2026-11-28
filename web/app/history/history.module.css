@@ -16,10 +16,20 @@
   justify-content: space-between;
   gap: 16px;
   padding: 0 20px;
-  border-bottom: 1px solid hsl(var(--border) / 0.65);
+  border-bottom: 1px solid hsl(var(--border));
 }
 .pageHeader :is(button, a) {
   height: 32px;
+}
+.pageHeader a {
+  border-color: hsl(var(--border));
+  box-shadow: var(--shadow-subtle);
+}
+.pageHeader a:hover {
+  box-shadow: var(--shadow-soft);
+}
+.pageHeader a:active {
+  box-shadow: none;
 }
 
 .pageHeading {
@@ -88,7 +98,7 @@
   bottom: 0;
   left: 0;
   height: 2px;
-  background: hsl(var(--foreground));
+  background: hsl(var(--accent));
   content: '';
 }
 .queueScroll {
@@ -125,6 +135,7 @@
   text-align: center;
   font-family: var(--font-mono);
   font-size: 10px;
+  font-weight: 600;
   line-height: 18px;
 }
 .conversationButton {
@@ -135,8 +146,9 @@
   flex-direction: column;
   gap: 5px;
   overflow: hidden;
+  border: 1px solid transparent;
   border-radius: 5px;
-  padding: 11px 13px;
+  padding: 10px 12px;
   text-align: left;
   transition: background-color 160ms ease-out;
 }
@@ -144,7 +156,9 @@
   background: hsl(var(--muted) / 0.65);
 }
 .conversationButton[aria-pressed='true'] {
-  background: hsl(var(--muted));
+  border-color: hsl(var(--border));
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
 }
 .conversationTitle {
   display: block;
@@ -211,7 +225,7 @@
 .detailHeader {
   z-index: 2;
   flex-shrink: 0;
-  border-bottom: 1px solid hsl(var(--border) / 0.65);
+  border-bottom: 1px solid hsl(var(--border));
   background: hsl(var(--card));
   color: hsl(var(--foreground));
 }
@@ -382,8 +396,8 @@
   }
   .conversationButton {
     min-height: 72px;
-    padding-top: 13px;
-    padding-bottom: 13px;
+    padding-top: 12px;
+    padding-bottom: 12px;
   }
   .conversationTitle {
     padding-right: 30px;

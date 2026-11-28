@@ -137,7 +137,6 @@
 .importDialog button {
   min-height: 32px;
   font-size: 13px;
-  box-shadow: none;
 }
 .workspace :is(select, button, summary):focus-visible,
 .importDialog select:focus-visible {
@@ -239,14 +238,25 @@
   gap: 6px;
   padding: 0 10px;
 }
+.headerActions button,
+.workspace .header select,
+.actions button,
+.inlineCreate button,
+.startAction {
+  box-shadow: var(--shadow-subtle);
+}
 .headerActions svg,
 .actions svg {
   width: 15px;
   height: 15px;
 }
-.primary {
+.primary,
+.workspace .primary {
   background: hsl(var(--accent));
   color: hsl(var(--accent-foreground));
+  box-shadow:
+    0 1px 2px hsl(var(--accent) / 0.28),
+    inset 0 1px 0 hsl(0 0% 100% / 0.2);
 }
 .primary:hover {
   background: hsl(var(--accent) / 0.9);
@@ -316,7 +326,7 @@
   border-right: 1px solid hsl(var(--border));
   padding: 16px 12px 20px;
   align-self: stretch;
-  background: hsl(var(--surface-2) / 0.45);
+  background: hsl(var(--surface-2));
 }
 .directoryHeading,
 .sectionHeading {
@@ -407,7 +417,10 @@
 }
 .categoryButton[data-current='true'] {
   color: hsl(var(--foreground));
-  background: hsl(var(--muted));
+  background: hsl(var(--card));
+  box-shadow:
+    inset 2px 0 hsl(var(--accent)),
+    var(--shadow-subtle);
 }
 .categoryButton small {
   margin-left: auto;
@@ -455,10 +468,11 @@
 }
 .assetList button[aria-current='true'] {
   border-left-color: hsl(var(--accent));
-  background: hsl(var(--muted));
+  background: hsl(var(--card));
   font-weight: 500;
+  box-shadow: var(--shadow-subtle);
 }
-.assetList button:hover {
+.assetList button:hover:not([aria-current='true']) {
   background: hsl(var(--muted));
 }
 .assetList button > span,
@@ -510,6 +524,7 @@
 .modelCanvas {
   padding: 18px 20px 28px;
   min-width: 0;
+  background: hsl(var(--card));
 }
 .modelCanvas > .sectionHeading {
   margin-bottom: 18px;
@@ -552,7 +567,7 @@
   padding: 14px 10px;
   border: 1px solid hsl(var(--border));
   border-radius: 10px;
-  background: hsl(var(--surface-2));
+  background: hsl(var(--card));
 }
 .lineageRow {
   display: grid;
@@ -609,7 +624,7 @@
   background: hsl(var(--card));
   text-align: left;
   min-width: min(160px, 100%);
-  box-shadow: 0 1px 2px hsl(var(--foreground) / 0.04);
+  box-shadow: var(--shadow-subtle);
   transition:
     border-color 140ms ease,
     transform 140ms ease,
@@ -621,7 +636,7 @@
   width: min(252px, 100%);
   min-height: 56px;
   background: hsl(var(--accent) / 0.06);
-  box-shadow: 0 1px 3px hsl(var(--accent) / 0.08);
+  box-shadow: var(--shadow-subtle);
 }
 .lineageNode[data-object='true'] > .nodeContent {
   font-size: 14px;
@@ -645,7 +660,7 @@
 .lineageNode:hover {
   border-color: hsl(var(--asset-ink) / 0.65);
   transform: translateY(-1px);
-  box-shadow: 0 2px 5px hsl(var(--foreground) / 0.06);
+  box-shadow: var(--shadow-soft);
 }
 .unconfigured {
   display: flex;
@@ -733,6 +748,7 @@
 .table thead th {
   padding-top: 7px;
   padding-bottom: 7px;
+  font-weight: 600;
   white-space: nowrap;
 }
 .table th small {
@@ -851,7 +867,7 @@
   padding: 16px 16px 76px;
   border-left: 1px solid hsl(var(--border));
   align-self: stretch;
-  background: hsl(var(--surface-2) / 0.25);
+  background: hsl(var(--surface-2));
 }
 .inspectorHeading {
   margin: 0 0 8px;

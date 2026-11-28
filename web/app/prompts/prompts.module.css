@@ -54,7 +54,11 @@
   font-size: 13px;
   gap: 7px;
   border-radius: 6px;
-  box-shadow: none;
+  box-shadow: var(--shadow-subtle);
+}
+.headerActions button:not(.primary):hover:not(:disabled) {
+  background: hsl(var(--surface-2));
+  box-shadow: var(--shadow-soft);
 }
 .headerActions svg {
   width: 15px;
@@ -67,10 +71,14 @@
 .secondaryActions button:last-child {
   min-width: 132px;
 }
-.primary {
+.primary,
+.workspace .primary,
+.dialogFooter .primary {
   background: hsl(var(--accent));
   color: hsl(var(--accent-foreground));
-  box-shadow: none;
+  box-shadow:
+    0 1px 2px hsl(var(--accent) / 0.28),
+    inset 0 1px 0 hsl(0 0% 100% / 0.2);
 }
 .primary:hover {
   background: hsl(var(--accent) / 0.9);
@@ -94,7 +102,7 @@
   padding: 0 var(--prompt-gutter);
   border-bottom: 1px solid hsl(var(--border));
   border-radius: 0;
-  background: transparent;
+  background: hsl(var(--surface-2));
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -330,7 +338,7 @@
   border-bottom: 1px solid hsl(var(--border));
   background: hsl(var(--surface-2));
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   color: hsl(var(--muted-foreground));
   position: sticky;
   top: 0;
@@ -356,8 +364,15 @@
 .table tr:hover td {
   background: color-mix(in srgb, hsl(var(--muted)) 18%, hsl(var(--card)));
 }
+.table tbody tr:focus-within td {
+  background: color-mix(in srgb, hsl(var(--muted)) 35%, hsl(var(--card)));
+}
 .table tr[data-selected] td {
   background: color-mix(in srgb, hsl(var(--muted)) 60%, hsl(var(--card)));
+}
+.table tr[data-selected] td:first-child,
+.table tbody tr:focus-within td:first-child {
+  box-shadow: inset 2px 0 hsl(var(--accent));
 }
 .table td.usageColumn,
 .table th.usageColumn {
@@ -525,6 +540,7 @@
   border-radius: 4px;
   background: hsl(var(--surface-2));
   color: hsl(var(--muted-foreground));
+  box-shadow: var(--shadow-subtle);
 }
 .moreVariables {
   display: inline-flex;
@@ -537,6 +553,7 @@
   line-height: 21px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  box-shadow: var(--shadow-subtle);
 }
 .status {
   --tone: var(--icon-governance);
@@ -732,7 +749,10 @@
   overflow: hidden;
   font-family: var(--font-sans);
   background: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+  border: 1px solid hsl(var(--border));
   border-radius: 12px;
+  box-shadow: var(--shadow-soft);
   min-height: 0;
 }
 .editorDialog {
@@ -789,7 +809,7 @@
   gap: 7px;
   margin: 0;
   border-radius: 6px;
-  box-shadow: none;
+  box-shadow: var(--shadow-subtle);
 }
 .dialogFooter svg {
   width: 15px;
@@ -828,6 +848,7 @@
   min-width: 0;
   border-radius: 6px;
   background: hsl(var(--card));
+  border-color: hsl(var(--border));
   box-shadow: none;
 }
 .contentInput {
@@ -837,6 +858,9 @@
   min-height: 220px;
   max-height: 50dvh;
   resize: vertical;
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--border));
   box-shadow: none;
   border-radius: 6px;
 }
@@ -959,6 +983,7 @@
   line-height: 26px;
   padding: 18px 20px;
   background: hsl(var(--surface-2));
+  color: hsl(var(--foreground));
   border: 1px solid hsl(var(--border));
   border-radius: 5px;
   white-space: pre-wrap;

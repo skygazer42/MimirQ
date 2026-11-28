@@ -60,7 +60,6 @@
 .headerActions button {
   height: 32px;
   border-radius: 6px;
-  box-shadow: none;
   font-size: 12.5px;
 }
 .headerActions svg {
@@ -231,7 +230,8 @@
   padding: 2px;
   border: 1px solid hsl(var(--border));
   border-radius: 999px;
-  background: hsl(var(--card));
+  background: hsl(var(--surface-2));
+  box-shadow: var(--shadow-subtle);
 }
 .resultTabs > button,
 .resultStaticTab {
@@ -252,7 +252,8 @@
 }
 .resultTabs > button[aria-pressed='true'],
 .resultStaticTab {
-  background: hsl(var(--muted));
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
   color: hsl(var(--foreground));
   font-weight: 500;
 }
@@ -487,11 +488,13 @@
   border: 1px solid hsl(var(--border));
   border-radius: 8px;
   background: hsl(var(--card));
-  box-shadow: 0 2px 12px hsl(var(--foreground) / 0.05);
+  box-shadow: var(--shadow-soft);
 }
 .source :global([data-page-index]) {
   border-radius: 8px;
-  box-shadow: 0 2px 12px hsl(var(--foreground) / 0.05);
+  outline: 1px solid hsl(var(--border));
+  outline-offset: -1px;
+  box-shadow: var(--shadow-soft);
 }
 .source :global([data-page-index] canvas) {
   border-radius: 8px;
@@ -556,7 +559,7 @@
   background: color-mix(in srgb, hsl(var(--icon-process)) 8%, hsl(var(--card)));
   color: hsl(var(--icon-process));
   font-size: 11px;
-  box-shadow: none;
+  box-shadow: var(--shadow-subtle);
 }
 .parserPrefix {
   flex-shrink: 0;
@@ -830,7 +833,6 @@
 }
 .footerActions button {
   height: 32px;
-  box-shadow: none;
   font-size: 12.5px;
 }
 .sourceFooterAction {
@@ -1106,6 +1108,7 @@
   flex: 1;
   min-height: 0;
   padding: 20px;
+  background: hsl(var(--surface-2));
 }
 .editor textarea {
   width: 100%;
@@ -1114,7 +1117,8 @@
   border: 1px solid hsl(var(--border));
   border-radius: 6px;
   padding: 16px;
-  background: hsl(var(--background));
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-soft);
   color: hsl(var(--foreground));
   font-family: var(--font-mono), monospace;
   font-size: 13px;

@@ -78,7 +78,7 @@
   bottom: -1px;
   left: 0;
   height: 2px;
-  background: hsl(var(--primary));
+  background: hsl(var(--accent));
   content: '';
   transform: scaleX(0);
   transition: transform 150ms ease-out;
@@ -122,7 +122,6 @@
   padding: 0 10px;
   font-size: 12.5px;
   font-weight: 500;
-  box-shadow: none;
 }
 .sync {
   color: hsl(var(--muted-foreground));
@@ -174,7 +173,6 @@
   background: hsl(var(--background));
   font-size: 12.5px;
   font-weight: 400;
-  box-shadow: none;
 }
 .filterControl > span {
   overflow: hidden;
@@ -472,7 +470,7 @@
   background: hsl(var(--surface-2));
   color: hsl(var(--muted-foreground));
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
 }
 .table td {
@@ -682,7 +680,7 @@
   flex-shrink: 0;
   flex-direction: column;
   border-left: 1px solid hsl(var(--border));
-  background: hsl(var(--card));
+  background: hsl(var(--surface-2));
 }
 .reviewRailHeader {
   display: flex;
@@ -858,10 +856,13 @@
 .diagnosticBox {
   --diag-ink: hsl(var(--icon-analysis));
   margin-top: 10px;
+  border: 1px solid hsl(var(--border));
   border-left: 2px solid var(--diag-ink);
   border-radius: 0 4px 4px 0;
-  padding: 8px 10px;
+  /* Preserve the content box around the existing severity rule. */
+  padding: 7px 9px 7px 10px;
   background: color-mix(in srgb, var(--diag-ink) 6%, hsl(var(--surface-2)));
+  box-shadow: var(--shadow-subtle);
 }
 .diagnosticBox[data-severity='高'] {
   --diag-ink: hsl(var(--destructive));
@@ -893,10 +894,11 @@
   max-height: 210px;
   overflow: auto;
   margin-top: 6px;
-  border: 1px solid hsl(var(--border) / 0.85);
+  border: 1px solid hsl(var(--border));
   border-radius: 6px;
   padding: 10px 12px;
-  background: hsl(var(--surface-2) / 0.55);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
   color: hsl(var(--foreground));
   font: 400 12.5px/21px var(--font-sans);
   white-space: pre-wrap;
@@ -994,7 +996,6 @@
   border-radius: 6px;
   padding: 0 11px;
   font-size: 12.5px;
-  box-shadow: none;
 }
 .reviewPrimaryActions > button:first-child {
   flex: 1;

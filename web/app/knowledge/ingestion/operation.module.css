@@ -102,6 +102,7 @@
   border-radius: 6px;
   padding-left: 9px;
   color: hsl(var(--muted-foreground));
+  box-shadow: var(--shadow-subtle);
 }
 .search > svg {
   flex-shrink: 0;
@@ -146,13 +147,15 @@
   top: 0;
   z-index: 1;
   background: hsl(var(--surface-2));
+  border-bottom: 1px solid hsl(var(--border));
+  font-weight: 600;
 }
 .documentTable th {
   height: 36px;
   padding: 0 12px;
   color: hsl(var(--muted-foreground));
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   text-align: left;
 }
 .documentTable td {
@@ -627,6 +630,7 @@
   border-radius: 6px;
   padding: 26px 12px;
   background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
   text-align: center;
   transition:
     border-color 160ms ease-out,
@@ -690,6 +694,7 @@
   border-radius: 5px;
   padding: 0 12px;
   font-size: 13px;
+  box-shadow: var(--shadow-subtle);
   white-space: nowrap;
 }
 .addFiles svg {
@@ -700,6 +705,9 @@
   border-color: hsl(var(--accent));
   background: hsl(var(--accent));
   color: hsl(var(--accent-foreground));
+  box-shadow:
+    0 1px 2px hsl(var(--accent) / 0.28),
+    inset 0 1px 0 hsl(0 0% 100% / 0.2);
 }
 .fileStaging {
   min-width: 0;
@@ -820,7 +828,7 @@
   font-size: 13px;
   font-weight: 450;
   line-height: 20px;
-  box-shadow: none;
+  box-shadow: var(--shadow-subtle);
 }
 .control:hover {
   background: hsl(var(--surface-2) / 0.5);
@@ -889,8 +897,11 @@
   background: hsl(var(--surface-2));
 }
 .modeOption[data-selected='true'] {
-  border-color: hsl(var(--accent) / 0.55);
-  background: hsl(var(--accent) / 0.08);
+  border-color: hsl(var(--accent));
+  background: color-mix(in srgb, hsl(var(--accent)) 8%, hsl(var(--card)));
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--accent) / 0.12),
+    var(--shadow-subtle);
 }
 .modeOption input {
   width: 14px;
@@ -1106,7 +1117,9 @@
   color: hsl(var(--accent-foreground));
   font-size: 13px;
   font-weight: 500;
-  box-shadow: none;
+  box-shadow:
+    0 1px 2px hsl(var(--accent) / 0.28),
+    inset 0 1px 0 hsl(0 0% 100% / 0.2);
   transition: background-color 160ms ease-out;
 }
 .submitButton:hover:not(:disabled) {
@@ -1116,6 +1129,7 @@
   background: hsl(var(--muted));
   color: hsl(var(--muted-foreground));
   opacity: 1;
+  box-shadow: var(--shadow-subtle);
 }
 .datasetError,
 .submissionError {

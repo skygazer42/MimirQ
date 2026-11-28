@@ -82,7 +82,9 @@
 .primaryAction {
   background: hsl(var(--accent));
   color: hsl(var(--accent-foreground));
-  box-shadow: none;
+  box-shadow:
+    0 1px 2px hsl(var(--accent) / 0.28),
+    inset 0 1px 0 hsl(0 0% 100% / 0.2);
 }
 .primaryAction:hover {
   background: hsl(var(--accent) / 0.9);
@@ -104,7 +106,7 @@
   min-height: 0;
   flex-direction: column;
   border-right: 1px solid hsl(var(--border));
-  background: hsl(var(--card));
+  background: hsl(var(--surface-2));
 }
 .directoryHead {
   padding: 12px 12px 0;
@@ -127,9 +129,9 @@
 .search {
   height: 32px;
   border-radius: 6px;
-  background: hsl(var(--background));
+  background: hsl(var(--card));
   font-size: 13px;
-  box-shadow: none;
+  box-shadow: var(--shadow-subtle);
 }
 .sourceTabs {
   display: flex;
@@ -234,14 +236,15 @@
 }
 .directoryItem[aria-current='true'] {
   border-left-color: hsl(var(--accent));
-  background: hsl(var(--accent) / 0.055);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
   color: hsl(var(--foreground));
   font-weight: 500;
 }
 :global(.dark) .directoryItem[aria-current='true'] {
   border-left-color: hsl(var(--accent));
-  background: hsl(var(--foreground) / 0.09);
-  box-shadow: inset 0 0 0 1px hsl(var(--foreground) / 0.14);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
 }
 :global(.dark) .sourceTabs button::after {
   background: hsl(var(--accent));
@@ -258,6 +261,7 @@
   border-radius: 7px;
   background: color-mix(in srgb, hsl(var(--profile-ink)) 8%, hsl(var(--card)));
   color: hsl(var(--profile-ink));
+  box-shadow: var(--shadow-subtle);
 }
 .profileMark[data-kind='pdf'] {
   --profile-ink: var(--icon-pdf);
@@ -384,6 +388,7 @@
 .previewTriggerBtn {
   border-color: hsl(var(--accent) / 0.42);
   color: hsl(var(--accent));
+  box-shadow: var(--shadow-subtle);
 }
 .previewTriggerBtn:hover:not(:disabled) {
   background: hsl(var(--accent) / 0.08);
@@ -391,6 +396,7 @@
 }
 .copyOrEditBtn {
   color: hsl(var(--foreground));
+  box-shadow: var(--shadow-subtle);
 }
 .description {
   margin-top: 10px;
@@ -499,6 +505,7 @@
   border-radius: 8px;
   padding: 10px 14px;
   background: hsl(var(--surface-2));
+  box-shadow: var(--shadow-subtle);
   font-size: 12.5px;
   line-height: 20px;
   color: hsl(var(--foreground));
@@ -548,6 +555,7 @@
   border-radius: 8px;
   padding: 15px 16px;
   background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
 }
 .ruleCardIcon {
   width: 26px;
@@ -649,7 +657,7 @@
   overflow: auto;
   margin: 0;
   padding: 16px 20px;
-  background: hsl(var(--surface-2) / 0.45);
+  background: hsl(var(--surface-2));
   color: hsl(var(--foreground));
   font-family: var(--font-mono), monospace;
   font-size: 12px;
@@ -810,7 +818,7 @@
   padding: 5px 12px;
   font-size: 12px;
   line-height: 22px;
-  font-weight: 450;
+  font-weight: 600;
   color: hsl(var(--foreground) / 0.75);
 }
 .rulesTable th:first-child {
@@ -837,7 +845,7 @@
   color: hsl(var(--muted-foreground));
 }
 .rulesTable tbody tr + tr {
-  border-top: 1px solid hsl(var(--border) / 0.4);
+  border-top: 1px solid hsl(var(--border));
 }
 .rulesTable td:last-child .enabled {
   color: hsl(var(--foreground));
@@ -877,10 +885,11 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 12px 0 0;
-  border: 1px solid hsl(var(--border) / 0.8);
+  border: 1px solid hsl(var(--border));
   border-radius: 6px;
   padding: 8px 0;
   background: hsl(var(--surface-2));
+  box-shadow: var(--shadow-subtle);
 }
 .statStrip > div {
   min-width: 0;
@@ -888,7 +897,7 @@
   text-align: center;
 }
 .statStrip > div + div {
-  border-left: 1px solid hsl(var(--border) / 0.65);
+  border-left: 1px solid hsl(var(--border));
 }
 .statStrip dt {
   color: hsl(var(--muted-foreground));
@@ -970,6 +979,7 @@
   border-radius: 5px;
   padding: 0 8px;
   background: hsl(var(--background));
+  box-shadow: var(--shadow-subtle);
   font-size: 13px;
 }
 .previewSource {
@@ -1383,7 +1393,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   padding: 16px 20px;
-  background: hsl(var(--surface-2));
+  background: hsl(var(--card));
 }
 .editorFooter {
   display: flex;

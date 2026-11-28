@@ -69,7 +69,6 @@
 .headerActions > button {
   height: 32px;
   border-radius: 6px;
-  box-shadow: none;
   font-size: 12.5px;
 }
 .headerActions svg {
@@ -87,7 +86,8 @@
   border: 1px solid hsl(var(--border));
   border-radius: 6px;
   padding: 0 10px;
-  background: hsl(var(--surface-2) / 0.7);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
   text-align: left;
 }
 .filePicker:hover {
@@ -145,7 +145,7 @@
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
-  background: hsl(var(--card));
+  background: hsl(var(--surface-2));
 }
 .queueHeading {
   display: flex;
@@ -159,7 +159,7 @@
 }
 .queueHeading h2 {
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .count {
   border: 1px solid hsl(var(--border));
@@ -202,7 +202,8 @@
   background: hsl(var(--muted) / 0.45);
 }
 .folderTree [role='treeitem'][aria-selected='true'] {
-  background: hsl(var(--accent) / 0.08);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
 }
 .folderTree [role='treeitem'][aria-selected='true']::before {
   background: hsl(var(--accent));
@@ -311,8 +312,10 @@
   background: hsl(var(--muted) / 0.45);
 }
 .queueItem[aria-current='true'] {
+  border-color: hsl(var(--border));
   border-left-color: hsl(var(--accent));
-  background: hsl(var(--accent) / 0.08);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
 }
 .queueItem > :first-child {
   width: 20px;
@@ -372,6 +375,7 @@
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
+  background: hsl(var(--card));
 }
 .reviewColumns {
   display: grid;
@@ -390,7 +394,7 @@
   flex-direction: column;
   overflow: hidden;
   border-right: 1px solid hsl(var(--border));
-  background: hsl(var(--surface-2));
+  background: hsl(var(--card));
 }
 .toolbox {
   display: flex;
@@ -398,7 +402,7 @@
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
-  background: hsl(var(--card));
+  background: hsl(var(--surface-2));
 }
 .toolboxHeading {
   display: flex;
@@ -505,8 +509,9 @@
 }
 .tabs > button[aria-selected='true'] {
   color: var(--tab-ink);
-  border-color: color-mix(in srgb, var(--tab-ink) 14%, transparent);
-  background: color-mix(in srgb, var(--tab-ink) 8%, hsl(var(--card)));
+  border-color: hsl(var(--accent) / 0.55);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
   font-weight: 500;
 }
 .tabs svg {
@@ -580,16 +585,18 @@
 .selection > button {
   min-height: 36px;
   border-radius: 6px;
-  box-shadow: none;
   font-size: 13px;
 }
 .primaryAction {
-  background: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
+  background: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
   font-weight: 500;
+  box-shadow:
+    0 1px 2px hsl(var(--accent) / 0.28),
+    inset 0 1px 0 hsl(0 0% 100% / 0.2);
 }
 .primaryAction:hover {
-  background: hsl(var(--primary) / 0.9);
+  background: hsl(var(--accent) / 0.9);
 }
 .healthStrip {
   padding: 18px 16px 0;
@@ -602,6 +609,9 @@
   border-radius: 8px;
   padding: 16px 20px;
   background: color-mix(in srgb, var(--quality-ink) 8%, hsl(var(--card)));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--quality-ink) 14%, transparent),
+    var(--shadow-subtle);
 }
 .scoreRing {
   position: relative;
@@ -728,6 +738,7 @@
   border: 1px solid hsl(var(--border));
   border-radius: 8px;
   background: hsl(var(--surface-2));
+  box-shadow: var(--shadow-subtle);
 }
 .textStats > div {
   display: flex;
@@ -780,6 +791,7 @@
   border-radius: 6px;
   padding: 6px 12px 10px;
   background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
 }
 .issueCard[data-severity='error'] {
   --issue-ink: var(--governance-danger);
@@ -909,9 +921,12 @@
   background: hsl(var(--foreground) / 0.035);
 }
 .viewActions > button[aria-pressed='true'] {
-  background: hsl(var(--secondary));
+  background: hsl(var(--card));
   color: hsl(var(--foreground));
   font-weight: 500;
+  box-shadow:
+    inset 0 -2px 0 hsl(var(--accent)),
+    var(--shadow-subtle);
 }
 .document {
   width: 100%;
@@ -923,7 +938,7 @@
   border-radius: 4px;
   padding: 28px 34px;
   background: hsl(var(--card));
-  box-shadow: 0 2px 8px hsl(var(--foreground) / 0.04);
+  box-shadow: var(--shadow-soft);
   overflow-wrap: anywhere;
   color: hsl(var(--foreground));
   font-size: 14px;
@@ -975,7 +990,7 @@
   text-align: left;
 }
 .document :global(th) {
-  background: hsl(var(--muted) / 0.35);
+  background: hsl(var(--surface-2));
   font-weight: 600;
 }
 .document :global(blockquote) {
@@ -1066,7 +1081,6 @@
 .footerActions button {
   height: 32px;
   border-radius: 6px;
-  box-shadow: none;
   font-size: 12.5px;
 }
 .empty {
@@ -1152,11 +1166,14 @@
   margin-top: 10px;
 }
 .emptyPrimaryAction {
-  background: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
+  background: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
+  box-shadow:
+    0 1px 2px hsl(var(--accent) / 0.28),
+    inset 0 1px 0 hsl(0 0% 100% / 0.2);
 }
 .emptyPrimaryAction:hover {
-  background: hsl(var(--primary) / 0.9);
+  background: hsl(var(--accent) / 0.9);
 }
 .emptyDeliverables {
   display: grid;
@@ -1196,6 +1213,7 @@
   border-radius: 10px;
   padding: 24px 20px;
   background: color-mix(in srgb, hsl(var(--success)) 5%, hsl(var(--surface-2)));
+  box-shadow: var(--shadow-subtle);
   text-align: center;
 }
 .standbyRing {
@@ -1323,7 +1341,8 @@
   border: 1px solid hsl(var(--border));
   border-radius: 8px;
   padding: 9px 12px;
-  background: hsl(var(--surface-2) / 0.65);
+  background: hsl(var(--surface-2));
+  box-shadow: var(--shadow-subtle);
 }
 .presetSummaryText {
   display: inline-flex;
@@ -1377,7 +1396,9 @@
 }
 .presetTile {
   cursor: pointer;
-  transition: border-color 150ms, background-color 150ms;
+  transition:
+    border-color 150ms,
+    background-color 150ms;
 }
 .presetTile:hover {
   border-color: hsl(var(--ring) / 0.55);
@@ -1479,7 +1500,7 @@
   }
 }
 .starter {
-  --workspace-starter-background: hsl(var(--surface-2) / 0.55);
+  --workspace-starter-background: hsl(var(--surface-2));
 }
 .starterContent {
   display: grid;
@@ -1551,7 +1572,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: hsl(var(--background));
+  background: hsl(var(--surface-2));
 }
 .configHeader {
   flex-shrink: 0;
@@ -1664,13 +1685,15 @@
   border-radius: 8px;
   padding: 10px 0;
   background: hsl(var(--surface-2));
+  box-shadow: var(--shadow-subtle);
 }
 .rulesCard {
   margin-bottom: 20px;
   border: 1px solid hsl(var(--border));
   border-radius: 8px;
   padding: 12px 14px 14px;
-  background: hsl(var(--surface-2) / 0.65);
+  background: hsl(var(--surface-2));
+  box-shadow: var(--shadow-subtle);
 }
 .rulesHeading {
   display: flex;
@@ -2240,7 +2263,7 @@
   .paneSwitcher > button[aria-pressed='true'] {
     background: hsl(var(--card));
     color: hsl(var(--foreground));
-    box-shadow: 0 1px 3px hsl(var(--foreground) / 0.08);
+    box-shadow: var(--shadow-subtle);
   }
   .reviewColumns,
   .reviewColumns[data-tools-open='false'] {

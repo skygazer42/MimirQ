@@ -54,7 +54,6 @@
   padding: 0 11px;
   gap: 7px;
   border-radius: 6px;
-  box-shadow: none;
 }
 .headerActions button:focus-visible,
 .filters > button:focus-visible,
@@ -98,6 +97,7 @@
   min-height: 48px;
   border-bottom: 1px solid hsl(var(--border));
   flex: none;
+  background: hsl(var(--surface-2));
 }
 .filters > button {
   height: 32px;
@@ -212,6 +212,7 @@
   gap: 2px;
   min-height: 34px;
   padding: 2px;
+  border: 1px solid hsl(var(--border));
   border-radius: 7px;
   background: hsl(var(--surface-2));
   flex: none;
@@ -237,6 +238,7 @@
   border-color: hsl(var(--border));
   color: hsl(var(--foreground));
   font-weight: 500;
+  box-shadow: var(--shadow-subtle);
 }
 .presets > button:focus-visible {
   outline: 2px solid hsl(var(--ring));
@@ -442,7 +444,7 @@
   height: 36px;
   padding: 0 13px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 22px;
   color: hsl(var(--muted-foreground));
   background: hsl(var(--surface-2));
@@ -461,8 +463,9 @@
   background: hsl(var(--card));
   vertical-align: middle;
 }
-.table tbody tr:hover td {
-  background: color-mix(in srgb, hsl(var(--muted)) 32%, hsl(var(--card)));
+.table tbody tr:hover td,
+.table tbody tr:focus-within td {
+  background: color-mix(in srgb, hsl(var(--surface-2)) 72%, hsl(var(--card)));
 }
 .table .selectedRow td {
   background: hsl(var(--primary) / 0.07);
@@ -759,6 +762,10 @@
 .toolDialog {
   max-width: min(650px, calc(100vw - 32px));
 }
+.recordDialog {
+  border: 1px solid hsl(var(--border));
+  box-shadow: var(--shadow-soft);
+}
 .filterDialog {
   max-width: min(650px, calc(100vw - 32px));
 }
@@ -894,7 +901,8 @@
   font-family: Consolas, 'Ragvia Sans SC', monospace;
   font-size: 13px;
   line-height: 25px;
-  background: hsl(var(--background));
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--surface-2));
   color: inherit;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

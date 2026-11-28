@@ -59,7 +59,6 @@
   font-size: 13px;
   gap: 7px;
   border-radius: 6px;
-  box-shadow: none;
 }
 .headerActions svg {
   width: 15px;
@@ -160,8 +159,8 @@
   min-height: 64px;
   width: calc(100% - 24px);
   margin: 2px 12px;
-  padding: 8px 12px;
-  border: 0;
+  padding: 7px 11px;
+  border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
   text-align: left;
@@ -247,7 +246,9 @@
   line-height: 18px;
 }
 .directoryRow.selected {
-  background: hsl(var(--muted));
+  border-color: hsl(var(--border));
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
 }
 .directoryRow.selected::before {
   content: '';
@@ -288,6 +289,7 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
   padding: 24px 28px;
+  background: hsl(var(--card));
   animation: group-enter 160ms ease-out;
 }
 .detailContent {
@@ -382,6 +384,7 @@
   gap: 6px;
   font-size: 12px;
   line-height: 22px;
+  font-weight: 500;
   color: hsl(var(--muted-foreground));
 }
 .groupFields dt svg {
@@ -501,6 +504,8 @@
   height: 36px;
   padding-top: 5px;
   padding-bottom: 5px;
+  border-top: 1px solid hsl(var(--border));
+  font-weight: 600;
 }
 .memberTable th:first-child {
   width: auto;

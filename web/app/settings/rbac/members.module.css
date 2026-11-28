@@ -63,22 +63,27 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: hsl(var(--surface-2));
+  background: hsl(var(--card));
 }
 .insights {
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
+  padding: 12px;
   border-left: 1px solid hsl(var(--border));
   background: hsl(var(--surface-2));
   scrollbar-width: thin;
 }
 .roleDistribution,
 .securityOverview {
-  padding: 20px;
+  padding: 16px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
 }
 .securityOverview {
-  border-top: 1px solid hsl(var(--border));
+  margin-top: 12px;
 }
 .insightHeading {
   display: flex;
@@ -257,6 +262,8 @@
   font-size: 13px;
   line-height: 24px;
   border-radius: 6px;
+}
+.filters button {
   box-shadow: none;
 }
 .headerActions svg,
@@ -267,6 +274,7 @@
 }
 .headerActions button {
   padding: 0 12px;
+  box-shadow: var(--shadow-subtle);
 }
 .spacer {
   flex: 1;
@@ -282,7 +290,7 @@
   padding: 5px 20px;
   flex: none;
   border-bottom: 1px solid hsl(var(--border));
-  background: hsl(var(--card));
+  background: hsl(var(--surface-2));
 }
 .searchWrap {
   width: 340px;
@@ -345,7 +353,7 @@
   background: hsl(var(--surface-2));
   font-size: 12px;
   line-height: 22px;
-  font-weight: 500;
+  font-weight: 600;
   color: hsl(var(--muted-foreground));
   position: sticky;
   top: 0;
@@ -1031,13 +1039,13 @@
   .insights {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
     overflow: visible;
     border-left: 0;
     border-top: 1px solid hsl(var(--border));
   }
   .securityOverview {
-    border-top: 0;
-    border-left: 1px solid hsl(var(--border));
+    margin-top: 0;
   }
 }
 @media (max-width: 767px) {
@@ -1193,10 +1201,6 @@
   }
   .insights {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .securityOverview {
-    border-left: 0;
-    border-top: 1px solid hsl(var(--border));
   }
   .roleDistribution,
   .securityOverview {

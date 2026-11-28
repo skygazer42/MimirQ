@@ -7,7 +7,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: clamp(24px, 5vh, 56px) 24px;
-  background: var(--workspace-starter-background, hsl(var(--surface-2) / 0.65));
+  background: var(--workspace-starter-background, hsl(var(--surface-2)));
 }
 .starterStack {
   display: grid;
@@ -31,6 +31,7 @@
   border-radius: 12px;
   padding: 16px;
   background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
   text-align: left;
   transition:
     border-color 150ms ease-out,
@@ -123,6 +124,7 @@
   border-radius: 12px;
   padding: 32px;
   background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
   text-align: center;
 }
 .emptyCard h2 {
@@ -153,6 +155,7 @@
   border-radius: 6px;
   padding-inline: 10px;
   background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
   color: hsl(var(--muted-foreground));
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -304,6 +307,10 @@
   margin: 0;
   padding: 24px 0;
   border-bottom: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--border)),
+    var(--shadow-subtle);
 }
 .metrics dt {
   color: hsl(var(--muted-foreground));
@@ -367,7 +374,7 @@
   outline-offset: 2px;
 }
 .tabList > button[data-state='active'] {
-  border-color: hsl(var(--primary));
+  border-color: hsl(var(--accent));
   background: transparent;
   box-shadow: none;
   color: hsl(var(--foreground));
@@ -400,6 +407,7 @@
   border-radius: 10px;
   overflow-y: hidden;
   background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
 }
 .tableScroll > .table thead th {
   border-top: 0;
@@ -422,7 +430,7 @@
   background: hsl(var(--surface-2));
   color: hsl(var(--muted-foreground));
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   text-align: left;
   white-space: nowrap;
   padding: 0 12px;
@@ -659,7 +667,6 @@
   font-weight: 500;
   gap: 5px;
   border-radius: 6px;
-  box-shadow: none;
   white-space: nowrap;
 }
 .noticeRetry > svg {
@@ -790,6 +797,7 @@
   overflow-y: auto;
   min-height: 0;
   border-right: 1px solid hsl(var(--border));
+  background: hsl(var(--surface-2));
 }
 .directoryHeader {
   padding: 16px;
@@ -805,7 +813,10 @@
   line-height: 22px;
 }
 .directoryRow[data-selected='true'] {
-  background: hsl(var(--primary) / 0.07);
+  background: hsl(var(--card));
+  box-shadow:
+    inset 2px 0 0 hsl(var(--accent)),
+    var(--shadow-subtle);
   font-weight: 550;
 }
 .directoryRow:hover {
@@ -837,7 +848,7 @@
   overflow: hidden;
   border: 0;
   border-radius: 0;
-  background: transparent;
+  background: hsl(var(--surface-2));
   box-shadow: none;
 }
 .reader {
@@ -845,6 +856,7 @@
   min-width: 0;
   overflow-y: auto;
   padding: 20px 24px;
+  background: hsl(var(--card));
 }
 .muted {
   color: hsl(var(--muted-foreground));
