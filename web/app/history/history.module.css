@@ -17,6 +17,7 @@
   gap: 16px;
   padding: 0 20px;
   border-bottom: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
 }
 .pageHeader :is(button, a) {
   height: 32px;

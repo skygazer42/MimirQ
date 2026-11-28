@@ -9,9 +9,10 @@
   display: flex;
   align-items: center;
   gap: 20px;
-  min-height: 64px;
-  padding: 12px 24px;
+  min-height: 44px;
+  padding: 6px 20px;
   border-bottom: 1px solid hsl(var(--border));
+  background: hsl(var(--surface-2));
   flex: none;
 }
 .goldenToolbar > div:first-child {
@@ -21,9 +22,9 @@
   min-width: 0;
 }
 .goldenToolbar h2 {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 26px;
+  line-height: 22px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -40,11 +41,10 @@
   flex: none;
 }
 .goldenToolbar button {
-  height: 36px;
+  height: 30px;
   gap: 7px;
   font-size: 13px;
   border-radius: 6px;
-  box-shadow: none;
 }
 .goldenGrid {
   display: grid;
@@ -105,7 +105,9 @@
   max-width: 620px;
   max-height: 88dvh;
   font-family: var(--font-sans);
+  border: 1px solid hsl(var(--border));
   border-radius: 9px;
+  background: hsl(var(--card));
   overflow: hidden;
 }
 .goldenConfigBody {
@@ -170,7 +172,9 @@
 .healthCharts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid hsl(var(--border));
   border-bottom: 1px solid hsl(var(--border));
+  background: hsl(var(--surface-2));
   flex: none;
 }
 .healthChart {
@@ -182,6 +186,11 @@
 }
 .healthChart + .healthChart {
   border-left: 1px solid hsl(var(--border));
+}
+.healthChart > div:last-child {
+  border: 1px solid hsl(var(--border));
+  border-radius: 6px;
+  background: hsl(var(--card));
 }
 .metricCard {
   --metric-ink: var(--icon-process);
@@ -198,6 +207,19 @@
 .metricCard[data-metric='response_relevancy'],
 .metricCard[data-metric='retrieval_recall'] {
   --metric-ink: var(--icon-source);
+}
+.healthMetrics > div,
+.metricCard {
+  box-shadow: var(--shadow-subtle);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+.healthMetrics > div:hover,
+.metricCard:hover {
+  border-color: hsl(var(--foreground) / 0.2);
+  border-top-color: hsl(var(--metric-ink) / 0.7);
+  box-shadow: var(--shadow-soft);
 }
 .metricIcon {
   display: flex;
@@ -265,7 +287,7 @@
 }
 @container golden-evaluation (max-width:750px) {
   .goldenToolbar {
-    padding: 12px 16px;
+    padding: 6px 16px;
     flex-wrap: wrap;
     gap: 10px;
   }
@@ -327,5 +349,11 @@
   .healthChart + .healthChart {
     border-left: 0;
     border-top: 1px solid hsl(var(--border));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .healthMetrics > div,
+  .metricCard {
+    transition: none;
   }
 }

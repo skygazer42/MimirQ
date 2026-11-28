@@ -19,7 +19,7 @@
   gap: 16px;
   border-bottom: 1px solid hsl(var(--border));
   padding: 0 20px;
-  background: hsl(var(--background));
+  background: hsl(var(--card));
 }
 .pageHeading {
   display: flex;
@@ -449,14 +449,15 @@
   flex-direction: column;
   gap: 12px;
   border: 1px solid hsl(var(--border));
-  border-top: 2px solid hsl(var(--domain-ink) / 0.32);
   border-radius: 10px;
   padding: 15px 18px 16px;
   background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
   cursor: pointer;
   transition:
     border-color 150ms ease-out,
-    box-shadow 150ms ease-out;
+    box-shadow 150ms ease-out,
+    transform 150ms ease-out;
 }
 .card[data-tone='source'],
 .domainBadge[data-tone='source'],
@@ -499,11 +500,15 @@
   --domain-ink: var(--icon-governance);
 }
 .card:hover {
-  border-color: hsl(var(--foreground) / 0.3);
+  border-color: hsl(var(--foreground) / 0.22);
+  box-shadow: var(--shadow-soft);
+  transform: translateY(-1px);
 }
 .card[data-selected='true'] {
-  border-color: hsl(var(--foreground) / 0.6);
-  box-shadow: 0 0 0 1px hsl(var(--foreground) / 0.12);
+  border-color: hsl(var(--accent) / 0.55);
+  box-shadow:
+    inset 3px 0 0 hsl(var(--accent)),
+    var(--shadow-soft);
 }
 .cardHeader {
   display: flex;
@@ -520,8 +525,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 7px;
-  border: 1px solid hsl(var(--domain-ink, var(--icon-source)) / 0.14);
-  background: color-mix(in srgb, hsl(var(--domain-ink, var(--icon-source))) 8%, hsl(var(--card)));
+  border: 1px solid hsl(var(--domain-ink, var(--icon-source)) / 0.2);
+  background: color-mix(in srgb, hsl(var(--domain-ink, var(--icon-source))) 12%, hsl(var(--card)));
   color: hsl(var(--domain-ink, var(--icon-source)));
 }
 .listDomainBadge {
@@ -940,7 +945,7 @@
   flex-direction: column;
   gap: 0;
   overflow: hidden;
-  background: hsl(var(--background));
+  background: hsl(var(--surface-2));
   font-family: var(--font-sans);
   font-weight: 400;
 }
@@ -1025,9 +1030,10 @@
   line-height: 1.6;
 }
 .metricsPanel {
-  border: 1px solid hsl(var(--border) / 0.8);
+  border: 1px solid hsl(var(--border));
   border-radius: 8px;
-  background: hsl(var(--surface-2));
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
 }
 .detailMetrics {
   display: grid;
@@ -1073,6 +1079,11 @@
 }
 .configuration {
   margin-top: 22px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  padding: 12px;
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
 }
 .configurationHeading {
   display: flex;
@@ -1184,9 +1195,10 @@
   border-radius: 8px;
   padding: 10px 12px;
   background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
   transition:
     border-color 150ms ease-out,
-    background-color 150ms ease-out;
+    box-shadow 150ms ease-out;
 }
 .toolIconBadge {
   display: inline-flex;
@@ -1195,8 +1207,9 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
+  border: 1px solid hsl(var(--domain-ink, var(--icon-source)) / 0.2);
   border-radius: 7px;
-  background: hsl(var(--domain-ink, var(--icon-source)) / 0.1);
+  background: color-mix(in srgb, hsl(var(--domain-ink, var(--icon-source))) 12%, hsl(var(--card)));
   color: hsl(var(--domain-ink, var(--icon-source)));
 }
 .toolLink > svg {
@@ -1207,7 +1220,7 @@
 }
 .toolLink:hover {
   border-color: hsl(var(--domain-ink, var(--accent)) / 0.45);
-  background: hsl(var(--domain-ink, var(--accent)) / 0.04);
+  box-shadow: var(--shadow-soft);
 }
 .toolTitle {
   display: block;
@@ -1254,7 +1267,7 @@
   border-top: 1px solid hsl(var(--border));
   padding: 10px 18px 12px;
   padding-bottom: max(12px, env(safe-area-inset-bottom));
-  background: hsl(var(--background));
+  background: hsl(var(--card));
 }
 .processedTime {
   color: hsl(var(--muted-foreground));
@@ -1457,7 +1470,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .createButton:hover:not(:active) {
+  .createButton:hover:not(:active),
+  .card:hover {
     transform: none;
   }
   .card,

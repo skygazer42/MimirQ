@@ -22,7 +22,7 @@
   padding: 0 20px;
   flex: none;
   border-bottom: 1px solid hsl(var(--border));
-  background: hsl(var(--background));
+  background: hsl(var(--card));
 }
 .heading {
   display: flex;
@@ -264,6 +264,8 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
   background: hsl(var(--card));
+  background-image: radial-gradient(hsl(var(--foreground) / 0.045) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 .retrievalBody {
   display: flex;
@@ -626,7 +628,7 @@
   background: hsl(var(--card));
   box-shadow:
     inset 0 2px 0 hsl(var(--tone) / 0.24),
-    0 2px 5px hsl(var(--foreground) / 0.025);
+    var(--shadow-subtle);
 }
 .metricStrip > div[data-metric='citations'] {
   --tone: var(--icon-governance);
@@ -726,7 +728,7 @@
   border: 1px solid hsl(var(--border));
   border-radius: 7px;
   background: hsl(var(--card));
-  box-shadow: 0 1px 3px hsl(var(--foreground) / 0.035);
+  box-shadow: var(--shadow-subtle);
   cursor: pointer;
   transition: color 140ms ease;
 }
@@ -1088,6 +1090,20 @@
 .emptyStudio {
   min-height: 100%;
 }
+.emptyStudio > aside li,
+.emptyStudio > aside button {
+  margin-bottom: 8px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  padding: 12px;
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
+}
+.emptyStudio > aside button:hover {
+  border-color: hsl(var(--foreground) / 0.22);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-soft);
+}
 .probeForm {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1171,6 +1187,8 @@
   padding: 14px 16px;
   border: 1px solid hsl(var(--border));
   border-radius: 8px;
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
 }
 .probeMetrics > div:nth-child(2) {
   --tone: var(--icon-governance);

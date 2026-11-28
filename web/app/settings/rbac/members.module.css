@@ -20,7 +20,7 @@
   padding: 0 20px;
   flex: none;
   border-bottom: 1px solid hsl(var(--border));
-  background: hsl(var(--background));
+  background: hsl(var(--card));
 }
 .heading {
   display: flex;
@@ -678,6 +678,15 @@
   width: 34px;
   height: 34px;
   margin-bottom: 4px;
+}
+.empty:not([role='status']) > svg {
+  width: 44px;
+  height: 44px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 12px;
+  padding: 10px;
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
 }
 .empty h2 {
   font-size: 16px;

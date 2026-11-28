@@ -195,7 +195,7 @@
   gap: 16px;
   padding: 0 20px;
   border-bottom: 1px solid hsl(var(--border));
-  background: hsl(var(--background));
+  background: hsl(var(--card));
 }
 .title {
   display: flex;

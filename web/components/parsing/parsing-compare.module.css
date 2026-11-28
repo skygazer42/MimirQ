@@ -885,6 +885,9 @@
   gap: 12px;
   padding: 44px 36px;
   border-right: 1px solid hsl(var(--border));
+  background-color: hsl(var(--background));
+  background-image: radial-gradient(hsl(var(--foreground) / 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
   text-align: center;
 }
 .emptyParsingIllust {
@@ -921,7 +924,8 @@
   border: 1px solid hsl(var(--border));
   border-radius: 4px;
   padding: 2px 9px;
-  background: hsl(var(--surface-2) / 0.55);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
   color: hsl(var(--muted-foreground));
   font-family: var(--font-mono), monospace;
   font-size: 11px;

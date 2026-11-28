@@ -1,7 +1,9 @@
 .suiteBar {
   margin-bottom: 20px;
-  border-bottom: 1px solid hsl(var(--border));
-  padding-bottom: 16px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 10px;
+  padding: 14px 18px;
+  background: hsl(var(--surface-2));
 }
 .suiteHeader {
   display: flex;
@@ -41,10 +43,24 @@
 .itemStatus {
   width: 160px;
 }
+@media (min-width: 641px) {
+  .syncButton,
+  .suiteMenuTrigger,
+  .itemSearch input,
+  .itemStatus,
+  .itemRefresh,
+  .itemCreate {
+    height: 32px;
+    font-size: 13px;
+  }
+  .itemRefresh {
+    width: 32px;
+  }
+}
 @media (max-width: 640px) {
   .suiteBar {
     margin-bottom: 12px;
-    padding-bottom: 12px;
+    padding: 12px;
   }
   .suiteHeader {
     flex-wrap: nowrap;

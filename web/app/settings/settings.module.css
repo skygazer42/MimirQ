@@ -1,6 +1,6 @@
 .workspace {
   --text-xs: 13px;
-  --settings-directory: hsl(var(--surface-1));
+  --settings-directory: hsl(var(--surface-2));
   --settings-active: hsl(var(--surface-2));
   --settings-value: hsl(var(--surface-2));
   --settings-value-active: hsl(var(--surface-2));
@@ -36,6 +36,7 @@
   margin: 0;
   padding: 0 20px;
   border-bottom: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
   font-size: var(--workspace-title-size);
   font-weight: var(--workspace-title-weight);
   line-height: 22px;
@@ -125,7 +126,7 @@
   gap: 12px;
   padding: 0 20px;
   border-bottom: 1px solid hsl(var(--border));
-  background: hsl(var(--background));
+  background: hsl(var(--card));
 }
 .breadcrumb {
   display: flex;

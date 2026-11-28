@@ -1114,7 +1114,7 @@
 .readerScroll[data-empty='true'] {
   display: flex;
   padding: 0;
-  background: hsl(var(--card));
+  background: hsl(var(--background));
 }
 .emptyStage {
   display: flex;
@@ -1123,7 +1123,9 @@
   min-height: 100%;
   flex-direction: column;
   justify-content: space-between;
-  background: hsl(var(--card));
+  background-color: hsl(var(--background));
+  background-image: radial-gradient(hsl(var(--foreground) / 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 .emptyStageHero {
   display: flex;
@@ -1181,6 +1183,7 @@
   margin: 0 36px 28px;
   border-top: 1px solid hsl(var(--border));
   padding-top: 18px;
+  background: hsl(var(--card));
 }
 .emptyDeliverables > div {
   display: flex;
@@ -1209,10 +1212,10 @@
   align-items: center;
   gap: 8px;
   margin: 16px 16px 0;
-  border: 1px solid color-mix(in srgb, hsl(var(--success)) 14%, hsl(var(--border)));
+  border: 1px solid hsl(var(--border) / 0.9);
   border-radius: 10px;
   padding: 24px 20px;
-  background: color-mix(in srgb, hsl(var(--success)) 5%, hsl(var(--surface-2)));
+  background: hsl(var(--card));
   box-shadow: var(--shadow-subtle);
   text-align: center;
 }

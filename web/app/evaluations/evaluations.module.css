@@ -18,7 +18,7 @@
   gap: 24px;
   padding: 0 20px;
   border-bottom: 1px solid hsl(var(--border));
-  background: hsl(var(--background));
+  background: hsl(var(--card));
   flex: none;
 }
 .heading {
@@ -75,6 +75,7 @@
   padding: 0;
   height: 51px;
   min-width: 0;
+  border: 0;
   border-radius: 0;
   flex: none;
   overflow-x: auto;
@@ -405,14 +406,14 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background: hsl(var(--background));
+  background: hsl(var(--surface-2));
 }
 .matrixTable thead th {
-  background: hsl(var(--muted) / 0.35);
+  background: hsl(var(--surface-2));
   height: 42px;
   font-size: 12px;
   color: hsl(var(--muted-foreground));
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
 }
 .matrixTable th:first-child,
@@ -452,17 +453,17 @@
   font-weight: 450;
 }
 .matrixTable tr[data-selected='true'] {
-  background: hsl(var(--foreground) / 0.075);
+  background: hsl(var(--surface-2) / 0.75);
 }
 .matrixTable tr[data-selected='true'] > td:first-child {
-  box-shadow: inset 2px 0 hsl(var(--accent));
+  box-shadow: inset 3px 0 0 hsl(var(--accent));
   color: hsl(var(--foreground));
 }
 .matrixTable tr[data-selected='true'] button {
   font-weight: 550;
 }
-.matrixTable tr[data-sample-row]:hover {
-  background: hsl(var(--muted) / 0.5);
+.matrixTable tr[data-sample-row]:not([data-selected='true']):hover {
+  background: hsl(var(--surface-2) / 0.6);
 }
 .matrixTable .meanRow {
   background: hsl(var(--surface-2));
@@ -617,7 +618,8 @@
   margin-bottom: 17px;
   border: 1px solid hsl(var(--border));
   border-radius: 8px;
-  background: hsl(var(--surface-2));
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
   overflow-x: auto;
   font-variant-numeric: tabular-nums;
 }

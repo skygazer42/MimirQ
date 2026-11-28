@@ -37,7 +37,7 @@ export function CommandDialog({ children, shouldFilter, id, ...props }: CommandD
         data-command-dialog="true"
         className={cn(
           styles.dialog,
-          'left-1/2 top-[18dvh] translate-y-0 flex max-h-[calc(82dvh-1rem)] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-xl border border-foreground/15 bg-background p-0 shadow-strong data-[state=open]:animate-none data-[state=closed]:animate-none sm:max-w-[600px]',
+          'left-1/2 top-[18dvh] translate-y-0 flex max-h-[calc(82dvh-1rem)] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-xl border border-border/90 bg-popover p-0 shadow-strong ring-1 ring-foreground/[0.06] data-[state=open]:animate-none data-[state=closed]:animate-none sm:max-w-[600px]',
         )}
         onOpenAutoFocus={(event) => {
           const content = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
@@ -95,7 +95,7 @@ const CommandInput = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>
 >(({ className, ...props }, ref) => (
   <div
-    className="flex items-center border-b border-foreground/10 px-4 [&:has(input:focus)_svg]:text-foreground"
+    className="flex items-center border-b border-border/80 bg-surface-2/55 px-4 [&:has(input:focus)_svg]:text-accent"
     data-cmdk-input-wrapper=""
   >
     <Search className="mr-2 h-4 w-4 shrink-0 text-muted-foreground transition-colors" aria-hidden="true" />
@@ -181,7 +181,7 @@ export function CommandShortcut({ className, ...props }: React.HTMLAttributes<HT
   return (
     <span
       className={cn(
-        'ml-auto inline-flex min-h-5 items-center rounded-md border border-foreground/10 bg-background px-1.5 font-mono text-[10px] font-semibold text-muted-foreground',
+        'ml-auto inline-flex min-h-5 items-center rounded-[5px] border border-border/85 bg-card px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground shadow-[0_1px_0_hsl(var(--border))]',
         className,
       )}
       {...props}

@@ -321,7 +321,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   border-right: 1px solid hsl(var(--border));
-  background: hsl(var(--surface-2) / 0.65);
+  background: hsl(var(--surface-2));
 }
 .scopeRailHeader {
   display: flex;
@@ -483,6 +483,7 @@
   min-width: 0;
   min-height: 0;
   flex: 1;
+  background: hsl(var(--card));
 }
 .tableScroll {
   min-width: 0;
@@ -567,16 +568,16 @@
   transition: background-color 150ms ease-out;
 }
 .table tbody tr[data-document-row]:hover {
-  background: hsl(var(--muted) / 0.45);
+  background: hsl(var(--surface-2) / 0.6);
 }
-.table tbody tr[data-selected='true'] {
-  background: hsl(var(--muted) / 0.75);
-}
-.table tbody tr[data-selected='true']:hover {
-  background: hsl(var(--muted));
-}
+.table tbody tr[data-selected='true'],
 .table tbody tr[data-inspected='true'] {
-  background: hsl(var(--accent) / 0.045);
+  background: hsl(var(--surface-2) / 0.75);
+  box-shadow: inset 3px 0 0 hsl(var(--accent));
+}
+.table tbody tr[data-selected='true']:hover,
+.table tbody tr[data-inspected='true']:hover {
+  background: hsl(var(--surface-2) / 0.75);
 }
 .checkbox {
   width: 14px;
@@ -872,7 +873,7 @@
   flex-shrink: 0;
   flex-direction: column;
   border-left: 1px solid hsl(var(--border));
-  background: hsl(var(--surface-2) / 0.65);
+  background: hsl(var(--surface-2));
 }
 .inspectorRailHeader {
   display: flex;
@@ -937,10 +938,11 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-block: 16px;
-  border: 1px solid hsl(var(--border));
+  border: 1px solid hsl(var(--border) / 0.9);
   border-radius: 8px;
   padding: 10px 0;
-  background: hsl(var(--surface-2));
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
 }
 .inspectorMetrics > div {
   min-width: 0;
@@ -1001,6 +1003,11 @@
   grid-template-columns: 84px minmax(0, 1fr);
   align-items: start;
   gap: 14px 8px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
 }
 .inspectorDetails dt {
   display: flex;

@@ -606,7 +606,7 @@ export function ChatArea({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-background relative transition-colors duration-200 motion-reduce:transition-none">
-      <header className="relative z-10 flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-border/75 bg-background/95 pl-16 pr-4 sm:px-5">
+      <header className="relative z-10 flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-border bg-card pl-16 pr-4 sm:px-5">
         <div className="flex min-w-0 flex-1 items-center gap-2 text-xs">
           <span className="truncate font-medium">{t('workspaceTitle')}</span>
           <span className="hidden text-muted-foreground sm:inline" aria-hidden="true">
@@ -750,7 +750,7 @@ export function ChatArea({
 
           <div
             className={cn(
-              '@container relative rounded-2xl border border-border bg-card shadow-[0_2px_8px_hsl(var(--foreground)/0.05),0_14px_30px_-14px_hsl(var(--foreground)/0.1)] transition-[border-color,box-shadow] duration-200 hover:border-foreground/22 focus-within:border-foreground/30 focus-within:ring-[3px] focus-within:ring-accent/12 focus-within:shadow-[0_4px_16px_hsl(var(--foreground)/0.08)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.38)] dark:focus-within:border-foreground/35 motion-reduce:transition-none',
+              '@container relative rounded-2xl border border-border bg-card shadow-[0_2px_8px_hsl(var(--foreground)/0.05),0_14px_30px_-14px_hsl(var(--foreground)/0.1)] transition-shadow duration-150 hover:border-foreground/22 focus-within:border-foreground/30 focus-within:ring-[3px] focus-within:ring-accent/12 focus-within:shadow-[0_4px_16px_hsl(var(--foreground)/0.08)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.38)] dark:focus-within:border-foreground/35 motion-reduce:transition-none',
             )}
           >
             <Label htmlFor="chat-composer" className="sr-only">

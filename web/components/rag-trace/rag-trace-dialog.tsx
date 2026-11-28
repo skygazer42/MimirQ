@@ -44,13 +44,15 @@ export function RagTraceDialog({ open, onOpenChange, conversationId, title }: Re
         aria-describedby={undefined}
         className="flex max-h-[90dvh] max-w-6xl flex-col gap-0 overflow-hidden p-0"
       >
-        <DialogHeader className="shrink-0 border-b border-border/60 px-6 py-4 pr-12">
-          <DialogTitle className="flex items-center gap-2">
-            <Route className="size-5 shrink-0 text-info" aria-hidden="true" />
+        <DialogHeader className="shrink-0 border-b border-border bg-surface-2/65 px-5 py-3.5 pr-12">
+          <DialogTitle className="flex items-center gap-2 text-[15px] font-semibold">
+            <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-info/20 bg-info/10 text-info">
+              <Route className="size-4" aria-hidden="true" />
+            </span>
             <span className="shrink-0">{t('dialog.title')}</span>
             {title ? (
               <span
-                className="line-clamp-2 min-w-0 text-sm font-normal text-muted-foreground [overflow-wrap:anywhere]"
+                className="line-clamp-2 min-w-0 text-xs font-normal text-muted-foreground [overflow-wrap:anywhere]"
                 title={title}
               >
                 · {title}

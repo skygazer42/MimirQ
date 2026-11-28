@@ -311,7 +311,7 @@ export function DocumentViewerPanelShell({
         ref={panelRef}
         style={panelStyle}
         className={cn(
-          'fixed inset-y-0 right-0 z-50 flex flex-col border-l border-sidebar-border/70 bg-sidebar/90 backdrop-blur-xl shadow-strong',
+          'fixed inset-y-0 right-0 z-50 flex flex-col border-l border-border bg-card shadow-soft',
           isResizing ? 'select-none' : 'transition-[width] duration-150 ease-out motion-reduce:transition-none',
           !isExpanded &&
             'md:min-w-[var(--document-viewer-panel-min-width)] md:max-w-[var(--document-viewer-panel-max-width)]',
@@ -340,7 +340,7 @@ export function DocumentViewerPanelShell({
           onKeyDown={handleResizeKeyDown}
           className={cn(
             'group absolute -left-2 top-0 z-20 hidden h-full w-4 cursor-col-resize items-center justify-center md:flex',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60',
+            'hover:bg-accent/40 focus-visible:bg-accent/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60',
             isExpanded && 'pointer-events-none opacity-0',
             isResizing && 'bg-primary/5',
           )}
@@ -386,36 +386,33 @@ export function DocumentViewerPanelShell({
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <Tabs value={activeTab} onValueChange={handleActiveTabChange} className="flex min-h-0 flex-1 flex-col">
-            <div className="border-b border-sidebar-border/70 bg-sidebar/75 px-4 backdrop-blur-xl">
+            <div className="border-b border-border bg-surface-2/70 px-4">
               <TabsList className="h-10 w-full justify-start gap-6 bg-transparent p-0">
                 <TabsTrigger
                   value="preview"
                   data-viewer-tab="preview"
-                  className="h-10 rounded-none border-b-2 border-transparent px-2 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground"
+                  className="h-10 rounded-none border-b-2 border-transparent px-2 text-[11px] font-semibold text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground"
                 >
                   原文
                 </TabsTrigger>
                 <TabsTrigger
                   value="text"
                   data-viewer-tab="text"
-                  className="h-10 rounded-none border-b-2 border-transparent px-2 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground"
+                  className="h-10 rounded-none border-b-2 border-transparent px-2 text-[11px] font-semibold text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground"
                 >
                   文本定位
                 </TabsTrigger>
                 <TabsTrigger
                   value="chunks"
                   data-viewer-tab="chunks"
-                  className="h-10 rounded-none border-b-2 border-transparent px-2 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground"
+                  className="h-10 rounded-none border-b-2 border-transparent px-2 text-[11px] font-semibold text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground"
                 >
                   切片
                 </TabsTrigger>
               </TabsList>
             </div>
 
-            <TabsContent
-              value="preview"
-              className="relative m-0 min-h-0 flex-1 overflow-hidden bg-muted/30 dark:bg-muted/20"
-            >
+            <TabsContent value="preview" className="relative m-0 min-h-0 flex-1 overflow-hidden bg-card">
               <PreviewTabPanel
                 isLoading={isLoading}
                 doc={doc}

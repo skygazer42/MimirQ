@@ -33,9 +33,9 @@ export function DocumentViewerHeader({
 }: Readonly<DocumentViewerHeaderProps>) {
   const filenameLabel = doc === null ? '文档信息' : doc.filename
   return (
-    <div className="flex items-center justify-between border-b border-sidebar-border/70 bg-sidebar px-4 pb-3 pt-3 supports-[padding:env(safe-area-inset-top)]:pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+    <div className="flex min-h-[52px] shrink-0 items-center justify-between border-b border-sidebar-border bg-sidebar px-4 py-1.5 supports-[padding:env(safe-area-inset-top)]:pt-[calc(env(safe-area-inset-top)+0.375rem)]">
       <div className="flex items-center gap-3 overflow-hidden">
-        <div className="rounded-xl p-2">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-card shadow-subtle">
           <FileTypeIcon filename={doc?.filename} className="size-5" />
         </div>
         <div className="flex min-w-0 flex-col">
@@ -48,7 +48,7 @@ export function DocumentViewerHeader({
               filenameLabel
             )}
           </h2>
-          <span className="min-h-4 text-xs text-muted-foreground">
+          <span className="min-h-4 text-xs tabular-nums text-muted-foreground">
             {doc === null ? null : doc.chunk_count + ' 个切片'}
           </span>
         </div>
@@ -56,7 +56,12 @@ export function DocumentViewerHeader({
 
       <div role="group" aria-label="文档操作" className="flex shrink-0 items-center gap-1">
         {onJumpToSource ? (
-          <Button variant="ghost" size="sm" className="gap-2 rounded-full px-3 text-xs" onClick={onJumpToSource}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="gap-2 rounded-full border border-border/80 bg-card px-3 text-xs shadow-subtle hover:border-accent/40 hover:bg-card"
+            onClick={onJumpToSource}
+          >
             <CornerUpLeft className="size-4" />
             回到对话引用
           </Button>

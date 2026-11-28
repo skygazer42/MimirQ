@@ -21,7 +21,7 @@
   min-height: 52px;
   padding: 0 20px;
   border-bottom: 1px solid hsl(var(--border));
-  background: hsl(var(--background));
+  background: hsl(var(--card));
   flex: none;
 }
 .heading {
@@ -130,6 +130,7 @@
   flex: 1;
   min-height: 0;
   min-width: 0;
+  background: hsl(var(--background));
 }
 .mainPane {
   container: usage-main / inline-size;
@@ -142,6 +143,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+  background: hsl(var(--background));
 }
 .mainPane > * {
   flex-shrink: 0;
@@ -164,12 +166,17 @@
 }
 .metrics > div {
   box-shadow:
-    inset 0 2px 0 hsl(var(--tone) / 0.4),
+    inset 0 3px 0 hsl(var(--tone) / 0.85),
     var(--shadow-subtle);
-  transition: border-color 150ms ease-out;
+  transition:
+    border-color 150ms ease-out,
+    box-shadow 150ms ease-out;
 }
 .metrics > div:hover {
   border-color: hsl(var(--foreground) / 0.22);
+  box-shadow:
+    inset 0 3px 0 hsl(var(--tone) / 0.85),
+    var(--shadow-soft);
 }
 .metrics > div[data-tone='knowledge'] {
   --tone: var(--icon-knowledge);
@@ -198,11 +205,11 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 28px;
-  height: 28px;
-  border: 1px solid hsl(var(--tone) / 0.14);
+  width: 30px;
+  height: 30px;
+  border: 1px solid hsl(var(--tone) / 0.22);
   border-radius: 8px;
-  background: hsl(var(--tone) / 0.08);
+  background: hsl(var(--tone) / 0.12);
   color: hsl(var(--tone));
 }
 .metrics dt svg {
@@ -487,6 +494,10 @@
   min-width: 0;
   scrollbar-width: thin;
   isolation: isolate;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
 }
 .tableScroll:focus-visible {
   outline: 2px solid hsl(var(--ring));
