@@ -3,22 +3,14 @@
  */
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { WorkspaceNotice, WorkspaceNoticeStack } from '@/components/ui/operational-workspace'
 import { FeedbackToast } from '@/components/feedback-toast'
 import { TenantPermissionGate } from '@/components/auth/tenant-permission-gate'
 import { AppFrame } from '@/components/app-frame'
 import { ModelConfigDialog } from '@/components/model-config-dialog'
 import { Button } from '@/components/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { Input } from '@/components/ui/input'
 import { useChunkStrategyPreference } from '@/contexts/chunk-strategy-context'
 import { useParserBackendPreference } from '@/contexts/parser-backend-context'
 import { FeatureFlagsSection } from './_sections/feature-flags-section'
@@ -39,9 +31,7 @@ import { SettingsSwitchIndicator } from '@/components/settings/settings-switch'
 import {
   Activity,
   AuditLog,
-  ArrowLeft,
   Blocks,
-  ChevronRight,
   DataGovernance,
   Gauge,
   Layout,
@@ -53,32 +43,33 @@ import {
   RuleSet,
   Search,
   SlidersHorizontal,
+  X,
   type PlatformIcon,
 } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { TENANT_PERMISSIONS } from '@/lib/tenant-permissions'
 import { useTenantAccess } from '@/hooks/use-tenant-access'
 import { tenantAccessIsAdmin } from '@/lib/navigation-visibility'
-import { Link as AppLink } from '@/i18n/navigation'
-import { useAuth } from '@/hooks/use-auth'
 import styles from './settings.module.css'
+
+const SETTINGS_SECTION_GROUPS = [
+  { id: 'general', label: '通用与状态' },
+  { id: 'pipeline', label: '内容与检索' },
+  { id: 'governance', label: '治理与规则' },
+  { id: 'operations', label: '集成与运行' },
+] as const
+type SettingsGroupId = (typeof SETTINGS_SECTION_GROUPS)[number]['id']
 
 type SettingsSectionDefinition = {
   id: string
   label: string
   hint: string
-  group: 'general' | 'pipeline' | 'integrations' | 'operations'
+  group: SettingsGroupId
+  column: 'left' | 'right'
+  keywords: string
   icon: PlatformIcon
   adminOnly?: boolean
 }
-
-const SETTINGS_SECTION_GROUPS = [
-  { id: 'general', label: '通用' },
-  { id: 'pipeline', label: '内容与检索' },
-  { id: 'integrations', label: '外部集成' },
-  { id: 'operations', label: '治理与运行' },
-] as const
-const DEFAULT_SECTION_ID = 'sec-frontend'
 
 const SETTINGS_SECTIONS: readonly SettingsSectionDefinition[] = [
   {
@@ -86,70 +77,114 @@ const SETTINGS_SECTIONS: readonly SettingsSectionDefinition[] = [
     label: '系统状态',
     hint: '查看数据库、模型和解析服务的可用状态。',
     group: 'general',
+    column: 'left',
+    keywords: '数据库 向量 PostgreSQL Milvus LLM 嵌入 健康 服务状态',
     icon: Activity,
   },
-  { id: 'sec-models', label: '模型接入', hint: '配置语言、嵌入和重排序模型。', group: 'general', icon: Model },
-  { id: 'sec-flags', label: '功能开关', hint: '外部解析器还需启动相应服务。', group: 'general', icon: Blocks },
+  {
+    id: 'sec-models',
+    label: '模型接入',
+    hint: '配置语言、嵌入和重排序模型。',
+    group: 'general',
+    column: 'left',
+    keywords: 'LLM 嵌入 重排 OpenAI Ollama API Key 向量',
+    icon: Model,
+  },
   {
     id: 'sec-frontend',
     label: '处理偏好',
     hint: '保存在当前浏览器，用于新上传和预览。',
     group: 'general',
+    column: 'right',
+    keywords: '解析 Docling OCR 切块 上传 管线 浏览器',
     icon: SlidersHorizontal,
+  },
+  {
+    id: 'sec-flags',
+    label: '功能开关',
+    hint: '外部解析器还需启动相应服务。',
+    group: 'general',
+    column: 'right',
+    keywords: '开关 BM25 关键词 知识图谱 解析器 启用',
+    icon: Blocks,
   },
   {
     id: 'sec-navigation',
     label: '导航显示',
     hint: '选择普通成员可见的功能入口，具体操作仍受成员权限限制。',
     group: 'general',
+    column: 'right',
+    keywords: '导航 入口 菜单 成员 可见',
     icon: Layout,
     adminOnly: true,
+  },
+  {
+    id: 'sec-rag',
+    label: '检索与生成',
+    hint: '调整召回、重排序和内容切分参数。',
+    group: 'pipeline',
+    column: 'left',
+    keywords: 'Top K BM25 重排 reranker 切块 召回 相似度 RAG',
+    icon: Search,
   },
   {
     id: 'sec-parsers',
     label: '解析服务',
     hint: '设置各解析器的服务地址、超时和解析参数。',
     group: 'pipeline',
+    column: 'right',
+    keywords: '解析 Docling OCR MinerU Marker TextIn PaddleOCR 超时',
     icon: Parsing,
-  },
-  { id: 'sec-rag', label: '检索与生成', hint: '调整召回、重排序和内容切分参数。', group: 'pipeline', icon: Search },
-  {
-    id: 'sec-dify',
-    label: 'Dify 接入',
-    hint: '外部知识库访问、API Key 与数据集绑定',
-    group: 'integrations',
-    icon: Link,
-    adminOnly: true,
   },
   {
     id: 'sec-governance',
     label: '数据治理',
     hint: '文档脱敏、隔离与复核。',
-    group: 'operations',
+    group: 'governance',
+    column: 'left',
+    keywords: '脱敏 PII 隔离 复核 密钥 secrets',
     icon: DataGovernance,
   },
   {
     id: 'sec-industry-rules',
     label: '行业规则',
     hint: '术语词库、匹配规则与意图规则。',
-    group: 'operations',
+    group: 'governance',
+    column: 'right',
+    keywords: '术语 行业规则 词库 匹配 意图 ruleset',
     icon: RuleSet,
+  },
+  {
+    id: 'sec-dify',
+    label: 'Dify 接入',
+    hint: '外部知识库访问、API Key 与数据集绑定。',
+    group: 'operations',
+    column: 'left',
+    keywords: 'Dify 集成 外部知识库 API Key 绑定',
+    icon: Link,
+    adminOnly: true,
+  },
+  {
+    id: 'sec-runtime',
+    label: '运行控制',
+    hint: '聊天、缓存、安全和子图编排。',
+    group: 'operations',
+    column: 'right',
+    keywords: '缓存 限流 子图 LangGraph 聊天 心跳 安全 PII',
+    icon: Gauge,
   },
   {
     id: 'sec-observability',
     label: '监控与审计',
     hint: '设置运行记录、审计和诊断选项。',
     group: 'operations',
+    column: 'right',
+    keywords: '审计 日志 监控 metrics agent 工具调用 诊断',
     icon: AuditLog,
     adminOnly: true,
   },
-  { id: 'sec-runtime', label: '运行控制', hint: '聊天、缓存、安全和子图编排', group: 'operations', icon: Gauge },
 ] as const
 
-const SETTINGS_SECTION_BY_ID = Object.fromEntries(SETTINGS_SECTIONS.map((section) => [section.id, section])) as Record<
-  string,
-  SettingsSectionDefinition
->
 type SettingsPageState = ReturnType<typeof useSettingsPageState>
 type ParserBackendPreference = ReturnType<typeof useParserBackendPreference>
 type ChunkStrategyPreference = ReturnType<typeof useChunkStrategyPreference>
@@ -188,34 +223,37 @@ function RetrievalEnhancementSection({ enabled, onToggle }: Readonly<{ enabled: 
 function SettingsSectionFrame({
   section,
   children,
-  className,
-  hidden = false,
+  hidden,
 }: Readonly<{
   section: SettingsSectionDefinition
   children: ReactNode
-  className?: string
-  hidden?: boolean
+  hidden: boolean
 }>) {
-  const [hasBeenVisible, setHasBeenVisible] = useState(!hidden)
-
-  useEffect(() => {
-    if (!hidden) setHasBeenVisible(true)
-  }, [hidden])
+  const Icon = section.icon
 
   return (
     <section
       id={section.id}
       hidden={hidden}
+      data-settings-section
+      data-group={section.group}
       aria-labelledby={`${section.id}-title`}
-      className={cn(styles.section, className)}
+      className={styles.section}
     >
       <header className={styles.sectionHeader}>
-        <h2 id={`${section.id}-title`} className={styles.sectionTitle} tabIndex={-1}>
-          {section.label}
-        </h2>
-        <p className={styles.sectionHint}>{section.hint}</p>
+        <span className={styles.sectionIcon}>
+          <Icon aria-hidden="true" className="size-4" />
+        </span>
+        <div className={styles.sectionHeading}>
+          <h2 id={`${section.id}-title`} className={styles.sectionTitle} tabIndex={-1}>
+            {section.label}
+          </h2>
+          <p className={styles.sectionHint} title={section.hint}>
+            {section.hint}
+          </p>
+        </div>
       </header>
-      <div className={cn(styles.sectionBody, 'space-y-5')}>{!hidden || hasBeenVisible ? children : null}</div>
+      <div className={cn(styles.sectionBody, 'space-y-5')}>{children}</div>
     </section>
   )
 }
@@ -237,7 +275,7 @@ function SettingsPageContent() {
   const { parserBackend, setParserBackend } = useParserBackendPreference()
   const { chunkStrategy, setChunkStrategy } = useChunkStrategyPreference()
   return (
-    <AppFrame navigationVariant="rail" showBackground={false} className={styles.workspace}>
+    <AppFrame showBackground={false} className={styles.workspace}>
       <SettingsContent
         key={session}
         state={state}
@@ -269,67 +307,68 @@ function SettingsContent({
   chunkStrategy,
   setChunkStrategy,
 }: Readonly<SettingsContentProps>) {
-  const sectionIds = useMemo(() => visibleSections.map((section) => section.id), [visibleSections])
-  const [selectedId, setSelectedId] = useState(DEFAULT_SECTION_ID)
-  useEffect(() => {
-    const readSection = () => {
-      const id = window.location.hash.slice(1)
-      setSelectedId(sectionIds.includes(id) ? id : DEFAULT_SECTION_ID)
-    }
-    readSection()
-    window.addEventListener('hashchange', readSection)
-    return () => window.removeEventListener('hashchange', readSection)
-  }, [sectionIds])
-  const activeSection = visibleSections.find((section) => section.id === selectedId) ?? visibleSections[0]
-  const activeId = activeSection.id
-  const sectionGroups = useMemo(
-    () =>
-      SETTINGS_SECTION_GROUPS.map((group) => ({
-        ...group,
-        sections: visibleSections.filter((section) => section.group === group.id),
-      })).filter((group) => group.sections.length > 0),
-    [visibleSections],
-  )
-  const directoryRef = useRef<HTMLElement>(null)
+  const [activeGroup, setActiveGroup] = useState<SettingsGroupId>('general')
+  const [query, setQuery] = useState('')
+  const [targetSectionId, setTargetSectionId] = useState<string | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
-  const { isDevMode, user } = useAuth()
-  const activeGroup = SETTINGS_SECTION_GROUPS.find((group) => group.id === activeSection.group)
+  const searchRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    const revealCurrentSection = () => {
-      const directory = directoryRef.current
-      const current = directory?.querySelector<HTMLElement>('[aria-current="location"]')
-      if (!directory?.clientHeight || !current) return
-      const directoryBounds = directory.getBoundingClientRect()
-      const currentBounds = current.getBoundingClientRect()
-      if (currentBounds.top < directoryBounds.top + 4) {
-        directory.scrollTop += currentBounds.top - directoryBounds.top - 4
-      } else if (currentBounds.bottom > directoryBounds.bottom - 4) {
-        directory.scrollTop += currentBounds.bottom - directoryBounds.bottom + 4
-      }
+    const readHash = () => {
+      const id = window.location.hash.slice(1)
+      const section = visibleSections.find((item) => item.id === id)
+      const group = SETTINGS_SECTION_GROUPS.find((item) => `tab-${item.id}` === id)
+      setActiveGroup(section?.group ?? group?.id ?? 'general')
+      setQuery('')
+      setTargetSectionId(section?.id ?? null)
+      if (group) scrollRef.current?.scrollTo({ top: 0, behavior: 'auto' })
     }
-    revealCurrentSection()
-    window.addEventListener('resize', revealCurrentSection)
-    return () => window.removeEventListener('resize', revealCurrentSection)
-  }, [activeId])
-
-  const positionSection = useCallback(() => {
-    scrollRef.current?.scrollTo({ top: 0, behavior: 'auto' })
-  }, [])
+    readHash()
+    window.addEventListener('hashchange', readHash)
+    return () => window.removeEventListener('hashchange', readHash)
+  }, [visibleSections])
 
   useLayoutEffect(() => {
-    positionSection()
-  }, [activeId, positionSection])
+    if (!targetSectionId || !state.hasLoadedSettings) return
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(targetSectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      document.getElementById(`${targetSectionId}-title`)?.focus({ preventScroll: true })
+      setTargetSectionId(null)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [targetSectionId, state.hasLoadedSettings])
 
-  const selectSection = (id: string) => {
-    if (!sectionIds.includes(id)) return
-    setSelectedId(id)
+  const updateHash = (id: string) => {
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#${id}`)
-    if (id === activeId) positionSection()
   }
+  const selectTab = (group: SettingsGroupId) => {
+    setActiveGroup(group)
+    setQuery('')
+    setTargetSectionId(null)
+    scrollRef.current?.scrollTo({ top: 0, behavior: 'auto' })
+    updateHash(`tab-${group}`)
+  }
+  const selectSection = (id: string) => {
+    const section = visibleSections.find((item) => item.id === id)
+    if (!section) return
+    setActiveGroup(section.group)
+    setQuery('')
+    setTargetSectionId(section.id)
+    updateHash(section.id)
+  }
+  const search = query.trim().toLowerCase()
+  const shownSectionIds = new Set(
+    visibleSections
+      .filter((section) =>
+        search
+          ? `${section.label} ${section.hint} ${section.keywords}`.toLowerCase().includes(search)
+          : section.group === activeGroup,
+      )
+      .map((section) => section.id),
+  )
 
   const hasFloatingSettingsError = state.hasLoadedSettings && state.loadError !== null
-  const hasFloatingStatusError = activeId === 'sec-status' && Boolean(state.status) && state.statusError != null
+  const hasFloatingStatusError = shownSectionIds.has('sec-status') && Boolean(state.status) && state.statusError != null
   const initialLoadErrorNotice =
     !state.hasLoadedSettings && state.loadError !== null ? (
       <div className={styles.alerts}>
@@ -347,70 +386,187 @@ function SettingsContent({
       </div>
     ) : null
 
+  const sectionContent: Record<string, ReactNode> = {
+    'sec-status': (
+      <>
+        {state.statusError != null && !state.status ? (
+          <WorkspaceNotice
+            tone="error"
+            title="读取服务状态失败"
+            retry={() => void state.reloadStatus()}
+            retryLabel="重试服务状态"
+            pending={state.statusLoading}
+          >
+            {state.statusError}
+          </WorkspaceNotice>
+        ) : null}
+        {state.status ? (
+          <SystemStatusSection status={state.status} backendMeta={state.backendMeta} />
+        ) : state.statusError == null ? (
+          <p role="status" className="text-[13px] leading-5 text-muted-foreground">
+            {state.statusLoading ? '正在读取服务状态…' : '暂时无法读取服务状态。'}
+          </p>
+        ) : null}
+      </>
+    ),
+    'sec-models': (
+      <ModelProvidersSection
+        groupedProviders={state.groupedProviders}
+        onConfigure={state.handleConfigure}
+        onConfigureReranker={() => selectSection('sec-rag')}
+        retiredEmbeddingModel={state.retiredEmbeddingModel}
+      />
+    ),
+    'sec-frontend': (
+      <FrontendPreferencesSection
+        parserBackend={parserBackend}
+        setParserBackend={setParserBackend}
+        chunkStrategy={chunkStrategy}
+        setChunkStrategy={setChunkStrategy}
+      />
+    ),
+    'sec-flags': (
+      <>
+        <RetrievalEnhancementSection
+          enabled={state.ragMerged.bm25_index_enabled}
+          onToggle={() => state.updateRag({ bm25_index_enabled: !state.ragMerged.bm25_index_enabled })}
+        />
+        <FeatureFlagsSection getFeatureValue={state.getFeatureValue} toggleFeature={state.toggleFeature} />
+      </>
+    ),
+    'sec-navigation': (
+      <NavigationVisibilitySection navigation={state.navigationMerged} updateNavigation={state.updateNavigation} />
+    ),
+    'sec-rag': <RagSection rag={state.ragMerged} updateRag={state.updateRag} />,
+    'sec-parsers': (
+      <ParserServicesSection
+        mineru={state.mineruMerged}
+        etl4llm={state.etl4llmMerged}
+        marker={state.markerMerged}
+        docling={state.doclingMerged}
+        paddleVl={state.paddleVlMerged}
+        textIn={state.textInMerged}
+        magicPdf={state.magicPdfMerged}
+        updateMinerU={state.updateMinerU}
+        updateEtl4Llm={state.updateEtl4Llm}
+        updateMarker={state.updateMarker}
+        updateDocling={state.updateDocling}
+        updatePaddleVL={state.updatePaddleVL}
+        updateTextIn={state.updateTextIn}
+        updateMagicPDF={state.updateMagicPDF}
+      />
+    ),
+    'sec-governance': (
+      <GovernanceSection
+        isGovernanceEnabled={state.isGovernanceEnabled}
+        isPiiAnonymizeEnabled={state.isPiiAnonymizeEnabled}
+        isSecretsRedactEnabled={state.isSecretsRedactEnabled}
+        isQuarantineOnDropEnabled={state.isQuarantineOnDropEnabled}
+        updateGovernance={state.updateGovernance}
+      />
+    ),
+    'sec-industry-rules': <IndustryRulesSection />,
+    'sec-dify': (
+      <DifyIntegrationSection
+        difyExternalKnowledge={state.difyExternalKnowledgeMerged}
+        updateDifyExternalKnowledge={state.updateDifyExternalKnowledge}
+      />
+    ),
+    'sec-runtime': (
+      <RuntimeControlsSection
+        chat={state.chatMerged}
+        updateChat={state.updateChat}
+        cache={state.cacheMerged}
+        updateCache={state.updateCache}
+        safety={state.safetyMerged}
+        updateSafety={state.updateSafety}
+        langgraph={state.langGraphMerged}
+        updateLangGraph={state.updateLangGraph}
+      />
+    ),
+    'sec-observability': (
+      <ObservabilitySection observability={state.observabilityMerged} updateObservability={state.updateObservability} />
+    ),
+  }
+
   return (
     <div className={styles.layout} data-settings-workspace>
-      <aside className={cn(styles.directory, 'hidden xl:flex')}>
-        <header>
-          <h1 className={styles.directoryTitle}>系统设置</h1>
-        </header>
-        <nav
-          ref={directoryRef}
-          aria-label="设置分区"
-          data-settings-directory
-          className={cn(styles.directoryScroll, 'xl:block')}
-        >
-          {sectionGroups.map((group) => (
-            <div
-              key={group.id}
-              className={styles.directoryGroup}
-              role="group"
-              aria-labelledby={`settings-directory-${group.id}`}
-            >
-              <h2 id={`settings-directory-${group.id}`} className="sr-only">
-                {group.label}
-              </h2>
-              <ul>
-                {group.sections.map((section) => {
-                  const isActive = activeId === section.id
-                  const Icon = section.icon
-                  return (
-                    <li key={section.id}>
-                      <button
-                        type="button"
-                        disabled={state.loading}
-                        onClick={() => selectSection(section.id)}
-                        aria-controls={section.id}
-                        aria-current={isActive ? 'location' : undefined}
-                        className={cn(styles.directoryItem, 'focus-ring')}
-                      >
-                        <Icon aria-hidden="true" className={styles.directoryIcon} />
-                        <span>{section.label}</span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          ))}
-        </nav>
-        <AppLink href="/" className={cn(styles.returnLink, 'focus-ring')}>
-          <ArrowLeft className="size-3.5" />
-          返回工作区
-        </AppLink>
-      </aside>
-
       <div className={styles.main}>
         <header className={styles.toolbar}>
-          <nav aria-label="当前位置" className={styles.breadcrumb}>
-            <span>系统设置</span>
-            <ChevronRight className="size-3" />
-            <span>{activeGroup?.label}</span>
-            <ChevronRight className="size-3" />
-            <strong>{activeSection.label}</strong>
-          </nav>
+          <div className={styles.heading}>
+            <SlidersHorizontal aria-hidden="true" className="size-5 text-muted-foreground" />
+            <h1>系统设置</h1>
+          </div>
+          <div role="tablist" aria-label="设置分组" className={styles.tabs}>
+            {SETTINGS_SECTION_GROUPS.map((group, index) => (
+              <button
+                key={group.id}
+                id={`tab-${group.id}`}
+                type="button"
+                role="tab"
+                aria-selected={activeGroup === group.id}
+                aria-controls={`settings-panel-${group.id}`}
+                tabIndex={activeGroup === group.id ? 0 : -1}
+                className={cn(styles.tab, 'focus-ring')}
+                onClick={() => selectTab(group.id)}
+                onKeyDown={(event) => {
+                  const nextIndex =
+                    event.key === 'ArrowRight'
+                      ? (index + 1) % SETTINGS_SECTION_GROUPS.length
+                      : event.key === 'ArrowLeft'
+                        ? (index - 1 + SETTINGS_SECTION_GROUPS.length) % SETTINGS_SECTION_GROUPS.length
+                        : event.key === 'Home'
+                          ? 0
+                          : event.key === 'End'
+                            ? SETTINGS_SECTION_GROUPS.length - 1
+                            : null
+                  if (nextIndex === null) return
+                  event.preventDefault()
+                  const nextGroup = SETTINGS_SECTION_GROUPS[nextIndex]
+                  selectTab(nextGroup.id)
+                  document.getElementById(`tab-${nextGroup.id}`)?.focus()
+                }}
+              >
+                {group.label}
+              </button>
+            ))}
+          </div>
+          <div className={styles.search}>
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              ref={searchRef}
+              type="search"
+              aria-label="搜索设置项"
+              placeholder="搜索设置项..."
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className={cn(
+                styles.searchInput,
+                'pl-9 pr-10 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none',
+              )}
+            />
+            {query ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="清空搜索"
+                className={styles.searchClear}
+                onClick={() => {
+                  setQuery('')
+                  searchRef.current?.focus()
+                }}
+              >
+                <X aria-hidden="true" className="size-4" />
+              </Button>
+            ) : null}
+          </div>
           <div className={styles.toolbarStatus}>
             <div role="status" aria-live="polite" className="flex min-h-8 items-center gap-2">
-              {state.loading && state.hasLoadedSettings ? (
+              {state.loading ? (
                 <>
                   <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
                   正在读取…
@@ -431,28 +587,8 @@ function SettingsContent({
                 </>
               ) : null}
             </div>
-            <span className={styles.account}>{isDevMode ? '开发模式' : user?.username || user?.email}</span>
           </div>
         </header>
-        <div data-settings-mobile-directory className={cn(styles.mobileDirectory, 'xl:hidden')}>
-          <Select value={activeId} disabled={state.loading} onValueChange={selectSection}>
-            <SelectTrigger aria-label="设置分区" className="h-11 w-full bg-background text-base">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {sectionGroups.map((group) => (
-                <SelectGroup key={group.id}>
-                  <SelectLabel>{group.label}</SelectLabel>
-                  {group.sections.map((section) => (
-                    <SelectItem key={section.id} value={section.id} className="min-h-11">
-                      {section.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
         <FeedbackToast
           type="error"
           id="settings-save-error"
@@ -498,157 +634,50 @@ function SettingsContent({
             initialLoadErrorNotice
           ) : (
             <>
-              <SettingsSectionFrame section={SETTINGS_SECTION_BY_ID['sec-status']} hidden={activeId !== 'sec-status'}>
-                {state.statusError != null && !state.status ? (
-                  <WorkspaceNotice
-                    tone="error"
-                    title="读取服务状态失败"
-                    retry={() => void state.reloadStatus()}
-                    retryLabel="重试服务状态"
-                    pending={state.statusLoading}
+              <div className={styles.modules} data-searching={Boolean(search)}>
+                {SETTINGS_SECTION_GROUPS.map((group) => (
+                  <div
+                    key={group.id}
+                    id={`settings-panel-${group.id}`}
+                    role="tabpanel"
+                    aria-labelledby={`tab-${group.id}`}
+                    hidden={!search && activeGroup !== group.id}
+                    className={cn(
+                      styles.sectionGrid,
+                      group.id === 'governance' && styles.governanceGrid,
+                      group.id === 'operations' && !isAdmin && styles.singleColumn,
+                    )}
                   >
-                    {state.statusError}
-                  </WorkspaceNotice>
-                ) : null}
-                {state.status ? (
-                  <SystemStatusSection status={state.status} backendMeta={state.backendMeta} />
-                ) : state.statusError == null ? (
-                  <p role="status" className="text-[13px] leading-5 text-muted-foreground">
-                    {state.statusLoading ? '正在读取服务状态…' : '暂时无法读取服务状态。'}
-                  </p>
-                ) : null}
-              </SettingsSectionFrame>
-
-              <SettingsSectionFrame section={SETTINGS_SECTION_BY_ID['sec-models']} hidden={activeId !== 'sec-models'}>
-                <ModelProvidersSection
-                  groupedProviders={state.groupedProviders}
-                  onConfigure={state.handleConfigure}
-                  onConfigureReranker={() => {
-                    selectSection('sec-rag')
-                    requestAnimationFrame(() =>
-                      document.getElementById('sec-rag-title')?.focus({ preventScroll: true }),
-                    )
-                  }}
-                  retiredEmbeddingModel={state.retiredEmbeddingModel}
-                />
-              </SettingsSectionFrame>
-
-              <SettingsSectionFrame
-                section={SETTINGS_SECTION_BY_ID['sec-flags']}
-                hidden={activeId !== 'sec-flags'}
-                className="[&>div:last-child]:space-y-3"
-              >
-                <RetrievalEnhancementSection
-                  enabled={state.ragMerged.bm25_index_enabled}
-                  onToggle={() => state.updateRag({ bm25_index_enabled: !state.ragMerged.bm25_index_enabled })}
-                />
-                <FeatureFlagsSection getFeatureValue={state.getFeatureValue} toggleFeature={state.toggleFeature} />
-              </SettingsSectionFrame>
-
-              <SettingsSectionFrame
-                section={SETTINGS_SECTION_BY_ID['sec-frontend']}
-                hidden={activeId !== 'sec-frontend'}
-              >
-                <FrontendPreferencesSection
-                  parserBackend={parserBackend}
-                  setParserBackend={setParserBackend}
-                  chunkStrategy={chunkStrategy}
-                  setChunkStrategy={setChunkStrategy}
-                />
-              </SettingsSectionFrame>
-
-              {isAdmin ? (
-                <SettingsSectionFrame
-                  section={SETTINGS_SECTION_BY_ID['sec-navigation']}
-                  hidden={activeId !== 'sec-navigation'}
-                >
-                  <NavigationVisibilitySection
-                    navigation={state.navigationMerged}
-                    updateNavigation={state.updateNavigation}
-                  />
-                </SettingsSectionFrame>
+                    {(['left', 'right'] as const).map((column) => {
+                      const sections = visibleSections.filter(
+                        (section) => section.group === group.id && section.column === column,
+                      )
+                      return sections.length ? (
+                        <div key={column} className={styles.gridCol}>
+                          {sections.map((section) => (
+                            <SettingsSectionFrame
+                              key={section.id}
+                              section={section}
+                              hidden={!shownSectionIds.has(section.id)}
+                            >
+                              {sectionContent[section.id]}
+                            </SettingsSectionFrame>
+                          ))}
+                        </div>
+                      ) : null
+                    })}
+                  </div>
+                ))}
+              </div>
+              {search && shownSectionIds.size === 0 ? (
+                <div className={styles.empty} role="status">
+                  <Search aria-hidden="true" className="size-5 text-muted-foreground" />
+                  <p>未找到匹配的设置项</p>
+                  <Button type="button" variant="outline" onClick={() => setQuery('')}>
+                    清空搜索
+                  </Button>
+                </div>
               ) : null}
-
-              <SettingsSectionFrame
-                section={SETTINGS_SECTION_BY_ID['sec-parsers']}
-                hidden={activeId !== 'sec-parsers'}
-                className="[&>div:last-child]:space-y-4"
-              >
-                <ParserServicesSection
-                  mineru={state.mineruMerged}
-                  etl4llm={state.etl4llmMerged}
-                  marker={state.markerMerged}
-                  docling={state.doclingMerged}
-                  paddleVl={state.paddleVlMerged}
-                  textIn={state.textInMerged}
-                  magicPdf={state.magicPdfMerged}
-                  updateMinerU={state.updateMinerU}
-                  updateEtl4Llm={state.updateEtl4Llm}
-                  updateMarker={state.updateMarker}
-                  updateDocling={state.updateDocling}
-                  updatePaddleVL={state.updatePaddleVL}
-                  updateTextIn={state.updateTextIn}
-                  updateMagicPDF={state.updateMagicPDF}
-                />
-              </SettingsSectionFrame>
-
-              <SettingsSectionFrame section={SETTINGS_SECTION_BY_ID['sec-rag']} hidden={activeId !== 'sec-rag'}>
-                <RagSection rag={state.ragMerged} updateRag={state.updateRag} />
-              </SettingsSectionFrame>
-
-              {isAdmin ? (
-                <SettingsSectionFrame section={SETTINGS_SECTION_BY_ID['sec-dify']} hidden={activeId !== 'sec-dify'}>
-                  <DifyIntegrationSection
-                    difyExternalKnowledge={state.difyExternalKnowledgeMerged}
-                    updateDifyExternalKnowledge={state.updateDifyExternalKnowledge}
-                  />
-                </SettingsSectionFrame>
-              ) : null}
-
-              <SettingsSectionFrame
-                section={SETTINGS_SECTION_BY_ID['sec-governance']}
-                hidden={activeId !== 'sec-governance'}
-              >
-                <GovernanceSection
-                  isGovernanceEnabled={state.isGovernanceEnabled}
-                  isPiiAnonymizeEnabled={state.isPiiAnonymizeEnabled}
-                  isSecretsRedactEnabled={state.isSecretsRedactEnabled}
-                  isQuarantineOnDropEnabled={state.isQuarantineOnDropEnabled}
-                  updateGovernance={state.updateGovernance}
-                />
-              </SettingsSectionFrame>
-
-              <SettingsSectionFrame
-                section={SETTINGS_SECTION_BY_ID['sec-industry-rules']}
-                hidden={activeId !== 'sec-industry-rules'}
-              >
-                <IndustryRulesSection />
-              </SettingsSectionFrame>
-
-              {isAdmin ? (
-                <SettingsSectionFrame
-                  section={SETTINGS_SECTION_BY_ID['sec-observability']}
-                  hidden={activeId !== 'sec-observability'}
-                >
-                  <ObservabilitySection
-                    observability={state.observabilityMerged}
-                    updateObservability={state.updateObservability}
-                  />
-                </SettingsSectionFrame>
-              ) : null}
-
-              <SettingsSectionFrame section={SETTINGS_SECTION_BY_ID['sec-runtime']} hidden={activeId !== 'sec-runtime'}>
-                <RuntimeControlsSection
-                  chat={state.chatMerged}
-                  updateChat={state.updateChat}
-                  cache={state.cacheMerged}
-                  updateCache={state.updateCache}
-                  safety={state.safetyMerged}
-                  updateSafety={state.updateSafety}
-                  langgraph={state.langGraphMerged}
-                  updateLangGraph={state.updateLangGraph}
-                />
-              </SettingsSectionFrame>
             </>
           )}
         </div>

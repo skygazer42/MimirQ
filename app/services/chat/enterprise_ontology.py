@@ -250,6 +250,8 @@ def build_ontology_evidence(
         },
         exclude_none=True,
     )
+    if turn.action_proposal is not None:
+        evidence["action_proposal"] = turn.action_proposal.model_dump(mode="json")
     citation_documents = [
         ContextDocument(
             page_content=item.evidence.quote,

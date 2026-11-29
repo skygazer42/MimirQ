@@ -177,13 +177,7 @@ export function DifyIntegrationSection({
           启用 Dify 接入
         </label>
         <p className={cn(settingsTextTokens.helpText, styles.integrationToggleHint)}>允许 Dify 检索已绑定的数据集</p>
-        <div
-          className={cn(
-            styles.integrationToggleStatus,
-            'flex shrink-0 items-center gap-3 text-[13px] text-muted-foreground',
-          )}
-        >
-          <span>{difyExternalKnowledge.enabled ? '已启用' : '未启用'}</span>
+        <div className={cn(styles.integrationToggleStatus, 'flex shrink-0 items-center')}>
           <SettingsSwitch
             id="dify-enabled"
             checked={difyExternalKnowledge.enabled}

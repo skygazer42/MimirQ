@@ -2,8 +2,14 @@ import { readNonEmptyString } from '@/lib/primitive-text'
 
 const REQUEST_ID_IN_TEXT_PATTERN = /\brequest_id=([A-Za-z0-9._:-]+)\b/
 const REQUEST_ID_SUFFIX_PATTERN = /\s*[（(]\s*request_id=[A-Za-z0-9._:-]+\s*[）)]\s*/g
+const INTERNAL_OPENAPI_ERROR_PATTERN = /^\[openapi-request\](?:\s|:|$)/i
 
 export const HTML_API_ERROR_MESSAGE = '服务响应异常，请稍后重试或联系管理员'
+export const INVALID_API_RESPONSE_MESSAGE = '服务返回数据异常，请稍后重试'
+
+function sanitizeUserFacingMessage(message: string): string {
+  return INTERNAL_OPENAPI_ERROR_PATTERN.test(message) ? INVALID_API_RESPONSE_MESSAGE : message
+}
 
 export type ApiErrorInfo = {
   message: string
@@ -158,7 +164,7 @@ export function toApiErrorInfo(error: unknown, fallbackMessage: string): ApiErro
   if (typeof error === 'string') {
     const message = readNonEmptyString(error)
     return {
-      message: message === undefined ? fallbackMessage : message,
+      message: message === undefined ? fallbackMessage : sanitizeUserFacingMessage(message),
       requestId: extractRequestIdFromError(error),
     }
   }
@@ -171,7 +177,7 @@ export function toApiErrorInfo(error: unknown, fallbackMessage: string): ApiErro
   const code = readNonEmptyString(record?.code)?.toUpperCase()
   let message: string
   if (backendMessage !== undefined) message = backendMessage
-  else if (errorMessage !== undefined) message = errorMessage
+  else if (errorMessage !== undefined) message = sanitizeUserFacingMessage(errorMessage)
   else message = fallbackMessage
 
   if (response === undefined && (code === 'ECONNABORTED' || code === 'ETIMEDOUT')) {
@@ -212,11 +218,12 @@ export function splitApiErrorDisplay(
   if (typeof input === 'string') {
     const requestId = extractRequestIdFromError(input)
     const clean = stripRequestIdFromMessage(input)
-    return { message: clean || fallbackMessage, requestId }
+    return { message: clean ? sanitizeUserFacingMessage(clean) : fallbackMessage, requestId }
   }
   const info = toApiErrorInfo(input, fallbackMessage)
+  const clean = stripRequestIdFromMessage(info.message)
   return {
-    message: stripRequestIdFromMessage(info.message) || fallbackMessage,
+    message: clean ? sanitizeUserFacingMessage(clean) : fallbackMessage,
     requestId: info.requestId,
   }
 }

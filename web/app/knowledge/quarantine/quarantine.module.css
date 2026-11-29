@@ -16,7 +16,7 @@
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
-  background: hsl(var(--card));
+  background: hsl(var(--background));
 }
 :global(html.dark) .shell,
 :global(html.dark) .reviewSheet {

@@ -3,18 +3,18 @@ import type { BackendMetaDetails } from '@/lib/api/meta'
 import { installCommonApiMocks } from './enterprise-quality-telemetry.helpers'
 
 const sections = [
-  ['sec-status', '系统状态'],
-  ['sec-models', '模型接入'],
-  ['sec-flags', '功能开关'],
-  ['sec-frontend', '处理偏好'],
-  ['sec-navigation', '导航显示'],
-  ['sec-parsers', '解析服务'],
-  ['sec-rag', '检索与生成'],
-  ['sec-dify', 'Dify 接入'],
-  ['sec-governance', '数据治理'],
-  ['sec-industry-rules', '行业规则'],
-  ['sec-observability', '监控与审计'],
-  ['sec-runtime', '运行控制'],
+  ['sec-status', '系统状态', '通用与状态'],
+  ['sec-models', '模型接入', '通用与状态'],
+  ['sec-flags', '功能开关', '通用与状态'],
+  ['sec-frontend', '处理偏好', '通用与状态'],
+  ['sec-navigation', '导航显示', '通用与状态'],
+  ['sec-parsers', '解析服务', '内容与检索'],
+  ['sec-rag', '检索与生成', '内容与检索'],
+  ['sec-dify', 'Dify 接入', '集成与运行'],
+  ['sec-governance', '数据治理', '治理与规则'],
+  ['sec-industry-rules', '行业规则', '治理与规则'],
+  ['sec-observability', '监控与审计', '集成与运行'],
+  ['sec-runtime', '运行控制', '集成与运行'],
 ] as const
 
 async function fixture(page: Page, theme: 'light' | 'dark' = 'light') {
@@ -123,14 +123,27 @@ async function fixture(page: Page, theme: 'light' | 'dark' = 'light') {
 }
 
 async function selectSection(page: Page, id: string, label: string) {
-  const directory = page.getByRole('navigation', { name: '设置分区', exact: true })
-  if (await directory.isVisible()) await directory.getByRole('button', { name: label, exact: true }).click()
-  else {
-    await page.getByRole('combobox', { name: '设置分区', exact: true }).click()
-    await page.getByRole('option', { name: label, exact: true }).click()
-  }
-  await expect(page.locator(`#${id}`).getByRole('heading', { level: 2, name: label, exact: true })).toBeVisible()
-  await expect(page).toHaveURL(new RegExp(`#${id}$`))
+  const category = sections.find(([sectionId]) => sectionId === id)![2]
+  const tab = page
+    .getByRole('tablist', { name: '设置分组', exact: true })
+    .getByRole('tab', { name: category, exact: true })
+  await tab.click()
+  await expect(tab).toHaveAttribute('aria-selected', 'true')
+  const heading = page.locator(`#${id}`).getByRole('heading', { level: 2, name: label, exact: true })
+  await heading.scrollIntoViewIfNeeded()
+  await expect(heading).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`#${await tab.getAttribute('id')}$`))
+}
+async function assertNoHorizontalOverflow(page: Page, label: string) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), label).toBe(true)
+  expect(
+    await page
+      .locator('[data-settings-section]:visible')
+      .evaluateAll((elements) =>
+        elements.filter((element) => element.scrollWidth > element.clientWidth + 1).map((element) => element.id),
+      ),
+    label,
+  ).toEqual([])
 }
 async function shot(page: Page, name: string) {
   await expect
@@ -151,13 +164,20 @@ test('settings keeps all sections reachable and reads saved retrieval values bac
   const state = await fixture(page)
   await page.goto('/settings')
   await expect(page.getByRole('button', { name: '选择解析方式', exact: true })).toBeEnabled({ timeout: 60000 })
+  await expect(page.getByRole('tablist', { name: '设置分组', exact: true }).locator('..')).toHaveCSS('height', '52px')
   await shot(page, 'preferences-desktop')
   for (const [id, label] of sections) {
     await selectSection(page, id, label)
     if (id === 'sec-status') await expect(page.getByText('ui95-e2e', { exact: true })).toBeVisible()
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), label).toBe(true)
+    await assertNoHorizontalOverflow(page, label)
     await shot(page, id)
   }
+  await selectSection(page, 'sec-models', '模型接入')
+  await page.locator('#sec-models').getByRole('button', { name: '配置重排服务', exact: true }).click()
+  await expect(page).toHaveURL(/#sec-rag$/)
+  await expect(page.locator('#tab-pipeline')).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('#sec-rag-title')).toBeFocused()
+  await expect(page.getByRole('button', { name: '重试保存', exact: true })).toHaveCount(0)
   await selectSection(page, 'sec-models', '模型接入')
   await page
     .locator('#sec-models')
@@ -191,6 +211,13 @@ test('phone settings retains failed edits and retries while model dialog actions
   await page.getByRole('button', { name: '重新读取设置', exact: true }).click()
   await expect(page.getByRole('button', { name: '选择解析方式', exact: true })).toBeEnabled()
   await shot(page, 'preferences-phone')
+  const title = await page.getByRole('heading', { name: '系统设置', level: 1, exact: true }).boundingBox()
+  const menu = await page.locator('button[aria-controls="mimirq-sidebar"][aria-expanded="false"]').boundingBox()
+  expect(menu!.x + menu!.width).toBeLessThanOrEqual(title!.x)
+  for (const [id, label] of sections) {
+    await selectSection(page, id, label)
+    await assertNoHorizontalOverflow(page, label)
+  }
   await selectSection(page, 'sec-rag', '检索与生成')
   state.failSave = true
   const slider = page.getByRole('slider', { name: '召回 Top K', exact: true })
@@ -245,9 +272,53 @@ test('settings sections remain readable in a narrow dark workspace', async ({ pa
   await shot(page, 'preferences-dark')
   for (const [id, label] of sections) {
     await selectSection(page, id, label)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), label).toBe(true)
+    await assertNoHorizontalOverflow(page, label)
   }
   await shot(page, 'runtime-dark')
+})
+
+test('settings search filters across categories and keeps the mounted preference editor', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await fixture(page)
+  await page.goto('/settings')
+  const tabs = page.getByRole('tablist', { name: '设置分组', exact: true })
+  await expect(tabs.getByRole('tab')).toHaveCount(4)
+  await expect(page.locator('[data-settings-section]:visible')).toHaveCount(5)
+  await page.getByRole('button', { name: '选择切块策略', exact: true }).click()
+  const inspector = page.locator('#settings-pipeline-inspector')
+  await expect(inspector).toHaveAttribute('aria-label', '切块策略选项')
+  const search = page.getByRole('searchbox', { name: '搜索设置项', exact: true })
+  await search.fill('重排')
+  await expect(page.locator('[data-settings-section]:visible')).toHaveCount(2)
+  await expect(page.locator('#sec-models')).toBeVisible()
+  await expect(page.locator('#sec-rag')).toBeVisible()
+  await assertNoHorizontalOverflow(page, '跨分组搜索')
+  await shot(page, 'search-desktop')
+  await search.fill('Docling')
+  await expect(page.locator('#sec-frontend')).toBeVisible()
+  await expect(page.locator('#sec-parsers')).toBeVisible()
+  await search.fill('术语')
+  await expect(page.locator('#sec-industry-rules')).toBeVisible()
+  await expect(page.locator('#sec-frontend')).toBeHidden()
+  await search.fill('no matching setting')
+  await expect(page.getByText('未找到匹配的设置项', { exact: true })).toBeVisible()
+  await page.locator('[data-page-scroll-container]').getByRole('button', { name: '清空搜索', exact: true }).click()
+  await expect(search).toHaveValue('')
+  await expect(inspector).toBeVisible()
+  await expect(inspector).toHaveAttribute('aria-label', '切块策略选项')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await search.fill('重排')
+  await expect(page.locator('#sec-models')).toBeVisible()
+  await expect(page.locator('#sec-rag')).toBeVisible()
+  await assertNoHorizontalOverflow(page, '手机跨分组搜索')
+  await shot(page, 'search-phone')
+  await search.locator('..').getByRole('button', { name: '清空搜索', exact: true }).click()
+  await expect(search).toHaveValue('')
+  await search.fill('OpenAI')
+  await tabs.getByRole('tab', { name: '治理与规则', exact: true }).click()
+  await expect(search).toHaveValue('')
+  await expect(page.locator('#sec-governance')).toBeVisible()
+  await expect(page.locator('#sec-industry-rules')).toBeVisible()
 })
 
 test('settings preserves saved values when readback fails and recovers without losing the editor', async ({ page }) => {

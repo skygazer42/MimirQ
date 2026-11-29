@@ -271,7 +271,7 @@
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  background: hsl(var(--surface-2));
+  background: hsl(var(--background));
 }
 .toolbar {
   display: flex;
@@ -425,7 +425,7 @@
 .catalogScroll[data-empty='true'] {
   display: flex;
   flex-direction: column;
-  background: hsl(var(--card));
+  background: hsl(var(--background));
 }
 .emptyStudio {
   flex: 1 0 auto;
@@ -1172,12 +1172,12 @@
   text-decoration: none;
 }
 .detailCategories {
-  margin-top: 18px;
+  margin-top: 14px;
   border-top: 1px solid hsl(var(--border) / 0.75);
-  padding-top: 16px;
+  padding-top: 12px;
 }
 .detailTools {
-  margin-top: 20px;
+  margin-top: 14px;
   padding-bottom: 4px;
 }
 .detailLinks {

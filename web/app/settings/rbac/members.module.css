@@ -5,7 +5,7 @@
   min-width: 0;
   min-height: 0;
   height: 100%;
-  background: hsl(var(--card));
+  background: hsl(var(--background));
   color: hsl(var(--foreground));
   font-family: var(--font-sans);
   container-type: inline-size;

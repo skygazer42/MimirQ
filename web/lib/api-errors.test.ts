@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   HTML_API_ERROR_MESSAGE,
+  INVALID_API_RESPONSE_MESSAGE,
   formatApiError,
   splitApiErrorDisplay,
   stripRequestIdFromMessage,
@@ -10,7 +11,10 @@ import {
 
 describe('api error user-facing copy hygiene', () => {
   it('never leaks developer environment or proxy internals for network, timeout, or HTML responses', () => {
-    const network = toApiErrorInfo({ code: 'ERR_NETWORK', message: 'Network Error', requestId: 'req-net-1' }, '无法读取权限')
+    const network = toApiErrorInfo(
+      { code: 'ERR_NETWORK', message: 'Network Error', requestId: 'req-net-1' },
+      '无法读取权限',
+    )
     expect(network.message).toBe('服务连接暂时中断，请检查网络后重试')
     expect(network.message).not.toContain('NEXT_PUBLIC_API_URL')
     expect(network.message).not.toContain('反向代理')
@@ -38,5 +42,19 @@ describe('api error user-facing copy hygiene', () => {
       requestId: 'eb1a1801-0672-44b4-8fde-89941c0eb7b7',
     })
     expect(stripRequestIdFromMessage('权限更新失败 (request_id=abc-123)')).toBe('权限更新失败')
+  })
+
+  it('sanitizes internal openapi-request schema errors before displaying them in product UI', () => {
+    const raw =
+      '[openapi-request] invalid SystemStatusResponse response: Invalid input: expected boolean, received undefined (request_id=req-schema-1)'
+    const info = toApiErrorInfo(new Error(raw), '读取服务状态失败')
+    expect(info.message).toBe(INVALID_API_RESPONSE_MESSAGE)
+    expect(info.message).not.toContain('openapi-request')
+    expect(info.requestId).toBe('req-schema-1')
+
+    expect(splitApiErrorDisplay(raw)).toEqual({
+      message: INVALID_API_RESPONSE_MESSAGE,
+      requestId: 'req-schema-1',
+    })
   })
 })

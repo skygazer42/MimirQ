@@ -7,7 +7,7 @@
   grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: hsl(var(--card));
+  background: hsl(var(--background));
   color: hsl(var(--foreground));
   font-family: var(--font-sans);
   transition: background-color 150ms ease-out;

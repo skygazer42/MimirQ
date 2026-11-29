@@ -440,7 +440,12 @@ export function KnowledgeDocumentsPanel({
     <>
       <div className={styles.documents} aria-busy={isLoading} data-inspector-open={inspectorRailVisible}>
         {error && !isLoading && !empty && !singleDeleteDoc ? (
-          <WorkspaceNotice placement="floating" tone="warning" retry={() => detachPromise(onRefresh())} retryLabel="重试">
+          <WorkspaceNotice
+            placement="floating"
+            tone="warning"
+            retry={() => detachPromise(onRefresh())}
+            retryLabel="重试"
+          >
             {error}
           </WorkspaceNotice>
         ) : null}
@@ -600,9 +605,33 @@ export function KnowledgeDocumentsPanel({
                       stroke="hsl(var(--border))"
                       strokeWidth="1.5"
                     />
-                    <line x1="28" y1="28" x2="50" y2="28" stroke="hsl(var(--muted-foreground) / 0.45)" strokeWidth="2.4" strokeLinecap="round" />
-                    <line x1="28" y1="37" x2="44" y2="37" stroke="hsl(var(--muted-foreground) / 0.32)" strokeWidth="2.4" strokeLinecap="round" />
-                    <line x1="28" y1="46" x2="54" y2="46" stroke="hsl(var(--muted-foreground) / 0.25)" strokeWidth="2.4" strokeLinecap="round" />
+                    <line
+                      x1="28"
+                      y1="28"
+                      x2="50"
+                      y2="28"
+                      stroke="hsl(var(--muted-foreground) / 0.45)"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1="28"
+                      y1="37"
+                      x2="44"
+                      y2="37"
+                      stroke="hsl(var(--muted-foreground) / 0.32)"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1="28"
+                      y1="46"
+                      x2="54"
+                      y2="46"
+                      stroke="hsl(var(--muted-foreground) / 0.25)"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                    />
                     <circle cx="58" cy="56" r="11" fill="hsl(var(--accent))" />
                     <path
                       d="M58 60.5v-9m0 0-3.5 3.5M58 51.5l3.5 3.5"
@@ -665,10 +694,6 @@ export function KnowledgeDocumentsPanel({
                     href: '/knowledge/ingestion',
                   },
                 ]}
-                footerNote={{
-                  label: '支持直接拖拽上传',
-                  value: 'PDF · Word (.docx) · Excel (.xlsx) · Markdown · TXT · HTML',
-                }}
               />
             ) : empty ? (
               <div className={styles.emptyState}>
@@ -728,72 +753,72 @@ export function KnowledgeDocumentsPanel({
 
         {!showImportIntro ? (
           <footer className={styles.tableFooter} data-task-center-dock="true">
-          <div className={styles.totals} aria-live="polite">
-            {isPlaceholderData ? (
-              <span>正在更新文档列表…</span>
-            ) : (
-              <>
-                <span>
-                  共 <strong>{totalDocumentsCount}</strong> 份文档
-                </span>
-                {typeof totalChunks === 'number' ? (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span>
-                      <strong>{totalChunks}</strong> 个分块
-                    </span>
-                  </>
-                ) : null}
-              </>
-            )}
-          </div>
-          {totalDocumentsCount > 0 ? (
-            <div className={styles.pagination}>
-              <Select
-                value={String(pageSize)}
-                onValueChange={(value) => onPageSizeChange(Number(value))}
-                disabled={batchWorking}
-              >
-                <SelectTrigger aria-label="每页文档数" className={styles.pageSize}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {[10, 20, 50].map((size) => (
-                    <SelectItem key={size} value={String(size)}>
-                      {size} 条 / 页
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {pageCount > 1 || totalDocumentsCount > pageSize ? (
-                <nav className={styles.pageControls} aria-label="文档分页">
-                  <IconButton
-                    label="上一页"
-                    variant="ghost"
-                    className={styles.pageArrow}
-                    disabled={page <= 1 || isLoading || batchWorking}
-                    onClick={() => onPageChange(page - 1)}
-                  >
-                    <ChevronLeft className="size-3.5" />
-                  </IconButton>
-                  <span className={styles.pageNumber} aria-current="page">
-                    {page}
+            <div className={styles.totals} aria-live="polite">
+              {isPlaceholderData ? (
+                <span>正在更新文档列表…</span>
+              ) : (
+                <>
+                  <span>
+                    共 <strong>{totalDocumentsCount}</strong> 份文档
                   </span>
-                  {isPlaceholderData ? null : <span className={styles.pageOf}>/ {pageCount}</span>}
-                  <IconButton
-                    label="下一页"
-                    variant="ghost"
-                    className={styles.pageArrow}
-                    disabled={page >= pageCount || isLoading || batchWorking}
-                    onClick={() => onPageChange(page + 1)}
-                  >
-                    <ChevronRight className="size-3.5" />
-                  </IconButton>
-                </nav>
-              ) : null}
+                  {typeof totalChunks === 'number' ? (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        <strong>{totalChunks}</strong> 个分块
+                      </span>
+                    </>
+                  ) : null}
+                </>
+              )}
             </div>
-          ) : null}
-        </footer>
+            {totalDocumentsCount > 0 ? (
+              <div className={styles.pagination}>
+                <Select
+                  value={String(pageSize)}
+                  onValueChange={(value) => onPageSizeChange(Number(value))}
+                  disabled={batchWorking}
+                >
+                  <SelectTrigger aria-label="每页文档数" className={styles.pageSize}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[10, 20, 50].map((size) => (
+                      <SelectItem key={size} value={String(size)}>
+                        {size} 条 / 页
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {pageCount > 1 || totalDocumentsCount > pageSize ? (
+                  <nav className={styles.pageControls} aria-label="文档分页">
+                    <IconButton
+                      label="上一页"
+                      variant="ghost"
+                      className={styles.pageArrow}
+                      disabled={page <= 1 || isLoading || batchWorking}
+                      onClick={() => onPageChange(page - 1)}
+                    >
+                      <ChevronLeft className="size-3.5" />
+                    </IconButton>
+                    <span className={styles.pageNumber} aria-current="page">
+                      {page}
+                    </span>
+                    {isPlaceholderData ? null : <span className={styles.pageOf}>/ {pageCount}</span>}
+                    <IconButton
+                      label="下一页"
+                      variant="ghost"
+                      className={styles.pageArrow}
+                      disabled={page >= pageCount || isLoading || batchWorking}
+                      onClick={() => onPageChange(page + 1)}
+                    >
+                      <ChevronRight className="size-3.5" />
+                    </IconButton>
+                  </nav>
+                ) : null}
+              </div>
+            ) : null}
+          </footer>
         ) : null}
 
         <AlertDialog

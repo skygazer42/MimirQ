@@ -10,7 +10,7 @@
   height: 100%;
   font-family: var(--font-sans);
   color: hsl(var(--foreground));
-  background: hsl(var(--card));
+  background: hsl(var(--background));
 }
 .header {
   display: flex;

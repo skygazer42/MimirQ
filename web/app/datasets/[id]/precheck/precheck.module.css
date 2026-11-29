@@ -4,7 +4,7 @@
   min-height: 0;
   min-width: 0;
   flex-direction: column;
-  background: hsl(var(--card));
+  background: hsl(var(--background));
   color: hsl(var(--foreground));
   font-family: var(--font-sans);
 }
@@ -16,6 +16,7 @@
   gap: 12px;
   padding: 0 20px;
   border-bottom: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
 }
 .header > button:first-child {
   width: 32px;

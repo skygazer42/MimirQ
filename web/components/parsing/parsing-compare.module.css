@@ -11,7 +11,7 @@
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
-  background: hsl(var(--card));
+  background: hsl(var(--background));
   color: hsl(var(--foreground));
   font-family: var(--font-sans);
   animation: appear 220ms ease-out both;
@@ -874,7 +874,7 @@
   min-width: 0;
   min-height: 0;
   grid-template-columns: minmax(0, 58fr) minmax(320px, 42fr);
-  background: hsl(var(--card));
+  background: hsl(var(--background));
 }
 .emptyIntakeStage {
   display: flex;

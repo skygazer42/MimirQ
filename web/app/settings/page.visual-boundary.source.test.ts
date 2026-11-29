@@ -6,7 +6,7 @@ import { describe, it } from 'vitest'
 import { expectSourceNotToContain, expectSourceToContain } from '@/lib/source-test-utils'
 
 describe('settings page visual boundary contract', () => {
-  it('uses ruled section frames instead of gradient floating cards', () => {
+  it('keeps module cards free of decorative gradients', () => {
     const src = fs.readFileSync(path.resolve(__dirname, 'page.tsx'), 'utf8')
 
     expectSourceNotToContain(src, 'bg-[linear-gradient(90deg')
@@ -31,10 +31,13 @@ describe('settings page visual boundary contract', () => {
     expectSourceNotToContain(combined, 'bg-[linear-gradient(135deg')
   })
 
-  it('waits for a wide desktop before showing the settings index', () => {
+  it('uses category tabs with the standard application sidebar', () => {
     const src = fs.readFileSync(path.resolve(__dirname, 'page.tsx'), 'utf8')
 
-    expectSourceToContain(src, 'xl:block')
-    expectSourceNotToContain(src, 'lg:grid-cols-[176px_minmax(0,1fr)]')
+    expectSourceToContain(src, 'role="tablist" aria-label="设置分组"')
+    expectSourceToContain(src, '<AppFrame showBackground={false} className={styles.workspace}>')
+    expectSourceNotToContain(src, 'navigationVariant="rail"')
+    expectSourceNotToContain(src, 'data-settings-directory')
+    expectSourceNotToContain(src, 'data-settings-mobile-directory')
   })
 })

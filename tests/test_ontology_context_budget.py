@@ -57,6 +57,56 @@ def test_rule_evaluation_time_is_distinct_from_the_fact_time(context_limits):
     assert context["rule"]["observed_at"] == "2026-11-27T12:00:00Z"
 
 
+def test_action_proposal_reaches_generation_with_its_user_supplied_parameters(context_limits):
+    from app.api.schemas.conversations.chat import OntologyActionProposal
+    from app.rag.kg.enterprise_ontology.consumption import OntologyAnswer, OntologyQuestion, QuestionPlan
+    from app.services.chat import enterprise_ontology as chat
+
+    ontology_id, version_id, dataset_id = uuid4(), uuid4(), uuid4()
+    proposal = OntologyActionProposal(
+        ontology_id=ontology_id,
+        version_id=version_id,
+        action_id="append_resolution",
+        label="写入工单备注",
+        target="notes",
+        approval_required=True,
+        key_fields={"ticket_id": "工单编号"},
+        parameter_fields={"reason": {"label": "原因", "required": True}},
+        key={"ticket_id": "WO-01"},
+        parameters={"reason": "验收记录已归档 QA-01"},
+    )
+    turn = chat.OntologyChatTurn(
+        answer=OntologyAnswer(
+            ontology_version_id=version_id,
+            plan=QuestionPlan(action_id="append_resolution"),
+            answer="可预演写入工单备注。",
+        ),
+        query=OntologyQuestion(question="请准备为 WO-01 写入备注：验收记录已归档 QA-01。"),
+        action_proposal=proposal,
+    )
+    evidence = chat.build_ontology_evidence(
+        None, tenant_id=uuid4(), account_id="operator", dataset_ids=[dataset_id], document_ids=None, turn=turn
+    )
+    context = context_module.build_grounded_context([], ontology_context=evidence.context)
+    observations = [
+        json.loads(doc.page_content)["action_proposal"]
+        for doc in context.documents
+        if doc.metadata["ontology_kind"] == "action_proposal"
+    ]
+
+    assert len(observations) == 1
+    assert observations[0]["action_id"] == "append_resolution"
+    assert observations[0]["key"] == {"ticket_id": "WO-01"}
+    assert observations[0]["parameters"] == {"reason": "验收记录已归档 QA-01"}
+    assert observations[0]["approval_required"] is True
+    assert "receipt" not in observations[0]
+    assert evidence.action_proposal is proposal
+    proposal_documents = [doc for doc in context.documents if doc.metadata["ontology_kind"] == "action_proposal"]
+    assert proposal_documents[0].metadata["source"] == "User-requested action proposal"
+    assert "[User-requested action proposal; not document evidence]" in context.text
+    assert "[Source " not in context.text
+
+
 def test_ontology_response_guidance_is_a_trusted_system_message():
     from langchain_core.prompts import ChatPromptTemplate
 
@@ -67,11 +117,19 @@ def test_ontology_response_guidance_is_a_trusted_system_message():
     messages = guided.format_messages(context="eligible amount: 300", question="How much can be paid?")
 
     assert messages[0].type == "system"
-    assert "Do not append records, backups, incidents, or advice merely because they share domain terms" in messages[0].content
+    assert (
+        "Do not append records, backups, incidents, or advice merely because they share domain terms"
+        in messages[0].content
+    )
     assert "Answer each distinct requested amount or status separately" in messages[0].content
     assert "give each as a separate labeled value" in messages[0].content
     assert "use the computed payable amount for 可支付" in messages[0].content
     assert "do not replace it with an actual-paid status" in messages[0].content
+    assert "Action proposal parameters are user-supplied inputs, not verified business facts" in messages[0].content
+    assert "Permissions, preconditions, approval and execution are checked by the action API" in messages[0].content
+    assert (
+        "Do not attribute the proposal or its requested parameter values to a retrieved document" in messages[0].content
+    )
     assert messages[1].type == "human"
     assert "eligible amount: 300" in messages[1].content
 
@@ -80,9 +138,12 @@ def test_ontology_response_guidance_is_a_trusted_system_message():
 def test_generation_chain_applies_answer_scope_only_to_ontology_results(ontology_context):
     from langchain_core.prompts import ChatPromptTemplate
     from langchain_core.runnables import RunnableLambda
+
     from app.rag.runtime.graph.generation import _build_generation_chain
 
-    engine = SimpleNamespace(prompt_template=ChatPromptTemplate.from_template("Context: {context}\nQuestion: {question}"))
+    engine = SimpleNamespace(
+        prompt_template=ChatPromptTemplate.from_template("Context: {context}\nQuestion: {question}")
+    )
     chain = _build_generation_chain(
         engine=engine,
         llm=RunnableLambda(lambda _messages: "answer"),
@@ -92,7 +153,10 @@ def test_generation_chain_applies_answer_scope_only_to_ontology_results(ontology
     messages = chain.steps[0].format_messages(context="payment database", question="What happened?")
     system_messages = [message.content for message in messages if message.type == "system"]
 
-    assert any("Stay within the user's requested subject and scope" in message for message in system_messages) is ontology_context
+    assert (
+        any("Stay within the user's requested subject and scope" in message for message in system_messages)
+        is ontology_context
+    )
 
 
 def test_computed_query_and_its_policy_precede_supplementary_mentions(context_limits, monkeypatch):

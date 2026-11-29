@@ -111,49 +111,25 @@ export function DatasetCategoryMultiSelect({
     }
   }
 
+  const visibleCategories = assigned ? assigned.slice(0, 4) : []
+  const remainingCategoryCount = assigned ? assigned.length - visibleCategories.length : 0
+
   return (
     <section className={className} aria-label="数据集分类">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-[13px] font-semibold text-foreground">分类</h3>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {(() => {
-              if (loading) {
-                return (
-                  <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-                    加载中…
-                  </span>
-                )
-              }
-              if (assigned === undefined) return null
-              const visibleCategories = assigned.slice(0, 4)
-              const remainingCategoryCount = assigned.length - visibleCategories.length
-              if (visibleCategories.length > 0) {
-                return (
-                  <>
-                    {visibleCategories.map((id, index) => (
-                      <Badge key={id} variant="soft" className={styles.categoryBadge} data-tone={getCategoryDomainTone(nameById.get(id) ?? id, index)}>
-                        {nameById.get(id) ?? id}
-                      </Badge>
-                    ))}
-                    {remainingCategoryCount > 0 ? (
-                      <Badge variant="soft" className={styles.categoryBadge}>{`+${remainingCategoryCount}`}</Badge>
-                    ) : null}
-                  </>
-                )
-              }
-              return <span className="text-xs text-muted-foreground">未设置</span>
-            })()}
-          </div>
-          {loadError !== null ? (
-            <p role="alert" className="mt-2 text-sm text-destructive">
-              {formatApiError(loadError, '加载分类失败')}
-            </p>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-baseline gap-2">
+          <h3 className="text-[13px] font-medium text-foreground">分类</h3>
+          {loading ? (
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+              加载中…
+            </span>
+          ) : assigned !== undefined && visibleCategories.length === 0 ? (
+            <span className="text-xs text-muted-foreground">未设置</span>
           ) : null}
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           <Button
             variant="ghost"
             size="icon"
@@ -253,6 +229,30 @@ export function DatasetCategoryMultiSelect({
           </Dialog>
         </div>
       </div>
+
+      {!loading && visibleCategories.length > 0 ? (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {visibleCategories.map((id, index) => (
+            <Badge
+              key={id}
+              variant="soft"
+              className={styles.categoryBadge}
+              data-tone={getCategoryDomainTone(nameById.get(id) ?? id, index)}
+            >
+              {nameById.get(id) ?? id}
+            </Badge>
+          ))}
+          {remainingCategoryCount > 0 ? (
+            <Badge variant="soft" className={styles.categoryBadge}>{`+${remainingCategoryCount}`}</Badge>
+          ) : null}
+        </div>
+      ) : null}
+
+      {loadError !== null ? (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {formatApiError(loadError, '加载分类失败')}
+        </p>
+      ) : null}
     </section>
   )
 }

@@ -4,32 +4,48 @@ import type { BackendMetaDetails } from '@/lib/api/meta'
 import type { SystemStatus } from '@/types/settings'
 import { getParserLabel } from '@/lib/parser-options'
 import { cn } from '@/lib/utils'
-import { CheckCircle2, ChevronDown, XCircle } from '@/components/icons'
+import { ChevronDown } from '@/components/icons'
 import styles from '../settings.module.css'
 
 type SystemStatusSectionProps = { status: SystemStatus; backendMeta: BackendMetaDetails | null }
 
-function StatusRow({
+function formatHealthyDetail(message?: string): string | undefined {
+  if (!message) return undefined
+  const cleaned = message.replace(/\s*(已连接|已配置|connected|ready|ok|就绪)\s*$/i, '').trim()
+  if (!cleaned || /^(已连接|已配置|connected|ready|ok|就绪)$/i.test(cleaned)) return undefined
+  return cleaned
+}
+
+function StatusTile({
   label,
   ready,
   message,
   configuration = false,
 }: Readonly<{ label: string; ready: boolean; message?: string; configuration?: boolean }>) {
   const statusLabel = configuration ? (ready ? '已配置' : '未配置') : ready ? '已连接' : '未连接'
-  const detail = message === 'connected' || message === statusLabel ? undefined : message
+  const detail = ready ? formatHealthyDetail(message) : message && message !== statusLabel ? message : undefined
   return (
-    <div className={styles.statusRow}>
-      <dt className={styles.statusName}>{label}</dt>
-      <dd
-        className={cn(
-          styles.statusValue,
-          ready ? 'text-success' : configuration ? 'text-muted-foreground' : 'text-destructive',
-        )}
-      >
-        {ready ? <CheckCircle2 className="size-4 shrink-0" /> : <XCircle className="size-4 shrink-0" />}
-        <span>{statusLabel}</span>
-      </dd>
-      {detail ? <dd className={styles.statusDetail}>{detail}</dd> : null}
+    <div className={styles.statusTile} data-state={ready ? 'ready' : configuration ? 'idle' : 'error'}>
+      <div className={styles.statusTileHead}>
+        <dt className={cn(styles.statusName, !ready && configuration && 'text-muted-foreground')}>
+          <span
+            className={cn(
+              styles.statusDot,
+              ready ? 'bg-success' : configuration ? 'bg-muted-foreground/45' : 'bg-destructive',
+            )}
+            aria-hidden="true"
+          />
+          <span>{label}</span>
+        </dt>
+        <dd className={cn(styles.statusValue, ready || configuration ? 'sr-only' : 'text-destructive')}>
+          {statusLabel}
+        </dd>
+      </div>
+      {detail ? (
+        <dd className={styles.statusDetail} title={detail}>
+          {detail}
+        </dd>
+      ) : null}
     </div>
   )
 }
@@ -39,50 +55,32 @@ export function SystemStatusSection({ status, backendMeta }: Readonly<SystemStat
   const availableParsers = parsers.filter(([, info]) => info.enabled && info.available).length
   return (
     <div className={styles.statusGroups}>
-      <section className={styles.statusGroup} aria-labelledby="status-data-title">
-        <header className={styles.statusGroupHeader}>
-          <h3 id="status-data-title" className={styles.statusGroupTitle}>
-            数据服务
-          </h3>
-          <p className={styles.statusGroupHint}>数据库与向量索引</p>
-        </header>
-        <dl className={styles.statusItems}>
-          <StatusRow label="PostgreSQL" ready={status.database.connected} message={status.database.message} />
-          <StatusRow label="向量数据库" ready={status.milvus.connected} message={status.milvus.message} />
-        </dl>
-      </section>
-      <section className={styles.statusGroup} aria-labelledby="status-models-title">
-        <header className={styles.statusGroupHeader}>
-          <h3 id="status-models-title" className={styles.statusGroupTitle}>
-            模型
-          </h3>
-          <p className={styles.statusGroupHint}>对话与文档向量化</p>
-        </header>
-        <dl className={styles.statusItems}>
-          <StatusRow
-            label="语言模型"
-            ready={status.llm.configured}
-            message={status.llm.configured ? status.llm.model : undefined}
-            configuration
-          />
-          <StatusRow
-            label="向量模型"
-            ready={status.embedding.configured}
-            message={status.embedding.configured ? status.embedding.model : undefined}
-            configuration
-          />
-        </dl>
-      </section>
+      <dl className={styles.statusGrid} aria-label="核心服务与模型状态">
+        <StatusTile label="PostgreSQL" ready={status.database.connected} message={status.database.message} />
+        <StatusTile label="向量数据库" ready={status.milvus.connected} message={status.milvus.message} />
+        <StatusTile
+          label="语言模型"
+          ready={status.llm.configured}
+          message={status.llm.configured ? status.llm.model : undefined}
+          configuration
+        />
+        <StatusTile
+          label="向量模型"
+          ready={status.embedding.configured}
+          message={status.embedding.configured ? status.embedding.model : undefined}
+          configuration
+        />
+      </dl>
       {backendMeta !== null || parsers.length > 0 ? (
         <details open className={styles.statusParsers}>
           <summary className={cn(styles.statusSummary, 'focus-ring')}>
             <span>解析器与运行环境</span>
             {parsers.length ? (
               <span className={styles.statusParserCount}>
-                {availableParsers} / {parsers.length} 可用
+                {availableParsers} / {parsers.length}
               </span>
             ) : null}
-            <ChevronDown className={cn(styles.statusChevron, 'size-4 shrink-0 text-muted-foreground')} />
+            <ChevronDown className={cn(styles.statusChevron, 'size-3.5 shrink-0 text-muted-foreground')} />
           </summary>
           <div className={styles.statusParserBody}>
             {parsers.length ? (
@@ -91,9 +89,21 @@ export function SystemStatusSection({ status, backendMeta }: Readonly<SystemStat
                   const isAvailable = info.enabled && info.available
                   return (
                     <li key={key} title={info.message} className={styles.statusParserRow}>
-                      <span>{key === 'libreoffice' ? 'LibreOffice' : getParserLabel(key)}</span>
+                      <span className={cn(styles.statusParserName, !info.enabled && 'text-muted-foreground')}>
+                        <span
+                          className={cn(
+                            styles.statusDot,
+                            isAvailable ? 'bg-success' : info.enabled ? 'bg-destructive' : 'bg-muted-foreground/35',
+                          )}
+                          aria-hidden="true"
+                        />
+                        <span>{key === 'libreoffice' ? 'LibreOffice' : getParserLabel(key)}</span>
+                      </span>
                       <span
-                        className={cn(styles.statusParserState, isAvailable ? 'text-success' : 'text-muted-foreground')}
+                        className={cn(
+                          styles.statusParserState,
+                          isAvailable || !info.enabled ? 'sr-only' : 'text-destructive',
+                        )}
                       >
                         {isAvailable ? '可用' : info.enabled ? '不可用' : '未启用'}
                       </span>

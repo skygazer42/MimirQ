@@ -26,6 +26,8 @@ _ONTOLOGY_CONTEXT_INSTRUCTIONS = (
     " evaluation_reference_at is the rule evaluation time parameter, not a business event or fact change time."
     " Determine business chronology from the source attributes and their stated snapshot scope."
 )
+
+
 @dataclass(frozen=True)
 class GroundedContext:
     text: str
@@ -46,7 +48,9 @@ def _ontology_context_documents(context: dict[str, Any]) -> list[Document]:
                     "evaluation_reference_at": observation["observed_at"]
                 }
             metadata = {
-                "source": f"Published ontology {field}",
+                "source": "User-requested action proposal"
+                if field == "action_proposal"
+                else f"Published ontology {field}",
                 "ontology_evidence": True,
                 "ontology_observation": True,
                 "ontology_version_id": version,
@@ -372,4 +376,6 @@ def _build_context_part(
         max_per_chunk_chars=max_per_chunk_chars,
         max_per_chunk_tokens=max_per_chunk_tokens,
     )
+    if meta.get("ontology_kind") == "action_proposal":
+        return f"[User-requested action proposal; not document evidence]\n{content}"
     return f"[Source {idx}: {' | '.join(info_parts)}]\n{content}"

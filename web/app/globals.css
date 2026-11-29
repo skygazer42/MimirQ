@@ -16,14 +16,14 @@
     --font-code: 'Fira Code Variable', 'Fira Code', var(--font-mono);
 
     /* Surface choices do not override brand or semantic status tokens. */
-    --background: 30 20% 97%;
+    --background: 34 20% 97.1%;
     --foreground: 240 5.9% 10%;
 
-    /* Cards - White with subtle elevation */
-    --card: 0 0% 100%;
+    /* Cards - Warm ivory paper harmonized with the alabaster canvas */
+    --card: 36 30% 98.9%;
     --card-foreground: 240 5.9% 10%;
 
-    --popover: 0 0% 100%;
+    --popover: 36 30% 99.1%;
     --popover-foreground: 240 5.9% 10%;
 
     /* Primary - ink for actions; rust stays on focus and brand details. */
@@ -43,10 +43,10 @@
     --primary-900: 214 20% 10%;
 
     /* Secondary - warm stone for controls. */
-    --secondary: 30 12% 90.2%;
+    --secondary: 34 13% 91.5%;
     --secondary-foreground: 240 5.9% 10%;
 
-    --muted: 30 13% 93%;
+    --muted: 34 14% 93.8%;
     --muted-foreground: 215 10% 37%;
 
     /* Accent - approved rust; operational status colors stay separate. */
@@ -86,8 +86,8 @@
     --chart-8: 262 66% 74%; /* violet-light (gradient step) */
 
     /* Neutral structure with a rust keyboard-focus cue. */
-    --border: 30 12% 85.5%;
-    --input: 30 12% 81.5%;
+    --border: 34 12% 87%;
+    --input: 34 12% 83.2%;
     --ring: 13.5 62.8% 44.3%;
 
     /* Radius - Consistent Curves */
@@ -97,22 +97,22 @@
     --radius-3xl: 1.5rem;
 
     /* Code block background */
-    --code-background: 204 15.2% 93.5%;
+    --code-background: 34 14% 94.2%;
 
-    /* Sidebar - grounded warm stone below the canvas and white cards. */
-    --sidebar-background: 30 14% 92.6%;
+    /* Sidebar - grounded warm stone below the canvas and warm-ivory cards. */
+    --sidebar-background: 34 14% 94.2%;
     --sidebar-foreground: 240 5.9% 10%;
-    --sidebar-border: 30 12% 83.5%;
+    --sidebar-border: 34 12% 85.5%;
 
     /* Custom Shadows for depth */
-    --shadow-subtle: 0 1px 2px rgba(15, 23, 42, 0.07), 0 1px 1px rgba(15, 23, 42, 0.04);
-    --shadow-soft: 0 4px 12px -2px rgba(15, 23, 42, 0.1), 0 1px 3px rgba(15, 23, 42, 0.06);
-    --shadow-strong: 0 18px 40px -8px rgba(15, 23, 42, 0.18), 0 4px 14px -2px rgba(15, 23, 42, 0.08);
+    --shadow-subtle: 0 1px 2px rgba(41, 35, 28, 0.055), 0 1px 1px rgba(41, 35, 28, 0.03);
+    --shadow-soft: 0 4px 12px -2px rgba(41, 35, 28, 0.08), 0 1px 3px rgba(41, 35, 28, 0.045);
+    --shadow-strong: 0 18px 40px -8px rgba(41, 35, 28, 0.14), 0 4px 14px -2px rgba(41, 35, 28, 0.06);
 
     /* Surfaces: 0=canvas, 1=card, 2=secondary chrome, 3=popover. */
     --surface-0: var(--background);
     --surface-1: var(--card);
-    --surface-2: 30 14% 94.2%;
+    --surface-2: 34 16% 95.4%;
     --surface-3: var(--popover);
 
     /* Global app backdrop stays uniform; hierarchy comes from ruled surfaces. */
@@ -128,6 +128,8 @@
 
   html:not(.dark)[data-surface-theme='neutral'] {
     --background: 0 0% 100%;
+    --card: 0 0% 100%;
+    --popover: 0 0% 100%;
     --secondary: 240 4.8% 95.9%;
     --muted: 240 4.8% 95.9%;
     --border: 240 5.9% 84%;
@@ -140,6 +142,8 @@
 
   html:not(.dark)[data-surface-theme='classic'] {
     --background: 210 12.5% 96.9%;
+    --card: 0 0% 100%;
+    --popover: 0 0% 100%;
     --secondary: 210 13.3% 94.1%;
     --muted: 210 15.8% 92.5%;
     --border: 213.3 11.7% 84.9%;
