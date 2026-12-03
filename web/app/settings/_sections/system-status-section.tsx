@@ -1,151 +1,159 @@
 'use client'
 
-import type { BackendMetaDetails, SystemStatus } from '@/lib/api'
+import type { BackendMetaDetails } from '@/lib/api/meta'
+import type { SystemStatus } from '@/types/settings'
+import { getParserLabel } from '@/lib/parser-options'
 import { cn } from '@/lib/utils'
-import { CheckCircle2, Server, XCircle } from 'lucide-react'
-import { systemPageTokens } from '@/components/ui/system-page-tokens'
+import { ChevronDown } from '@/components/icons'
+import styles from '../settings.module.css'
 
-type SystemStatusSectionProps = {
-  status: SystemStatus
-  backendMeta: BackendMetaDetails | null
+type SystemStatusSectionProps = { status: SystemStatus; backendMeta: BackendMetaDetails | null }
+
+function formatHealthyDetail(message?: string): string | undefined {
+  if (!message) return undefined
+  const cleaned = message.replace(/\s*(已连接|已配置|connected|ready|ok|就绪)\s*$/i, '').trim()
+  if (!cleaned || /^(已连接|已配置|connected|ready|ok|就绪)$/i.test(cleaned)) return undefined
+  return cleaned
 }
 
-function StatusCard({
+function formatCompactParserName(key: string): string {
+  if (key === 'libreoffice') return 'LibreOffice'
+  return getParserLabel(key)
+    .replace(/\s*[（(][^）)]*[）)]\s*/g, '')
+    .replace(/\s*(结构化|版面解析|高级解析)$/, '')
+    .trim()
+}
+
+function StatusTile({
   label,
-  connected,
+  ready,
   message,
-}: Readonly<{ label: string; connected: boolean; message: string }>) {
+  configuration = false,
+}: Readonly<{ label: string; ready: boolean; message?: string; configuration?: boolean }>) {
+  const statusLabel = configuration ? (ready ? '已配置' : '未配置') : ready ? '已连接' : '未连接'
+  const detail = configuration
+    ? message
+    : ready
+      ? formatHealthyDetail(message)
+      : message && message !== statusLabel
+        ? message
+        : undefined
   return (
     <div
-      className={cn(
-        'rounded-lg border bg-info/[0.025] px-3 py-2.5 transition-colors',
-        connected
-          ? 'border-success/20'
-          : 'border-destructive/20'
-      )}
+      className={styles.statusTile}
+      data-state={configuration ? (ready ? 'configured' : 'idle') : ready ? 'ready' : 'error'}
     >
-      <div className="mb-1.5 flex items-center justify-between">
-        <span className={cn(systemPageTokens.microLabel, 'text-foreground/80')}>{label}</span>
-        {connected ? (
-          <CheckCircle2 className="h-4 w-4 text-success" />
-        ) : (
-          <XCircle className="h-4 w-4 text-destructive" />
-        )}
-      </div>
-      <p
-        className={cn(
-          'truncate text-[11px]',
-          connected ? 'text-success' : 'text-destructive'
-        )}
-      >
-        {message || (connected ? '已连接' : '未连接')}
-      </p>
+      <dt className={cn(styles.statusName, !ready && configuration && 'text-muted-foreground')}>
+        <span
+          className={cn(
+            styles.statusDot,
+            configuration ? styles.statusConfigurationMark : ready ? 'bg-success' : 'bg-destructive',
+          )}
+          aria-hidden="true"
+        />
+        <span>{label}</span>
+      </dt>
+      <dd className={styles.statusValue}>{statusLabel}</dd>
+      {detail ? (
+        <dd className={styles.statusDetail} title={detail}>
+          {configuration ? '· ' : null}
+          {detail}
+        </dd>
+      ) : null}
     </div>
   )
 }
 
-function formatParserName(key: string): string {
-  const labels: Record<string, string> = {
-    basic: '基础解析',
-    markitdown: 'MarkItDown',
-    pandoc: 'Pandoc',
-    libreoffice: 'LibreOffice',
-    deepdoc: 'DeepDoc',
-    deepseek_ocr: 'DeepSeek OCR',
-    qianfan_ocr: '千帆 OCR',
-    etl4llm: 'ETL4LLM',
-    marker: 'Marker',
-    paddle_vl: 'PaddleOCR-VL',
-    textin: 'TextIn',
-    olmocr: 'OLMOCR',
-    docling: 'Docling',
-    mineru: 'MinerU',
-    magicpdf: 'MagicPDF',
-  }
-  return labels[key] || key
-}
-
-export function SystemStatusSection({
-  status,
-  backendMeta,
-}: Readonly<SystemStatusSectionProps>) {
-  const parserEntries = Object.entries(status.parsers || {})
+export function SystemStatusSection({ status, backendMeta }: Readonly<SystemStatusSectionProps>) {
+  const parsers = Object.entries(status.parsers)
+  const enabledParsers = parsers.filter(([, info]) => info.enabled)
+  const availableParsers = enabledParsers.filter(([, info]) => info.available).length
 
   return (
-    <section className="space-y-3">
-      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
-        <StatusCard
-          label="PostgreSQL"
-          connected={status.database.connected}
-          message={status.database.message}
-        />
-        <StatusCard
-          label="Milvus"
-          connected={status.milvus.connected}
+    <div className={styles.statusGroups}>
+      <dl className={styles.statusGrid} aria-label="核心服务与模型状态">
+        <StatusTile label="PostgreSQL" ready={status.database.connected} message={status.database.message} />
+        <StatusTile
+          label={backendMeta?.features.vector_backend === 'milvus' ? '向量数据库 (Milvus)' : '向量数据库'}
+          ready={status.milvus.connected}
           message={status.milvus.message}
         />
-        <StatusCard
-          label="大语言模型（LLM）"
-          connected={status.llm.configured}
-          message={status.llm.model}
+        <StatusTile
+          label="语言模型"
+          ready={status.llm.configured}
+          message={status.llm.configured ? status.llm.model : undefined}
+          configuration
         />
-        <StatusCard
-          label="向量模型（Embedding）"
-          connected={status.embedding.configured}
-          message={status.embedding.model}
+        <StatusTile
+          label="向量模型"
+          ready={status.embedding.configured}
+          message={status.embedding.configured ? status.embedding.model : undefined}
+          configuration
         />
-      </div>
-
-      {backendMeta || parserEntries.length ? (
-        <div className="rounded-lg border border-info/15 bg-info/[0.025] p-3.5 shadow-none">
-          <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className={cn(systemPageTokens.microLabel, 'flex items-center gap-1.5 text-foreground/80')}>
-                <Server className="h-3.5 w-3.5 text-info" />
-                运行能力
-              </div>
-              <div className="mt-1 text-[11px] font-medium leading-5 text-muted-foreground">
-                API、运行环境与解析器可用性汇总
-              </div>
+      </dl>
+      <div className={styles.statusExtras}>
+        {parsers.length > 0 ? (
+          <details className={styles.statusParsers}>
+            <summary className={cn(styles.statusSummary, 'focus-ring')}>
+              <span className={styles.statusSummaryTitle}>解析器状态</span>
+              <span className={styles.statusParserCount}>
+                {availableParsers} / {parsers.length}
+              </span>
+              <ChevronDown className={cn(styles.statusChevron, 'size-3.5 shrink-0 text-muted-foreground')} />
+            </summary>
+            <div className={styles.statusParserBody}>
+              <ul aria-label="解析器状态" className={styles.statusParserList}>
+                {parsers.map(([key, info]) => {
+                  const isAvailable = info.enabled && info.available
+                  const fullName = key === 'libreoffice' ? 'LibreOffice' : getParserLabel(key)
+                  const shortName = formatCompactParserName(key)
+                  const tooltip = info.message ? `${fullName} · ${info.message}` : fullName
+                  return (
+                    <li
+                      key={key}
+                      title={tooltip}
+                      className={styles.statusParserChip}
+                      data-state={isAvailable ? 'ready' : info.enabled ? 'error' : 'idle'}
+                    >
+                      <span
+                        className={cn(
+                          styles.statusDot,
+                          isAvailable ? 'bg-success' : info.enabled ? 'bg-destructive' : 'bg-muted-foreground/35',
+                        )}
+                        aria-hidden="true"
+                      />
+                      <span className={cn(styles.statusParserName, !info.enabled && 'text-muted-foreground')}>
+                        {shortName}
+                      </span>
+                      <span className="sr-only">{isAvailable ? '可用' : info.enabled ? '不可用' : '未启用'}</span>
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
-            {backendMeta ? (
-              <div className="text-right text-[11px] font-medium leading-5 text-muted-foreground">
-                <div className="text-foreground">
-                  {backendMeta.name} · {backendMeta.api_version}
-                  {backendMeta.build?.sha ? ` · ${backendMeta.build.sha.slice(0, 7)}` : ''}
-                </div>
-                {backendMeta.runtime?.python ? <div>Python {backendMeta.runtime.python}</div> : null}
+          </details>
+        ) : null}
+        {backendMeta ? (
+          <dl aria-label="运行环境" className={styles.statusEnvironment}>
+            <div>
+              <dt>API</dt>
+              <dd>{backendMeta.api_version}</dd>
+            </div>
+            {backendMeta.runtime?.python ? (
+              <div>
+                <dt>Python</dt>
+                <dd>{backendMeta.runtime.python}</dd>
               </div>
             ) : null}
-          </div>
-
-          <div className="flex flex-wrap gap-1.5 border-t border-border/50 pt-3">
-            {parserEntries.map(([key, info]) => (
-              <span
-                key={key}
-                title={info.message || formatParserName(key)}
-                className={cn(
-                  'inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] font-semibold',
-                  info.available
-                    ? 'border-success/25 bg-success/10 text-success'
-                    : 'border-border/60 bg-muted/35 text-muted-foreground'
-                )}
-              >
-                <span
-                  className={cn(
-                    'size-1.5 rounded-full',
-                    info.available ? 'bg-success' : 'bg-muted-foreground/45'
-                  )}
-                />
-                {formatParserName(key)}
-                <span className="font-medium opacity-75">
-                  {info.available ? '可用' : '未启用'}
-                </span>
-              </span>
-            ))}
-          </div>
-        </div>
-      ) : null}
-    </section>
+            {backendMeta.build?.sha ? (
+              <div>
+                <dt>构建</dt>
+                <dd title={backendMeta.build.sha}>{backendMeta.build.sha.slice(0, 7)}</dd>
+              </div>
+            ) : null}
+          </dl>
+        ) : null}
+      </div>
+    </div>
   )
 }

@@ -1,0 +1,27 @@
+.dialog {
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  letter-spacing: normal;
+  line-break: strict;
+  -webkit-font-smoothing: antialiased;
+}
+
+.dialog :global([cmdk-item][aria-selected='true']) {
+  background-color: hsl(var(--surface-2));
+  box-shadow: inset 2px 0 0 hsl(var(--accent));
+  color: hsl(var(--foreground));
+}
+
+.dialog :global([cmdk-item][aria-selected='true']) svg {
+  color: hsl(var(--accent));
+}
+
+.dialog :global([cmdk-item][aria-selected='true'])::before {
+  display: none;
+}
+
+.dialog :global([cmdk-separator]) {
+  height: 8px;
+  margin: 0;
+  background: transparent;
+}

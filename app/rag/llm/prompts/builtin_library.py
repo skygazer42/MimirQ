@@ -165,7 +165,7 @@ _KG_EXTRACT_EVENT_SCHEMA_ZH = render_formal_json_prompt(
     task_rules=[
         (
             "来源说明：本模板复用并适配 Hyper-Extract AutoHypergraph 的通用 prompt/schema 思路"
-            "（Apache-2.0），仅用于抽取结构，不改变 MimirQ 召回排序。"
+            "（Apache-2.0），仅用于抽取结构，不改变既有召回排序。"
         ),
         "实体先抽取，事件/关系后抽取：先识别可独立命名的 entities，再把同一事实单元表示为 event container。",
         "每个参与者必须来自已抽取实体列表；不要创建未在实体列表中出现的参与者或关系。",
@@ -1298,8 +1298,8 @@ _JUDGE_CONTEXT_RECALL_RAGAS_ZH = render_formal_json_prompt(
 
 
 _JUDGE_CITATION_CORRECTNESS_ZH = render_formal_json_prompt(
-    role="引用正确性评测专家(护城河指标)",
-    objective="逐条核对答案中的引用是否真实存在、是否真正支持被引用的结论(MimirQ rag-evaluation P0 护城河 metric)。",
+    role="引用正确性评测专家",
+    objective="逐条核对答案中的引用是否真实存在、是否真正支持被引用的结论。",
     task_rules=[
         '对答案中每个引用(<source idx="N"/> 或 [来源: 文件名#页码])输出一条 citation_check。',
         "verdict = valid_and_supports / valid_but_unsupports / invalid_id / wrong_anchor。",
@@ -1516,7 +1516,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="kg_extract_graphrag_zh",
         name="知识图谱抽取（GraphRAG 中文）",
-        description="用于 KG 实体、关系和事件抽取，要求 evidence_quote 逐字证据。",
+        description="抽取知识图谱中的实体、关系和事件，保留逐字证据。",
         content=_KG_EXTRACT_GRAPHRAG_ZH,
         variables=["context", "max_events", "max_entities"],
         category="kg_extract",
@@ -1526,7 +1526,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="kg_extract_event_schema_zh",
         name="知识图谱抽取（Event Schema 中文）",
-        description="复用 Hyper-Extract 节点优先 schema 思路的通用 event-as-container 抽取模板。",
+        description="以事件为中心抽取实体与关系，输出结构化证据。",
         content=_KG_EXTRACT_EVENT_SCHEMA_ZH,
         variables=["context", "max_events", "max_entities"],
         category="kg_extract",
@@ -1536,7 +1536,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="judge_faithfulness_ragas_zh",
         name="事实一致性评测（RAGAS 中文）",
-        description="用于 LLM-as-Judge，将答案拆成原子事实并按上下文支持度评分。",
+        description="将答案拆成原子事实，按上下文支持程度评分。",
         content=_JUDGE_FAITHFULNESS_RAGAS_ZH,
         variables=["question", "contexts", "answer"],
         category="llm_judge",
@@ -1546,7 +1546,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="testset_generation_ragas_zh",
         name="评测集生成（RAGAS 中文）",
-        description="用于从文档片段生成带 ground truth 和逐字证据的 RAG 评测问答。",
+        description="从文档片段生成包含标准答案和逐字证据的评测问答。",
         content=_TESTSET_GENERATION_RAGAS_ZH,
         variables=["document_chunk", "n", "existing_questions"],
         category="testset_generation",
@@ -1557,9 +1557,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="rag_query_rewrite_zh",
         name="查询改写（澄清+规范）",
-        description=(
-            "规范化用户问题并生成多版本检索查询。灵感来源：Anthropic Prompt Engineering + Glean Query Understanding。"
-        ),
+        description="规范化用户问题，生成多个检索查询。",
         content=_RAG_QUERY_REWRITE_ZH,
         variables=["history", "question"],
         category="rag_query_rewrite",
@@ -1569,9 +1567,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="rag_hyde_zh",
         name="HyDE 假设性答案展开",
-        description=(
-            "生成假设性答案文档用于向量检索召回。灵感来源：Gao et al. 2022 ACL Hypothetical Document Embeddings。"
-        ),
+        description="生成假设性答案，扩展向量检索的召回范围。",
         content=_RAG_HYDE_ZH,
         variables=["question"],
         category="rag_query_rewrite",
@@ -1581,7 +1577,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="rag_step_back_zh",
         name="Step-back 上位概念展开",
-        description="把具体问题抽象为上位问题先召回背景。灵感来源：Zheng et al. 2023 DeepMind Step-back Prompting。",
+        description="将具体问题抽象为上位问题，先检索相关背景。",
         content=_RAG_STEP_BACK_ZH,
         variables=["question"],
         category="rag_query_rewrite",
@@ -1591,7 +1587,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="rag_multi_query_zh",
         name="多视角查询展开（N=5）",
-        description="为一个问题生成 N 个语义等价但角度不同的查询变体。灵感来源：LangChain MultiQueryRetriever。",
+        description="为同一问题生成语义等价、角度不同的查询。",
         content=_RAG_MULTI_QUERY_ZH,
         variables=["question", "n"],
         category="rag_query_rewrite",
@@ -1601,7 +1597,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="rag_decomposition_zh",
         name="复杂问题分解",
-        description="把多跳问题拆解为可独立检索的原子子问题。灵感来源：DSP / Adaptive-RAG ICLR'24。",
+        description="将复杂问题拆解为可独立检索的子问题。",
         content=_RAG_DECOMPOSITION_ZH,
         variables=["question"],
         category="rag_query_rewrite",
@@ -1612,7 +1608,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="rag_context_compress_zh",
         name="上下文压缩抽取",
-        description="从长上下文中只保留与问题强相关的片段。灵感来源：LongLLMLingua / Contextual Compression。",
+        description="从长上下文中提取与问题直接相关的片段。",
         content=_RAG_CONTEXT_COMPRESS_ZH,
         variables=["question", "context"],
         category="rag_post_retrieval",
@@ -1622,7 +1618,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="rag_route_classify_zh",
         name="查询意图分类路由",
-        description="判断问题复杂度路由到合适的 RAG 策略。灵感来源：Adaptive-RAG ICLR'24。",
+        description="判断问题复杂度，选择合适的检索策略。",
         content=_RAG_ROUTE_CLASSIFY_ZH,
         variables=["question"],
         category="rag_post_retrieval",
@@ -1632,10 +1628,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="rag_self_critique_zh",
         name="Self-RAG 自我批判",
-        description=(
-            "对草稿答案做 grounding/relevance/completeness/hallucination 四维评估。"
-            "灵感来源：Asai et al. ICLR'24 Self-RAG。"
-        ),
+        description="检查草稿答案的证据支持、相关性、完整性与事实准确性。",
         content=_RAG_SELF_CRITIQUE_ZH,
         variables=["question", "draft_answer", "context"],
         category="rag_post_retrieval",
@@ -1645,9 +1638,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="rag_crag_critic_zh",
         name="CRAG 检索质量评分",
-        description=(
-            "对检索片段评估支持度并决策 use/refine/web_search 路径。灵感来源：Yan et al. EMNLP'24 Corrective RAG。"
-        ),
+        description="评估检索片段，判断应直接使用、补充检索还是搜索网页。",
         content=_RAG_CRAG_CRITIC_ZH,
         variables=["question", "retrieved_chunks"],
         category="rag_post_retrieval",
@@ -1658,17 +1649,17 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="rag_answer_extractive_zh",
         name="抽取式答案（先证据后结论）",
-        description="先列证据再给结论的可审计答案格式。灵感来源：IBM Champion Blueprint + 本仓 commit c134a3d。",
+        description="先列原文证据，再给出可核对的结论。",
         content=_RAG_ANSWER_EXTRACTIVE_ZH,
         variables=["context", "question"],
         category="rag_answer",
-        tags=_tags("rag", "answer", "extractive", "ibm_champion", "zh"),
+        tags=_tags("rag", "answer", "extractive", "zh"),
         version=1,
     ),
     BuiltinPromptTemplate(
         template_key="rag_answer_summary_zh",
         name="文档摘要（map-reduce）",
-        description="对多份文档先 per-doc 摘要再 reduce 综合。灵感来源：LangChain summarize_chain map_reduce。",
+        description="逐份提取文档要点，再汇总为综合摘要。",
         content=_RAG_ANSWER_SUMMARY_ZH,
         variables=["documents"],
         category="rag_answer",
@@ -1678,20 +1669,17 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="rag_answer_compare_zh",
         name="跨实体对比答案",
-        description="对多个实体在指定维度结构化对比，输出表格式答案。灵感来源：IBM Champion 8 维难点之跨实体比较。",
+        description="按指定维度比较多个对象，输出对比表。",
         content=_RAG_ANSWER_COMPARE_ZH,
         variables=["entities", "context", "question"],
         category="rag_answer",
-        tags=_tags("rag", "answer", "compare", "ibm_champion", "zh"),
+        tags=_tags("rag", "answer", "compare", "zh"),
         version=1,
     ),
     BuiltinPromptTemplate(
         template_key="rag_answer_refuse_check_zh",
         name="拒答策略自检",
-        description=(
-            "对草稿答案做 grounding + scope + safety 三检查，必要时输出拒答。"
-            "灵感来源：Anthropic safety + refusal_policy。"
-        ),
+        description="检查草稿答案的证据、范围与安全边界，必要时拒答。",
         content=_RAG_ANSWER_REFUSE_CHECK_ZH,
         variables=["context", "question", "draft_answer"],
         category="rag_answer",
@@ -1702,7 +1690,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="kg_entity_canonicalize_zh",
         name="实体合并归一化",
-        description="对候选实体做去重、别名合并、缩写归一。灵感来源：GraphRAG entity resolution + KG quality。",
+        description="去除重复实体，合并别名并统一缩写。",
         content=_KG_ENTITY_CANONICALIZE_ZH,
         variables=["candidate_entities"],
         category="kg_canonicalize",
@@ -1712,7 +1700,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="kg_relation_canonicalize_zh",
         name="关系谓词归一化",
-        description="把多变关系动词映射到本体的有限谓词集合。灵感来源：OpenIE + 本体约束。",
+        description="将不同关系表述映射为本体规定的谓词。",
         content=_KG_RELATION_CANONICALIZE_ZH,
         variables=["candidate_relations", "ontology"],
         category="kg_canonicalize",
@@ -1722,7 +1710,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="kg_path_verbalize_zh",
         name="KG 子图路径口语化",
-        description="把 SPO 三元组链路口语化为中文推理叙述。灵感来源：PoG WWW'25 / ToG ICLR'24。",
+        description="将图谱关系路径转为易读的中文推理说明。",
         content=_KG_PATH_VERBALIZE_ZH,
         variables=["question", "path_triples"],
         category="kg_verbalize",
@@ -1733,9 +1721,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="chunk_contextual_header_zh",
         name="Contextual chunk 头",
-        description=(
-            "为每个 chunk 生成上下文锚定头提升孤立检索可解释性。灵感来源：Anthropic Contextual Retrieval 2024-09。"
-        ),
+        description="为文档切片补充上下文说明，帮助理解检索结果。",
         content=_CHUNK_CONTEXTUAL_HEADER_ZH,
         variables=["chunk", "document_summary"],
         category="chunk_meta",
@@ -1745,9 +1731,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="chunk_metadata_triplet_zh",
         name="Chunk 三字段元数据",
-        description=(
-            "为每个 chunk 生成 summary/keywords/hypothetical_questions 三字段。灵感来源：PoC-to-MVP delivery plan。"
-        ),
+        description="为文档切片生成摘要、关键词和候选问题。",
         content=_CHUNK_METADATA_TRIPLET_ZH,
         variables=["chunk"],
         category="chunk_meta",
@@ -1757,7 +1741,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="chunk_question_seed_zh",
         name="HyDE 问题种子生成（chunk 级）",
-        description="为单个 chunk 生成 N 个高质量种子问题用于评测/HyDE 检索。灵感来源：IBM Champion 评测合成 + HyDE。",
+        description="根据文档切片生成种子问题，用于评测和 HyDE 检索。",
         content=_CHUNK_QUESTION_SEED_ZH,
         variables=["chunk", "n"],
         category="chunk_meta",
@@ -1768,7 +1752,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="judge_answer_relevance_ragas_zh",
         name="答案相关性评测（RAGAS）",
-        description="评估答案是否切题，通过反向生成问题计算相似度。灵感来源：RAGAS Answer Relevance。",
+        description="通过反向生成问题，评估答案是否切题。",
         content=_JUDGE_ANSWER_RELEVANCE_RAGAS_ZH,
         variables=["question", "answer"],
         category="llm_judge",
@@ -1778,7 +1762,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="judge_context_precision_ragas_zh",
         name="上下文精度评测（RAGAS）",
-        description="MAP-style 评估检索 chunk 的排序质量。灵感来源：RAGAS Context Precision。",
+        description="评估检索片段的相关性与排序质量。",
         content=_JUDGE_CONTEXT_PRECISION_RAGAS_ZH,
         variables=["question", "ground_truth", "contexts"],
         category="llm_judge",
@@ -1788,7 +1772,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="judge_context_recall_ragas_zh",
         name="上下文召回评测（RAGAS）",
-        description="评估检索上下文是否覆盖 ground truth 中所有原子事实。灵感来源：RAGAS Context Recall。",
+        description="评估检索上下文是否覆盖标准答案中的事实。",
         content=_JUDGE_CONTEXT_RECALL_RAGAS_ZH,
         variables=["answer", "contexts"],
         category="llm_judge",
@@ -1797,18 +1781,18 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     ),
     BuiltinPromptTemplate(
         template_key="judge_citation_correctness_zh",
-        name="引用正确性评测（护城河指标）",
-        description="逐条核对答案中引用的真实性与支持度。灵感来源：MimirQ rag-evaluation P0 护城河 metric。",
+        name="引用正确性评测",
+        description="逐条核对答案中的引用是否真实、是否支持结论。",
         content=_JUDGE_CITATION_CORRECTNESS_ZH,
         variables=["answer", "contexts", "citations"],
         category="llm_judge",
-        tags=_tags("citation", "evaluation", "moat", "zh"),
+        tags=_tags("citation", "evaluation", "zh"),
         version=1,
     ),
     BuiltinPromptTemplate(
         template_key="judge_atomic_fact_zh",
         name="原子事实评测",
-        description="把答案完全拆解为不可再分的原子事实并逐条判定支持度。灵感来源：RAGAS Atomic Fact。",
+        description="将答案拆成原子事实，逐条核对证据支持。",
         content=_JUDGE_ATOMIC_FACT_ZH,
         variables=["answer", "contexts"],
         category="llm_judge",
@@ -1819,7 +1803,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="vertical_finance_annual_report_zh",
         name="A 股年报问答（口径警示）",
-        description="基于上市公司年报回答，强调时态/口径/单位辨析。灵感来源：IBM Champion 8 维难点 + 一表多义口径。",
+        description="根据上市公司年报回答问题，核对时间、统计口径和单位。",
         content=_VERTICAL_FINANCE_ANNUAL_REPORT_ZH,
         variables=["context", "question"],
         category="vertical_finance",
@@ -1829,7 +1813,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="vertical_legal_clause_compare_zh",
         name="法规条款比对",
-        description="对两份法规/合同条款逐句结构化比对，输出增删改差异。灵感来源：rag-compliance-automation P1-1。",
+        description="逐句比较法规或合同条款，列出增删改差异。",
         content=_VERTICAL_LEGAL_CLAUSE_COMPARE_ZH,
         variables=["clause_a", "clause_b"],
         category="vertical_legal",
@@ -1839,7 +1823,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="vertical_legal_redline_zh",
         name="合规红线检测",
-        description="对文档按 redlines 清单扫描违规点并给出整改建议。灵感来源：rag-compliance-automation P1-1。",
+        description="按合规红线清单检查文档，列出违规点与整改建议。",
         content=_VERTICAL_LEGAL_REDLINE_ZH,
         variables=["document", "redlines"],
         category="vertical_legal",
@@ -1849,9 +1833,7 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
     BuiltinPromptTemplate(
         template_key="vertical_government_redhead_zh",
         name="政府公文红头解析",
-        description=(
-            "抽取公文的红头、文号、章节、签发人等结构化信息。灵感来源：rag-system-landscape 中文 4.4 公文格式。"
-        ),
+        description="抽取公文的红头、文号、章节和签发人等信息。",
         content=_VERTICAL_GOVERNMENT_REDHEAD_ZH,
         variables=["document"],
         category="vertical_government",
@@ -1863,7 +1845,12 @@ _BUILTIN_PROMPT_TEMPLATES: tuple[BuiltinPromptTemplate, ...] = (
 
 def list_builtin_prompt_templates() -> list[BuiltinPromptTemplate]:
     return [
-        template if template.version >= _FORMAL_VERSION else replace(template, version=_FORMAL_VERSION)
+        replace(
+            template,
+            version=max(template.version, _FORMAL_VERSION),
+            variables=list(template.variables),
+            tags=list(template.tags),
+        )
         for template in _BUILTIN_PROMPT_TEMPLATES
     ]
 

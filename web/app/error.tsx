@@ -9,5 +9,5 @@ export default function GlobalErrorPage({
   error: Error & { digest?: string }
   reset: () => void
 }>) {
-  return <RouteError error={error} reset={reset} fullScreen />
+  return <RouteError error={error} reset={reset} />
 }

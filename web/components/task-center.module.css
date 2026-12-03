@@ -1,0 +1,23 @@
+.root {
+  position: fixed;
+  right: calc(1rem + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--task-center-bottom, 1rem) + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: min(26rem, calc(100vw - 2rem - env(safe-area-inset-right, 0px)));
+  max-height: calc(100dvh - var(--task-center-bottom, 1rem) - env(safe-area-inset-bottom, 0px) - 5rem);
+}
+
+@media (width < 768px) {
+  /* Reserve the 48px trigger and its gutters below the workspace controls. */
+  :global(body):has(.root) :global([data-app-frame]) {
+    height: calc(100dvh - 80px - env(safe-area-inset-bottom, 0px));
+  }
+}

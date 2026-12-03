@@ -11,6 +11,7 @@ import parsingMessages from './zh-CN/parsing'
 import commandMessages from './zh-CN/command'
 import governanceMessages from './zh-CN/governance'
 import reportsMessages from './zh-CN/reports'
+import evaluationMessages from './zh-CN/evaluation'
 
 const zhCNMessages = {
   ...commonMessages,
@@ -26,6 +27,7 @@ const zhCNMessages = {
   ...commandMessages,
   ...governanceMessages,
   ...reportsMessages,
+  ...evaluationMessages,
 } as const
 
 export default zhCNMessages

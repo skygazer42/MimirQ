@@ -1,652 +1,868 @@
-/**
- * AI 生成测试问题对话框
- * 
- * 功能：
- * - 选择生成来源（文档或对话）
- * - 配置生成参数
- * - 预览生成结果
- * - 批量编辑和保存
- */
-
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
-import { useState, useEffect } from 'react'
-import { evaluationApi, documentApi, chatApi, datasetApi } from '@/lib/api'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { CheckCircle2, ChevronRight, FileText, Info, MessageSquare, Sparkles, X } from '@/components/icons'
+import { DatasetSelectField } from '@/components/ops/dataset-select-field'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { LoadingButton } from '@/components/ui/loading-button'
+import { WorkspaceNotice } from '@/components/ui/operational-workspace'
+import { Switch } from '@/components/ui/switch'
+import { evaluationApi, documentApi, chatApi } from '@/lib/api'
+import { formatApiError } from '@/lib/api-errors'
+import { getAuthSessionKey, subscribeAuthSession } from '@/lib/auth-storage'
 import { queryKeys } from '@/lib/query-keys'
+import {
+  QUESTION_TYPE_OPTIONS,
+  conversationQuestionRequestSchema,
+  documentQuestionRequestSchema,
+  questionDocumentPageSchema,
+  type QuestionType,
+} from '@/lib/question-generation-schema'
+import { cn, detachPromise } from '@/lib/utils'
 import type {
-  GeneratedQuestion,
   TestGenFromDocsRequest,
   TestGenFromConversationsRequest,
-  Document,
-  Conversation,
-  Dataset,
+  TestGenResponse,
+  DocumentList,
+  ConversationListResponse,
 } from '@/types'
-import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { Sparkles, Loader2, FileText, MessageSquare, CheckCircle2, AlertCircle, ChevronRight, Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
-import { cn } from '@/lib/utils'
-import { formatApiError } from '@/lib/api-errors'
 
-interface TestGenerationDialogProps {
+type SourceType = 'documents' | 'conversations'
+type Step = 'select_source' | 'configure' | 'preview'
+type GenerationRequest =
+  | { sourceType: 'documents'; params: TestGenFromDocsRequest }
+  | { sourceType: 'conversations'; params: TestGenFromConversationsRequest }
+type GenerationResult = {
+  autoSave: boolean
+  response: Extract<TestGenResponse, { status: 'completed' }>
+}
+type SourceOption = { id: string; label: string; description?: string }
+type DocumentSourceView = Readonly<{ data: DocumentList; datasetId: string; search: string; page: number }>
+type ConversationSourceView = Readonly<{ data: ConversationListResponse; search: string; offsets: readonly number[] }>
+
+type TestGenerationDialogProps = {
   open: boolean
   onClose: () => void
-  onGenerated?: () => void
-  initialSourceType?: 'documents' | 'conversations'
+  onCasesSaved?: (caseIds: readonly string[]) => void
+  initialSourceType?: SourceType
   initialDatasetId?: string
   initialDocumentIds?: string[]
 }
 
-type SourceType = 'documents' | 'conversations'
-type Step = 'select_source' | 'configure' | 'preview'
+const SOURCE_PAGE_SIZE = 50
 
-const TEST_GEN_DOCUMENT_PARAMS = { limit: 100, status: 'completed' as const }
-const TEST_GEN_CONVERSATION_PARAMS = { limit: 100 }
-
-const EMPTY_DOCUMENTS: Document[] = []
-const EMPTY_CONVERSATIONS: Conversation[] = []
-const EMPTY_DATASETS: Dataset[] = []
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
-}
-
-function getQuestionType(metadata: unknown): string | null {
-  if (!isRecord(metadata)) return null
-  return typeof metadata.question_type === 'string' && metadata.question_type.trim()
-    ? metadata.question_type
-    : null
-}
-
-export function TestGenerationDialog({
-  open,
-  onClose,
-  onGenerated,
-  initialSourceType,
-  initialDatasetId,
-  initialDocumentIds,
-}: Readonly<TestGenerationDialogProps>) {
-  const [step, setStep] = useState<Step>('select_source')
-  const [sourceType, setSourceType] = useState<SourceType>('documents')
-
-  // 选择状态
-  const [selectedDatasetId, setSelectedDatasetId] = useState<string>('')
-  const [selectedDocumentIds, setSelectedDocumentIds] = useState<Set<string>>(new Set())
-  const [selectedConversationIds, setSelectedConversationIds] = useState<Set<string>>(new Set())
-
-  // 配置参数
-  const [numQuestions, setNumQuestions] = useState(10)
-  const [questionTypes, setQuestionTypes] = useState<string[]>(['factual', 'multi_hop', 'comparison'])
-  const [qualityThreshold, setQualityThreshold] = useState(0.7)
-  const [autoSave, setAutoSave] = useState(true)
-
-  // 生成状态
-  const [isGenerating, setIsGenerating] = useState(false)
-  const [generatedQuestions, setGeneratedQuestions] = useState<GeneratedQuestion[]>([])
-  const [savedCaseIds, setSavedCaseIds] = useState<string[]>([])
-  const [error, setError] = useState<string>('')
-
-  const documentsQuery = useQuery({
-    queryKey: queryKeys.documents.list(TEST_GEN_DOCUMENT_PARAMS),
-    enabled: open && sourceType === 'documents',
-    queryFn: () => documentApi.list(TEST_GEN_DOCUMENT_PARAMS),
-  })
-  const datasetsQuery = useQuery({
-    queryKey: queryKeys.datasets.exhaustive({ purpose: 'test-generation' }),
-    enabled: open && sourceType === 'documents',
-    queryFn: () => datasetApi.listAll(),
-  })
-  const conversationsQuery = useQuery({
-    queryKey: queryKeys.chat.conversations(TEST_GEN_CONVERSATION_PARAMS),
-    enabled: open && sourceType === 'conversations',
-    queryFn: () => chatApi.listConversations(TEST_GEN_CONVERSATION_PARAMS),
-  })
-
-  const documents = documentsQuery.data?.items ?? EMPTY_DOCUMENTS
-  const datasets = datasetsQuery.data ?? EMPTY_DATASETS
-  const conversations = conversationsQuery.data?.items ?? EMPTY_CONVERSATIONS
-  const isLoadingData =
-    (sourceType === 'documents' && (documentsQuery.isLoading || datasetsQuery.isLoading)) ||
-    (sourceType === 'conversations' && conversationsQuery.isLoading)
-
-  useEffect(() => {
-    if (!open) return
-
-    // Preselect support (enterprise workflow: chunk -> ingest -> generate tests).
-    if (initialDatasetId) setSelectedDatasetId(initialDatasetId)
-    if (initialDocumentIds?.length) {
-      setSourceType('documents')
-      setSelectedDocumentIds(new Set(initialDocumentIds))
-      setStep('configure')
-    } else if (initialSourceType) {
-      setSourceType(initialSourceType)
+export function TestGenerationDialog({ open, onClose, onCasesSaved, ...initial }: Readonly<TestGenerationDialogProps>) {
+  const t = useTranslations('TestGenerationDialog')
+  const queryClient = useQueryClient()
+  const sessionKey = useSyncExternalStore(subscribeAuthSession, getAuthSessionKey, getAuthSessionKey)
+  const requests = useRef(new Map<string, Promise<TestGenResponse>>())
+  const [pendingSessions, setPendingSessions] = useState<ReadonlySet<string>>(new Set())
+  const ownerRef = useRef<{ active: boolean } | null>(null)
+  useLayoutEffect(() => {
+    const owner = { active: true }
+    ownerRef.current = owner
+    return () => {
+      owner.active = false
     }
-  }, [open, initialSourceType, initialDatasetId, initialDocumentIds])
+  }, [])
 
-  useEffect(() => {
-    const error =
-      sourceType === 'documents'
-        ? (documentsQuery.error || datasetsQuery.error)
-        : conversationsQuery.error
-    if (!error) return
-    console.error('加载数据失败:', error)
-    toast.error(formatApiError(error, '加载数据失败'))
-  }, [
-    conversationsQuery.error,
-    datasetsQuery.error,
-    documentsQuery.error,
-    sourceType,
-  ])
-
-  const resetState = () => {
-    setStep('select_source')
-    setSelectedDocumentIds(new Set())
-    setSelectedConversationIds(new Set())
-    setGeneratedQuestions([])
-    setSavedCaseIds([])
-    setError('')
-  }
-
-  useEffect(() => {
-    if (!open) resetState()
-  }, [open])
-
-  // 关闭对话框
-  const handleClose = () => {
-    onClose()
-  }
-
-  // 切换文档选择
-  const toggleDocument = (docId: string) => {
-    const newSet = new Set(selectedDocumentIds)
-    if (newSet.has(docId)) {
-      newSet.delete(docId)
-    } else {
-      newSet.add(docId)
-    }
-    setSelectedDocumentIds(newSet)
-  }
-
-  // 切换对话选择
-  const toggleConversation = (convId: string) => {
-    const newSet = new Set(selectedConversationIds)
-    if (newSet.has(convId)) {
-      newSet.delete(convId)
-    } else {
-      newSet.add(convId)
-    }
-    setSelectedConversationIds(newSet)
-  }
-
-  // 切换问题类型
-  const toggleQuestionType = (type: string) => {
-    if (questionTypes.includes(type)) {
-      setQuestionTypes(questionTypes.filter((t) => t !== type))
-    } else {
-      setQuestionTypes([...questionTypes, type])
-    }
-  }
-
-  // 生成问题
-  const handleGenerate = async () => {
-    setIsGenerating(true)
-    setError('')
-
+  async function submit(request: GenerationRequest): Promise<TestGenResponse> {
+    if (getAuthSessionKey() !== sessionKey) throw new Error(t('errors.sessionChanged'))
+    if (requests.current.has(sessionKey)) throw new Error(t('errors.generationPending'))
+    const owner = ownerRef.current!
+    const promise =
+      request.sourceType === 'documents'
+        ? evaluationApi.generateFromDocuments(request.params)
+        : evaluationApi.generateFromConversations(request.params)
+    requests.current.set(sessionKey, promise)
+    setPendingSessions(new Set(requests.current.keys()))
     try {
-      let result
-
-      if (sourceType === 'documents') {
-        if (selectedDocumentIds.size === 0 && !selectedDatasetId) {
-          toast.error('请至少选择一个文档或知识库')
-          return
-        }
-
-        const params: TestGenFromDocsRequest = {
-          dataset_id: selectedDatasetId || undefined,
-          document_ids: Array.from(selectedDocumentIds),
-          num_questions: numQuestions,
-          question_types: questionTypes,
-          auto_save_as_cases: autoSave,
-        }
-
-        result = await evaluationApi.generateFromDocuments(params)
-      } else {
-        if (selectedConversationIds.size === 0) {
-          toast.error('请至少选择一个对话')
-          return
-        }
-
-        const params: TestGenFromConversationsRequest = {
-          conversation_ids: Array.from(selectedConversationIds),
-          num_questions: numQuestions,
-          quality_threshold: qualityThreshold,
-          auto_save_as_cases: autoSave,
-        }
-
-        result = await evaluationApi.generateFromConversations(params)
-      }
-
-      if (result.status === 'completed') {
-        setGeneratedQuestions(result.generated_questions)
-        setSavedCaseIds(result.saved_case_ids || [])
-        setStep('preview')
-        if (autoSave) {
-          toast.success(`成功生成 ${result.generated_questions.length} 个问题，已保存 ${result.saved_case_ids?.length || 0} 个用例`)
-        } else {
-          toast.success(`成功生成 ${result.generated_questions.length} 个问题`)
-        }
-      } else {
-        setError(result.error_message || '生成失败')
-        toast.error('生成失败')
-      }
-    } catch (error: unknown) {
-      console.error('生成问题失败:', error)
-      const msg = formatApiError(error, '生成问题失败')
-      setError(msg)
-      toast.error(msg)
+      return await promise
     } finally {
-      setIsGenerating(false)
+      requests.current.delete(sessionKey)
+      if (owner.active) setPendingSessions(new Set(requests.current.keys()))
+      if (getAuthSessionKey() === sessionKey && request.params.auto_save_as_cases !== false) {
+        detachPromise(queryClient.invalidateQueries({ queryKey: queryKeys.evaluations.regressionCaseLists() }))
+      }
     }
   }
 
-  // 删除生成的问题
-  const handleDeleteQuestion = (index: number) => {
-    setGeneratedQuestions(generatedQuestions.filter((_, i) => i !== index))
-  }
-
-  // 完成并关闭
-  const handleFinish = () => {
-    onGenerated?.()
-    handleClose()
-  }
-
-  if (!open) return null
-
+  const editorKey = JSON.stringify([
+    sessionKey,
+    initial.initialSourceType,
+    initial.initialDatasetId,
+    initial.initialDocumentIds,
+  ])
   return (
     <Dialog
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen) handleClose()
+        if (!nextOpen) onClose()
       }}
     >
-      <DialogContent className="flex flex-col max-w-4xl w-full max-h-[90vh] p-0 gap-0 bg-card overflow-hidden sm:rounded-2xl">
-        {/* 头部 */}
-        <div className="flex items-center justify-between p-6 border-b border-border">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10 text-primary border border-border/60">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <DialogTitle className="text-lg font-semibold text-foreground">AI 生成测试问题</DialogTitle>
-              <p className="text-xs text-muted-foreground">
-                {step === 'select_source' && '选择生成来源'}
-                {step === 'configure' && '配置生成参数'}
-                {step === 'preview' && '预览生成结果'}
-              </p>
-            </div>
-          </div>
+      {open ? (
+        <GenerationContent
+          key={editorKey}
+          {...initial}
+          onClose={onClose}
+          onCasesSaved={onCasesSaved}
+          sessionKey={sessionKey}
+          pending={pendingSessions.has(sessionKey)}
+          submit={submit}
+        />
+      ) : null}
+    </Dialog>
+  )
+}
+
+function GenerationContent({
+  onClose,
+  onCasesSaved,
+  initialSourceType,
+  initialDatasetId,
+  initialDocumentIds,
+  sessionKey,
+  pending,
+  submit,
+}: Readonly<
+  Omit<TestGenerationDialogProps, 'open'> & {
+    sessionKey: string
+    pending: boolean
+    submit: (request: GenerationRequest) => Promise<TestGenResponse>
+  }
+>) {
+  const t = useTranslations('TestGenerationDialog')
+  const commonT = useTranslations('Common')
+  const formId = useId()
+  const hasInitialDocuments = initialDocumentIds !== undefined && initialDocumentIds.length > 0
+  const [step, setStep] = useState<Step>(hasInitialDocuments ? 'configure' : 'select_source')
+  const [sourceType, setSourceType] = useState<SourceType>(
+    hasInitialDocuments ? 'documents' : (initialSourceType ?? 'documents'),
+  )
+  const [selectedDatasetId, setSelectedDatasetId] = useState(initialDatasetId === undefined ? '' : initialDatasetId)
+  const [selectedDocuments, setSelectedDocuments] = useState<ReadonlyMap<string, string>>(
+    () => new Map(initialDocumentIds?.map((id) => [id, id] as const)),
+  )
+  const [selectedConversations, setSelectedConversations] = useState<ReadonlyMap<string, string>>(new Map())
+  const [documentSearch, setDocumentSearch] = useState('')
+  const [conversationSearch, setConversationSearch] = useState('')
+  const [documentPage, setDocumentPage] = useState(0)
+  const [conversationOffsets, setConversationOffsets] = useState<readonly number[]>([0])
+  const [documentView, setDocumentView] = useState<DocumentSourceView | null>(null)
+  const [conversationView, setConversationView] = useState<ConversationSourceView | null>(null)
+  const [numQuestions, setNumQuestions] = useState(10)
+  const [questionTypes, setQuestionTypes] = useState<ReadonlySet<QuestionType>>(
+    () => new Set(['factual', 'multi_hop', 'comparison']),
+  )
+  const [qualityThreshold, setQualityThreshold] = useState(0.7)
+  const [autoSave, setAutoSave] = useState(true)
+  const [result, setResult] = useState<GenerationResult | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const scopeRef = useRef<{ active: boolean } | null>(null)
+  useLayoutEffect(() => {
+    const scope = { active: true }
+    scopeRef.current = scope
+    return () => {
+      scope.active = false
+    }
+  }, [])
+
+  const documentParams = {
+    limit: SOURCE_PAGE_SIZE,
+    skip: documentPage * SOURCE_PAGE_SIZE,
+    status: 'completed',
+    dataset_id: selectedDatasetId === '' ? undefined : selectedDatasetId,
+    q: documentSearch.trim(),
+  }
+  const documentsQuery = useQuery({
+    queryKey: queryKeys.documents.list(documentParams),
+    enabled: sourceType === 'documents',
+    queryFn: async ({ signal }) => {
+      const page = await documentApi.list(documentParams, { signal })
+      questionDocumentPageSchema.parse(page)
+      return page
+    },
+  })
+  const conversationParams = {
+    limit: SOURCE_PAGE_SIZE,
+    skip: conversationOffsets[conversationOffsets.length - 1],
+    q: conversationSearch.trim(),
+  }
+  const conversationsQuery = useQuery({
+    queryKey: queryKeys.chat.conversations(conversationParams),
+    enabled: sourceType === 'conversations',
+    queryFn: ({ signal }) => chatApi.listConversations(conversationParams, { signal }),
+  })
+
+  useLayoutEffect(() => {
+    if (documentsQuery.data === undefined || documentsQuery.error !== null || documentsQuery.isPlaceholderData) return
+    setDocumentView({
+      data: documentsQuery.data,
+      datasetId: selectedDatasetId,
+      search: documentSearch,
+      page: documentPage,
+    })
+  }, [
+    documentsQuery.data,
+    documentsQuery.error,
+    documentsQuery.isPlaceholderData,
+    selectedDatasetId,
+    documentSearch,
+    documentPage,
+  ])
+  useLayoutEffect(() => {
+    if (
+      conversationsQuery.data === undefined ||
+      conversationsQuery.error !== null ||
+      conversationsQuery.isPlaceholderData
+    )
+      return
+    setConversationView({ data: conversationsQuery.data, search: conversationSearch, offsets: conversationOffsets })
+  }, [
+    conversationsQuery.data,
+    conversationsQuery.error,
+    conversationsQuery.isPlaceholderData,
+    conversationSearch,
+    conversationOffsets,
+  ])
+
+  let choices: SourceOption[] = []
+  let displayedScope: string | null = null
+  if (sourceType === 'documents' && documentView !== null) {
+    choices = documentView.data.items.map((document) => ({
+      id: document.id,
+      label: document.filename,
+      ...(document.chunk_count == null
+        ? {}
+        : { description: t('sourceView.chunkCount', { count: document.chunk_count }) }),
+    }))
+    const datasetScope = documentView.datasetId === '' ? t('sourceView.crossDataset') : documentView.datasetId
+    const searchLabel = documentView.search.trim() === '' ? t('sourceView.noKeyword') : documentView.search
+    displayedScope = t('sourceView.documents', {
+      page: documentView.page + 1,
+      dataset: datasetScope,
+      search: searchLabel,
+    })
+  } else if (sourceType === 'conversations' && conversationView !== null) {
+    choices = conversationView.data.items.map((conversation) => ({
+      id: conversation.id,
+      label: conversation.title ?? conversation.id,
+      description: t('sourceView.messageCount', { count: conversation.message_count }),
+    }))
+    const searchLabel = conversationView.search.trim() === '' ? t('sourceView.noKeyword') : conversationView.search
+    displayedScope = t('sourceView.conversations', { page: conversationView.offsets.length, search: searchLabel })
+  }
+  const sourceQuery = sourceType === 'documents' ? documentsQuery : conversationsQuery
+  const hasSourceView = sourceType === 'documents' ? documentView !== null : conversationView !== null
+  const sourceViewMatches =
+    sourceType === 'documents'
+      ? documentView !== null &&
+        documentView.datasetId === selectedDatasetId &&
+        documentView.search.trim() === documentSearch.trim() &&
+        documentView.page === documentPage
+      : conversationView !== null &&
+        conversationView.search.trim() === conversationSearch.trim() &&
+        conversationView.offsets[conversationView.offsets.length - 1] === conversationParams.skip
+  const selection = sourceType === 'documents' ? selectedDocuments : selectedConversations
+  const setSelection = sourceType === 'documents' ? setSelectedDocuments : setSelectedConversations
+  const hasSource =
+    sourceType === 'documents' ? selectedDocuments.size > 0 || selectedDatasetId !== '' : selectedConversations.size > 0
+
+  function toggleSource(option: SourceOption) {
+    setSelection((current) => {
+      const next = new Map(current)
+      if (next.has(option.id)) next.delete(option.id)
+      else next.set(option.id, option.label)
+      return next
+    })
+  }
+
+  function restoreSourceView() {
+    if (sourceType === 'documents' && documentView !== null) {
+      setSelectedDatasetId(documentView.datasetId)
+      setDocumentSearch(documentView.search)
+      setDocumentPage(documentView.page)
+    } else if (sourceType === 'conversations' && conversationView !== null) {
+      setConversationSearch(conversationView.search)
+      setConversationOffsets(conversationView.offsets)
+    }
+  }
+
+  function nextSourcePage() {
+    if (sourceType === 'documents' && documentView !== null) {
+      const nextPage = documentView.page + 1
+      if (
+        selectedDatasetId === documentView.datasetId &&
+        documentSearch.trim() === documentView.search.trim() &&
+        documentPage === nextPage
+      ) {
+        detachPromise(documentsQuery.refetch())
+        return
+      }
+      setSelectedDatasetId(documentView.datasetId)
+      setDocumentSearch(documentView.search)
+      setDocumentPage(nextPage)
+    } else if (sourceType === 'conversations' && conversationView !== null) {
+      const next = conversationView.data.next_skip
+      if (next === null) return
+      if (conversationSearch.trim() === conversationView.search.trim() && conversationParams.skip === next) {
+        detachPromise(conversationsQuery.refetch())
+        return
+      }
+      setConversationSearch(conversationView.search)
+      setConversationOffsets([...conversationView.offsets, next])
+    }
+  }
+
+  function previousSourcePage() {
+    if (sourceType === 'documents' && documentView !== null) {
+      const previousPage = documentView.page - 1
+      if (
+        selectedDatasetId === documentView.datasetId &&
+        documentSearch.trim() === documentView.search.trim() &&
+        documentPage === previousPage
+      ) {
+        detachPromise(documentsQuery.refetch())
+        return
+      }
+      setSelectedDatasetId(documentView.datasetId)
+      setDocumentSearch(documentView.search)
+      setDocumentPage(previousPage)
+    } else if (sourceType === 'conversations' && conversationView !== null) {
+      const previousOffsets = conversationView.offsets.slice(0, -1)
+      if (
+        conversationSearch.trim() === conversationView.search.trim() &&
+        conversationParams.skip === previousOffsets[previousOffsets.length - 1]
+      ) {
+        detachPromise(conversationsQuery.refetch())
+        return
+      }
+      setConversationSearch(conversationView.search)
+      setConversationOffsets(previousOffsets)
+    }
+  }
+
+  function removeSource(id: string) {
+    setSelection((current) => {
+      const next = new Map(current)
+      next.delete(id)
+      return next
+    })
+  }
+
+  function toggleQuestionType(type: QuestionType) {
+    setQuestionTypes((current) => {
+      const next = new Set(current)
+      if (next.has(type)) next.delete(type)
+      else next.add(type)
+      return next
+    })
+  }
+
+  async function generate(): Promise<void> {
+    if (pending) return
+    let request: GenerationRequest
+    try {
+      request =
+        sourceType === 'documents'
+          ? {
+              sourceType,
+              params: documentQuestionRequestSchema.parse({
+                ...(selectedDocuments.size === 0 ? { dataset_id: selectedDatasetId } : {}),
+                document_ids: [...selectedDocuments.keys()],
+                num_questions: numQuestions,
+                question_types: [...questionTypes],
+                auto_save_as_cases: autoSave,
+              }),
+            }
+          : {
+              sourceType,
+              params: conversationQuestionRequestSchema.parse({
+                conversation_ids: [...selectedConversations.keys()],
+                num_questions: numQuestions,
+                quality_threshold: qualityThreshold,
+                auto_save_as_cases: autoSave,
+              }),
+            }
+    } catch (cause) {
+      setError(formatApiError(cause, t('errors.invalidParameters')))
+      return
+    }
+    const scope = scopeRef.current!
+    setError(null)
+    let response: TestGenResponse
+    try {
+      response = await submit(request)
+    } catch (cause) {
+      if (scope.active && getAuthSessionKey() === sessionKey) {
+        setError(
+          formatApiError(cause, t('errors.generationFailed')) +
+            (request.params.auto_save_as_cases === false ? '' : t('errors.confirmSavedBeforeRetry')),
+        )
+      }
+      return
+    }
+    if (!scope.active || getAuthSessionKey() !== sessionKey) return
+    if (response.status === 'failed') {
+      setError(
+        t('errors.serverFailed', { message: response.error_message }) +
+          (request.params.auto_save_as_cases === false ? '' : t('errors.verifySavedCases')),
+      )
+      return
+    }
+    setResult({ autoSave: request.params.auto_save_as_cases !== false, response })
+    setError(null)
+    setStep('preview')
+    if (response.saved_case_ids.length > 0) onCasesSaved?.(response.saved_case_ids)
+  }
+
+  return (
+    <DialogContent className="flex max-h-[90dvh] w-full max-w-4xl flex-col gap-0 overflow-hidden bg-card p-0 sm:rounded-2xl">
+      <div className="border-b border-border p-6 pr-12">
+        <DialogTitle className="flex items-center gap-3 text-lg font-semibold text-foreground">
+          <Sparkles className="size-5 text-primary" />
+          {t('title')}
+        </DialogTitle>
+        <DialogDescription className="mt-1 text-xs text-muted-foreground">{t(`steps.${step}`)}</DialogDescription>
+      </div>
+      {pending ? (
+        <p role="status" className="border-b border-border px-6 py-3 text-sm text-muted-foreground">
+          {t('pending')}
+        </p>
+      ) : null}
+      {error !== null ? (
+        <div className="px-6 pt-4">
+          <WorkspaceNotice>{error}</WorkspaceNotice>
         </div>
-
-        {/* 步骤 1: 选择来源 */}
-        {step === 'select_source' && (
-          <div className="flex-1 overflow-y-auto overscroll-contain no-scrollbar p-6">
-            <div className="space-y-4">
-              {/* 来源类型选择 */}
-              <div className="grid grid-cols-2 gap-4">
-                <button
+      ) : null}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6">
+        <fieldset disabled={pending} className="min-w-0 space-y-6">
+          <legend className="sr-only">{t('fieldsetLabel')}</legend>
+          {step === 'select_source' ? (
+            <>
+              <div role="group" aria-label={t('sourceType.label')} className="grid grid-cols-2 gap-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  aria-pressed={sourceType === 'documents'}
                   onClick={() => setSourceType('documents')}
-	                  className={cn(
-	                    'p-4 rounded-xl border-2 transition text-left',
-	                    sourceType === 'documents'
-	                      ? 'border-info bg-info/10'
-	                      : 'border-border/60 hover:border-border'
-	                  )}
-	                >
-                  <FileText className="w-6 h-6 mb-2 text-info" />
-                  <div className="font-medium text-foreground mb-1">
-                    从文档生成
-                  </div>
-	                  <div className="text-xs text-muted-foreground">
-	                    基于知识库文档内容生成多样化测试问题
-	                  </div>
-                </button>
-
-                <button
-                  onClick={() => setSourceType('conversations')}
-	                  className={cn(
-	                    'p-4 rounded-xl border-2 transition text-left',
-	                    sourceType === 'conversations'
-	                      ? 'border-info bg-info/10'
-	                      : 'border-border/60 hover:border-border'
-	                  )}
-	                >
-                  <MessageSquare className="w-6 h-6 mb-2 text-accent" />
-                  <div className="font-medium text-foreground mb-1">
-                    从对话生成
-                  </div>
-	                  <div className="text-xs text-muted-foreground">
-	                    从真实对话历史中提炼高质量问题
-	                  </div>
-                </button>
-              </div>
-
-              {/* 文档选择 */}
-              {sourceType === 'documents' && (
-                <div className="space-y-3">
-                  {/* 知识库选择 */}
-                  {datasets.length > 0 && (
-                    <div>
-                      <div className="block text-sm font-medium text-foreground/80 mb-2">
-                        选择知识库（可选）
-                      </div>
-                      <select
-                        value={selectedDatasetId}
-                        onChange={(e) => setSelectedDatasetId(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-input bg-background text-sm text-foreground shadow-sm"
-                      >
-                        <option value="">所有知识库</option>
-                        {datasets.map((ds) => (
-                          <option key={ds.id} value={ds.id}>
-                            {ds.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                  className={cn(
+                    'h-auto flex-col items-start whitespace-normal rounded-xl border-2 p-4 text-left',
+                    sourceType === 'documents' ? 'border-info bg-info/10' : 'border-border/60',
                   )}
-
-                  {/* 文档列表 */}
-                  <div>
-                    <div className="block text-sm font-medium text-foreground/80 mb-2">
-                      选择文档
-                    </div>
-                    <div className="border border-border/60 rounded-lg max-h-64 overflow-y-auto overscroll-contain no-scrollbar">
-                      {(() => {
-    if (isLoadingData) {
-        return (<div className="flex items-center justify-center py-8">
-                          <Loader2 className="w-6 h-6 animate-spin motion-reduce:animate-none text-muted-foreground"/>
-                        </div>);
-    }
-    else if (documents.length === 0) {
-            return (<div className="text-center py-8 text-muted-foreground text-sm">
-                          暂无可用文档
-                        </div>);
-        }
-        else {
-            return (documents.map((doc) => (<label key={doc.id} className="flex items-center gap-3 p-3 hover:bg-muted/30 cursor-pointer border-b border-border/60 last:border-0">
-                            <input type="checkbox" checked={selectedDocumentIds.has(doc.id)} onChange={() => toggleDocument(doc.id)} className="w-4 h-4 rounded"/>
-                            <FileText className="w-4 h-4 text-muted-foreground"/>
-                            <span className="flex-1 text-sm text-foreground truncate">
-                              {doc.filename}
-                            </span>
-                            <span className="text-xs text-muted-foreground">
-                              {doc.chunk_count} 切片
-                            </span>
-                          </label>)));
-        }
-})()}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* 对话选择 */}
-              {sourceType === 'conversations' && (
-                <div>
-                  <div className="block text-sm font-medium text-foreground/80 mb-2">
-                    选择对话
-                  </div>
-                  <div className="border border-border/60 rounded-lg max-h-64 overflow-y-auto overscroll-contain no-scrollbar">
-                    {(() => {
-    if (isLoadingData) {
-        return (<div className="flex items-center justify-center py-8">
-                        <Loader2 className="w-6 h-6 animate-spin motion-reduce:animate-none text-muted-foreground"/>
-                      </div>);
-    }
-    else if (conversations.length === 0) {
-            return (<div className="text-center py-8 text-muted-foreground text-sm">
-                        暂无对话记录
-                      </div>);
-        }
-        else {
-            return (conversations.map((conv) => (<label key={conv.id} className="flex items-center gap-3 p-3 hover:bg-muted/30 cursor-pointer border-b border-border/60 last:border-0">
-                          <input type="checkbox" checked={selectedConversationIds.has(conv.id)} onChange={() => toggleConversation(conv.id)} className="w-4 h-4 rounded"/>
-                          <MessageSquare className="w-4 h-4 text-muted-foreground"/>
-                          <span className="flex-1 text-sm text-foreground truncate">
-                            {conv.title || `对话 ${conv.id.slice(0, 8)}`}
-                          </span>
-                          <span className="text-xs text-muted-foreground">
-                            {conv.message_count} 消息
-                          </span>
-                        </label>)));
-        }
-})()}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* 步骤 2: 配置参数 */}
-        {step === 'configure' && (
-          <div className="flex-1 overflow-y-auto overscroll-contain no-scrollbar p-6">
-            <div className="space-y-6">
-              {/* 生成数量 */}
-              <div>
-                <label className="block text-sm font-medium text-foreground/80 mb-2">
-                  生成数量: {numQuestions}
-                </label>
-                <input
-                  type="range"
-                  min="1"
-                  max="50"
-                  value={numQuestions}
-                  onChange={(e) => setNumQuestions(Number(e.target.value))}
-                  className="w-full"
-                />
-                <div className="flex justify-between text-xs text-muted-foreground mt-1">
-                  <span>1</span>
-                  <span>50</span>
-                </div>
+                >
+                  <FileText className="mb-2 size-6 text-info" />
+                  <span className="font-medium">{t('sourceType.documentsTitle')}</span>
+                  <span className="mt-1 text-xs text-muted-foreground">{t('sourceType.documentsDescription')}</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  aria-pressed={sourceType === 'conversations'}
+                  onClick={() => setSourceType('conversations')}
+                  className={cn(
+                    'h-auto flex-col items-start whitespace-normal rounded-xl border-2 p-4 text-left',
+                    sourceType === 'conversations' ? 'border-info bg-info/10' : 'border-border/60',
+                  )}
+                >
+                  <MessageSquare className="mb-2 size-6 text-accent" />
+                  <span className="font-medium">{t('sourceType.conversationsTitle')}</span>
+                  <span className="mt-1 text-xs text-muted-foreground">{t('sourceType.conversationsDescription')}</span>
+                </Button>
               </div>
-
-              {/* 问题类型（仅文档） */}
-              {sourceType === 'documents' && (
-                <div>
-                  <div className="block text-sm font-medium text-foreground/80 mb-2">
-                    问题类型
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      { key: 'factual', label: '事实型', desc: '询问具体信息' },
-                      { key: 'multi_hop', label: '多跳/推理', desc: '组合 2+ 信息推理' },
-                      { key: 'comparison', label: '对比型', desc: '比较不同概念' },
-                      { key: 'conditional', label: '条件型', desc: '如果/当…会怎样' },
-                      { key: 'unanswerable', label: '不可答/拒答', desc: '文档中无法回答' },
-                    ].map((type) => (
-                      <button
+              {sourceType === 'documents' ? (
+                <>
+                  <DatasetSelectField
+                    value={selectedDatasetId}
+                    allowAll
+                    allLabel={t('dataset.allLabel')}
+                    label={t('dataset.label')}
+                    onChange={(id) => {
+                      setSelectedDatasetId(id)
+                      setDocumentPage(0)
+                    }}
+                  />
+                  <p className="text-xs text-muted-foreground">{t('dataset.help')}</p>
+                </>
+              ) : null}
+              <SourcePicker
+                name={t(sourceType === 'documents' ? 'sources.document' : 'sources.conversation')}
+                choices={choices}
+                selected={selection}
+                onToggle={toggleSource}
+                onRemove={removeSource}
+                onClear={() => setSelection(new Map())}
+                search={sourceType === 'documents' ? documentSearch : conversationSearch}
+                onSearchChange={(value) => {
+                  if (sourceType === 'documents') {
+                    setDocumentSearch(value)
+                    setDocumentPage(0)
+                  } else {
+                    setConversationSearch(value)
+                    setConversationOffsets([0])
+                  }
+                }}
+                displayedScope={displayedScope}
+                scopeChanged={hasSourceView && !sourceViewMatches}
+                onRestore={restoreSourceView}
+                page={
+                  sourceType === 'documents'
+                    ? documentView?.page
+                    : conversationView === null
+                      ? undefined
+                      : conversationView.offsets.length - 1
+                }
+                canNext={
+                  sourceType === 'documents'
+                    ? documentView !== null && (documentView.page + 1) * SOURCE_PAGE_SIZE < documentView.data.total
+                    : conversationView !== null && conversationView.data.has_more
+                }
+                onNext={nextSourcePage}
+                onPrevious={previousSourcePage}
+                total={sourceType === 'documents' ? documentView?.data.total : conversationView?.data.total}
+                loading={!hasSourceView && sourceQuery.error === null}
+                fetching={sourceQuery.isFetching}
+                error={sourceQuery.error}
+                onRetry={() => void sourceQuery.refetch()}
+              />
+            </>
+          ) : null}
+          {step === 'configure' ? (
+            <>
+              <p className="text-sm text-muted-foreground">
+                {sourceType === 'documents'
+                  ? selectedDocuments.size > 0
+                    ? t('configuration.selectedDocuments', { count: selectedDocuments.size })
+                    : t('configuration.datasetSample')
+                  : t('configuration.selectedConversations', { count: selectedConversations.size })}
+              </p>
+              <div className="space-y-2">
+                <Label htmlFor={`${formId}-count`}>{t('configuration.countLabel', { count: numQuestions })}</Label>
+                <Input
+                  id={`${formId}-count`}
+                  type="range"
+                  min={1}
+                  max={50}
+                  step={1}
+                  value={numQuestions}
+                  onChange={(event) => setNumQuestions(event.currentTarget.valueAsNumber)}
+                />
+                <p className="text-xs text-muted-foreground">{t('configuration.countHint')}</p>
+              </div>
+              {sourceType === 'documents' ? (
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">{t('configuration.questionTypesLabel')}</p>
+                  <div role="group" aria-label={t('configuration.questionTypesLabel')} className="flex flex-wrap gap-2">
+                    {QUESTION_TYPE_OPTIONS.map((type) => (
+                      <Button
                         key={type.key}
+                        type="button"
+                        variant="outline"
+                        aria-pressed={questionTypes.has(type.key)}
                         onClick={() => toggleQuestionType(type.key)}
                         className={cn(
-                          'px-4 py-2 rounded-lg border-2 transition text-sm',
-                          questionTypes.includes(type.key)
-                            ? 'border-info bg-info/10 text-info'
-                            : 'border-border/60 text-muted-foreground hover:border-border'
+                          'h-auto flex-col items-start whitespace-normal rounded-lg border-2 px-4 py-2',
+                          questionTypes.has(type.key) ? 'border-info bg-info/10 text-info' : 'border-border/60',
                         )}
                       >
-                        <div className="font-medium">{type.label}</div>
-                        <div className="text-xs opacity-75">{type.desc}</div>
-                      </button>
+                        <span>{t(`questionTypes.${type.key}.label`)}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {t(`questionTypes.${type.key}.description`)}
+                        </span>
+                      </Button>
                     ))}
                   </div>
-                </div>
-              )}
-
-              {/* 质量阈值（仅对话） */}
-              {sourceType === 'conversations' && (
-                <div>
-                  <label className="block text-sm font-medium text-foreground/80 mb-2">
-                    质量阈值: {qualityThreshold.toFixed(1)}
-                  </label>
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.1"
-                    value={qualityThreshold}
-                    onChange={(e) => setQualityThreshold(Number(e.target.value))}
-                    className="w-full"
-                  />
-                  <div className="flex justify-between text-xs text-muted-foreground mt-1">
-                    <span>宽松 (0.0)</span>
-                    <span>严格 (1.0)</span>
-                  </div>
-                </div>
-              )}
-
-              {/* 自动保存 */}
-              <div className="flex items-center justify-between p-4 rounded-lg bg-muted/40">
-                <div>
-                  <div className="text-sm font-medium text-foreground/80">
-                    自动保存为测试用例
-                  </div>
-                  <div className="text-xs text-muted-foreground mt-1">
-                    生成后自动保存到用例库，可直接运行测试
-                  </div>
-                </div>
-                <Switch checked={autoSave} onCheckedChange={setAutoSave} />
-              </div>
-
-              {/* 错误提示 */}
-              {error && (
-                <div className="flex items-start gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20">
-                  <AlertCircle className="w-4 h-4 text-destructive mt-0.5" />
-                  <div className="text-sm text-destructive">{error}</div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* 步骤 3: 预览结果 */}
-        {step === 'preview' && (
-          <div className="flex-1 overflow-y-auto overscroll-contain no-scrollbar p-6">
-            <div className="space-y-4">
-              {generatedQuestions.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  没有生成问题
+                  {questionTypes.size === 0 ? (
+                    <p role="alert" className="text-sm text-destructive">
+                      {t('configuration.questionTypeRequired')}
+                    </p>
+                  ) : null}
                 </div>
               ) : (
-                <>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <CheckCircle2 className="w-4 h-4 text-success" />
-                    成功生成 {generatedQuestions.length} 个问题
-                    {autoSave && `（已自动保存 ${savedCaseIds.length} 个用例）`}
-                  </div>
-
-                  {/* 问题列表 */}
-                  <div className="space-y-3">
-                    {generatedQuestions.map((q, index) => {
-                      const questionType = getQuestionType(q.metadata)
-                      return (
-	                      <div
-	                        key={`${q.question}-${q.expected_answer || ''}-${questionType || ''}`}
-	                        className="p-4 rounded-lg border border-border bg-card"
-	                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex-1 min-w-0">
-                            <div className="text-sm font-medium text-foreground mb-1">
-                              {index + 1}. {q.question}
-                            </div>
-                            {q.expected_answer && (
-                              <div className="text-xs text-muted-foreground mt-2">
-                                <span className="font-medium">参考答案:</span> {q.expected_answer}
-                              </div>
-                            )}
-                            {questionType && (
-                              <span className="inline-block mt-2 px-2 py-0.5 rounded-full bg-info/10 text-[11px] text-info">
-                                {questionType}
-                              </span>
-                            )}
-	                          </div>
-	                          <button
-                            type="button"
-                            onClick={() => handleDeleteQuestion(index)}
-                            aria-label={`删除问题 ${index + 1}`}
-                            className="rounded-md p-1 text-muted-foreground hover:text-destructive transition-colors duration-150 motion-reduce:transition-none focus-ring"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    )})}
-                  </div>
-                </>
+                <div className="space-y-2">
+                  <Label htmlFor={`${formId}-quality`}>
+                    {t('configuration.qualityThresholdLabel', { value: qualityThreshold.toFixed(1) })}
+                  </Label>
+                  <Input
+                    id={`${formId}-quality`}
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.1}
+                    value={qualityThreshold}
+                    onChange={(event) => setQualityThreshold(event.currentTarget.valueAsNumber)}
+                  />
+                </div>
               )}
-            </div>
-          </div>
-        )}
-
-        {/* 底部操作栏 */}
-        <div className="flex items-center justify-between p-6 border-t border-border">
-          <div className="text-xs text-muted-foreground">
-            {step === 'select_source' && '第 1 步，共 3 步'}
-            {step === 'configure' && '第 2 步，共 3 步'}
-            {step === 'preview' && '第 3 步，共 3 步'}
-          </div>
-          <div className="flex items-center gap-2">
-            {step === 'select_source' && (
-              <Button
-                onClick={() => setStep('configure')}
-                disabled={
-                  (sourceType === 'documents' &&
-                    selectedDocumentIds.size === 0 &&
-                    !selectedDatasetId) ||
-                  (sourceType === 'conversations' && selectedConversationIds.size === 0)
-                }
-              >
-                下一步
-                <ChevronRight className="w-4 h-4 ml-1" />
-              </Button>
-            )}
-
-            {step === 'configure' && (
-              <>
-                <Button variant="outline" onClick={() => setStep('select_source')}>
-                  上一步
-                </Button>
-                <Button onClick={handleGenerate} disabled={isGenerating}>
-                  {isGenerating ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin motion-reduce:animate-none" />
-                      生成中...
-                    </>
+              <div className="flex items-start justify-between gap-4 rounded-lg bg-muted/40 p-4">
+                <div className="space-y-1">
+                  <Label htmlFor={`${formId}-save`}>{t('configuration.autoSaveLabel')}</Label>
+                  <p className="text-xs text-muted-foreground">
+                    {t(
+                      sourceType === 'documents'
+                        ? 'configuration.autoSaveDocuments'
+                        : 'configuration.autoSaveConversations',
+                    )}
+                    {t('configuration.autoSaveHint')}
+                  </p>
+                </div>
+                <Switch id={`${formId}-save`} checked={autoSave} onCheckedChange={setAutoSave} />
+              </div>
+            </>
+          ) : null}
+          {step === 'preview' && result !== null ? (
+            <div className="space-y-4">
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                {result.response.generated_questions.length > 0 ? (
+                  result.autoSave &&
+                  result.response.saved_case_ids.length < result.response.generated_questions.length ? (
+                    <Info className="size-4 text-warning" />
                   ) : (
-                    <>
-                      <Sparkles className="w-4 h-4 mr-2" />
-                      开始生成
-                    </>
-                  )}
+                    <CheckCircle2 className="size-4 text-success" />
+                  )
+                ) : null}
+                {t('preview.summary', {
+                  generated: result.response.generated_questions.length,
+                  saved: result.response.saved_case_ids.length,
+                })}
+              </p>
+              {result.response.generated_questions.length === 0 ? (
+                <p className="py-8 text-center text-muted-foreground">{t('preview.empty')}</p>
+              ) : (
+                result.response.generated_questions.map((question, index) => {
+                  const type = QUESTION_TYPE_OPTIONS.find((option) => option.key === question.metadata.question_type)
+                  const save = question.metadata.auto_save
+                  return (
+                    <article key={index} className="space-y-2 rounded-lg border border-border bg-card p-4">
+                      <h3 className="break-words text-sm font-medium">
+                        {index + 1}. {question.question}
+                      </h3>
+                      {question.expected_answer === null ? null : (
+                        <p className="whitespace-pre-wrap break-words text-xs text-muted-foreground">
+                          {t('preview.answer', { answer: question.expected_answer })}
+                        </p>
+                      )}
+                      {type !== undefined ? (
+                        <p className="text-xs text-info">{t(`questionTypes.${type.key}.label`)}</p>
+                      ) : null}
+                      <p className="break-all text-xs text-muted-foreground">
+                        {t('preview.source', {
+                          source: t(question.source_type === 'document' ? 'sources.document' : 'sources.conversation'),
+                        })}
+                        {question.source_id === null ? null : ` · ${question.source_id}`}
+                      </p>
+                      {save !== undefined ? (
+                        <p className={cn('break-words text-xs', save.saved ? 'text-success' : 'text-destructive')}>
+                          {save.saved
+                            ? t('preview.savedCase', { caseId: save.case_id })
+                            : t('preview.unsavedCase', { reason: save.reason })}
+                        </p>
+                      ) : null}
+                    </article>
+                  )
+                })
+              )}
+              {result.response.saved_case_ids.length > 0 ? (
+                <p className="break-all font-mono text-xs text-muted-foreground">
+                  {t('preview.savedIdentities', { ids: result.response.saved_case_ids.join('、') })}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </fieldset>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-6">
+        <Button type="button" variant="ghost" onClick={onClose}>
+          {step === 'preview' ? t('actions.closeResult') : commonT('close')}
+        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {step === 'select_source' ? (
+            <Button type="button" disabled={pending || !hasSource} onClick={() => setStep('configure')}>
+              {t('actions.next')}
+              <ChevronRight className="ml-1 size-4" />
+            </Button>
+          ) : null}
+          {step === 'configure' ? (
+            <>
+              {result !== null ? (
+                <Button type="button" variant="ghost" disabled={pending} onClick={() => setStep('preview')}>
+                  {t('actions.viewPrevious')}
                 </Button>
-              </>
-            )}
+              ) : null}
+              <Button type="button" variant="outline" disabled={pending} onClick={() => setStep('select_source')}>
+                {t('actions.back')}
+              </Button>
+              <LoadingButton
+                loading={pending}
+                disabled={!hasSource || (sourceType === 'documents' && questionTypes.size === 0)}
+                onClick={() => detachPromise(generate())}
+              >
+                <Sparkles className="mr-2 size-4" />
+                {t('actions.generate')}
+              </LoadingButton>
+            </>
+          ) : null}
+          {step === 'preview' ? (
+            <Button type="button" variant="outline" disabled={pending} onClick={() => setStep('configure')}>
+              {t('actions.regenerate')}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    </DialogContent>
+  )
+}
 
-            {step === 'preview' && (
-              <>
-                <Button variant="outline" onClick={() => setStep('configure')}>
-                  重新生成
-                </Button>
-                <Button onClick={handleFinish}>
-                  <CheckCircle2 className="w-4 h-4 mr-2" />
-                  完成
-                </Button>
-              </>
-            )}
+function SourcePicker({
+  name,
+  choices,
+  selected,
+  onToggle,
+  onRemove,
+  onClear,
+  search,
+  onSearchChange,
+  page,
+  canNext,
+  onNext,
+  onPrevious,
+  displayedScope,
+  scopeChanged,
+  onRestore,
+  total,
+  loading,
+  fetching,
+  error,
+  onRetry,
+}: Readonly<{
+  name: string
+  choices: readonly SourceOption[]
+  selected: ReadonlyMap<string, string>
+  onToggle: (option: SourceOption) => void
+  onRemove: (id: string) => void
+  onClear: () => void
+  search: string
+  onSearchChange: (value: string) => void
+  page: number | undefined
+  canNext: boolean
+  onNext: () => void
+  onPrevious: () => void
+  displayedScope: string | null
+  scopeChanged: boolean
+  onRestore: () => void
+  total: number | undefined
+  loading: boolean
+  fetching: boolean
+  error: unknown
+  onRetry: () => void
+}>) {
+  const t = useTranslations('TestGenerationDialog.sourcePicker')
+  const searchId = useId()
+  const visibleSelected = choices.filter((choice) => selected.has(choice.id)).length
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1">
+        <Label htmlFor={searchId}>{t('searchLabel', { name })}</Label>
+        <Input id={searchId} value={search} onChange={(event) => onSearchChange(event.target.value)} />
+      </div>
+      {error !== null ? (
+        <WorkspaceNotice retry={onRetry} pending={fetching}>
+          {formatApiError(error, t('readFailed', { name }))}
+        </WorkspaceNotice>
+      ) : null}
+      {displayedScope !== null ? (
+        <p className="break-words text-xs text-muted-foreground">{t('currentScope', { scope: displayedScope })}</p>
+      ) : null}
+      {scopeChanged ? (
+        <div className="space-y-1 text-xs text-muted-foreground">
+          <p>{t('scopeChanged')}</p>
+          <Button type="button" size="sm" variant="ghost" onClick={onRestore}>
+            {t('restoreScope')}
+          </Button>
+        </div>
+      ) : null}
+      {loading || fetching ? (
+        <p role="status" className="text-xs text-muted-foreground">
+          {t(loading ? 'loading' : 'refreshing')}
+        </p>
+      ) : null}
+      {choices.length > 0 ? (
+        <fieldset className="max-h-64 min-w-0 overflow-y-auto rounded-lg border border-border/60">
+          <legend className="sr-only">{t('selectionLabel', { name })}</legend>
+          {choices.map((choice) => (
+            <label
+              key={choice.id}
+              className="flex cursor-pointer items-start gap-3 border-b border-border/60 p-3 last:border-0 hover:bg-muted/30"
+            >
+              <input
+                type="checkbox"
+                checked={selected.has(choice.id)}
+                onChange={() => onToggle(choice)}
+                className="mt-1 size-4 shrink-0"
+              />
+              <span className="min-w-0 flex-1 space-y-1">
+                <span className="block break-words text-sm">{choice.label}</span>
+                <span className="block break-all font-mono text-[11px] text-muted-foreground">{choice.id}</span>
+              </span>
+              {choice.description === undefined ? null : (
+                <span className="shrink-0 text-xs text-muted-foreground">{choice.description}</span>
+              )}
+            </label>
+          ))}
+        </fieldset>
+      ) : !loading && !fetching && !scopeChanged && error === null ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          {t(search.trim().length > 0 ? 'emptyFiltered' : 'emptyPage', { name })}
+        </p>
+      ) : null}
+      {total !== undefined && page !== undefined ? (
+        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+          <span>{t('pageSummary', { page: page + 1, total, name })}</span>
+          <div className="flex gap-2">
+            <Button type="button" variant="ghost" size="sm" disabled={page === 0 || fetching} onClick={onPrevious}>
+              {t('previousPage')}
+            </Button>
+            <Button type="button" variant="ghost" size="sm" disabled={!canNext || fetching} onClick={onNext}>
+              {t('nextPage')}
+            </Button>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+      ) : null}
+      {selected.size > 0 ? (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">
+            {t('selectionSummary', { selected: selected.size, name, visible: visibleSelected })}
+          </p>
+          <Button type="button" variant="ghost" size="sm" onClick={onClear}>
+            {t('clearSelection')}
+          </Button>
+          <ul className="max-h-40 space-y-1 overflow-y-auto">
+            {Array.from(selected, ([id, label]) => (
+              <li key={id} className="flex items-start justify-between gap-2 rounded-md bg-muted/40 px-2 py-1">
+                <span className="min-w-0 break-words text-xs">
+                  {label}
+                  <span className="block break-all font-mono text-[10px] text-muted-foreground">{id}</span>
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-6 shrink-0"
+                  aria-label={t('removeSelection', { name, id })}
+                  onClick={() => onRemove(id)}
+                >
+                  <X className="size-3" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
   )
 }

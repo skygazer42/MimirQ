@@ -1,29 +1,46 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
-import { ArrowRightLeft, ChevronDown, ChevronRight, FileText, Folder, FolderOpen, MoreHorizontal, Pencil, Plus, Trash2, FileImage, FileCode, FileSpreadsheet, FileArchive, AlertCircle, Paperclip, FolderUp, FileJson, AlignLeft, FileSignature, RotateCcw, Loader2, Clock3, Play } from 'lucide-react'
+import type { KeyboardEvent as ReactKeyboardEvent, DragEvent as ReactDragEvent, ReactNode } from 'react'
+import {
+  ArrowRightLeft,
+  ChevronDown,
+  ChevronRight,
+  Dataset,
+  Folder,
+  FolderOpen,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Trash2,
+  Paperclip,
+  FolderUp,
+  RotateCcw,
+  Loader2,
+  Play,
+  Search,
+  X,
+} from '@/components/icons'
+import { getFileTypeMeta } from '@/components/knowledge/file-type'
+import { FileTypeBadge } from '@/components/ui/file-type-icon'
+import {
+  buildDocumentDatasetGroups,
+  isKnowledgeTreeFile,
+  matchesDocumentTreeSearch,
+  type DocumentPathNode,
+  type DocumentTreeFileItem,
+} from './document-tree-model'
 import { toast } from 'sonner'
 import { collectFolderDescendantIds } from '@/lib/folder-tree-index'
+import { formatApiError } from '@/lib/api-errors'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { FolderNode, ROOT_FOLDER_ID, useParsedFiles } from '@/store/use-parsed-files-store'
+import { type FolderNode, ROOT_FOLDER_ID, useParsedFiles } from '@/store/use-parsed-files-store'
 
 type FolderDialogState =
   | { open: false }
@@ -33,211 +50,32 @@ type FolderDialogState =
 
 type FolderFileVisibility = 'none' | 'active' | 'all' | 'expanded'
 
-export type DocumentTreeFileItem = {
-  id: string
-  name: string
-  folderId?: string
-  sourcePath?: string
-  status?: string
-  error?: string
-  progress?: number
-  parser?: string
-  duration?: number
-  pageCount?: number
-  governanceStatus?: 'draft' | 'ready' | 'submitted'
-  isActive?: boolean
-  isSelectable?: boolean
-  isSelected?: boolean
-  readOnly?: boolean
-}
+export type { DocumentTreeFileItem } from './document-tree-model'
 
 const TREE_INDENT_STEP = 14
 const TREE_ROW_BASE_PADDING = 8
 
-const smallFileIconToneClasses: Record<
-  string,
-  {
-    bg: string
-    border: string
-    icon: string
-  }
-> = {
-  red: {
-    bg: 'bg-destructive/10',
-    border: 'border-destructive/30',
-    icon: 'text-destructive',
-  },
-  blue: {
-    bg: 'bg-primary/10',
-    border: 'border-primary/30',
-    icon: 'text-primary',
-  },
-  emerald: {
-    bg: 'bg-success/10',
-    border: 'border-success/30',
-    icon: 'text-success',
-  },
-  amber: {
-    bg: 'bg-warning/10',
-    border: 'border-warning/30',
-    icon: 'text-warning',
-  },
-  rose: {
-    bg: 'bg-destructive/10',
-    border: 'border-destructive/30',
-    icon: 'text-destructive',
-  },
-  sky: {
-    bg: 'bg-info/10',
-    border: 'border-info/30',
-    icon: 'text-info',
-  },
-  teal: {
-    bg: 'bg-success/10',
-    border: 'border-success/30',
-    icon: 'text-success',
-  },
-  slate: {
-    bg: 'bg-muted',
-    border: 'border-border/70',
-    icon: 'text-muted-foreground',
-  },
+export function getFileIcon(filename: string, className?: string) {
+  return <FileTypeBadge filename={filename} className={className} />
 }
 
-export function getFileIcon(filename: string, className?: string) {
-  const ext = filename.split('.').pop()?.toLowerCase() || ''
-  const isLarge = className?.includes('w-12')
+function getFolderIconElement(isOpen: boolean) {
+  const className = 'w-4 h-4 flex-shrink-0'
 
-  // Color & Label Mapping
-  let tone: 'slate' | 'red' | 'blue' | 'emerald' | 'amber' | 'rose' | 'sky' | 'teal' = 'slate'
-  let label = ext.toUpperCase().slice(0, 3)
-  let Icon = FileText
-
-  // Keep icon shapes distinct; keep colors subtle (Notes-like) and avoid purple.
-  if (['pdf'].includes(ext)) { tone = 'red'; label = 'PDF'; Icon = FileSignature }
-  else if (['doc', 'docx'].includes(ext)) { tone = 'blue'; label = 'DOC'; Icon = FileText } // Word
-  else if (['xls', 'xlsx'].includes(ext)) { tone = 'emerald'; label = 'XLS'; Icon = FileSpreadsheet } // Excel
-  else if (['csv'].includes(ext)) { tone = 'emerald'; label = 'CSV'; Icon = FileSpreadsheet }
-  else if (['ppt', 'pptx'].includes(ext)) { tone = 'amber'; label = 'PPT'; Icon = FileImage } // PPT
-  else if (['md'].includes(ext)) { tone = 'sky'; label = 'MD'; Icon = AlignLeft }
-  else if (['txt'].includes(ext)) { tone = 'slate'; label = 'TXT'; Icon = AlignLeft }
-  else if (['json'].includes(ext)) { tone = 'teal'; label = 'JSON'; Icon = FileJson } // JSON
-  else if (['jpg', 'png', 'jpeg', 'gif', 'webp'].includes(ext)) { tone = 'rose'; label = 'IMG'; Icon = FileImage } // Image
-  else if (['zip', 'rar', '7z'].includes(ext)) { tone = 'amber'; label = 'ZIP'; Icon = FileArchive } // Archive
-  else if (['js', 'ts', 'jsx', 'tsx', 'py'].includes(ext)) { tone = 'sky'; label = 'CODE'; Icon = FileCode } // Code
-
-  // Small Icon: light file-type square matching the parsing tree visual.
-  if (!isLarge) {
-    const toneClass = smallFileIconToneClasses[tone] || smallFileIconToneClasses.slate
-    return (
-      <div
-        className={cn(
-          'flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg border shadow-[inset_0_1px_0_rgba(255,255,255,0.78)]',
-          toneClass.bg,
-          toneClass.border,
-          className
-        )}
-        aria-hidden="true"
-      >
-        <Icon className={cn('h-3.5 w-3.5', toneClass.icon)} />
-      </div>
-    )
-  }
-
-  // Large Icon (Detailed Paper Style)
-  // Simulating a vertical document page with a colored fold/header
-  const paperBand: Record<string, string> = {
-    red: "bg-destructive/70",
-    blue: "bg-primary/70",
-    emerald: "bg-success/70",
-    amber: "bg-warning/70",
-    rose: "bg-destructive/70",
-    sky: "bg-primary/30",
-    teal: "bg-success/70",
-    slate: "bg-muted-foreground/40",
-  }
-
-  const textTone: Record<string, string> = {
-    red: "text-destructive",
-    blue: "text-primary",
-    emerald: "text-success",
-    amber: "text-warning",
-    rose: "text-destructive",
-    sky: "text-primary",
-    teal: "text-success",
-    slate: "text-muted-foreground",
-  }
-
-  const badgeBorder: Record<string, string> = {
-    red: "border-destructive/30",
-    blue: "border-primary/30",
-    emerald: "border-success/30",
-    amber: "border-warning/30",
-    rose: "border-destructive/30",
-    sky: "border-primary/25",
-    teal: "border-success/30",
-    slate: "border-border/60",
-  }
-
-  return (
-    <div className={cn("relative flex items-center justify-center", className)}>
-      {/* Paper Container */}
-      <div className="relative w-9 h-11 bg-card rounded-sm shadow-soft/40 border border-border/60 overflow-hidden flex flex-col">
-
-        {/* Top Color Band / Header */}
-        <div className={cn("h-3 w-full opacity-80", paperBand[tone] || paperBand.slate)} />
-
-        {/* Corner Fold Effect (CSS Triangle) */}
-        <div className="absolute top-0 right-0 border-t-[8px] border-r-[8px] border-t-black/5 border-r-white/0" />
-
-        {/* Content */}
-        <div className="flex-1 flex items-center justify-center bg-background/40">
-          {(() => {
-    if (['W', 'X', 'P'].includes(label)) {
-        return (<span className={cn("font-serif font-semibold text-lg leading-none", textTone[tone])}>
-              {label}
-            </span>);
-    }
-    else if (['PDF', 'TXT', 'ZIP', 'IMG'].includes(label)) {
-            return (<span className={cn("font-bold text-[9px]  leading-none border-2 rounded px-0.5", textTone[tone], badgeBorder[tone] || badgeBorder.slate)}>
-              {label}
-            </span>);
-        }
-        else {
-            return (<Icon className={cn("w-5 h-5", textTone[tone])}/>);
-        }
-})()}
-        </div>
-
-        {/* Faux Text Lines (Decorative) */}
-        <div className="mb-1.5 px-1.5 space-y-0.5 opacity-20">
-          <div className="h-0.5 w-full bg-muted-foreground/30 rounded-full" />
-          <div className="h-0.5 w-2/3 bg-muted-foreground/30 rounded-full" />
-        </div>
-      </div>
-    </div>
+  return isOpen ? (
+    <FolderOpen appearance="color" className={className} />
+  ) : (
+    <Folder appearance="color" className={className} />
   )
 }
 
-function getFolderIconElement(depth: number, isOpen: boolean) {
-  const className = "w-4 h-4 flex-shrink-0"
-
-  return isOpen
-    ? <FolderOpen className={cn(className, "text-muted-foreground/90")} />
-    : <Folder className={cn(className, "text-muted-foreground/80")} />
-}
-
-function getGovernanceStatusLabel(
-  governanceStatus?: DocumentTreeFileItem['governanceStatus']
-): string {
+function getGovernanceStatusLabel(governanceStatus?: DocumentTreeFileItem['governanceStatus']): string {
   if (governanceStatus === 'ready') return '待提交'
   if (governanceStatus === 'submitted') return '已提交'
   return ''
 }
 
-function getGovernanceStatusBadgeClass(
-  governanceStatus?: DocumentTreeFileItem['governanceStatus']
-): string {
+function getGovernanceStatusBadgeClass(governanceStatus?: DocumentTreeFileItem['governanceStatus']): string {
   if (governanceStatus === 'ready') {
     return 'border-warning/25 bg-warning/[0.10] text-warning'
   }
@@ -246,10 +84,10 @@ function getGovernanceStatusBadgeClass(
 
 function getFileRowShellClass(isActive: boolean, isError: boolean): string {
   if (isActive) {
-    return 'bg-info/[0.085] text-foreground shadow-[inset_0_0_0_1px_hsl(var(--info)/0.10)] before:bg-info/70'
+    return 'bg-card text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)),0_1px_2px_hsl(var(--foreground)/0.04)] before:bg-accent'
   }
   if (isError) return 'bg-destructive/7 text-destructive/90 hover:bg-destructive/8'
-  return 'text-foreground/72 hover:bg-muted/36 hover:text-foreground/88'
+  return 'text-foreground hover:bg-muted/40'
 }
 
 function getSelectableFileClass(isSelected: boolean): string {
@@ -270,6 +108,25 @@ function getParsingProgressTitle(progress: number | null): string {
   return `处理中 ${Math.round(progress)}%`
 }
 
+type DocumentFolderTreeProps = {
+  className?: string
+  onRequestUpload?: (folderId: string) => void
+  onRequestUploadFolder?: (folderId: string) => void
+  fileItems?: DocumentTreeFileItem[]
+  showFiles?: FolderFileVisibility
+  onSelectFile?: (fileId: string) => void
+  onDeleteFolder?: (folderIds: string[], fileIds: string[]) => void
+  onFileDrop?: (fileId: string, folderId: string) => void | Promise<void>
+  onRetryFile?: (fileId: string) => void
+  onRemoveFile?: (fileId: string) => void | Promise<void>
+  onFileDragStart?: (event: ReactDragEvent<HTMLElement>, fileId: string) => void
+  onToggleFileSelected?: (fileId: string) => void
+  selectedDatasetId?: string | null
+  search?: string
+  onSearchChange?: (value: string) => void
+  renderFile?: (file: DocumentTreeFileItem, depth: number) => ReactNode
+}
+
 export function DocumentFolderTree({
   className,
   onRequestUpload,
@@ -283,20 +140,11 @@ export function DocumentFolderTree({
   onRemoveFile,
   onFileDragStart,
   onToggleFileSelected,
-}: Readonly<{
-  className?: string
-  onRequestUpload?: (folderId: string) => void
-  onRequestUploadFolder?: (folderId: string) => void
-  fileItems?: DocumentTreeFileItem[]
-  showFiles?: FolderFileVisibility
-  onSelectFile?: (fileId: string) => void
-  onDeleteFolder?: (folderIds: string[]) => void
-  onFileDrop?: (fileId: string, folderId: string) => void
-  onRetryFile?: (fileId: string) => void
-  onRemoveFile?: (fileId: string) => void
-  onFileDragStart?: (event: React.DragEvent<HTMLElement>, fileId: string) => void
-  onToggleFileSelected?: (fileId: string) => void
-}>) {
+  selectedDatasetId,
+  search,
+  onSearchChange,
+  renderFile,
+}: Readonly<DocumentFolderTreeProps>) {
   const libraryFiles = useParsedFiles((state) => state.files)
   const folders = useParsedFiles((state) => state.folders)
   const activeFolderId = useParsedFiles((state) => state.activeFolderId)
@@ -312,6 +160,10 @@ export function DocumentFolderTree({
   const [confirmingFolderId, setConfirmingFolderId] = useState<string | null>(null)
   const [expandedFileFolderIds, setExpandedFileFolderIds] = useState<Set<string>>(() => new Set([ROOT_FOLDER_ID]))
   const [dragOverId, setDragOverId] = useState<string | null>(null)
+  const [localSearch, setLocalSearch] = useState('')
+  const [groupExpansion, setGroupExpansion] = useState<Record<string, boolean>>({})
+  const searchValue = search ?? localSearch
+  const updateSearch = onSearchChange ?? setLocalSearch
   const draggedFolderIdRef = useRef<string | null>(null)
   const dragExpandTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
   const dragActivateTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
@@ -322,36 +174,72 @@ export function DocumentFolderTree({
   const handleDelete = useCallback(
     (folderId: string) => {
       const idsToDelete = [folderId, ...collectFolderDescendantIds(folders, folderId)]
+      const fileIds = useParsedFiles
+        .getState()
+        .files.filter((file) => file.folderId !== undefined && idsToDelete.includes(file.folderId))
+        .map((file) => file.id)
 
       deleteFolder(folderId)
-      onDeleteFolder?.(idsToDelete)
+      onDeleteFolder?.(idsToDelete, fileIds)
       toast.success('文件夹已删除')
     },
-    [deleteFolder, folders, onDeleteFolder]
+    [deleteFolder, folders, onDeleteFolder],
   )
 
-  const displayFiles = useMemo(() => {
+  const displayFiles = useMemo<DocumentTreeFileItem[]>(() => {
     if (fileItems) return fileItems
     return libraryFiles.map((f) => ({
       id: f.id,
       name: f.filename,
       folderId: f.folderId,
-      status: 'parsed',
+      sourcePath: f.sourcePath ?? undefined,
+      datasetId: f.datasetId,
+      datasetName: f.datasetName,
+      source: f.source,
+      fileSize: f.fileSize,
+      status: f.status,
     }))
   }, [fileItems, libraryFiles])
 
+  const filteredFiles = useMemo(
+    () => displayFiles.filter((file) => matchesDocumentTreeSearch(file, searchValue)),
+    [displayFiles, searchValue],
+  )
+  const datasetGroups = useMemo(() => buildDocumentDatasetGroups(filteredFiles), [filteredFiles])
+  const workspaceFiles = useMemo(() => filteredFiles.filter((file) => !isKnowledgeTreeFile(file)), [filteredFiles])
+  const activeDatasetGroupId = datasetGroups.find((group) => group.files.some((file) => file.isActive))?.id
+  const activeWorkspaceFolderId = displayFiles.find((file) => file.isActive && !isKnowledgeTreeFile(file))?.folderId
+  const matchingWorkspaceFolderIds = useMemo(() => {
+    if (!searchValue.trim()) return null
+    const byId = new Map(folders.map((folder) => [folder.id, folder]))
+    const ids = new Set<string>()
+    for (const file of workspaceFiles) {
+      let id = file.folderId
+      while (id && id !== ROOT_FOLDER_ID && !ids.has(id)) {
+        ids.add(id)
+        id = byId.get(id)?.parentId
+      }
+    }
+    return ids
+  }, [folders, searchValue, workspaceFiles])
+
+  useEffect(() => {
+    const id = selectedDatasetId ? `dataset:${selectedDatasetId}` : activeDatasetGroupId
+    if (id) setGroupExpansion((previous) => ({ ...previous, [id]: true }))
+  }, [selectedDatasetId, activeDatasetGroupId])
+
   const directCountByFolderId = useMemo(() => {
     const counts: Record<string, number> = {}
-    for (const file of displayFiles) {
+    for (const file of workspaceFiles) {
       const folderId = file.folderId || ROOT_FOLDER_ID
       counts[folderId] = (counts[folderId] || 0) + 1
     }
     return counts
-  }, [displayFiles])
+  }, [workspaceFiles])
 
   const directFilesByFolderId = useMemo(() => {
     const map = new Map<string, DocumentTreeFileItem[]>()
-    for (const file of displayFiles) {
+    for (const file of workspaceFiles) {
       const folderId = file.folderId || ROOT_FOLDER_ID
       const list = map.get(folderId) || []
       list.push(file)
@@ -362,18 +250,23 @@ export function DocumentFolderTree({
       map.set(folderId, list)
     }
     return map
-  }, [displayFiles])
+  }, [workspaceFiles])
 
   useEffect(() => {
     if (showFiles !== 'expanded') return
-    const id = activeFolderId || ROOT_FOLDER_ID
+    const byId = new Map(folders.map((folder) => [folder.id, folder]))
     setExpandedFileFolderIds((prev) => {
-      if (prev.has(id)) return prev
       const next = new Set(prev)
-      next.add(id)
+      for (let id of [activeFolderId, activeWorkspaceFolderId]) {
+        while (id && !next.has(id)) {
+          next.add(id)
+          id = byId.get(id)?.parentId
+        }
+      }
+      if (next.size === prev.size) return prev
       return next
     })
-  }, [showFiles, activeFolderId])
+  }, [showFiles, activeFolderId, activeWorkspaceFolderId, folders])
 
   useEffect(() => {
     const expandTimers = dragExpandTimersRef.current
@@ -406,7 +299,13 @@ export function DocumentFolderTree({
   const moveFolderWithToast = useCallback(
     (folderId: string, targetParentId: string) => {
       const target = targetParentId || ROOT_FOLDER_ID
-      const ok = moveFolder(folderId, target)
+      let ok: boolean
+      try {
+        ok = moveFolder(folderId, target)
+      } catch (error) {
+        toast.error(formatApiError(error, '移动文件夹失败'))
+        return false
+      }
       if (ok) {
         toast.success('文件夹已移动')
         return true
@@ -419,7 +318,7 @@ export function DocumentFolderTree({
       }
       return false
     },
-    [moveFolder, folders]
+    [moveFolder, folders],
   )
 
   const childrenByParentId = useMemo(() => {
@@ -479,86 +378,69 @@ export function DocumentFolderTree({
     const name = folderName.trim()
     if (!name) return
 
-    if (dialog.open && dialog.mode === 'create') {
-      const newId = createFolder(name, dialog.parentId)
-      setActiveFolderId(newId)
-      toast.success('文件夹已创建')
-      closeDialog()
-      return
-    }
+    try {
+      if (dialog.open && dialog.mode === 'create') {
+        const newId = createFolder(name, dialog.parentId)
+        closeDialog()
+        toast.success('文件夹已创建')
+        try {
+          setActiveFolderId(newId)
+        } catch (error) {
+          toast.error(`文件夹已创建，切换目录失败：${formatApiError(error, '无法保存当前位置')}`)
+        }
+        return
+      }
 
-    if (dialog.open && dialog.mode === 'rename') {
-      renameFolder(dialog.folderId, name)
-      toast.success('文件夹已重命名')
-      closeDialog()
+      if (dialog.open && dialog.mode === 'rename') {
+        renameFolder(dialog.folderId, name)
+        toast.success('文件夹已重命名')
+        closeDialog()
+      }
+    } catch (error) {
+      toast.error(formatApiError(error, '保存文件夹失败'))
     }
   }, [folderName, dialog, createFolder, renameFolder, setActiveFolderId, closeDialog])
 
   const handleMoveSubmit = useCallback(() => {
     if (!(dialog.open && dialog.mode === 'move')) return
     const targetParentId = moveParentId || ROOT_FOLDER_ID
-    const ok = moveFolder(dialog.folderId, targetParentId)
-    if (ok) {
-      toast.success('文件夹已移动')
-      closeDialog()
-      return
-    }
-    // Provide accurate feedback instead of always reporting success.
-    const currentParentId = folders.find((f) => f.id === dialog.folderId)?.parentId || ROOT_FOLDER_ID
-    if ((currentParentId || ROOT_FOLDER_ID) === (targetParentId || ROOT_FOLDER_ID)) {
-      toast.info('该文件夹已在目标目录')
-    } else {
-      toast.error('移动失败：目标目录不合法（可能是自身/子目录/不存在）')
-    }
-    closeDialog()
-  }, [dialog, moveFolder, moveParentId, closeDialog, folders])
-
-
+    if (moveFolderWithToast(dialog.folderId, targetParentId)) closeDialog()
+  }, [dialog, moveParentId, moveFolderWithToast, closeDialog])
 
   const moveTargetOptions = useMemo(() => {
     if (!(dialog.open && dialog.mode === 'move')) return []
 
     const movingFolderId = dialog.folderId
-    const blocked = new Set<string>([movingFolderId])
-    const stack = [movingFolderId]
-    while (stack.length > 0) {
-      const current = stack.pop()
-      if (!current) continue
-      const children = childrenByParentId.get(current) || []
-      for (const child of children) {
-        if (blocked.has(child.id)) continue
-        blocked.add(child.id)
-        stack.push(child.id)
-      }
-    }
+    const blocked = new Set([movingFolderId, ...collectFolderDescendantIds(folders, movingFolderId)])
 
     const options = [
       { id: ROOT_FOLDER_ID, label: '根目录' },
-      ...folders
-        .filter((f) => !blocked.has(f.id))
-        .map((f) => ({ id: f.id, label: folderPathById[f.id] || `根目录 / ${f.name}` })),
+      ...folders.filter((f) => !blocked.has(f.id)).map((f) => ({ id: f.id, label: folderPathById[f.id] })),
     ]
 
     options.sort((a, b) => a.label.localeCompare(b.label))
     return options
-  }, [dialog, folders, childrenByParentId, folderPathById])
+  }, [dialog, folders, folderPathById])
 
-  const requestExpand = useCallback((targetId: string) => {
-    if (showFiles !== 'expanded') return
-    if (expandedFileFolderIds.has(targetId)) return
-    const existing = dragExpandTimersRef.current.get(targetId)
-    if (existing) return
-    const timer = setTimeout(() => {
-      dragExpandTimersRef.current.delete(targetId)
-      setExpandedFileFolderIds((prev) => {
-        if (prev.has(targetId)) return prev
-        const next = new Set(prev)
-        next.add(targetId)
-        return next
-      })
-    }, 350)
-    dragExpandTimersRef.current.set(targetId, timer)
-  }, [expandedFileFolderIds, showFiles])
+  const requestExpand = useCallback(
+    (targetId: string) => {
+      if (showFiles !== 'expanded') return
+      if (expandedFileFolderIds.has(targetId)) return
+      const existing = dragExpandTimersRef.current.get(targetId)
+      if (existing) return
+      const timer = setTimeout(() => {
+        dragExpandTimersRef.current.delete(targetId)
+        setExpandedFileFolderIds((prev) => {
+          if (prev.has(targetId)) return prev
+          const next = new Set(prev)
+          next.add(targetId)
+          return next
+        })
+      }, 350)
+      dragExpandTimersRef.current.set(targetId, timer)
+    },
+    [expandedFileFolderIds, showFiles],
+  )
 
   const clearExpandTimer = useCallback((targetId: string) => {
     const timer = dragExpandTimersRef.current.get(targetId)
@@ -568,15 +450,18 @@ export function DocumentFolderTree({
     }
   }, [])
 
-  const requestActivate = useCallback((targetId: string) => {
-    const existing = dragActivateTimersRef.current.get(targetId)
-    if (existing) return
-    const timer = setTimeout(() => {
-      dragActivateTimersRef.current.delete(targetId)
-      setActiveFolderId(targetId)
-    }, 220)
-    dragActivateTimersRef.current.set(targetId, timer)
-  }, [setActiveFolderId])
+  const requestActivate = useCallback(
+    (targetId: string) => {
+      const existing = dragActivateTimersRef.current.get(targetId)
+      if (existing) return
+      const timer = setTimeout(() => {
+        dragActivateTimersRef.current.delete(targetId)
+        setActiveFolderId(targetId)
+      }, 220)
+      dragActivateTimersRef.current.set(targetId, timer)
+    },
+    [setActiveFolderId],
+  )
 
   const clearActivateTimer = useCallback((targetId: string) => {
     const timer = dragActivateTimersRef.current.get(targetId)
@@ -586,7 +471,7 @@ export function DocumentFolderTree({
     }
   }, [])
 
-  const autoScrollOnDrag = useCallback((e: React.DragEvent) => {
+  const autoScrollOnDrag = useCallback((e: ReactDragEvent) => {
     const container = scrollContainerRef.current
     if (!container) return
     const rect = container.getBoundingClientRect()
@@ -599,7 +484,7 @@ export function DocumentFolderTree({
     if (dragScrollRafRef.current != null) return
     const step = () => {
       const d = dragScrollDirRef.current
-      if (!container || d === 0) {
+      if (d === 0) {
         dragScrollRafRef.current = null
         return
       }
@@ -627,20 +512,18 @@ export function DocumentFolderTree({
 
   const renderFileRow = useCallback(
     (file: DocumentTreeFileItem, parentFolderId: string, level: number) => {
-      const status = String(file.status || 'parsed')
+      const status = file.status
       const isParsing = status === 'parsing'
       const isError = status === 'error'
       const isPending = status === 'pending'
       const governanceStatusLabel = getGovernanceStatusLabel(file.governanceStatus)
       const progress =
-        file.progress == null || !Number.isFinite(Number(file.progress))
-          ? null
-          : Math.max(0, Math.min(100, Number(file.progress)))
+        file.progress == null || !Number.isFinite(file.progress) ? null : Math.max(0, Math.min(100, file.progress))
       const canRunFile = !file.readOnly && Boolean(onRetryFile) && (isPending || isError)
       const canRemoveFile = Boolean(onRemoveFile)
       const hasInlineActions = canRunFile || canRemoveFile
       const progressTitle = getParsingProgressTitle(progress)
-      let selectableControl: React.ReactNode = null
+      let selectableControl: ReactNode = null
       if (file.isSelectable) {
         selectableControl = (
           <button
@@ -648,7 +531,7 @@ export function DocumentFolderTree({
             aria-label={file.isSelected ? '取消选择待提交文档' : '选择待提交文档'}
             className={cn(
               'flex size-4 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold transition-colors focus-ring',
-              getSelectableFileClass(Boolean(file.isSelected))
+              getSelectableFileClass(Boolean(file.isSelected)),
             )}
             onClick={(event) => {
               event.stopPropagation()
@@ -660,9 +543,9 @@ export function DocumentFolderTree({
         )
       }
 
-      let inlineActions: React.ReactNode = null
+      let inlineActions: ReactNode = null
       if (hasInlineActions) {
-        let runAction: React.ReactNode = null
+        let runAction: ReactNode = null
         if (canRunFile && onRetryFile) {
           const actionLabel = isPending ? '解析' : '重试'
           const ActionIcon = isPending ? Play : RotateCcw
@@ -682,7 +565,7 @@ export function DocumentFolderTree({
           )
         }
 
-        let removeAction: React.ReactNode = null
+        let removeAction: ReactNode = null
         if (canRemoveFile && onRemoveFile) {
           removeAction = (
             <ConfirmDialog
@@ -691,12 +574,14 @@ export function DocumentFolderTree({
               confirmLabel="删除"
               cancelLabel="返回"
               confirmVariant="destructive"
+              confirmDisabled={file.canRemove === false}
               onConfirm={() => onRemoveFile(file.id)}
             >
               <button
                 type="button"
+                disabled={file.canRemove === false}
                 className="flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground/65 hover:bg-destructive/10 hover:text-destructive focus-ring"
-                title="删除"
+                title={file.canRemove === false ? '源文件正在上传，完成后可以删除' : '删除'}
                 aria-label="删除"
                 onClick={(event) => {
                   event.stopPropagation()
@@ -709,17 +594,24 @@ export function DocumentFolderTree({
         }
 
         inlineActions = (
-          <div className="pointer-events-none absolute right-1 top-1 flex items-center gap-0.5 rounded-lg bg-card/70 p-0.5 opacity-0 shadow-sm ring-1 ring-border/40 backdrop-blur transition-opacity duration-150 group-hover/file:pointer-events-auto group-hover/file:opacity-100 group-focus-within/file:pointer-events-auto group-focus-within/file:opacity-100">
+          <div className="pointer-events-none flex w-12 shrink-0 items-center justify-end gap-0.5 pr-1 opacity-0 transition-opacity duration-150 group-hover/file:pointer-events-auto group-hover/file:opacity-100 group-focus-within/file:pointer-events-auto group-focus-within/file:opacity-100">
             {runAction}
             {removeAction}
           </div>
         )
       }
 
-      let parsingProgressBar: React.ReactNode = null
+      let parsingProgressBar: ReactNode = null
       if (isParsing) {
         parsingProgressBar = (
-          <div className="pointer-events-none absolute inset-x-2 bottom-0 h-0.5 overflow-hidden rounded-full bg-primary/12">
+          <div
+            className="pointer-events-none absolute inset-x-2 bottom-0 h-0.5 overflow-hidden rounded-full bg-primary/12"
+            role="progressbar"
+            aria-label="文档解析进度"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress ?? undefined}
+          >
             <div
               className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
               style={{ width: `${progress ?? 45}%` }}
@@ -744,8 +636,8 @@ export function DocumentFolderTree({
         <div
           key={file.id}
           className={cn(
-            'group/file relative overflow-hidden rounded-xl before:absolute before:bottom-1.5 before:left-0 before:top-1.5 before:w-0.5 before:rounded-full before:bg-primary/0 before:transition-colors',
-            getFileRowShellClass(Boolean(file.isActive), isError)
+            'group/file relative flex items-center overflow-hidden rounded-lg before:absolute before:bottom-1.5 before:left-0 before:top-1.5 before:w-[2.5px] before:rounded-full before:bg-transparent before:transition-colors',
+            getFileRowShellClass(Boolean(file.isActive), isError),
           )}
         >
           {renderIndentGuides(level)}
@@ -755,9 +647,8 @@ export function DocumentFolderTree({
             aria-selected={Boolean(file.isActive)}
             data-document-tree-file-id={file.id}
             className={cn(
-              'focus-ring flex h-9 w-full cursor-pointer items-center gap-2 pr-2 text-left',
-              hasInlineActions && 'pr-10',
-              file.isSelectable && 'pl-1'
+              'focus-ring flex h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 pr-2 text-left',
+              file.isSelectable && 'pl-1',
             )}
             style={{ paddingLeft: `${TREE_ROW_BASE_PADDING + level * TREE_INDENT_STEP}px` }}
             title={getDocumentTreeFileTitle(file)}
@@ -771,31 +662,43 @@ export function DocumentFolderTree({
           >
             {selectableControl}
             <div className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
-              {getFileIcon(file.name, 'h-6 w-6 rounded-lg')}
+              {getFileIcon(file.name, 'size-[26px]')}
               <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                <span className="min-w-0 flex-1 truncate text-[12px] font-medium leading-4">{file.name}</span>
-                {governanceStatusLabel ? (
-                  <span
-                    className={cn(
-                      'shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-medium',
-                      getGovernanceStatusBadgeClass(file.governanceStatus)
-                    )}
-                  >
-                    {governanceStatusLabel}
-                  </span>
-                ) : null}
-                {isParsing ? (
-                  <span className="shrink-0 text-primary" title={progressTitle}>
-                    <Loader2 className="h-3 w-3 animate-spin motion-reduce:animate-none" />
-                  </span>
-                ) : null}
-                {isPending ? (
-                  <span className="shrink-0 text-warning/80" title="待解析">
-                    <Clock3 className="h-3 w-3" />
-                  </span>
-                ) : null}
-                {isError ? <AlertCircle className="h-3.5 w-3.5 shrink-0 text-destructive" /> : null}
+                <span className="min-w-0 truncate text-[13px] font-medium leading-4">{file.name}</span>
+                <span className="shrink-0 rounded border border-border/70 bg-background/70 px-1 py-0.5 font-mono text-[10px] leading-none text-muted-foreground">
+                  {getFileTypeMeta({ filename: file.name }).label}
+                </span>
               </span>
+              {governanceStatusLabel ? (
+                <span
+                  className={cn(
+                    'shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-medium',
+                    getGovernanceStatusBadgeClass(file.governanceStatus),
+                  )}
+                >
+                  {governanceStatusLabel}
+                </span>
+              ) : null}
+              {isParsing ? (
+                <span
+                  className="flex shrink-0 items-center gap-1 rounded-full border border-primary/20 bg-primary/5 px-1.5 py-0.5 text-[10px] text-primary"
+                  title={progressTitle}
+                >
+                  <Loader2 className="h-3 w-3 animate-spin motion-reduce:animate-none" />
+                  解析中
+                </span>
+              ) : null}
+              {isPending ? (
+                <span className="icon-ink-code flex shrink-0 items-center gap-1 rounded-full border border-warning/20 bg-warning/[0.07] px-1.5 py-0.5 text-[10px] font-medium">
+                  <span className="size-1 rounded-full bg-current" aria-hidden="true" />
+                  待解析
+                </span>
+              ) : null}
+              {isError ? (
+                <span className="shrink-0 rounded-full border border-destructive/20 bg-destructive/5 px-1.5 py-0.5 text-[10px] font-medium text-destructive">
+                  失败
+                </span>
+              ) : null}
             </div>
           </div>
 
@@ -805,391 +708,242 @@ export function DocumentFolderTree({
         </div>
       )
     },
-    [onFileDragStart, onRemoveFile, onRetryFile, onSelectFile, onToggleFileSelected, setActiveFolderId]
+    [onFileDragStart, onRemoveFile, onRetryFile, onSelectFile, onToggleFileSelected, setActiveFolderId],
   )
 
-  const expandVisibleFolder = useCallback((folderId: string) => {
-    if (showFiles !== 'expanded') return
-    setExpandedFileFolderIds((prev) => {
-      if (prev.has(folderId)) return prev
-      const next = new Set(prev)
-      next.add(folderId)
-      return next
-    })
-  }, [showFiles])
+  const expandVisibleFolder = useCallback(
+    (folderId: string) => {
+      if (showFiles !== 'expanded') return
+      setExpandedFileFolderIds((prev) => {
+        if (prev.has(folderId)) return prev
+        const next = new Set(prev)
+        next.add(folderId)
+        return next
+      })
+    },
+    [showFiles],
+  )
 
-  const collapseVisibleFolder = useCallback((folderId: string) => {
-    if (showFiles !== 'expanded') return
-    setExpandedFileFolderIds((prev) => {
-      if (!prev.has(folderId)) return prev
-      const next = new Set(prev)
-      next.delete(folderId)
-      return next
-    })
-  }, [showFiles])
+  const collapseVisibleFolder = useCallback(
+    (folderId: string) => {
+      if (showFiles !== 'expanded') return
+      setExpandedFileFolderIds((prev) => {
+        if (!prev.has(folderId)) return prev
+        const next = new Set(prev)
+        next.delete(folderId)
+        return next
+      })
+    },
+    [showFiles],
+  )
 
-  const selectFolder = useCallback((folderId: string) => {
-    setActiveFolderId(folderId)
-    expandVisibleFolder(folderId)
-  }, [expandVisibleFolder, setActiveFolderId])
-
-  const handleFolderRowKeyDown = useCallback((
-    event: ReactKeyboardEvent<HTMLDivElement>,
-    folderId: string,
-    hasContent: boolean
-  ) => {
-    if (event.target !== event.currentTarget) return
-
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault()
-      selectFolder(folderId)
-      return
-    }
-
-    if (!hasContent || showFiles !== 'expanded') return
-
-    if (event.key === 'ArrowRight') {
-      event.preventDefault()
+  const selectFolder = useCallback(
+    (folderId: string) => {
+      setActiveFolderId(folderId)
       expandVisibleFolder(folderId)
-      return
-    }
+    },
+    [expandVisibleFolder, setActiveFolderId],
+  )
 
-    if (event.key === 'ArrowLeft') {
-      event.preventDefault()
-      collapseVisibleFolder(folderId)
-    }
-  }, [collapseVisibleFolder, expandVisibleFolder, selectFolder, showFiles])
+  const handleFolderRowKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLDivElement>, folderId: string, hasContent: boolean) => {
+      if (event.target !== event.currentTarget) return
 
-  function renderFolder(folder: FolderNode, depth: number) {
-      const isActive = activeFolderId === folder.id
-      const count = directCountByFolderId[folder.id] || 0
-      const children = childrenByParentId.get(folder.id) || []
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault()
+        selectFolder(folderId)
+        return
+      }
 
-      const isExpanded =
-        showFiles === 'all'
-        || (showFiles === 'active' && isActive)
-        || (showFiles === 'expanded' && expandedFileFolderIds.has(folder.id))
+      if (!hasContent || showFiles !== 'expanded') return
 
-      const hasContent = count > 0 || children.length > 0
-      const directFiles = isExpanded ? directFilesByFolderId.get(folder.id) || [] : []
+      if (event.key === 'ArrowRight') {
+        event.preventDefault()
+        expandVisibleFolder(folderId)
+        return
+      }
 
-      return (
-        <div key={folder.id}>
-          <div
-            role="treeitem"
-            tabIndex={0}
-            aria-selected={isActive}
-            aria-expanded={hasContent ? isExpanded : undefined}
-            className={cn(
-              'group relative flex items-center gap-1 rounded-xl py-1.5 transition-colors before:absolute before:bottom-1.5 before:left-0 before:top-1.5 before:w-0.5 before:rounded-full before:bg-primary/0 before:transition-colors',
-              isActive
-                ? 'text-foreground before:bg-muted-foreground/35'
-                : 'text-foreground/72 hover:bg-muted/36 hover:text-foreground/88',
-              dragOverId === folder.id && 'bg-info/[0.08] before:bg-info/50'
-            )}
-            style={{
-              paddingLeft: `${TREE_ROW_BASE_PADDING + depth * TREE_INDENT_STEP}px`,
-              paddingRight: '0.5rem',
-            }}
-            draggable
-            onKeyDown={(e) => handleFolderRowKeyDown(e, folder.id, hasContent)}
-            onDragStart={(e) => {
-              // Folder drag
-              draggedFolderIdRef.current = folder.id
-              try {
-                e.dataTransfer.setData(DND_FOLDER_MIME, folder.id)
-              } catch {
-                // ignore
-              }
-              e.dataTransfer.effectAllowed = 'move'
-            }}
-            onDragEnd={() => {
-              draggedFolderIdRef.current = null
-              setDragOverId(null)
-              dragScrollDirRef.current = 0
-            }}
-            onDragOver={(e) => {
-              e.preventDefault()
-              setDragOverId(folder.id)
-              requestExpand(folder.id)
-              autoScrollOnDrag(e)
-              requestActivate(folder.id)
-            }}
-            onDragLeave={() => {
-              setDragOverId((prev) => (prev === folder.id ? null : prev))
-              clearExpandTimer(folder.id)
-              clearActivateTimer(folder.id)
-            }}
-            onDrop={(e) => {
-              e.preventDefault()
-              // Folder drop has priority over file drop.
-              const draggedFolderId =
-                e.dataTransfer.getData(DND_FOLDER_MIME) || draggedFolderIdRef.current || ''
-              if (draggedFolderId) {
-                moveFolderWithToast(draggedFolderId, folder.id)
-              } else {
-                const fileId = e.dataTransfer.getData('text/plain')
-                if (fileId) onFileDrop?.(fileId, folder.id)
-              }
-              setDragOverId(null)
-              clearExpandTimer(folder.id)
-              clearActivateTimer(folder.id)
-              dragScrollDirRef.current = 0
-            }}
-          >
-            {renderIndentGuides(depth)}
-            {dragOverId === folder.id && (
-              <div className="absolute left-2 right-2 bottom-0 h-0.5 bg-primary rounded-full" />
-            )}
-            {showFiles === 'expanded' && hasContent && (
-              <button
-                type="button"
-                className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground/75 hover:bg-muted/40 hover:text-foreground focus-ring"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  toggleFileList(folder.id)
-                }}
-                aria-label={isExpanded ? 'Collapse' : 'Expand'}
-              >
-                {isExpanded ? (
-                  <ChevronDown className="h-3.5 w-3.5" />
-                ) : (
-                  <ChevronRight className="h-3.5 w-3.5" />
-                )}
-              </button>
-            )}
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault()
+        collapseVisibleFolder(folderId)
+      }
+    },
+    [collapseVisibleFolder, expandVisibleFolder, selectFolder, showFiles],
+  )
+
+  const renderTreeFile = (file: DocumentTreeFileItem, folderId: string, depth: number) =>
+    renderFile ? renderFile(file, depth) : renderFileRow(file, folderId, depth)
+
+  const renderDatasetPath = (node: DocumentPathNode, groupId: string, depth: number): ReactNode => (
+    <div key={node.path} role="group">
+      {node.children.map((child) => {
+        const id = `${groupId}:${child.path}`
+        const expanded = Boolean(searchValue.trim()) || (groupExpansion[id] ?? true)
+        return (
+          <div key={child.path}>
             <button
-              className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-              onClick={() => selectFolder(folder.id)}
               type="button"
-              title={folder.name}
+              role="treeitem"
+              aria-expanded={expanded}
+              aria-selected={false}
+              className="focus-ring flex h-8 max-md:h-11 w-full min-w-0 items-center gap-1.5 rounded-lg pr-2 text-left text-muted-foreground hover:bg-muted/40"
+              style={{ paddingLeft: TREE_ROW_BASE_PADDING + depth * TREE_INDENT_STEP }}
+              onClick={() => setGroupExpansion((previous) => ({ ...previous, [id]: !expanded }))}
             >
-              {getFolderIconElement(depth, isActive)}
-              <span className="truncate text-[12px] font-medium leading-4">{folder.name}</span>
-              <span className="ml-auto rounded-md bg-muted/55 px-1.5 py-0.5 text-[9px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
-                {count}
+              {expanded ? (
+                <ChevronDown className="size-3.5 shrink-0" />
+              ) : (
+                <ChevronRight className="size-3.5 shrink-0" />
+              )}
+              {getFolderIconElement(expanded)}
+              <span className="truncate text-xs" title={child.name}>
+                {child.name}
               </span>
             </button>
-
-            {onRequestUpload && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-5 w-5 rounded-md text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 hover:bg-muted/60 hover:text-foreground"
-                    aria-label="Add content"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-48 p-1">
-                  <DropdownMenuItem
-                    className="py-2"
-                    onClick={() => {
-                      setActiveFolderId(folder.id)
-                      onRequestUpload(folder.id)
-                    }}
-                  >
-                    <Paperclip className="w-4 h-4 mr-2 text-muted-foreground" />
-                    上传文件
-                  </DropdownMenuItem>
-                  {onRequestUploadFolder && (
-                    <DropdownMenuItem
-                      className="py-2"
-                      onClick={() => {
-                        setActiveFolderId(folder.id)
-                        onRequestUploadFolder(folder.id)
-                      }}
-                    >
-                      <FolderUp className="w-4 h-4 mr-2 text-muted-foreground" />
-                      上传文件夹
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem className="py-2" onClick={() => openCreate(folder.id)}>
-                    <Folder className="w-4 h-4 mr-2 text-muted-foreground" />
-                    新建文件夹
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="py-2" onClick={() => openMove(folder)}>
-                    <ArrowRightLeft className="w-4 h-4 mr-2 text-muted-foreground" />
-                    移动目录
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-5 w-5 rounded-md text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 hover:bg-muted/40 hover:text-foreground"
-                  aria-label="Folder actions"
-                >
-                  <MoreHorizontal className="h-3.5 w-3.5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {onRequestUpload && (
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setActiveFolderId(folder.id)
-                      onRequestUpload(folder.id)
-                    }}
-                  >
-                    <Paperclip className="w-4 h-4 mr-2" />
-                    上传文件
-                  </DropdownMenuItem>
-                )}
-                {onRequestUploadFolder && (
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setActiveFolderId(folder.id)
-                      onRequestUploadFolder(folder.id)
-                    }}
-                  >
-                    <FolderUp className="w-4 h-4 mr-2" />
-                    上传文件夹
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem onClick={() => openCreate(folder.id)}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  新建子文件夹
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => openMove(folder)}>
-                  <ArrowRightLeft className="w-4 h-4 mr-2" />
-                  移动到…
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => openRename(folder)}>
-                  <Pencil className="w-4 h-4 mr-2" />
-                  重命名
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="text-destructive focus:text-destructive dark:focus:text-destructive"
-                  onSelect={() => setConfirmingFolderId(folder.id)}
-                >
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  删除
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <ConfirmDialog
-              open={confirmingFolderId === folder.id}
-              onOpenChange={(open) => {
-                setConfirmingFolderId(open ? folder.id : null)
-              }}
-              title="删除该文件夹？"
-              description="将删除该文件夹及其子文件夹，且所有内容将被永久删除。此操作不可恢复。"
-              confirmLabel="删除"
-              cancelLabel="返回"
-              confirmVariant="destructive"
-              onConfirm={() => {
-                handleDelete(folder.id)
-                setConfirmingFolderId(null)
-              }}
-            >
-              <span className="sr-only">删除该文件夹</span>
-            </ConfirmDialog>
+            {expanded && renderDatasetPath(child, groupId, depth + 1)}
           </div>
+        )
+      })}
+      {node.files.map((file) => renderTreeFile(file, ROOT_FOLDER_ID, depth))}
+    </div>
+  )
 
-          {isExpanded && directFiles.map((f) => renderFileRow(f, folder.id, depth + 1))}
-          {isExpanded && children.map((c) => renderFolder(c, depth + 1))}
-        </div>
-      )
+  const isGroupExpanded = (id: string, index: number) =>
+    Boolean(searchValue.trim()) || (groupExpansion[id] ?? (index < 2 || id === activeDatasetGroupId))
+  const areDatasetPathsExpanded = (node: DocumentPathNode, groupId: string): boolean =>
+    node.children.every(
+      (child) => (groupExpansion[`${groupId}:${child.path}`] ?? true) && areDatasetPathsExpanded(child, groupId),
+    )
+  const allGroupsExpanded =
+    datasetGroups.every(
+      (group, index) => isGroupExpanded(group.id, index) && areDatasetPathsExpanded(group.root, group.id),
+    ) &&
+    expandedFileFolderIds.has(ROOT_FOLDER_ID) &&
+    folders.every((folder) => expandedFileFolderIds.has(folder.id))
+
+  const toggleAllGroups = () => {
+    const expanded = !allGroupsExpanded
+    const next: Record<string, boolean> = {}
+    const setPaths = (node: DocumentPathNode, groupId: string) => {
+      for (const child of node.children) {
+        next[`${groupId}:${child.path}`] = expanded
+        setPaths(child, groupId)
+      }
+    }
+    for (const group of datasetGroups) {
+      next[group.id] = expanded
+      setPaths(group.root, group.id)
+    }
+    setGroupExpansion(next)
+    setExpandedFileFolderIds(new Set(expanded ? [ROOT_FOLDER_ID, ...folders.map((folder) => folder.id)] : []))
   }
 
-  const rootCount = displayFiles.length
-  const rootChildren = childrenByParentId.get(ROOT_FOLDER_ID) || []
-  const rootDirectFiles = (showFiles === 'all'
-    || (showFiles === 'active' && activeFolderId === ROOT_FOLDER_ID)
-    || (showFiles === 'expanded' && expandedFileFolderIds.has(ROOT_FOLDER_ID)))
-    ? directFilesByFolderId.get(ROOT_FOLDER_ID) || []
-    : []
-  const rootDirectCount = directCountByFolderId[ROOT_FOLDER_ID] || 0
-  const rootHasContent = rootDirectCount > 0 || rootChildren.length > 0
-  const isRootExpanded = expandedFileFolderIds.has(ROOT_FOLDER_ID)
+  function renderFolder(folder: FolderNode, depth: number) {
+    const isActive = activeFolderId === folder.id
+    const count = directCountByFolderId[folder.id] || 0
+    const children = (childrenByParentId.get(folder.id) || []).filter(
+      (child) => !matchingWorkspaceFolderIds || matchingWorkspaceFolderIds.has(child.id),
+    )
 
-  return (
-    <div className={cn('flex flex-col', className)} ref={scrollContainerRef} role="tree" aria-label="文档目录">
-      <div className="space-y-0.5">
+    const isExpanded =
+      Boolean(searchValue.trim()) ||
+      showFiles === 'all' ||
+      (showFiles === 'active' && isActive) ||
+      (showFiles === 'expanded' && expandedFileFolderIds.has(folder.id))
+
+    const hasContent = count > 0 || children.length > 0
+    const directFiles = isExpanded ? directFilesByFolderId.get(folder.id) || [] : []
+
+    return (
+      <div key={folder.id}>
         <div
           role="treeitem"
           tabIndex={0}
-          aria-selected={activeFolderId === ROOT_FOLDER_ID}
-          aria-expanded={rootHasContent ? isRootExpanded : undefined}
+          aria-selected={isActive}
+          aria-expanded={hasContent ? isExpanded : undefined}
           className={cn(
             'group relative flex items-center gap-1 rounded-xl py-1.5 transition-colors before:absolute before:bottom-1.5 before:left-0 before:top-1.5 before:w-0.5 before:rounded-full before:bg-primary/0 before:transition-colors',
-            activeFolderId === ROOT_FOLDER_ID
+            isActive
               ? 'text-foreground before:bg-muted-foreground/35'
               : 'text-foreground/72 hover:bg-muted/36 hover:text-foreground/88',
-            dragOverId === ROOT_FOLDER_ID && 'bg-info/[0.08] before:bg-info/50'
+            dragOverId === folder.id && 'bg-info/[0.08] before:bg-info/50',
           )}
-          style={{ paddingLeft: `${TREE_ROW_BASE_PADDING}px`, paddingRight: '0.5rem' }}
-          onKeyDown={(e) => handleFolderRowKeyDown(e, ROOT_FOLDER_ID, rootHasContent)}
+          style={{
+            paddingLeft: `${TREE_ROW_BASE_PADDING + depth * TREE_INDENT_STEP}px`,
+            paddingRight: '0.5rem',
+          }}
+          draggable
+          onKeyDown={(e) => handleFolderRowKeyDown(e, folder.id, hasContent)}
+          onDragStart={(e) => {
+            // Folder drag
+            draggedFolderIdRef.current = folder.id
+            try {
+              e.dataTransfer.setData(DND_FOLDER_MIME, folder.id)
+            } catch {
+              // ignore
+            }
+            e.dataTransfer.effectAllowed = 'move'
+          }}
+          onDragEnd={() => {
+            draggedFolderIdRef.current = null
+            setDragOverId(null)
+            dragScrollDirRef.current = 0
+          }}
           onDragOver={(e) => {
             e.preventDefault()
-            setDragOverId(ROOT_FOLDER_ID)
-            requestActivate(ROOT_FOLDER_ID)
-            if (showFiles === 'expanded' && !expandedFileFolderIds.has(ROOT_FOLDER_ID)) {
-              setExpandedFileFolderIds((prev) => {
-                if (prev.has(ROOT_FOLDER_ID)) return prev
-                const next = new Set(prev)
-                next.add(ROOT_FOLDER_ID)
-                return next
-              })
-            }
+            setDragOverId(folder.id)
+            requestExpand(folder.id)
             autoScrollOnDrag(e)
+            requestActivate(folder.id)
           }}
           onDragLeave={() => {
-            setDragOverId((prev) => (prev === ROOT_FOLDER_ID ? null : prev))
-            clearActivateTimer(ROOT_FOLDER_ID)
+            setDragOverId((prev) => (prev === folder.id ? null : prev))
+            clearExpandTimer(folder.id)
+            clearActivateTimer(folder.id)
           }}
           onDrop={(e) => {
             e.preventDefault()
-            const draggedFolderId =
-              e.dataTransfer.getData(DND_FOLDER_MIME) || draggedFolderIdRef.current || ''
+            // Folder drop has priority over file drop.
+            const draggedFolderId = e.dataTransfer.getData(DND_FOLDER_MIME) || draggedFolderIdRef.current
             if (draggedFolderId) {
-              moveFolderWithToast(draggedFolderId, ROOT_FOLDER_ID)
+              moveFolderWithToast(draggedFolderId, folder.id)
             } else {
               const fileId = e.dataTransfer.getData('text/plain')
-              if (fileId) onFileDrop?.(fileId, ROOT_FOLDER_ID)
+              if (fileId) onFileDrop?.(fileId, folder.id)
             }
             setDragOverId(null)
-            clearActivateTimer(ROOT_FOLDER_ID)
+            clearExpandTimer(folder.id)
+            clearActivateTimer(folder.id)
             dragScrollDirRef.current = 0
           }}
         >
-          {dragOverId === ROOT_FOLDER_ID && (
+          {renderIndentGuides(depth)}
+          {dragOverId === folder.id && (
             <div className="absolute left-2 right-2 bottom-0 h-0.5 bg-primary rounded-full" />
           )}
-          {showFiles === 'expanded' && rootHasContent && (
+          {showFiles === 'expanded' && hasContent && (
             <button
               type="button"
               className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground/75 hover:bg-muted/40 hover:text-foreground focus-ring"
               onClick={(e) => {
                 e.stopPropagation()
-                toggleFileList(ROOT_FOLDER_ID)
+                toggleFileList(folder.id)
               }}
-              aria-label={isRootExpanded ? 'Collapse' : 'Expand'}
+              aria-label={isExpanded ? 'Collapse' : 'Expand'}
             >
-              {isRootExpanded ? (
-                <ChevronDown className="h-3.5 w-3.5" />
-              ) : (
-                <ChevronRight className="h-3.5 w-3.5" />
-              )}
+              {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
             </button>
           )}
           <button
             className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-            onClick={() => selectFolder(ROOT_FOLDER_ID)}
+            onClick={() => selectFolder(folder.id)}
             type="button"
+            title={folder.name}
           >
-            {getFolderIconElement(0, activeFolderId === ROOT_FOLDER_ID)}
-            <span className="truncate text-[12px] font-medium leading-4">根目录</span>
+            {getFolderIconElement(isActive)}
+            <span className="truncate text-[12px] font-medium leading-4">{folder.name}</span>
             <span className="ml-auto rounded-md bg-muted/55 px-1.5 py-0.5 text-[9px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
-              {rootCount}
+              {count}
             </span>
           </button>
 
@@ -1199,8 +953,8 @@ export function DocumentFolderTree({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-5 w-5 rounded-md text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 hover:bg-muted/60 hover:text-foreground"
-                  aria-label="Upload to root folder"
+                  className="h-5 w-5 rounded-md text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-muted/60 hover:text-foreground"
+                  aria-label="Add content"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <Plus className="h-3.5 w-3.5" />
@@ -1210,8 +964,8 @@ export function DocumentFolderTree({
                 <DropdownMenuItem
                   className="py-2"
                   onClick={() => {
-                    setActiveFolderId(ROOT_FOLDER_ID)
-                    onRequestUpload(ROOT_FOLDER_ID)
+                    setActiveFolderId(folder.id)
+                    onRequestUpload(folder.id)
                   }}
                 >
                   <Paperclip className="w-4 h-4 mr-2 text-muted-foreground" />
@@ -1221,25 +975,352 @@ export function DocumentFolderTree({
                   <DropdownMenuItem
                     className="py-2"
                     onClick={() => {
-                      setActiveFolderId(ROOT_FOLDER_ID)
-                      onRequestUploadFolder(ROOT_FOLDER_ID)
+                      setActiveFolderId(folder.id)
+                      onRequestUploadFolder(folder.id)
                     }}
                   >
                     <FolderUp className="w-4 h-4 mr-2 text-muted-foreground" />
                     上传文件夹
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem className="py-2" onClick={() => openCreate(ROOT_FOLDER_ID)}>
+                <DropdownMenuItem className="py-2" onClick={() => openCreate(folder.id)}>
                   <Folder className="w-4 h-4 mr-2 text-muted-foreground" />
                   新建文件夹
+                </DropdownMenuItem>
+                <DropdownMenuItem className="py-2" onClick={() => openMove(folder)}>
+                  <ArrowRightLeft className="w-4 h-4 mr-2 text-muted-foreground" />
+                  移动目录
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           )}
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-5 w-5 rounded-md text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 hover:bg-muted/40 hover:text-foreground"
+                aria-label="Folder actions"
+              >
+                <MoreHorizontal className="h-3.5 w-3.5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {onRequestUpload && (
+                <DropdownMenuItem
+                  onClick={() => {
+                    setActiveFolderId(folder.id)
+                    onRequestUpload(folder.id)
+                  }}
+                >
+                  <Paperclip className="w-4 h-4 mr-2" />
+                  上传文件
+                </DropdownMenuItem>
+              )}
+              {onRequestUploadFolder && (
+                <DropdownMenuItem
+                  onClick={() => {
+                    setActiveFolderId(folder.id)
+                    onRequestUploadFolder(folder.id)
+                  }}
+                >
+                  <FolderUp className="w-4 h-4 mr-2" />
+                  上传文件夹
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={() => openCreate(folder.id)}>
+                <Plus className="w-4 h-4 mr-2" />
+                新建子文件夹
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openMove(folder)}>
+                <ArrowRightLeft className="w-4 h-4 mr-2" />
+                移动到…
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openRename(folder)}>
+                <Pencil className="w-4 h-4 mr-2" />
+                重命名
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive dark:focus:text-destructive"
+                onSelect={() => setConfirmingFolderId(folder.id)}
+              >
+                <Trash2 className="w-4 h-4 mr-2" />
+                删除
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <ConfirmDialog
+            open={confirmingFolderId === folder.id}
+            onOpenChange={(open) => {
+              setConfirmingFolderId(open ? folder.id : null)
+            }}
+            title="删除该文件夹？"
+            description="将删除该文件夹、子文件夹和本地解析记录。服务器中的文档会保留。"
+            confirmLabel="删除"
+            cancelLabel="返回"
+            confirmVariant="destructive"
+            onConfirm={() => {
+              handleDelete(folder.id)
+              setConfirmingFolderId(null)
+            }}
+          >
+            <span className="sr-only">删除该文件夹</span>
+          </ConfirmDialog>
         </div>
 
-        {(showFiles === 'all' || (showFiles === 'active' && activeFolderId === ROOT_FOLDER_ID) || (showFiles === 'expanded' && expandedFileFolderIds.has(ROOT_FOLDER_ID))) && rootDirectFiles.map((f) => renderFileRow(f, ROOT_FOLDER_ID, 1))}
-        {(showFiles === 'all' || (showFiles === 'active' && activeFolderId === ROOT_FOLDER_ID) || (showFiles === 'expanded' && expandedFileFolderIds.has(ROOT_FOLDER_ID))) && rootChildren.map((folder) => renderFolder(folder, 1))}
+        {isExpanded && directFiles.map((f) => renderTreeFile(f, folder.id, depth + 1))}
+        {isExpanded && children.map((c) => renderFolder(c, depth + 1))}
+      </div>
+    )
+  }
+
+  const rootCount = workspaceFiles.length
+  const rootChildren = (childrenByParentId.get(ROOT_FOLDER_ID) || []).filter(
+    (folder) => !matchingWorkspaceFolderIds || matchingWorkspaceFolderIds.has(folder.id),
+  )
+  const isRootExpanded = expandedFileFolderIds.has(ROOT_FOLDER_ID)
+  const showRootFolders = Boolean(searchValue.trim()) || showFiles !== 'expanded' || isRootExpanded
+  const rootDirectFiles =
+    Boolean(searchValue.trim()) ||
+    showFiles === 'all' ||
+    (showFiles === 'active' && activeFolderId === ROOT_FOLDER_ID) ||
+    (showFiles === 'expanded' && isRootExpanded)
+      ? directFilesByFolderId.get(ROOT_FOLDER_ID) || []
+      : []
+  const rootDirectCount = directCountByFolderId[ROOT_FOLDER_ID] || 0
+  const rootHasContent = rootDirectCount > 0 || rootChildren.length > 0
+  const showWorkspace = rootCount > 0 || rootChildren.length > 0
+  const isWorkspaceActive = showWorkspace && activeFolderId === ROOT_FOLDER_ID && !activeDatasetGroupId
+
+  return (
+    <div className={cn('flex min-w-0 flex-col', className)} ref={scrollContainerRef}>
+      {showFiles !== 'none' && (
+        <div className="sticky top-0 z-10 mb-2 flex items-center gap-2 bg-background pb-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 size-3.5 text-muted-foreground" />
+            <Input
+              type="search"
+              aria-label="搜索文件名或知识库"
+              placeholder="搜索文件名或知识库..."
+              className="h-9 max-md:h-11 rounded-lg bg-card pl-8 pr-8 text-[13px] max-md:text-base [&::-webkit-search-cancel-button]:hidden"
+              value={searchValue}
+              onChange={(event) => updateSearch(event.target.value)}
+            />
+            {searchValue && (
+              <button
+                type="button"
+                aria-label="清除文档搜索"
+                className="focus-ring absolute right-1.5 top-1.5 flex size-6 items-center justify-center rounded text-muted-foreground"
+                onClick={() => updateSearch('')}
+              >
+                <X className="size-3" />
+              </button>
+            )}
+          </div>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-8 max-md:h-11 shrink-0 px-2 text-xs text-muted-foreground"
+            onClick={toggleAllGroups}
+            disabled={Boolean(searchValue.trim())}
+          >
+            {allGroupsExpanded ? '全部收起' : '全部展开'}
+          </Button>
+        </div>
+      )}
+      <div className="space-y-0.5" role="tree" aria-label="文档目录">
+        {datasetGroups.map((group, index) => {
+          const expanded = isGroupExpanded(group.id, index)
+          const pending = group.files.filter((file) => file.status === 'pending').length
+          return (
+            <div key={group.id} data-document-dataset-group={group.id} className="pb-1">
+              <button
+                type="button"
+                role="treeitem"
+                aria-expanded={expanded}
+                aria-selected={false}
+                aria-label={`${group.name}，${group.files.length} 个文档`}
+                className="focus-ring flex h-9 max-md:h-11 w-full min-w-0 items-center gap-2 rounded-lg px-2 text-left hover:bg-muted/40"
+                onClick={() => setGroupExpansion((previous) => ({ ...previous, [group.id]: !expanded }))}
+              >
+                {expanded ? (
+                  <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+                ) : (
+                  <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+                )}
+                <span className="icon-border-source flex size-[22px] shrink-0 items-center justify-center rounded-md border bg-card">
+                  <Dataset appearance="color" className="size-3.5" />
+                </span>
+                <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-foreground" title={group.name}>
+                  {group.name}
+                </span>
+                {pending > 0 && (
+                  <span
+                    className="icon-ink-code flex shrink-0 items-center gap-1 text-[10px] font-medium"
+                    title={`${pending} 个待解析文档`}
+                    aria-label={`${pending} 个待解析文档`}
+                  >
+                    <span className="size-1 rounded-full bg-current" aria-hidden="true" />
+                    {pending}
+                  </span>
+                )}
+                <span className="min-w-5 shrink-0 rounded-md border border-border/70 bg-card px-1 text-center font-mono text-[10px] leading-5 text-muted-foreground">
+                  {group.files.length}
+                </span>
+              </button>
+              {expanded && showFiles !== 'none' && renderDatasetPath(group.root, group.id, 1)}
+            </div>
+          )
+        })}
+        {(showWorkspace || onRequestUpload) && (
+          <div
+            role="treeitem"
+            tabIndex={0}
+            aria-selected={isWorkspaceActive}
+            aria-expanded={rootHasContent ? showRootFolders : undefined}
+            className={cn(
+              'group relative flex items-center gap-1 rounded-xl py-1.5 transition-colors before:absolute before:bottom-1.5 before:left-0 before:top-1.5 before:w-0.5 before:rounded-full before:bg-primary/0 before:transition-colors',
+              isWorkspaceActive
+                ? 'text-foreground before:bg-muted-foreground/35'
+                : 'text-foreground/72 hover:bg-muted/36 hover:text-foreground/88',
+              dragOverId === ROOT_FOLDER_ID && 'bg-info/[0.08] before:bg-info/50',
+            )}
+            style={{ paddingLeft: `${TREE_ROW_BASE_PADDING}px`, paddingRight: '0.5rem' }}
+            onKeyDown={(event) => {
+              if (
+                !showWorkspace &&
+                event.target === event.currentTarget &&
+                (event.key === 'Enter' || event.key === ' ')
+              ) {
+                event.preventDefault()
+                onRequestUpload?.(ROOT_FOLDER_ID)
+              } else {
+                handleFolderRowKeyDown(event, ROOT_FOLDER_ID, rootHasContent)
+              }
+            }}
+            onDragOver={(e) => {
+              e.preventDefault()
+              setDragOverId(ROOT_FOLDER_ID)
+              requestActivate(ROOT_FOLDER_ID)
+              if (showFiles === 'expanded' && !expandedFileFolderIds.has(ROOT_FOLDER_ID)) {
+                setExpandedFileFolderIds((prev) => {
+                  if (prev.has(ROOT_FOLDER_ID)) return prev
+                  const next = new Set(prev)
+                  next.add(ROOT_FOLDER_ID)
+                  return next
+                })
+              }
+              autoScrollOnDrag(e)
+            }}
+            onDragLeave={() => {
+              setDragOverId((prev) => (prev === ROOT_FOLDER_ID ? null : prev))
+              clearActivateTimer(ROOT_FOLDER_ID)
+            }}
+            onDrop={(e) => {
+              e.preventDefault()
+              const draggedFolderId = e.dataTransfer.getData(DND_FOLDER_MIME) || draggedFolderIdRef.current
+              if (draggedFolderId) {
+                moveFolderWithToast(draggedFolderId, ROOT_FOLDER_ID)
+              } else {
+                const fileId = e.dataTransfer.getData('text/plain')
+                if (fileId) onFileDrop?.(fileId, ROOT_FOLDER_ID)
+              }
+              setDragOverId(null)
+              clearActivateTimer(ROOT_FOLDER_ID)
+              dragScrollDirRef.current = 0
+            }}
+          >
+            {dragOverId === ROOT_FOLDER_ID && (
+              <div className="absolute left-2 right-2 bottom-0 h-0.5 bg-primary rounded-full" />
+            )}
+            {showFiles === 'expanded' && rootHasContent && (
+              <button
+                type="button"
+                className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground/75 hover:bg-muted/40 hover:text-foreground focus-ring"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  toggleFileList(ROOT_FOLDER_ID)
+                }}
+                aria-label={isRootExpanded ? 'Collapse' : 'Expand'}
+              >
+                {isRootExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+              </button>
+            )}
+            <button
+              className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+              onClick={() => (showWorkspace ? selectFolder(ROOT_FOLDER_ID) : onRequestUpload?.(ROOT_FOLDER_ID))}
+              type="button"
+            >
+              {showWorkspace ? (
+                getFolderIconElement(isRootExpanded)
+              ) : (
+                <Paperclip className="size-4 text-muted-foreground" />
+              )}
+              <span className="truncate text-[13px] font-semibold leading-4">
+                {showWorkspace ? '解析工作区' : '上传文件'}
+              </span>
+              {rootCount > 0 && (
+                <span className="ml-auto rounded-md border border-border/70 bg-card px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                  {rootCount}
+                </span>
+              )}
+            </button>
+
+            {onRequestUpload && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-5 w-5 rounded-md text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 hover:bg-muted/60 hover:text-foreground"
+                    aria-label="上传或新建文件夹"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-48 p-1">
+                  <DropdownMenuItem
+                    className="py-2"
+                    onClick={() => {
+                      setActiveFolderId(ROOT_FOLDER_ID)
+                      onRequestUpload(ROOT_FOLDER_ID)
+                    }}
+                  >
+                    <Paperclip className="w-4 h-4 mr-2 text-muted-foreground" />
+                    上传文件
+                  </DropdownMenuItem>
+                  {onRequestUploadFolder && (
+                    <DropdownMenuItem
+                      className="py-2"
+                      onClick={() => {
+                        setActiveFolderId(ROOT_FOLDER_ID)
+                        onRequestUploadFolder(ROOT_FOLDER_ID)
+                      }}
+                    >
+                      <FolderUp className="w-4 h-4 mr-2 text-muted-foreground" />
+                      上传文件夹
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem className="py-2" onClick={() => openCreate(ROOT_FOLDER_ID)}>
+                    <Folder className="w-4 h-4 mr-2 text-muted-foreground" />
+                    新建文件夹
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+        )}
+
+        {rootDirectFiles.map((file) => renderTreeFile(file, ROOT_FOLDER_ID, 1))}
+        {showRootFolders && rootChildren.map((folder) => renderFolder(folder, 1))}
+        {searchValue.trim() && filteredFiles.length === 0 && (
+          <p className="px-3 py-8 text-center text-xs text-muted-foreground" role="status">
+            没有找到匹配的文件或知识库
+          </p>
+        )}
       </div>
 
       <Dialog
@@ -1252,23 +1333,23 @@ export function DocumentFolderTree({
           <DialogHeader>
             <DialogTitle>
               {(() => {
-    if (dialog.open && dialog.mode === 'rename') {
-        return '重命名文件夹';
-    }
-    else if (dialog.open && dialog.mode === 'move') {
-            return '移动文件夹';
-        }
-        else {
-            return '新建文件夹';
-        }
-})()}
+                if (dialog.open && dialog.mode === 'rename') {
+                  return '重命名文件夹'
+                } else if (dialog.open && dialog.mode === 'move') {
+                  return '移动文件夹'
+                } else {
+                  return '新建文件夹'
+                }
+              })()}
             </DialogTitle>
           </DialogHeader>
 
           {dialog.open && dialog.mode === 'move' ? (
             <div className="space-y-3">
               <div className="text-sm text-foreground">
-                将 <span className="font-medium">{folders.find((f) => f.id === dialog.folderId)?.name || '文件夹'}</span> 移动到：
+                将{' '}
+                <span className="font-medium">{folders.find((f) => f.id === dialog.folderId)?.name || '文件夹'}</span>{' '}
+                移动到：
               </div>
               <Select value={moveParentId || ROOT_FOLDER_ID} onValueChange={setMoveParentId}>
                 <SelectTrigger>
