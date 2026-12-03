@@ -1,13 +1,13 @@
 'use client'
 
-import { BarChart3, Database, FileText, Gauge, TextCursorInput } from '@/components/icons'
+import { BarChart3, Database, FileText, Gauge, Processor } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { formatCount, formatWindow, quotaMode, quotaStatus, quotaValue, type QuotaReading } from './usage-model'
 import styles from './usage.module.css'
 
-const quotaIcons = { chat: BarChart3, documents: FileText, storage: Database, embedding: TextCursorInput, qps: Gauge }
+const quotaIcons = { chat: BarChart3, documents: FileText, storage: Database, embedding: Processor, qps: Gauge }
 type Pending = { chat: boolean; tenant: boolean }
 
 function isQuotaPending(quota: QuotaReading, pending: Pending) {
@@ -52,7 +52,7 @@ export function QuotaSummary({ quotas, pending }: Readonly<{ quotas: readonly Qu
             aria-busy={busy}
           >
             <h2>
-              <Icon />
+              <Icon appearance="color" />
               <span>{quota.title}</span>
             </h2>
             <strong className={cn(styles.quotaValue, quota.enabled !== true && styles.inactiveValue)}>
@@ -117,7 +117,7 @@ export function QuotaDetails({ quotas, pending }: Readonly<{ quotas: readonly Qu
           <section key={quota.key} className={styles.quotaDetail} aria-label={`${quota.title}明细`}>
             <div className={styles.quotaIdentity}>
               <h3>
-                <Icon />
+                <Icon appearance="color" />
                 {quota.title}
               </h3>
               <span className={cn(styles.status, styles[quota.tone])}>

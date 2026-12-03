@@ -1,8 +1,9 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Grid3X3, PlayCircle } from '@/components/icons'
+import { AlertCircle, Grid3X3, PlayCircle } from '@/components/icons'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { LoadingButton } from '@/components/ui/loading-button'
 import { Textarea } from '@/components/ui/textarea'
 import { formatApiError } from '@/lib/api-errors'
@@ -89,9 +90,10 @@ export function AblationGridPanel({
         </p>
       ) : null}
       {batchError !== null ? (
-        <p role="alert" className="mt-2 text-sm text-destructive">
-          {batchError}
-        </p>
+        <Alert variant="destructive" className="mt-2">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="break-words">{batchError}</AlertDescription>
+        </Alert>
       ) : null}
       {acceptedBatch !== null ? (
         <p role="status" className="mt-2 break-words text-xs text-muted-foreground">

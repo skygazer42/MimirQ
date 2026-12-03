@@ -4,7 +4,7 @@
 'use client'
 
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { ComponentType, CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import { useTranslations } from 'next-intl'
 import { useLinkStatus } from 'next/link'
 import { Portal as TooltipPortal } from '@radix-ui/react-tooltip'
@@ -22,7 +22,7 @@ import {
   Ingestion,
   KnowledgeBase,
   KnowledgeGraph,
-  Network,
+  Ontology,
   Members,
   Parsing,
   Prompts,
@@ -42,6 +42,7 @@ import {
   Settings,
   User,
   ChevronsUpDown,
+  type PlatformIcon,
 } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -76,7 +77,7 @@ const SECTION_TONE_VAR: Record<SectionId, string> = {
 }
 
 type MenuItem = {
-  icon: ComponentType<{ className?: string }>
+  icon: PlatformIcon
   labelKey: string
   href: string
   requiredPermission?: TenantPermission
@@ -130,7 +131,7 @@ const menuSections: MenuSection[] = [
     titleKey: 'sections.analysis',
     items: [
       { icon: KnowledgeGraph, labelKey: 'items.knowledgeGraph', href: '/graph', visibilityKey: 'knowledgeGraph' },
-      { icon: Network, labelKey: 'items.enterpriseOntology', href: '/ontology' },
+      { icon: Ontology, labelKey: 'items.enterpriseOntology', href: '/ontology' },
       { icon: Evaluation, labelKey: 'items.ragas', href: '/evaluations', visibilityKey: 'ragas' },
       { icon: Reports, labelKey: 'items.reports', href: '/reports', visibilityKey: 'reports' },
       { icon: Prompts, labelKey: 'items.prompts', href: '/prompts', visibilityKey: 'prompts' },
@@ -241,7 +242,11 @@ function loadOpenSections(): Record<SectionId, boolean> {
   }
 }
 
-function RailNavigationIcon({ Icon, label }: Readonly<{ Icon: MenuItem['icon']; label: string }>) {
+function RailNavigationIcon({
+  Icon,
+  label,
+  active,
+}: Readonly<{ Icon: MenuItem['icon']; label: string; active: boolean }>) {
   const { pending } = useLinkStatus()
   const t = useTranslations('Navbar')
 
@@ -250,7 +255,7 @@ function RailNavigationIcon({ Icon, label }: Readonly<{ Icon: MenuItem['icon']; 
       {pending ? (
         <Loader2 className="size-[18px] animate-spin motion-reduce:animate-none" aria-hidden="true" />
       ) : (
-        <Icon className="size-[18px]" />
+        <Icon appearance={active ? 'color' : 'monochrome'} className="size-[18px]" />
       )}
       {pending ? (
         <span role="status" className="sr-only">
@@ -468,7 +473,7 @@ export function Navbar({
                               : 'text-muted-foreground hover:text-[hsl(var(--section-ink))]',
                           )}
                         >
-                          <RailNavigationIcon Icon={Icon} label={label} />
+                          <RailNavigationIcon Icon={Icon} label={label} active={active} />
                         </Link>
                       </TooltipTrigger>
                       <TooltipPortal>
@@ -497,7 +502,7 @@ export function Navbar({
                     : 'text-muted-foreground hover:bg-muted hover:text-[hsl(var(--section-ink))]',
                 )}
               >
-                <Settings className="size-[18px]" />
+                <Settings appearance={activeHref === '/settings' ? 'color' : 'monochrome'} className="size-[18px]" />
               </Link>
             ) : null}
             <ThemeCustomizer
@@ -551,7 +556,7 @@ export function Navbar({
             href="/"
             prefetch={false}
             aria-label={BRAND_NAME}
-            className="rounded-md transition-opacity hover:opacity-75 focus-ring motion-reduce:transition-none"
+            className="inline-flex max-md:min-h-11 items-center rounded-md transition-opacity hover:opacity-75 focus-ring motion-reduce:transition-none"
           >
             <BrandLogo className="w-28" decorative priority />
           </Link>
@@ -560,7 +565,7 @@ export function Navbar({
               ref={toggleButtonRef}
               variant="ghost"
               size="icon"
-              className="ml-auto size-9 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="ml-auto size-11 md:size-9 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
               onClick={handleSidebarToggle}
               aria-controls="mimirq-sidebar"
               aria-expanded={true}
@@ -643,7 +648,7 @@ export function Navbar({
                     <button
                       type="button"
                       className={cn(
-                        'flex w-full items-center justify-between gap-3 rounded-md px-3 py-1.5 text-left transition-colors duration-150 focus-ring',
+                        'flex max-md:min-h-11 w-full items-center justify-between gap-3 rounded-md px-3 py-1.5 text-left transition-colors duration-150 focus-ring',
                         hasActiveItem
                           ? 'text-foreground/80'
                           : 'text-muted-foreground/85 hover:bg-muted hover:text-foreground',
@@ -703,11 +708,11 @@ export function Navbar({
                                     className={cn(
                                       'inline-flex size-[22px] shrink-0 items-center justify-center rounded-[5px] transition-colors duration-150',
                                       isActive
-                                        ? 'bg-[hsl(var(--section-ink)/0.13)] text-[hsl(var(--section-ink))] ring-1 ring-[hsl(var(--section-ink)/0.2)]'
+                                        ? 'bg-[hsl(var(--surface-2))] ring-1 ring-sidebar-border'
                                         : 'text-muted-foreground group-hover:text-[hsl(var(--section-ink))]',
                                     )}
                                   >
-                                    <Icon className="size-4" />
+                                    <Icon appearance={isActive ? 'color' : 'monochrome'} className="size-4" />
                                   </span>
                                   <span className="text-[13px]">{t(item.labelKey)}</span>
                                 </Link>
@@ -848,7 +853,7 @@ export function Navbar({
           aria-expanded={false}
           aria-label={t('toolbar.expand')}
           title={t('toolbar.expand')}
-          className="fixed left-4 top-4 z-50 size-9 rounded-md border border-border/80 bg-card text-muted-foreground shadow-subtle hover:bg-muted hover:text-foreground"
+          className="fixed left-2 top-1 md:left-4 md:top-4 z-50 size-11 md:size-9 rounded-md border border-border/80 bg-card text-muted-foreground shadow-subtle hover:bg-muted hover:text-foreground"
           onClick={handleSidebarToggle}
         >
           <PanelLeftOpen className="size-4" />

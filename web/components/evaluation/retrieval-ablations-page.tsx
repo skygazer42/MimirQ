@@ -1,7 +1,7 @@
 'use client'
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useRef, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { ChevronDown, Database, GitCompare, Info, MoreHorizontal } from '@/components/icons'
+import { AlertCircle, ChevronDown, Database, GitCompare, Info, MoreHorizontal } from '@/components/icons'
 import { toast } from 'sonner'
 import { AppFrame } from '@/components/app-frame'
 import { AblationCaseDrilldown } from '@/components/evaluation/ablation-case-drilldown'
@@ -12,6 +12,7 @@ import { AblationParameterImpactPanel } from '@/components/evaluation/ablation-p
 import { AblationParetoPanel } from '@/components/evaluation/ablation-pareto-panel'
 import { AblationSliceDiffPanel } from '@/components/evaluation/ablation-slice-diff-panel'
 import { AblationStatisticsPanel } from '@/components/evaluation/ablation-statistics-panel'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -732,21 +733,24 @@ function AblationDeepDiveTab({
       />
       <AblationStatisticsPanel diff={diff} />
       {datasetId !== '' && runsQuery.error !== null ? (
-        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">
-          <p>
-            {formatApiError(runsQuery.error, '运行统计所需记录读取失败')}
-            {hasRunData ? '；保留已加载结果。' : ''}
-          </p>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={runsQuery.isFetching}
-            onClick={() => detachPromise(runsQuery.refetch())}
-          >
-            重新读取运行
-          </Button>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              {formatApiError(runsQuery.error, '运行统计所需记录读取失败')}
+              {hasRunData ? '；保留已加载结果。' : ''}
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={runsQuery.isFetching}
+              onClick={() => detachPromise(runsQuery.refetch())}
+            >
+              重新读取运行
+            </Button>
+          </AlertDescription>
+        </Alert>
       ) : null}
       {datasetId === '' ? (
         <p role="status" className="text-sm text-muted-foreground">
@@ -766,13 +770,16 @@ function AblationDeepDiveTab({
             </p>
           ) : null}
           {analysis.errors.length > 0 ? (
-            <div role="alert" className="text-sm text-destructive">
-              {analysis.errors.map((issue) => (
-                <p key={issue.runId} className="break-words">
-                  运行 {issue.runId} 未参与数值比较：{formatApiError(issue.error, '运行统计无效')}
-                </p>
-              ))}
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription>
+                {analysis.errors.map((issue) => (
+                  <p key={issue.runId} className="break-words">
+                    运行 {issue.runId} 未参与数值比较：{formatApiError(issue.error, '运行统计无效')}
+                  </p>
+                ))}
+              </AlertDescription>
+            </Alert>
           ) : null}
           <AblationComparisonMatrix
             runs={analysis.runs}
@@ -997,28 +1004,28 @@ function AblationComparisonWorkspace({
 
         <Tabs defaultValue="overview" className="flex min-h-0 flex-1 flex-col">
           <div className="border-b border-border px-4">
-            <TabsList className="h-10 justify-start gap-5 rounded-none border-none bg-transparent p-0">
+            <TabsList className="-mb-px flex h-10 items-stretch justify-start gap-5 rounded-none border-none bg-transparent p-0">
               <TabsTrigger
                 value="overview"
-                className="h-10 rounded-none border-b-2 border-transparent px-0 text-[13px] data-[state=active]:border-primary data-[state=active]:bg-transparent"
+                className="h-10 rounded-none border-b-2 border-transparent px-0 text-[13px] data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none"
               >
                 概览
               </TabsTrigger>
               <TabsTrigger
                 value="config"
-                className="h-10 rounded-none border-b-2 border-transparent px-0 text-[13px] data-[state=active]:border-primary data-[state=active]:bg-transparent"
+                className="h-10 rounded-none border-b-2 border-transparent px-0 text-[13px] data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none"
               >
                 配置差异
               </TabsTrigger>
               <TabsTrigger
                 value="deep-dive"
-                className="h-10 rounded-none border-b-2 border-transparent px-0 text-[13px] data-[state=active]:border-primary data-[state=active]:bg-transparent"
+                className="h-10 rounded-none border-b-2 border-transparent px-0 text-[13px] data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none"
               >
                 深度分析
               </TabsTrigger>
               <TabsTrigger
                 value="raw"
-                className="h-10 rounded-none border-b-2 border-transparent px-0 text-[13px] data-[state=active]:border-primary data-[state=active]:bg-transparent"
+                className="h-10 rounded-none border-b-2 border-transparent px-0 text-[13px] data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none"
               >
                 原始数据
               </TabsTrigger>
@@ -1592,6 +1599,7 @@ function RetrievalAblationWorkspace({ sessionKey }: Readonly<{ sessionKey: strin
   const runsSelectionHint = useMemo(() => {
     if (!datasetId.trim()) return '先选择数据集，再加载可对比的运行记录。'
     if (runsLoading) return '正在加载当前数据集的运行记录...'
+    if (runsQuery.isError) return '运行记录暂时读取失败，请先重试；读取失败不代表当前数据集没有运行记录。'
     if (runsByDataset.length === 0) {
       return '当前数据集暂无可对比的运行记录。先运行消融实验；至少累计 2 条运行记录后才能生成差异对比。'
     }
@@ -1599,7 +1607,7 @@ function RetrievalAblationWorkspace({ sessionKey }: Readonly<{ sessionKey: strin
       return '当前数据集只有 1 条运行记录。差异对比需要基线与候选两条不同运行。'
     }
     return '这里用于比较两次运行的配置、指标和逐样本差异；基线通常选择稳定版本，候选选择待验证版本。'
-  }, [datasetId, runsByDataset.length, runsLoading])
+  }, [datasetId, runsByDataset.length, runsLoading, runsQuery.isError])
   const deepDiveMetricKeys = useMemo(() => LEADERBOARD_METRIC_OPTIONS.map((item) => item.key), [])
   const metricDiffRows = diff === null ? [] : diff.metric_diffs
   const paramDiffRows = useMemo(() => {
@@ -1979,12 +1987,10 @@ function RetrievalAblationWorkspace({ sessionKey }: Readonly<{ sessionKey: strin
               </DialogDescription>
             </DialogHeader>
             {actionError !== null ? (
-              <p
-                role="alert"
-                className="shrink-0 border-b border-border px-[18px] py-3 text-sm text-destructive sm:px-6"
-              >
-                {actionError}
-              </p>
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="break-words">{actionError}</AlertDescription>
+              </Alert>
             ) : null}
             <div className={cn(ws.dialogBody, 'min-w-0 flex-1')}>
               <fieldset disabled={submitting} className="min-w-0">
@@ -2287,9 +2293,12 @@ function RetrievalAblationWorkspace({ sessionKey }: Readonly<{ sessionKey: strin
                 </AblationSection>
 
                 {!configuration.success ? (
-                  <p role="alert" className="mt-3 text-sm text-destructive">
-                    {configuration.error.issues[0].message}
-                  </p>
+                  <Alert variant="destructive" className="mt-3">
+                    <AlertCircle className="size-4" />
+                    <AlertDescription className="break-words">
+                      {configuration.error.issues[0].message}
+                    </AlertDescription>
+                  </Alert>
                 ) : null}
               </fieldset>
             </div>

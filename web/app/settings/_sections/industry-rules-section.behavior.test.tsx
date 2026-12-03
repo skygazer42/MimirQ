@@ -166,8 +166,15 @@ function jsonEditor(view: Awaited<ReturnType<typeof ready>>, section = 'glossary
     tab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))
     tab.focus()
   })
-  act(() => button(view.container, 'JSON 编辑').click())
-  return view.container.querySelector<HTMLTextAreaElement>(`#industry-${section}-json`)!
+  const trigger = button(view.container, 'JSON 编辑')
+  act(() => {
+    trigger.focus()
+    trigger.click()
+  })
+  return document.querySelector<HTMLTextAreaElement>(`#industry-${section}-json`)!
+}
+function applyJson() {
+  act(() => button(document.body, '应用更改').click())
 }
 const key = queryKeys.industryRules.ruleset('industrial_control')
 
@@ -272,6 +279,7 @@ describe('industry forms retain query, draft and session ownership', () => {
     if (action === 'patterns') {
       editor = jsonEditor(view, 'patterns')
       fill(editor, '[{"markers":["new"],"enabled":false,"weight":0,"optional":null}]')
+      applyJson()
     }
     const previous = view.client.getQueryCache().find({ queryKey: key, exact: true })
     act(() => view.client.clear())
@@ -294,6 +302,7 @@ describe('industry forms retain query, draft and session ownership', () => {
     const view = await ready()
     const editor = jsonEditor(view, 'patterns')
     fill(editor, '[{"markers":["new"],"enabled":false}]')
+    applyJson()
     const pending = deferred<unknown>()
     api.updatePatterns.mockReturnValueOnce(pending.promise)
     act(() => button(view.container, '保存规则').click())
@@ -305,12 +314,13 @@ describe('industry forms retain query, draft and session ownership', () => {
     expect(api.getRuleset).toHaveBeenCalledTimes(reads)
     expect(invalidate).not.toHaveBeenCalled()
     expect(notices.error).not.toHaveBeenCalled()
-    expect(editor.value).toContain('"new"')
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
     expect(view.container.querySelector('[role="tab"]')).not.toBeNull()
   })
   it('does not publish a save into a removed and rebuilt query entity', async () => {
     const view = await ready()
     fill(jsonEditor(view, 'patterns'), '[{"markers":["new"]}]')
+    applyJson()
     const pending = deferred<unknown>()
     api.updatePatterns.mockReturnValueOnce(pending.promise)
     act(() => button(view.container, '保存规则').click())
@@ -327,6 +337,46 @@ describe('industry forms retain query, draft and session ownership', () => {
 })
 
 describe('industry section payloads and failures', () => {
+  it.each([
+    ['glossary', '术语词库', '暂无术语', '新增术语'],
+    ['patterns', '匹配规则', '暂无匹配规则', '新增规则'],
+    ['intents', '意图规则', '暂无意图规则', '新增意图'],
+  ] as const)('keeps an empty %s quiet while preserving filtering and adding', async (section, title, message, add) => {
+    const response = detail()
+    api.getRuleset.mockResolvedValue({
+      ...response,
+      ruleset: {
+        ...response.ruleset,
+        glossary_count: 0,
+        pattern_count: 0,
+        intent_count: 0,
+        glossary: {},
+        patterns: [],
+        intents: [],
+      },
+    })
+    const view = await ready()
+    const tabs = [...view.container.querySelectorAll<HTMLElement>('[role="tab"]')]
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['术语词库', '匹配规则', '意图规则'])
+    const tab = tabs.find((item) => item.textContent === title)!
+    act(() => {
+      tab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))
+      tab.focus()
+    })
+    expect(view.container.textContent).toContain(message)
+    expect(view.container.textContent).not.toContain('使用已保存的术语词库')
+    expect(view.container.textContent).not.toContain('先保存术语词库，再测试')
+
+    const search = view.container.querySelector<HTMLInputElement>(`[aria-label="搜索${title}"]`)!
+    fill(search, 'missing')
+    expect(view.container.textContent).toContain('没有找到符合条件的规则')
+    expect(view.container.textContent).not.toContain(message)
+    act(() => button(view.container, add).click())
+    expect(search.value).toBe('')
+    expect(tab.querySelector('[data-rule-count]')?.textContent).toBe('1')
+    expect(view.container.querySelector('[data-row-id]')).not.toBeNull()
+  })
+
   it('moves focus to a visible rule after a filtered removal and then to the add button', async () => {
     const response = detail()
     api.getRuleset.mockResolvedValue({
@@ -363,15 +413,14 @@ describe('industry section payloads and failures', () => {
       const value =
         section === 'glossary' ? { alarm: ['new'] } : [{ markers: ['new'], enabled: false, weight: 0, optional: null }]
       fill(jsonEditor(view, section), JSON.stringify(value))
+      applyJson()
       const labels = { glossary: '保存词库', patterns: '保存规则', intents: '保存意图' }
       await act(async () => button(view.container, labels[section]).click())
       const methods = { glossary: api.updateGlossary, patterns: api.updatePatterns, intents: api.updateIntents }
       expect(methods[section]).toHaveBeenCalledExactlyOnceWith('industrial_control', { [section]: value })
       for (const other of ['glossary', 'patterns', 'intents'] as const)
         if (other !== section) expect(methods[other]).not.toHaveBeenCalled()
-      expect(JSON.parse(view.container.querySelector<HTMLTextAreaElement>(`#industry-${section}-json`)!.value)).toEqual(
-        value,
-      )
+      expect(JSON.parse(jsonEditor(view, section).value)).toEqual(value)
     },
   )
   it.each(['{broken', 'null', ''] as const)(
@@ -380,16 +429,18 @@ describe('industry section payloads and failures', () => {
       const view = await ready()
       const editor = jsonEditor(view, 'patterns')
       fill(editor, raw)
-      await act(async () => button(view.container, '保存规则').click())
+      expect(button(document.body, '应用更改').disabled).toBe(true)
+      act(() => button(document.body, '应用更改').click())
       expect(editor.value).toBe(raw)
       expect(api.updatePatterns).not.toHaveBeenCalled()
-      expect(view.container.textContent).toMatch(/JSON|数组/)
+      expect(document.querySelector('[role="dialog"]')?.textContent).toMatch(/JSON|数组/)
     },
   )
   it('expresses an explicit section clear as an empty collection and retains a false rewrite result', async () => {
     const view = await ready()
     const editor = jsonEditor(view)
     fill(editor, '{}')
+    applyJson()
     await act(async () => button(view.container, '保存词库').click())
     expect(api.updateGlossary).toHaveBeenCalledExactlyOnceWith('industrial_control', { glossary: {} })
     api.previewRewrite.mockResolvedValue({
@@ -405,10 +456,75 @@ describe('industry section payloads and failures', () => {
     const view = await ready()
     const editor = jsonEditor(view)
     fill(editor, '{"keep":["draft"]}')
+    applyJson()
     api.updateGlossary.mockRejectedValueOnce(new Error('write conflict'))
     await act(async () => button(view.container, '保存词库').click())
-    expect(editor.value).toBe('{"keep":["draft"]}')
+    expect(view.container.querySelector<HTMLInputElement>('[data-row-id] input')?.value).toBe('keep')
     expect(notices.error).toHaveBeenCalledWith(expect.stringContaining('write conflict'))
     expect(button(view.container, '保存词库').disabled).toBe(false)
+  })
+  it('discards cancelled JSON edits, preserves undo and returns focus to the editor toolbar', async () => {
+    const view = await ready()
+    const remove = view.container.querySelector<HTMLButtonElement>('[aria-label="移除 alarm"]')!
+    act(() => remove.click())
+    const editor = jsonEditor(view)
+    fill(editor, '{"discarded":["draft"]}')
+    const trigger = button(view.container, 'JSON 编辑')
+    await act(async () => button(document.body, '取消').click())
+    await waitForAssertion(() => expect(document.activeElement).toBe(trigger))
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(view.container.querySelector('[data-row-id]')).toBeNull()
+    act(() => button(view.container, '撤销移除').click())
+    expect(view.container.querySelector<HTMLInputElement>('[data-row-id] input')?.value).toBe('alarm')
+    expect(button(view.container, '保存词库').disabled).toBe(true)
+    expect(api.updateGlossary).not.toHaveBeenCalled()
+  })
+  it('validates JSON live and applies only to the draft before the explicit save', async () => {
+    const view = await ready()
+    const editor = jsonEditor(view)
+    fill(editor, '{"alarm":123}')
+    expect(editor.getAttribute('aria-invalid')).toBe('true')
+    expect(button(document.body, '应用更改').disabled).toBe(true)
+    fill(editor, '{"PLC":["控制器"]}')
+    expect(editor.getAttribute('aria-invalid')).toBe('false')
+    applyJson()
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(view.container.querySelector<HTMLInputElement>('[data-row-id] input')?.value).toBe('PLC')
+    expect(view.container.textContent).toContain('有未保存的修改')
+    expect(view.container.textContent).toContain('先保存术语词库，再测试。')
+    expect(button(view.container, '测试展开').disabled).toBe(true)
+    expect(api.updateGlossary).not.toHaveBeenCalled()
+    await act(async () => button(view.container, '保存词库').click())
+    expect(api.updateGlossary).toHaveBeenCalledWith('industrial_control', { glossary: { PLC: ['控制器'] } })
+    expect(button(view.container, '保存词库').disabled).toBe(true)
+    expect(view.container.textContent).not.toContain('先保存术语词库，再测试。')
+    expect(button(view.container, '测试展开').disabled).toBe(false)
+  })
+  it('paginates long rule lists, jumps to newly added rows, keeps unsaved status visually quiet, and imports JSON files', async () => {
+    const view = await ready()
+    const status = view.container.querySelector('[role="status"]')!
+    expect(view.container.querySelector('[aria-label="规则列表分页"]')).toBeNull()
+    const editor = jsonEditor(view)
+    const fileInput = document.body.querySelector<HTMLInputElement>('input[type="file"]')!
+    const importedGlossary = Object.fromEntries(Array.from({ length: 10 }, (_, idx) => [`term-${idx + 1}`, [`ext-${idx + 1}`]]))
+    const fakeFile = { text: () => Promise.resolve(JSON.stringify(importedGlossary)) } as unknown as File
+    Object.defineProperty(fileInput, 'files', { value: [fakeFile], configurable: true })
+    await act(async () => {
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }))
+      await Promise.resolve()
+    })
+    expect(editor.value).toContain('"term-10"')
+    applyJson()
+    expect(status.className).toContain('sr-only')
+    expect(view.container.querySelectorAll('[data-row-id]')).toHaveLength(8)
+    expect(view.container.querySelector('[aria-label="规则列表分页"]')?.textContent).toContain('第 1 / 2 页 · 共 10 条')
+    act(() => button(view.container, '下一页').click())
+    expect(view.container.querySelectorAll('[data-row-id]')).toHaveLength(2)
+    expect(view.container.querySelector<HTMLInputElement>('[data-row-id] input')?.value).toBe('term-9')
+    act(() => button(view.container, '上一页').click())
+    expect(view.container.querySelectorAll('[data-row-id]')).toHaveLength(8)
+    act(() => button(view.container, '新增术语').click())
+    expect(view.container.querySelector('[aria-label="规则列表分页"]')?.textContent).toContain('第 2 / 2 页 · 共 11 条')
+    expect(view.container.querySelectorAll('[data-row-id]')).toHaveLength(3)
   })
 })

@@ -295,6 +295,9 @@ export function OriginalPreviewMonaco(
         options={{
           readOnly: true,
           domReadOnly: true,
+          fontFamily: 'var(--font-sans)',
+          fontSize: 15,
+          lineHeight: 28,
           lineNumbers: 'off',
           wordWrap: 'on',
           minimap: { enabled: false },

@@ -31,12 +31,12 @@ type MarkdownLinkProps = Readonly<{ href?: string; children?: React.ReactNode }>
 type MarkdownImageProps = Readonly<{ src?: string | Blob; alt?: string }>
 
 function CinematicMarkdownParagraph({ children }: MarkdownChildrenProps) {
-  return <p className="mb-3 last:mb-0 leading-relaxed motion-safe:animate-fade-in">{children}</p>
+  return <p className="mb-[0.95em] leading-[inherit] last:mb-0 motion-safe:animate-fade-in">{children}</p>
 }
 
 function CinematicMarkdownList({ children }: MarkdownChildrenProps) {
   return (
-    <ul className="list-disc pl-5 mb-3 space-y-1.5 marker:text-muted-foreground/60 motion-safe:animate-fade-in">
+    <ul className="mb-[1.05em] list-disc pl-6 leading-[inherit] marker:text-muted-foreground/60 motion-safe:animate-fade-in [&_li+li]:mt-[0.38em]">
       {children}
     </ul>
   )
@@ -44,7 +44,7 @@ function CinematicMarkdownList({ children }: MarkdownChildrenProps) {
 
 function CinematicMarkdownOrderedList({ children }: MarkdownChildrenProps) {
   return (
-    <ol className="list-decimal pl-5 mb-3 space-y-1.5 marker:text-muted-foreground/60 motion-safe:animate-fade-in">
+    <ol className="mb-[1.05em] list-decimal pl-6 leading-[inherit] marker:text-muted-foreground/60 motion-safe:animate-fade-in [&_li+li]:mt-[0.38em]">
       {children}
     </ol>
   )
@@ -279,7 +279,7 @@ export function CinematicTypewriter({
   }, [content, isStreaming, reduceMotion])
 
   return (
-    <div className={cn('relative leading-relaxed', className)}>
+    <div className={cn('relative leading-[inherit]', className)}>
       <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={CINEMATIC_MARKDOWN_COMPONENTS}>
         {displayedContent}
       </ReactMarkdown>

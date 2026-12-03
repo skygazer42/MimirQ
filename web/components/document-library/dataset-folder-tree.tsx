@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, ChevronRight, Folder, FolderOpen, Loader2, RefreshCw } from '@/components/icons'
+import { AlertCircle, ChevronDown, ChevronRight, Folder, FolderOpen, Loader2, RefreshCw } from '@/components/icons'
 import { useTranslations } from 'next-intl'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { documentApi } from '@/lib/api/documents'
@@ -241,9 +242,10 @@ export function DatasetFolderTree({
       ) : null}
 
       {error === null ? null : (
-        <div role="alert" className="text-xs text-destructive">
-          {error}
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="text-xs">{error}</AlertDescription>
+        </Alert>
       )}
       {content}
     </div>

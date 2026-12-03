@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AlertCircle } from '@/components/icons'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { feedbackApi } from '@/lib/api/feedback'
@@ -82,18 +83,22 @@ function FeedbackCandidatesContent() {
           </p>
         )}
         {query.isError && (
-          <div className={styles.contextError} role="alert">
-            <AlertCircle />
-            <p>{formatApiError(query.error, '候选加载失败')}</p>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={query.isFetching}
-              onClick={() => void query.refetch({ cancelRefetch: false })}
-            >
-              重试
-            </Button>
-          </div>
+          <Alert variant="destructive" className="mb-3">
+            <AlertCircle className="size-4" />
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                {formatApiError(query.error, '候选加载失败')}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={query.isFetching}
+                onClick={() => void query.refetch({ cancelRefetch: false })}
+              >
+                重试
+              </Button>
+            </AlertDescription>
+          </Alert>
         )}
         {records === undefined ? (
           query.isPending && query.isPaused ? (

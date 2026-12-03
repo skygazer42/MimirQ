@@ -37,7 +37,10 @@ import { ScanConfigDialog } from './scan-config-dialog'
 import { PolicySuggestionSummary } from './policy-suggestion-summary'
 import styles from './precheck.module.css'
 import { Panel } from '@/components/ui/panel'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { SplitEmptyStudio } from '@/components/ui/split-empty-studio'
+import { EmptyState } from '@/components/ui/empty-state'
 import { WorkspaceNotice, WorkspaceNoticeStack } from '@/components/ui/operational-workspace'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -80,6 +83,21 @@ const PRECHECK_RUNS_PARAMS = { skip: 0, limit: 20 } as const
 const PRECHECK_POLICY_SUGGESTION_PARAMS = { max_names_per_bucket: 50 } as const
 const PRECHECK_FINDING_PAGE_SIZE = 50
 const POLICY_APPLY_TOAST_ID = 'precheck-policy-apply'
+const PRECHECK_MATCH_KIND_LABELS: Record<string, string> = {
+  email: '邮箱',
+  cn_mobile: '手机号',
+  phone: '手机号',
+  cn_id: '身份证号',
+  ip: 'IP 地址',
+  ssn: '社会安全号码',
+  credit_card: '银行卡号',
+  private_key: '私钥',
+  openai_key: 'OpenAI 密钥',
+  github_token: 'GitHub 令牌',
+  slack_token: 'Slack 令牌',
+  aws_access_key: 'AWS 访问密钥',
+  bearer_token: 'Bearer 令牌',
+}
 
 function readStringField(value: unknown, key: string): string {
   if (!value || typeof value !== 'object') return ''
@@ -243,6 +261,10 @@ function DatasetPrecheckWorkspace({ datasetId }: Readonly<{ datasetId: string }>
         : ({ signal }) => datasetApi.getPrecheckSummary(datasetId, completedRunId, { signal }),
   })
   const summary = summaryQuery.data ?? null
+  const findingLabels = useMemo(
+    () => new Map((summary?.findings ?? []).map((finding) => [finding.key, finding.label])),
+    [summary?.findings],
+  )
   const selectedFindingKey = selectedFinding?.key
   const runSampleSize = selectedRun?.config.sample_size
   const sampleParams = { size: typeof runSampleSize === 'number' ? runSampleSize : undefined, prefer_artifact: true }
@@ -616,7 +638,7 @@ function DatasetPrecheckWorkspace({ datasetId }: Readonly<{ datasetId: string }>
           </Button>
           <div className={styles.titleGroup}>
             <div className={styles.heading}>
-              <PageTitleIcon name="profile-discovery" />
+              <PageTitleIcon name="precheck" />
               <h1>文档预检</h1>
             </div>
             <span className={styles.datasetContext} title={dataset?.name}>
@@ -666,835 +688,891 @@ function DatasetPrecheckWorkspace({ datasetId }: Readonly<{ datasetId: string }>
             </DropdownMenu>
           </div>
         </header>
-        <div className={styles.toolbar}>
-          <div className={styles.history}>
-            <History className="size-4 text-muted-foreground" />
-            <Label htmlFor="precheck-run-history">历史运行</Label>
-            <Select
-              value={selectedRunId ?? ''}
-              disabled={!runs.length || starting || cancelling}
-              onValueChange={(value) => {
-                const run = runs.find((item) => item.id === value)
-                if (run) {
-                  setSelectedRun(run)
-                  setDiffBaseRunId((current) => (current === run.id ? '' : current))
-                  setCancelError(null)
-                  setTrackingError(null)
-                  setFileDetailOpen(false)
-                  setFindingOpen(false)
-                }
-              }}
-            >
-              <SelectTrigger id="precheck-run-history" aria-label="历史运行" className={styles.historyTrigger}>
-                <SelectValue>
-                  {selectedRun
-                    ? formatPrecheckTimestamp(selectedRun.created_at)
-                    : loading
-                      ? '正在读取运行…'
-                      : '暂无运行'}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {runs.map((run) => (
-                  <SelectItem key={run.id} value={run.id}>
-                    {formatPrecheckTimestamp(run.created_at)} · {formatRunStatus(run.status)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {selectedRun ? (
-            <span className={styles.runStatus} data-state={runStatus}>
-              {scanRunning ? (
-                <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
-              ) : (
-                <span aria-hidden="true">●</span>
-              )}
-              {formatRunStatus(runStatus)}
-            </span>
-          ) : null}
-          <div className={styles.toolbarActions}>
-            {scanRunning ? (
-              <Button
-                variant="outline"
-                disabled={cancelling}
-                onClick={() => {
-                  void cancelScan()
-                }}
-              >
-                {cancelling ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <StopCircle />}
-                {cancelling ? '正在取消…' : '取消预检'}
-              </Button>
-            ) : null}
-            <Button variant="ghost" disabled={!summary} onClick={openPolicy}>
-              <Wand2 />
-              生成策略
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" aria-label="导出报告" disabled={isExporting || !summary}>
-                  {isExporting ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <Download />}导出
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onSelect={() => {
-                    void exportReport('json')
-                  }}
-                >
-                  JSON 报告
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={() => {
-                    void exportReport('html')
-                  }}
-                >
-                  HTML 报告
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
-        <WorkspaceNoticeStack ariaLabel="数据预检状态提示">
-          {datasetQuery.isError || runsQuery.isError ? (
-            <WorkspaceNotice
-              error={datasetQuery.error || runsQuery.error}
-              fallbackMessage="预检页面读取失败"
-              pending={datasetQuery.isFetching || runsQuery.isFetching}
-              retry={() => {
-                void datasetQuery.refetch()
-                void runsQuery.refetch()
-              }}
-              retryLabel="重新读取页面"
-            />
-          ) : null}
-          {cancelError ? <WorkspaceNotice>{cancelError}</WorkspaceNotice> : null}
-          {scanRunning && trackingError !== null && trackingError.runId === selectedRunId ? (
-            <WorkspaceNotice
-              retry={() => {
-                setTrackingError(null)
-                setTrackingRetry((count) => count + 1)
-              }}
-              retryLabel="重读扫描状态"
-            >
-              {trackingError.message}
-            </WorkspaceNotice>
-          ) : null}
-          {selectedRun?.status === 'completed' && summaryQuery.isError ? (
-            <WorkspaceNotice
-              error={summaryQuery.error}
-              fallbackMessage="报告读取失败"
-              pending={summaryQuery.isFetching}
-              retry={() => void summaryQuery.refetch()}
-              retryLabel="重新读取报告"
-            />
-          ) : null}
-        </WorkspaceNoticeStack>
-        {selectedRun ? (
-          <div className={styles.runMeta}>
-            <span>
-              扫描目录 <code>{runRootPath || '未返回目录'}</code>
-            </span>
-            <span>
-              更新时间 <time>{formatPrecheckTimestamp(runUpdatedAt)}</time>
-            </span>
-            <span>
-              运行编号 <code>{selectedRun.id.slice(0, 8)}</code>
-            </span>
-            {scanRunning ? (
-              <>
-                <span>进度 {runProgress}%</span>
-                <div
-                  className={styles.progress}
-                  role="progressbar"
-                  aria-label="预检进度"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={runProgress}
-                >
-                  <div style={{ width: `${runProgress}%` }} />
-                </div>
-              </>
-            ) : null}
-          </div>
-        ) : null}
-        <div className={styles.content}>
-          {loading ? (
-            <div className={styles.empty} role="status">
-              <Loader2 className="animate-spin motion-reduce:animate-none" />
-              <p>正在读取预检记录…</p>
-            </div>
-          ) : !selectedRun && !runsQuery.isError ? (
-            <div className={styles.empty}>
-              <FileSearch />
-              <h2>还没有预检记录</h2>
-              <p>选择服务可访问的文件夹，检查文件格式、文本质量和风险，再决定入库方式。</p>
-              <Button className={styles.primaryAction} onClick={openConfig}>
+        {!loading && !selectedRun && !runsQuery.isError && !datasetQuery.isError ? (
+          <SplitEmptyStudio
+            ariaLabel="文档预检空状态"
+            illustration={<FileSearch />}
+            title="还没有预检记录"
+            description="选择服务可访问的文件夹，检查文件格式、文本质量和重复风险，再决定入库方式。"
+            actions={
+              <Button className="bg-accent text-accent-foreground hover:bg-accent/90" onClick={openConfig}>
+                <Play className="size-3.5" aria-hidden="true" />
                 配置首次预检
               </Button>
+            }
+            stepsHeading="预检流程"
+            steps={[
+              {
+                index: '01',
+                title: '选择待检目录',
+                description: '指定 API 或 Worker 可访问的源文件夹与扫描范围',
+              },
+              {
+                index: '02',
+                title: '扫描质量与重复风险',
+                description: '自动检测扫描件 PDF、空白或低信息密度文件及近重复样本',
+              },
+              {
+                index: '03',
+                title: '生成入库策略建议',
+                description: '根据预检结果生成解析与清洗建议，或导出 JSON / HTML 报告',
+              },
+            ]}
+            shortcutsHeading="常用入口"
+            shortcuts={[
+              {
+                key: 'ingestion',
+                icon: <Settings2 />,
+                title: '入库策略',
+                description: '查看或手动编辑当前数据集的解析与清洗规则',
+                href: `/datasets/${encodeURIComponent(datasetId)}/ingestion`,
+              },
+              {
+                key: 'profile',
+                icon: <BarChart3 />,
+                title: '数据画像',
+                description: '查看已入库文档的分布统计与质量异常发现',
+                href: `/datasets/${encodeURIComponent(datasetId)}/profile`,
+              },
+            ]}
+          />
+        ) : (
+          <>
+            <div className={styles.toolbar}>
+              <div className={styles.history}>
+                <History className="size-4 text-muted-foreground" />
+                <Label htmlFor="precheck-run-history">历史运行</Label>
+                <Select
+                  value={selectedRunId ?? ''}
+                  disabled={!runs.length || starting || cancelling}
+                  onValueChange={(value) => {
+                    const run = runs.find((item) => item.id === value)
+                    if (run) {
+                      setSelectedRun(run)
+                      setDiffBaseRunId((current) => (current === run.id ? '' : current))
+                      setCancelError(null)
+                      setTrackingError(null)
+                      setFileDetailOpen(false)
+                      setFindingOpen(false)
+                    }
+                  }}
+                >
+                  <SelectTrigger id="precheck-run-history" aria-label="历史运行" className={styles.historyTrigger}>
+                    <SelectValue>
+                      {selectedRun
+                        ? formatPrecheckTimestamp(selectedRun.created_at)
+                        : loading
+                          ? '正在读取运行…'
+                          : '暂无运行'}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {runs.map((run) => (
+                      <SelectItem key={run.id} value={run.id}>
+                        {formatPrecheckTimestamp(run.created_at)} · {formatRunStatus(run.status)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              {selectedRun ? (
+                <span className={styles.runStatus} data-state={runStatus}>
+                  {scanRunning ? (
+                    <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+                  ) : (
+                    <span aria-hidden="true">●</span>
+                  )}
+                  {formatRunStatus(runStatus)}
+                </span>
+              ) : null}
+              <div className={styles.toolbarActions}>
+                {scanRunning ? (
+                  <Button
+                    variant="outline"
+                    disabled={cancelling}
+                    onClick={() => {
+                      void cancelScan()
+                    }}
+                  >
+                    {cancelling ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <StopCircle />}
+                    {cancelling ? '正在取消…' : '取消预检'}
+                  </Button>
+                ) : null}
+                <Button variant="ghost" disabled={!summary} onClick={openPolicy}>
+                  <Wand2 />
+                  生成策略
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" aria-label="导出报告" disabled={isExporting || !summary}>
+                      {isExporting ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <Download />}导出
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        void exportReport('json')
+                      }}
+                    >
+                      JSON 报告
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        void exportReport('html')
+                      }}
+                    >
+                      HTML 报告
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </div>
-          ) : selectedRun?.status === 'completed' ? (
-            <>
-              {!summary ? (
+            <WorkspaceNoticeStack ariaLabel="数据预检状态提示">
+              {datasetQuery.isError || runsQuery.isError ? (
+                <WorkspaceNotice
+                  error={datasetQuery.error || runsQuery.error}
+                  fallbackMessage="预检页面读取失败"
+                  pending={datasetQuery.isFetching || runsQuery.isFetching}
+                  retry={() => {
+                    void datasetQuery.refetch()
+                    void runsQuery.refetch()
+                  }}
+                  retryLabel="重新读取页面"
+                />
+              ) : null}
+              {cancelError ? <WorkspaceNotice>{cancelError}</WorkspaceNotice> : null}
+              {scanRunning && trackingError !== null && trackingError.runId === selectedRunId ? (
+                <WorkspaceNotice
+                  retry={() => {
+                    setTrackingError(null)
+                    setTrackingRetry((count) => count + 1)
+                  }}
+                  retryLabel="重读扫描状态"
+                >
+                  {trackingError.message}
+                </WorkspaceNotice>
+              ) : null}
+              {selectedRun?.status === 'completed' && summaryQuery.isError ? (
+                <WorkspaceNotice
+                  error={summaryQuery.error}
+                  fallbackMessage="报告读取失败"
+                  pending={summaryQuery.isFetching}
+                  retry={() => void summaryQuery.refetch()}
+                  retryLabel="重新读取报告"
+                />
+              ) : null}
+            </WorkspaceNoticeStack>
+            {selectedRun ? (
+              <div className={styles.runMeta}>
+                <span>
+                  扫描目录 <code>{runRootPath || '未返回目录'}</code>
+                </span>
+                <span>
+                  更新时间 <time>{formatPrecheckTimestamp(runUpdatedAt)}</time>
+                </span>
+                <span>
+                  运行编号 <code>{selectedRun.id.slice(0, 8)}</code>
+                </span>
+                {scanRunning ? (
+                  <>
+                    <span>进度 {runProgress}%</span>
+                    <div
+                      className={styles.progress}
+                      role="progressbar"
+                      aria-label="预检进度"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={runProgress}
+                    >
+                      <div style={{ width: `${runProgress}%` }} />
+                    </div>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
+            <div className={styles.content}>
+              {loading ? (
                 <div className={styles.empty} role="status">
-                  <FileText />
-                  <p>{summaryQuery.isError ? '本次报告暂不可用，运行记录已保留。' : '正在读取本次报告…'}</p>
+                  <Loader2 className="animate-spin motion-reduce:animate-none" />
+                  <p>正在读取预检记录…</p>
                 </div>
-              ) : (
-                <Tabs defaultValue="report" className={styles.reportTabs}>
-                  <TabsList aria-label="预检报告视图" className={styles.reportTabList}>
-                    <TabsTrigger value="report">质量报告</TabsTrigger>
-                    <TabsTrigger value="samples">样本与近重复</TabsTrigger>
-                    <TabsTrigger value="compare">运行对比</TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="report" className={styles.tabContent}>
-                    <dl className={styles.metrics}>
-                      <div>
-                        <dt>文件总数</dt>
-                        <dd data-precheck-total>
-                          {summary.total_files}
-                          <small>个</small>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>文件总大小</dt>
-                        <dd>{formatFileSize(summary.total_size_bytes)}</dd>
-                      </div>
-                      <div>
-                        <dt>正文长度中位数</dt>
-                        <dd>
-                          {summary.length_percentiles.p50}
-                          <small>字符</small>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>正文长度 P90</dt>
-                        <dd>
-                          {summary.length_percentiles.p90}
-                          <small>字符</small>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>扫描版 PDF</dt>
-                        <dd>
-                          {summary.pdf_scan.scanned}
-                          <small>
-                            / {summary.pdf_scan.scanned + summary.pdf_scan.not_scanned + summary.pdf_scan.unknown} 个
-                          </small>
-                        </dd>
-                      </div>
-                    </dl>
-                    <section className={styles.section}>
-                      <div className={styles.sectionHead}>
-                        <h2>问题清单</h2>
-                      </div>
-                      {summary.findings.length ? (
-                        <div className={styles.tableScroll}>
-                          <table className={styles.findings} aria-label="预检问题清单">
-                            <thead>
-                              <tr>
-                                <th scope="col">问题与说明</th>
-                                <th scope="col">级别</th>
-                                <th scope="col">文件数</th>
-                                <th scope="col">
-                                  <span className="sr-only">操作</span>
-                                </th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {summary.findings.map((finding) => {
-                                const severityBadge = (
-                                  <Badge
-                                    variant="outline"
-                                    className={styles.statusPill}
-                                    data-severity={finding.severity}
-                                  >
-                                    {finding.severity === 'error'
-                                      ? '错误'
-                                      : finding.severity === 'warning'
-                                        ? '注意'
-                                        : '提示'}
-                                  </Badge>
-                                )
-                                return (
-                                  <tr key={finding.key}>
-                                    <td>
-                                      <div className={styles.findingIdentity}>
-                                        <span className={styles.findingName}>{finding.label}</span>
-                                        <span className={styles.mobileFindingSeverity}>{severityBadge}</span>
-                                      </div>
-                                      {finding.description ? <p>{finding.description}</p> : null}
-                                    </td>
-                                    <td>{severityBadge}</td>
-                                    <td className="tabular-nums">{finding.count}</td>
-                                    <td>
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        aria-label={`查看${finding.label}文件`}
-                                        onClick={() => openFinding(finding)}
-                                      >
-                                        查看文件
-                                      </Button>
-                                    </td>
+              ) : !selectedRun && !runsQuery.isError ? (
+                <div className={styles.empty}>
+                  <FileSearch />
+                  <h2>还没有预检记录</h2>
+                  <p>选择服务可访问的文件夹，检查文件格式、文本质量和风险，再决定入库方式。</p>
+                  <Button className={styles.primaryAction} onClick={openConfig}>
+                    配置首次预检
+                  </Button>
+                </div>
+              ) : selectedRun?.status === 'completed' ? (
+                <>
+                  {!summary ? (
+                    <div className={styles.empty} role="status">
+                      <FileText />
+                      <p>{summaryQuery.isError ? '本次报告暂不可用，运行记录已保留。' : '正在读取本次报告…'}</p>
+                    </div>
+                  ) : (
+                    <Tabs defaultValue="report" className={styles.reportTabs}>
+                      <TabsList aria-label="预检报告视图" className={styles.reportTabList}>
+                        <TabsTrigger value="report">质量报告</TabsTrigger>
+                        <TabsTrigger value="samples">样本与近重复</TabsTrigger>
+                        <TabsTrigger value="compare">运行对比</TabsTrigger>
+                      </TabsList>
+                      <TabsContent value="report" className={styles.tabContent}>
+                        <dl className={styles.metrics}>
+                          <div>
+                            <dt>文件总数</dt>
+                            <dd data-precheck-total>
+                              {summary.total_files}
+                              <small>个</small>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>文件总大小</dt>
+                            <dd>{formatFileSize(summary.total_size_bytes)}</dd>
+                          </div>
+                          <div>
+                            <dt>正文长度中位数</dt>
+                            <dd>
+                              {summary.length_percentiles.p50}
+                              <small>字符</small>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>正文长度 P90</dt>
+                            <dd>
+                              {summary.length_percentiles.p90}
+                              <small>字符</small>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>扫描版 PDF</dt>
+                            <dd>
+                              {summary.pdf_scan.scanned}
+                              <small>
+                                / {summary.pdf_scan.scanned + summary.pdf_scan.not_scanned + summary.pdf_scan.unknown}{' '}
+                                个
+                              </small>
+                            </dd>
+                          </div>
+                        </dl>
+                        <section className={styles.section}>
+                          <div className={styles.sectionHead}>
+                            <h2>问题清单</h2>
+                          </div>
+                          {summary.findings.length ? (
+                            <div className={styles.tableScroll}>
+                              <table className={styles.findings} aria-label="预检问题清单">
+                                <thead>
+                                  <tr>
+                                    <th scope="col">问题与说明</th>
+                                    <th scope="col">级别</th>
+                                    <th scope="col">文件数</th>
+                                    <th scope="col">
+                                      <span className="sr-only">操作</span>
+                                    </th>
                                   </tr>
-                                )
-                              })}
-                            </tbody>
-                          </table>
-                        </div>
-                      ) : (
-                        <p>当前报告没有问题条目。</p>
-                      )}
-                    </section>
-                    {embeddingAdvisories.length > 0 ? (
-                      <Panel variant="seamless" className={styles.section}>
-                        <div className="flex items-start gap-3">
-                          <div className="min-w-0 flex-1 space-y-3">
-                            <div>
-                              <h2 className="flex items-center gap-2">
-                                <AlertCircle className="size-4 text-warning" aria-hidden="true" />
-                                向量模型建议
-                              </h2>
-                              <div className="mt-1 text-[12px] leading-5 text-muted-foreground">
-                                根据本次报告检查向量模型，模型配置不会自动变更。
+                                </thead>
+                                <tbody>
+                                  {summary.findings.map((finding) => {
+                                    const severityBadge = (
+                                      <Badge
+                                        variant="outline"
+                                        className={styles.statusPill}
+                                        data-severity={finding.severity}
+                                      >
+                                        {finding.severity === 'error'
+                                          ? '错误'
+                                          : finding.severity === 'warning'
+                                            ? '注意'
+                                            : '提示'}
+                                      </Badge>
+                                    )
+                                    return (
+                                      <tr key={finding.key}>
+                                        <td>
+                                          <div className={styles.findingIdentity}>
+                                            <span className={styles.findingName}>{finding.label}</span>
+                                            <span className={styles.mobileFindingSeverity}>{severityBadge}</span>
+                                          </div>
+                                          {finding.description ? <p>{finding.description}</p> : null}
+                                        </td>
+                                        <td>{severityBadge}</td>
+                                        <td className="tabular-nums">{finding.count}</td>
+                                        <td>
+                                          <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            aria-label={`查看${finding.label}文件`}
+                                            onClick={() => openFinding(finding)}
+                                          >
+                                            查看文件
+                                          </Button>
+                                        </td>
+                                      </tr>
+                                    )
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          ) : (
+                            <p>当前报告没有问题条目。</p>
+                          )}
+                        </section>
+                        {embeddingAdvisories.length > 0 ? (
+                          <Panel variant="seamless" className={styles.section}>
+                            <div className="flex items-start gap-3">
+                              <div className="min-w-0 flex-1 space-y-3">
+                                <div>
+                                  <h2 className="flex items-center gap-2">
+                                    <AlertCircle className="size-4 text-warning" aria-hidden="true" />
+                                    向量模型建议
+                                  </h2>
+                                  <div className="mt-1 text-[12px] leading-5 text-muted-foreground">
+                                    根据本次报告检查向量模型，模型配置不会自动变更。
+                                  </div>
+                                </div>
+                                <div className="space-y-2">
+                                  {embeddingAdvisories.map((advisory) => (
+                                    <div
+                                      key={`${advisory.code}-${advisory.effectiveEmbedding || 'none'}`}
+                                      className={styles.advisory}
+                                    >
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <Badge variant="outline" className={styles.statusPill} data-severity="warning">
+                                          注意
+                                        </Badge>
+                                        <div className="text-[13px] font-medium text-foreground">{advisory.title}</div>
+                                      </div>
+                                      <div className="mt-2 grid gap-2 text-[12px] leading-5 text-muted-foreground md:grid-cols-2">
+                                        <div>
+                                          <span className="font-medium text-foreground">当前模型：</span>
+                                          {advisory.effectiveEmbedding || '未返回'}
+                                        </div>
+                                        <div>
+                                          <span className="font-medium text-foreground">建议动作：</span>
+                                          {advisory.recommendedAction || '未返回'}
+                                        </div>
+                                      </div>
+                                      {advisory.recommendedModelIds.length > 0 ? (
+                                        <div className="mt-2 flex flex-wrap gap-1.5">
+                                          {advisory.recommendedModelIds.map((modelId) => (
+                                            <Badge key={modelId} variant="outline" className="font-mono text-[11px]">
+                                              {modelId}
+                                            </Badge>
+                                          ))}
+                                        </div>
+                                      ) : null}
+                                      <details className="mt-2 text-xs text-muted-foreground">
+                                        <summary className="cursor-pointer">建议标识</summary>
+                                        <p className="mt-1 break-all font-mono">{advisory.code}</p>
+                                      </details>
+                                    </div>
+                                  ))}
+                                </div>
                               </div>
                             </div>
-                            <div className="space-y-2">
-                              {embeddingAdvisories.map((advisory) => (
-                                <div
-                                  key={`${advisory.code}-${advisory.effectiveEmbedding || 'none'}`}
-                                  className={styles.advisory}
-                                >
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <Badge variant="outline" className={styles.statusPill} data-severity="warning">
-                                      注意
-                                    </Badge>
-                                    <div className="text-[13px] font-medium text-foreground">{advisory.title}</div>
-                                  </div>
-                                  <div className="mt-2 grid gap-2 text-[12px] leading-5 text-muted-foreground md:grid-cols-2">
-                                    <div>
-                                      <span className="font-medium text-foreground">当前模型：</span>
-                                      {advisory.effectiveEmbedding || '未返回'}
-                                    </div>
-                                    <div>
-                                      <span className="font-medium text-foreground">建议动作：</span>
-                                      {advisory.recommendedAction || '未返回'}
-                                    </div>
-                                  </div>
-                                  {advisory.recommendedModelIds.length > 0 ? (
-                                    <div className="mt-2 flex flex-wrap gap-1.5">
-                                      {advisory.recommendedModelIds.map((modelId) => (
-                                        <Badge key={modelId} variant="outline" className="font-mono text-[11px]">
-                                          {modelId}
-                                        </Badge>
-                                      ))}
-                                    </div>
-                                  ) : null}
-                                  <details className="mt-2 text-xs text-muted-foreground">
-                                    <summary className="cursor-pointer">建议标识</summary>
-                                    <p className="mt-1 break-all font-mono">{advisory.code}</p>
-                                  </details>
+                          </Panel>
+                        ) : null}
+
+                        <div className={styles.charts}>
+                          <Panel variant="seamless" className={styles.section}>
+                            <div className="flex items-center justify-between mb-4">
+                              <h2>格式分布</h2>
+                              <div className="text-xs text-muted-foreground font-mono">
+                                {summary?.generated_at ? `更新于 ${formatDate(summary.generated_at)}` : ''}
+                              </div>
+                            </div>
+                            <SafeResponsiveChart>
+                              <PieChart>
+                                <Tooltip
+                                  contentStyle={{
+                                    backgroundColor: 'hsl(var(--popover))',
+                                    borderColor: 'hsl(var(--border))',
+                                    color: 'hsl(var(--popover-foreground))',
+                                  }}
+                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
+                                />
+                                <Pie
+                                  isAnimationActive={false}
+                                  data={fileTypeChartData}
+                                  dataKey="value"
+                                  nameKey="name"
+                                  innerRadius={55}
+                                  outerRadius={95}
+                                  paddingAngle={2}
+                                />
+                              </PieChart>
+                            </SafeResponsiveChart>
+                            <div className={styles.chartLegend}>
+                              {fileTypeChartData.map((item) => (
+                                <span key={item.name}>
+                                  <i style={{ background: item.fill }} />
+                                  {item.name.toUpperCase()}
+                                  <strong>{item.value}</strong>
+                                </span>
+                              ))}
+                            </div>
+                          </Panel>
+
+                          <Panel variant="seamless" className={styles.section}>
+                            <div className="flex items-center justify-between mb-4">
+                              <div className="font-semibold">正文长度分布（字符）</div>
+                            </div>
+                            <SafeResponsiveChart>
+                              <BarChart data={lengthHistogramData}>
+                                <CartesianGrid strokeDasharray="3 3" />
+                                <XAxis dataKey="name" fontSize={12} />
+                                <YAxis allowDecimals={false} fontSize={12} />
+                                <Tooltip
+                                  contentStyle={{
+                                    backgroundColor: 'hsl(var(--popover))',
+                                    borderColor: 'hsl(var(--border))',
+                                    color: 'hsl(var(--popover-foreground))',
+                                  }}
+                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
+                                />
+                                <Bar
+                                  isAnimationActive={false}
+                                  dataKey="value"
+                                  name="文件数"
+                                  fill="hsl(var(--chart-2))"
+                                  radius={[6, 6, 0, 0]}
+                                />
+                              </BarChart>
+                            </SafeResponsiveChart>
+                          </Panel>
+
+                          <Panel variant="seamless" className={styles.section}>
+                            <div className="flex items-center justify-between mb-4">
+                              <h2>PDF 类型分布</h2>
+                            </div>
+                            <SafeResponsiveChart>
+                              <PieChart>
+                                <Tooltip
+                                  contentStyle={{
+                                    backgroundColor: 'hsl(var(--popover))',
+                                    borderColor: 'hsl(var(--border))',
+                                    color: 'hsl(var(--popover-foreground))',
+                                  }}
+                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
+                                />
+                                <Pie
+                                  isAnimationActive={false}
+                                  data={pdfScanData}
+                                  dataKey="value"
+                                  nameKey="name"
+                                  innerRadius={55}
+                                  outerRadius={95}
+                                  paddingAngle={2}
+                                />
+                              </PieChart>
+                            </SafeResponsiveChart>
+                            <div className={styles.chartLegend}>
+                              {pdfScanData.map((item) => (
+                                <span key={item.name}>
+                                  <i style={{ background: item.fill }} />
+                                  {item.name}
+                                  <strong>{item.value}</strong>
+                                </span>
+                              ))}
+                            </div>
+                          </Panel>
+
+                          <Panel variant="seamless" className={styles.section}>
+                            <div className="flex items-center justify-between mb-4">
+                              <div className="font-semibold">文件大小分布</div>
+                            </div>
+                            <SafeResponsiveChart>
+                              <BarChart data={fileSizeHistogramData}>
+                                <CartesianGrid strokeDasharray="3 3" />
+                                <XAxis dataKey="name" fontSize={12} />
+                                <YAxis allowDecimals={false} fontSize={12} />
+                                <Tooltip
+                                  contentStyle={{
+                                    backgroundColor: 'hsl(var(--popover))',
+                                    borderColor: 'hsl(var(--border))',
+                                    color: 'hsl(var(--popover-foreground))',
+                                  }}
+                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
+                                />
+                                <Bar
+                                  isAnimationActive={false}
+                                  dataKey="value"
+                                  name="文件数"
+                                  fill="hsl(var(--chart-3))"
+                                  radius={[6, 6, 0, 0]}
+                                />
+                              </BarChart>
+                            </SafeResponsiveChart>
+                          </Panel>
+
+                          <Panel variant="seamless" className={styles.section}>
+                            <div className="flex items-center justify-between mb-4">
+                              <div className="font-semibold">个人信息命中（次数）</div>
+                            </div>
+                            {piiChartData.length ? (
+                              <SafeResponsiveChart>
+                                <BarChart data={piiChartData}>
+                                  <CartesianGrid strokeDasharray="3 3" />
+                                  <XAxis dataKey="name" fontSize={12} />
+                                  <YAxis allowDecimals={false} fontSize={12} />
+                                  <Tooltip
+                                    contentStyle={{
+                                      backgroundColor: 'hsl(var(--popover))',
+                                      borderColor: 'hsl(var(--border))',
+                                      color: 'hsl(var(--popover-foreground))',
+                                    }}
+                                    itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
+                                  />
+                                  <Bar
+                                    isAnimationActive={false}
+                                    dataKey="value"
+                                    name="命中次数"
+                                    fill="hsl(var(--chart-4))"
+                                    radius={[6, 6, 0, 0]}
+                                  />
+                                </BarChart>
+                              </SafeResponsiveChart>
+                            ) : (
+                              <div className={styles.chartEmpty}>报告未返回命中项</div>
+                            )}
+                          </Panel>
+
+                          <Panel variant="seamless" className={styles.section}>
+                            <div className="flex items-center justify-between mb-4">
+                              <div className="font-semibold">密钥命中（次数）</div>
+                            </div>
+                            {secretsChartData.length ? (
+                              <SafeResponsiveChart>
+                                <BarChart data={secretsChartData}>
+                                  <CartesianGrid strokeDasharray="3 3" />
+                                  <XAxis dataKey="name" fontSize={12} />
+                                  <YAxis allowDecimals={false} fontSize={12} />
+                                  <Tooltip
+                                    contentStyle={{
+                                      backgroundColor: 'hsl(var(--popover))',
+                                      borderColor: 'hsl(var(--border))',
+                                      color: 'hsl(var(--popover-foreground))',
+                                    }}
+                                    itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
+                                  />
+                                  <Bar
+                                    isAnimationActive={false}
+                                    dataKey="value"
+                                    name="命中次数"
+                                    fill="hsl(var(--chart-6))"
+                                    radius={[6, 6, 0, 0]}
+                                  />
+                                </BarChart>
+                              </SafeResponsiveChart>
+                            ) : (
+                              <div className={styles.chartEmpty}>报告未返回命中项</div>
+                            )}
+                          </Panel>
+                        </div>
+                      </TabsContent>
+                      <TabsContent value="samples" className={styles.tabContent}>
+                        {' '}
+                        <Panel variant="seamless" className={styles.section}>
+                          <div className={styles.sectionHead}>
+                            <div className="min-w-0">
+                              <h2>代表性样本</h2>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                variant="outline"
+                                className="gap-2"
+                                onClick={() => {
+                                  void samplesQuery.refetch()
+                                }}
+                                disabled={!selectedRun?.id || samplesLoading}
+                              >
+                                {samplesLoading ? (
+                                  <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
+                                ) : (
+                                  <FileSearch className="w-4 h-4" />
+                                )}
+                                加载
+                              </Button>
+                              <Button
+                                variant="outline"
+                                className="gap-2"
+                                onClick={() =>
+                                  downloadJsonObject(
+                                    samplesRes,
+                                    `${(dataset?.name || 'dataset')
+                                      .replaceAll(/[^a-zA-Z0-9_.-]+/g, '_')
+                                      .slice(0, 64)}.precheck.samples.json`,
+                                  )
+                                }
+                                disabled={!samplesRes}
+                              >
+                                <Download className="w-4 h-4" />
+                                下载
+                              </Button>
+                            </div>
+                          </div>
+
+                          {samplesQuery.isError && (
+                            <WorkspaceNotice placement="floating" retry={() => void samplesQuery.refetch()}>
+                              {formatApiError(samplesQuery.error, '样本读取失败，请重试。')}
+                            </WorkspaceNotice>
+                          )}
+                          {samplesRes ? (
+                            <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+                              <div className={styles.tableScroll}>
+                                <div className="px-3 py-2 text-sm font-medium bg-muted/40">
+                                  代表性样本（{samplesRes.representative?.length || 0}）
                                 </div>
-                              ))}
+                                <div className="max-h-[260px] overflow-auto">
+                                  <table
+                                    aria-label="预检代表性样本"
+                                    className={cn('w-full text-sm text-left', styles.sampleTable)}
+                                  >
+                                    <thead className="bg-muted/20 text-muted-foreground">
+                                      <tr>
+                                        <th className="px-3 py-2 font-medium">文件</th>
+                                        <th className="px-3 py-2 font-medium">类型</th>
+                                        <th className="px-3 py-2 font-medium">大小</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {(samplesRes.representative || []).map((d) => (
+                                        <tr
+                                          key={`rep-${d.name}-${d.file_size}`}
+                                          className="border-t border-border/60 hover:bg-muted/20 transition-colors"
+                                        >
+                                          <td className="px-3 py-2 font-mono text-xs">{d.name}</td>
+                                          <td className="px-3 py-2 font-mono text-xs">{d.file_type}</td>
+                                          <td className="px-3 py-2 font-mono text-xs">
+                                            {formatFileSize(d.file_size || 0)}
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              </div>
+
+                              <div className={styles.tableScroll}>
+                                <div className="px-3 py-2 text-sm font-medium bg-muted/40">问题分桶样本</div>
+                                <div className="max-h-[260px] overflow-auto">
+                                  <table
+                                    aria-label="预检问题分桶样本"
+                                    className={cn('w-full text-sm text-left', styles.sampleTable)}
+                                  >
+                                    <thead className="bg-muted/20 text-muted-foreground">
+                                      <tr>
+                                        <th className="px-3 py-2 font-medium">问题分组</th>
+                                        <th className="px-3 py-2 font-medium">文件数</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {Object.entries(samplesRes.needs_review || {}).map(([k, v]) => (
+                                        <tr key={`need-${k}`} className="border-t border-border/60">
+                                          <td className="px-3 py-2 font-mono text-xs">{k}</td>
+                                          <td className="px-3 py-2 font-mono text-xs">{(v || []).length}</td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              </div>
                             </div>
-                          </div>
-                        </div>
-                      </Panel>
-                    ) : null}
-
-                    <div className={styles.charts}>
-                      <Panel variant="seamless" className={styles.section}>
-                        <div className="flex items-center justify-between mb-4">
-                          <h2>格式分布</h2>
-                          <div className="text-xs text-muted-foreground font-mono">
-                            {summary?.generated_at ? `更新于 ${formatDate(summary.generated_at)}` : ''}
-                          </div>
-                        </div>
-                        <SafeResponsiveChart>
-                          <PieChart>
-                            <Tooltip
-                              contentStyle={{
-                                backgroundColor: 'hsl(var(--popover))',
-                                borderColor: 'hsl(var(--border))',
-                                color: 'hsl(var(--popover-foreground))',
-                              }}
-                              itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                            />
-                            <Pie
-                              isAnimationActive={false}
-                              data={fileTypeChartData}
-                              dataKey="value"
-                              nameKey="name"
-                              innerRadius={55}
-                              outerRadius={95}
-                              paddingAngle={2}
-                            />
-                          </PieChart>
-                        </SafeResponsiveChart>
-                        <div className={styles.chartLegend}>
-                          {fileTypeChartData.map((item) => (
-                            <span key={item.name}>
-                              <i style={{ background: item.fill }} />
-                              {item.name.toUpperCase()}
-                              <strong>{item.value}</strong>
-                            </span>
-                          ))}
-                        </div>
-                      </Panel>
-
-                      <Panel variant="seamless" className={styles.section}>
-                        <div className="flex items-center justify-between mb-4">
-                          <div className="font-semibold">正文长度分布（字符）</div>
-                        </div>
-                        <SafeResponsiveChart>
-                          <BarChart data={lengthHistogramData}>
-                            <CartesianGrid strokeDasharray="3 3" />
-                            <XAxis dataKey="name" fontSize={12} />
-                            <YAxis allowDecimals={false} fontSize={12} />
-                            <Tooltip
-                              contentStyle={{
-                                backgroundColor: 'hsl(var(--popover))',
-                                borderColor: 'hsl(var(--border))',
-                                color: 'hsl(var(--popover-foreground))',
-                              }}
-                              itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                            />
-                            <Bar
-                              isAnimationActive={false}
-                              dataKey="value"
-                              name="文件数"
-                              fill="hsl(var(--chart-2))"
-                              radius={[6, 6, 0, 0]}
-                            />
-                          </BarChart>
-                        </SafeResponsiveChart>
-                      </Panel>
-
-                      <Panel variant="seamless" className={styles.section}>
-                        <div className="flex items-center justify-between mb-4">
-                          <h2>PDF 类型分布</h2>
-                        </div>
-                        <SafeResponsiveChart>
-                          <PieChart>
-                            <Tooltip
-                              contentStyle={{
-                                backgroundColor: 'hsl(var(--popover))',
-                                borderColor: 'hsl(var(--border))',
-                                color: 'hsl(var(--popover-foreground))',
-                              }}
-                              itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                            />
-                            <Pie
-                              isAnimationActive={false}
-                              data={pdfScanData}
-                              dataKey="value"
-                              nameKey="name"
-                              innerRadius={55}
-                              outerRadius={95}
-                              paddingAngle={2}
-                            />
-                          </PieChart>
-                        </SafeResponsiveChart>
-                        <div className={styles.chartLegend}>
-                          {pdfScanData.map((item) => (
-                            <span key={item.name}>
-                              <i style={{ background: item.fill }} />
-                              {item.name}
-                              <strong>{item.value}</strong>
-                            </span>
-                          ))}
-                        </div>
-                      </Panel>
-
-                      <Panel variant="seamless" className={styles.section}>
-                        <div className="flex items-center justify-between mb-4">
-                          <div className="font-semibold">文件大小分布</div>
-                        </div>
-                        <SafeResponsiveChart>
-                          <BarChart data={fileSizeHistogramData}>
-                            <CartesianGrid strokeDasharray="3 3" />
-                            <XAxis dataKey="name" fontSize={12} />
-                            <YAxis allowDecimals={false} fontSize={12} />
-                            <Tooltip
-                              contentStyle={{
-                                backgroundColor: 'hsl(var(--popover))',
-                                borderColor: 'hsl(var(--border))',
-                                color: 'hsl(var(--popover-foreground))',
-                              }}
-                              itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                            />
-                            <Bar
-                              isAnimationActive={false}
-                              dataKey="value"
-                              name="文件数"
-                              fill="hsl(var(--chart-3))"
-                              radius={[6, 6, 0, 0]}
-                            />
-                          </BarChart>
-                        </SafeResponsiveChart>
-                      </Panel>
-
-                      <Panel variant="seamless" className={styles.section}>
-                        <div className="flex items-center justify-between mb-4">
-                          <div className="font-semibold">个人信息命中（次数）</div>
-                        </div>
-                        {piiChartData.length ? (
-                          <SafeResponsiveChart>
-                            <BarChart data={piiChartData}>
-                              <CartesianGrid strokeDasharray="3 3" />
-                              <XAxis dataKey="name" fontSize={12} />
-                              <YAxis allowDecimals={false} fontSize={12} />
-                              <Tooltip
-                                contentStyle={{
-                                  backgroundColor: 'hsl(var(--popover))',
-                                  borderColor: 'hsl(var(--border))',
-                                  color: 'hsl(var(--popover-foreground))',
+                          ) : !samplesQuery.isError ? (
+                            <div className="mt-4 text-[11px] text-muted-foreground/65">尚未读取样本</div>
+                          ) : null}
+                        </Panel>
+                        <Panel variant="seamless" className={styles.section}>
+                          <div className={styles.sectionHead}>
+                            <div className="min-w-0">
+                              <div className="font-semibold">近重复候选（版本冲突）</div>
+                              <div className="mt-1 text-[11px] leading-4 text-muted-foreground/65">
+                                根据抽样正文查找相似文件，保留人工确认。
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                variant="outline"
+                                className="gap-2"
+                                onClick={() => {
+                                  void nearDupQuery.refetch()
                                 }}
-                                itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                              />
-                              <Bar
-                                isAnimationActive={false}
-                                dataKey="value"
-                                name="命中次数"
-                                fill="hsl(var(--chart-4))"
-                                radius={[6, 6, 0, 0]}
-                              />
-                            </BarChart>
-                          </SafeResponsiveChart>
-                        ) : (
-                          <div className={styles.chartEmpty}>报告未返回命中项</div>
-                        )}
-                      </Panel>
+                                disabled={!selectedRun?.id || nearDupLoading}
+                              >
+                                {nearDupLoading ? (
+                                  <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
+                                ) : (
+                                  <FileSearch className="w-4 h-4" />
+                                )}
+                                加载
+                              </Button>
+                              <Button
+                                variant="outline"
+                                className="gap-2"
+                                onClick={() =>
+                                  downloadJsonObject(
+                                    nearDupRes,
+                                    `${(dataset?.name || 'dataset')
+                                      .replaceAll(/[^a-zA-Z0-9_.-]+/g, '_')
+                                      .slice(0, 64)}.precheck.near_dups.json`,
+                                  )
+                                }
+                                disabled={!nearDupRes}
+                              >
+                                <Download className="w-4 h-4" />
+                                下载
+                              </Button>
+                            </div>
+                          </div>
 
-                      <Panel variant="seamless" className={styles.section}>
-                        <div className="flex items-center justify-between mb-4">
-                          <div className="font-semibold">密钥命中（次数）</div>
-                        </div>
-                        {secretsChartData.length ? (
-                          <SafeResponsiveChart>
-                            <BarChart data={secretsChartData}>
-                              <CartesianGrid strokeDasharray="3 3" />
-                              <XAxis dataKey="name" fontSize={12} />
-                              <YAxis allowDecimals={false} fontSize={12} />
-                              <Tooltip
-                                contentStyle={{
-                                  backgroundColor: 'hsl(var(--popover))',
-                                  borderColor: 'hsl(var(--border))',
-                                  color: 'hsl(var(--popover-foreground))',
+                          {nearDupQuery.isError && (
+                            <WorkspaceNotice placement="floating" retry={() => void nearDupQuery.refetch()}>
+                              {formatApiError(nearDupQuery.error, '近重复候选读取失败，请重试。')}
+                            </WorkspaceNotice>
+                          )}
+                          {nearDupRes ? (
+                            <div className="mt-4 text-[11px] text-muted-foreground/65">
+                              候选分组 {nearDupRes.clusters_returned} · 相似对 {nearDupRes.pairs_returned} · 阈值{' '}
+                              {nearDupRes.threshold}
+                            </div>
+                          ) : !nearDupQuery.isError ? (
+                            <div className="mt-4 text-[11px] text-muted-foreground/65">
+                              尚未读取候选，扫描时需要启用近重复检测。
+                            </div>
+                          ) : null}
+                        </Panel>
+                      </TabsContent>
+                      <TabsContent value="compare" className={styles.tabContent}>
+                        {' '}
+                        <Panel variant="seamless" className={styles.section}>
+                          <div className={styles.comparisonHead}>
+                            <div className="min-w-0">
+                              <div className="font-semibold">对比两次预检</div>
+                              <div className="mt-1 text-[11px] leading-4 text-muted-foreground/65">
+                                对照文件数量、扫描版 PDF 和问题条目的变化。
+                              </div>
+                            </div>
+                            <div className={styles.comparisonControls}>
+                              <Select value={diffBaseRunId} onValueChange={(v) => setDiffBaseRunId(v)}>
+                                <SelectTrigger aria-label="选择对比运行">
+                                  <SelectValue placeholder="选择对比运行" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {compareBaseRuns.map((r) => (
+                                    <SelectItem key={`base-${r.id}`} value={r.id}>
+                                      {formatPrecheckTimestamp(r.created_at)} · {formatRunStatus(r.status)}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <Button
+                                variant="outline"
+                                className="gap-2"
+                                onClick={() => {
+                                  void diffQuery.refetch()
                                 }}
-                                itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                              />
-                              <Bar
-                                isAnimationActive={false}
-                                dataKey="value"
-                                name="命中次数"
-                                fill="hsl(var(--chart-6))"
-                                radius={[6, 6, 0, 0]}
-                              />
-                            </BarChart>
-                          </SafeResponsiveChart>
-                        ) : (
-                          <div className={styles.chartEmpty}>报告未返回命中项</div>
-                        )}
-                      </Panel>
-                    </div>
-                  </TabsContent>
-                  <TabsContent value="samples" className={styles.tabContent}>
-                    {' '}
-                    <Panel variant="seamless" className={styles.section}>
-                      <div className={styles.sectionHead}>
-                        <div className="min-w-0">
-                          <h2>代表性样本</h2>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="outline"
-                            className="gap-2"
-                            onClick={() => {
-                              void samplesQuery.refetch()
-                            }}
-                            disabled={!selectedRun?.id || samplesLoading}
-                          >
-                            {samplesLoading ? (
-                              <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
-                            ) : (
-                              <FileSearch className="w-4 h-4" />
-                            )}
-                            加载
-                          </Button>
-                          <Button
-                            variant="outline"
-                            className="gap-2"
-                            onClick={() =>
-                              downloadJsonObject(
-                                samplesRes,
-                                `${(dataset?.name || 'dataset')
-                                  .replaceAll(/[^a-zA-Z0-9_.-]+/g, '_')
-                                  .slice(0, 64)}.precheck.samples.json`,
-                              )
-                            }
-                            disabled={!samplesRes}
-                          >
-                            <Download className="w-4 h-4" />
-                            下载
-                          </Button>
-                        </div>
-                      </div>
-
-                      {samplesQuery.isError && (
-                        <WorkspaceNotice placement="floating" retry={() => void samplesQuery.refetch()}>
-                          {formatApiError(samplesQuery.error, '样本读取失败，请重试。')}
-                        </WorkspaceNotice>
-                      )}
-                      {samplesRes ? (
-                        <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
-                          <div className={styles.tableScroll}>
-                            <div className="px-3 py-2 text-sm font-medium bg-muted/40">
-                              代表性样本（{samplesRes.representative?.length || 0}）
-                            </div>
-                            <div className="max-h-[260px] overflow-auto">
-                              <table
-                                aria-label="预检代表性样本"
-                                className={cn('w-full text-sm text-left', styles.sampleTable)}
+                                disabled={!canCompareRuns || diffLoading}
                               >
-                                <thead className="bg-muted/20 text-muted-foreground">
-                                  <tr>
-                                    <th className="px-3 py-2 font-medium">文件</th>
-                                    <th className="px-3 py-2 font-medium">类型</th>
-                                    <th className="px-3 py-2 font-medium">大小</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {(samplesRes.representative || []).map((d) => (
-                                    <tr
-                                      key={`rep-${d.name}-${d.file_size}`}
-                                      className="border-t border-border/60 hover:bg-muted/20 transition-colors"
-                                    >
-                                      <td className="px-3 py-2 font-mono text-xs">{d.name}</td>
-                                      <td className="px-3 py-2 font-mono text-xs">{d.file_type}</td>
-                                      <td className="px-3 py-2 font-mono text-xs">
-                                        {formatFileSize(d.file_size || 0)}
-                                      </td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
+                                {diffLoading ? (
+                                  <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
+                                ) : null}
+                                开始对比
+                              </Button>
                             </div>
                           </div>
 
-                          <div className={styles.tableScroll}>
-                            <div className="px-3 py-2 text-sm font-medium bg-muted/40">问题分桶样本</div>
-                            <div className="max-h-[260px] overflow-auto">
-                              <table
-                                aria-label="预检问题分桶样本"
-                                className={cn('w-full text-sm text-left', styles.sampleTable)}
-                              >
-                                <thead className="bg-muted/20 text-muted-foreground">
-                                  <tr>
-                                    <th className="px-3 py-2 font-medium">问题分组</th>
-                                    <th className="px-3 py-2 font-medium">文件数</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {Object.entries(samplesRes.needs_review || {}).map(([k, v]) => (
-                                    <tr key={`need-${k}`} className="border-t border-border/60">
-                                      <td className="px-3 py-2 font-mono text-xs">{k}</td>
-                                      <td className="px-3 py-2 font-mono text-xs">{(v || []).length}</td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            </div>
-                          </div>
-                        </div>
-                      ) : !samplesQuery.isError ? (
-                        <div className="mt-4 text-[11px] text-muted-foreground/65">尚未读取样本</div>
-                      ) : null}
-                    </Panel>
-                    <Panel variant="seamless" className={styles.section}>
-                      <div className={styles.sectionHead}>
-                        <div className="min-w-0">
-                          <div className="font-semibold">近重复候选（版本冲突）</div>
-                          <div className="mt-1 text-[11px] leading-4 text-muted-foreground/65">
-                            根据抽样正文查找相似文件，保留人工确认。
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="outline"
-                            className="gap-2"
-                            onClick={() => {
-                              void nearDupQuery.refetch()
-                            }}
-                            disabled={!selectedRun?.id || nearDupLoading}
-                          >
-                            {nearDupLoading ? (
-                              <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
-                            ) : (
-                              <FileSearch className="w-4 h-4" />
-                            )}
-                            加载
-                          </Button>
-                          <Button
-                            variant="outline"
-                            className="gap-2"
-                            onClick={() =>
-                              downloadJsonObject(
-                                nearDupRes,
-                                `${(dataset?.name || 'dataset')
-                                  .replaceAll(/[^a-zA-Z0-9_.-]+/g, '_')
-                                  .slice(0, 64)}.precheck.near_dups.json`,
-                              )
-                            }
-                            disabled={!nearDupRes}
-                          >
-                            <Download className="w-4 h-4" />
-                            下载
-                          </Button>
-                        </div>
-                      </div>
+                          {diffQuery.isError && (
+                            <WorkspaceNotice placement="floating" retry={() => void diffQuery.refetch()}>
+                              {formatApiError(diffQuery.error, '对比读取失败，请重试。')}
+                            </WorkspaceNotice>
+                          )}
+                          {diffRes ? (
+                            <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="py-3 text-sm">
+                                <div className="font-mono text-xs text-muted-foreground">文件总数</div>
+                                <div className="mt-1 font-mono text-lg">
+                                  {diffRes.total_files.before} → {diffRes.total_files.after} (Δ{' '}
+                                  {diffRes.total_files.delta})
+                                </div>
+                                <div className="mt-2 font-mono text-xs text-muted-foreground">扫描版 PDF</div>
+                                <div className="mt-1 font-mono">
+                                  {diffRes.pdf_scanned.before} → {diffRes.pdf_scanned.after} (Δ{' '}
+                                  {diffRes.pdf_scanned.delta})
+                                </div>
+                                <div className="mt-2 font-mono text-xs text-muted-foreground">类型未确定的 PDF</div>
+                                <div className="mt-1 font-mono">
+                                  {diffRes.pdf_unknown.before} → {diffRes.pdf_unknown.after} (Δ{' '}
+                                  {diffRes.pdf_unknown.delta})
+                                </div>
+                              </div>
 
-                      {nearDupQuery.isError && (
-                        <WorkspaceNotice placement="floating" retry={() => void nearDupQuery.refetch()}>
-                          {formatApiError(nearDupQuery.error, '近重复候选读取失败，请重试。')}
-                        </WorkspaceNotice>
-                      )}
-                      {nearDupRes ? (
-                        <div className="mt-4 text-[11px] text-muted-foreground/65">
-                          候选分组 {nearDupRes.clusters_returned} · 相似对 {nearDupRes.pairs_returned} · 阈值{' '}
-                          {nearDupRes.threshold}
-                        </div>
-                      ) : !nearDupQuery.isError ? (
-                        <div className="mt-4 text-[11px] text-muted-foreground/65">
-                          尚未读取候选，扫描时需要启用近重复检测。
-                        </div>
-                      ) : null}
-                    </Panel>
-                  </TabsContent>
-                  <TabsContent value="compare" className={styles.tabContent}>
-                    {' '}
-                    <Panel variant="seamless" className={styles.section}>
-                      <div className={styles.comparisonHead}>
-                        <div className="min-w-0">
-                          <div className="font-semibold">对比两次预检</div>
-                          <div className="mt-1 text-[11px] leading-4 text-muted-foreground/65">
-                            对照文件数量、扫描版 PDF 和问题条目的变化。
-                          </div>
-                        </div>
-                        <div className={styles.comparisonControls}>
-                          <Select value={diffBaseRunId} onValueChange={(v) => setDiffBaseRunId(v)}>
-                            <SelectTrigger aria-label="选择对比运行">
-                              <SelectValue placeholder="选择对比运行" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {compareBaseRuns.map((r) => (
-                                <SelectItem key={`base-${r.id}`} value={r.id}>
-                                  {formatPrecheckTimestamp(r.created_at)} · {formatRunStatus(r.status)}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <Button
-                            variant="outline"
-                            className="gap-2"
-                            onClick={() => {
-                              void diffQuery.refetch()
-                            }}
-                            disabled={!canCompareRuns || diffLoading}
-                          >
-                            {diffLoading ? (
-                              <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
-                            ) : null}
-                            开始对比
-                          </Button>
-                        </div>
-                      </div>
-
-                      {diffQuery.isError && (
-                        <WorkspaceNotice placement="floating" retry={() => void diffQuery.refetch()}>
-                          {formatApiError(diffQuery.error, '对比读取失败，请重试。')}
-                        </WorkspaceNotice>
-                      )}
-                      {diffRes ? (
-                        <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="py-3 text-sm">
-                            <div className="font-mono text-xs text-muted-foreground">文件总数</div>
-                            <div className="mt-1 font-mono text-lg">
-                              {diffRes.total_files.before} → {diffRes.total_files.after} (Δ {diffRes.total_files.delta})
+                              <div className={styles.tableScroll}>
+                                <div className="px-3 py-2 text-sm font-medium bg-muted/40">问题条目变化</div>
+                                <div className="max-h-[220px] overflow-auto">
+                                  <table aria-label="预检 Top Findings 差异" className="w-full text-sm text-left">
+                                    <thead className="bg-muted/20 text-muted-foreground">
+                                      <tr>
+                                        <th className="px-3 py-2 font-medium">key</th>
+                                        <th className="px-3 py-2 font-medium">before</th>
+                                        <th className="px-3 py-2 font-medium">after</th>
+                                        <th className="px-3 py-2 font-medium">delta</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {(diffRes.findings || []).slice(0, 12).map((it) => (
+                                        <tr key={`diff-${it.key}`} className="border-t border-border/60">
+                                          <td className="px-3 py-2 font-mono text-xs">{it.key}</td>
+                                          <td className="px-3 py-2 font-mono text-xs">{it.before}</td>
+                                          <td className="px-3 py-2 font-mono text-xs">{it.after}</td>
+                                          <td
+                                            className={cn(
+                                              'px-3 py-2 font-mono text-xs',
+                                              (() => {
+                                                if (it.delta > 0) {
+                                                  return 'text-warning'
+                                                } else if (it.delta < 0) {
+                                                  return 'text-success'
+                                                } else {
+                                                  return ''
+                                                }
+                                              })(),
+                                            )}
+                                          >
+                                            {it.delta}
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              </div>
                             </div>
-                            <div className="mt-2 font-mono text-xs text-muted-foreground">扫描版 PDF</div>
-                            <div className="mt-1 font-mono">
-                              {diffRes.pdf_scanned.before} → {diffRes.pdf_scanned.after} (Δ {diffRes.pdf_scanned.delta})
-                            </div>
-                            <div className="mt-2 font-mono text-xs text-muted-foreground">类型未确定的 PDF</div>
-                            <div className="mt-1 font-mono">
-                              {diffRes.pdf_unknown.before} → {diffRes.pdf_unknown.after} (Δ {diffRes.pdf_unknown.delta})
-                            </div>
-                          </div>
-
-                          <div className={styles.tableScroll}>
-                            <div className="px-3 py-2 text-sm font-medium bg-muted/40">问题条目变化</div>
-                            <div className="max-h-[220px] overflow-auto">
-                              <table aria-label="预检 Top Findings 差异" className="w-full text-sm text-left">
-                                <thead className="bg-muted/20 text-muted-foreground">
-                                  <tr>
-                                    <th className="px-3 py-2 font-medium">key</th>
-                                    <th className="px-3 py-2 font-medium">before</th>
-                                    <th className="px-3 py-2 font-medium">after</th>
-                                    <th className="px-3 py-2 font-medium">delta</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {(diffRes.findings || []).slice(0, 12).map((it) => (
-                                    <tr key={`diff-${it.key}`} className="border-t border-border/60">
-                                      <td className="px-3 py-2 font-mono text-xs">{it.key}</td>
-                                      <td className="px-3 py-2 font-mono text-xs">{it.before}</td>
-                                      <td className="px-3 py-2 font-mono text-xs">{it.after}</td>
-                                      <td
-                                        className={cn(
-                                          'px-3 py-2 font-mono text-xs',
-                                          (() => {
-                                            if (it.delta > 0) {
-                                              return 'text-warning'
-                                            } else if (it.delta < 0) {
-                                              return 'text-success'
-                                            } else {
-                                              return ''
-                                            }
-                                          })(),
-                                        )}
-                                      >
-                                        {it.delta}
-                                      </td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            </div>
-                          </div>
-                        </div>
-                      ) : !diffQuery.isError ? (
-                        <p className="mt-4">选择另一次运行后开始对比。</p>
-                      ) : null}
-                    </Panel>
-                  </TabsContent>
-                </Tabs>
-              )}
-            </>
-          ) : selectedRun ? (
-            <div className={styles.empty}>
-              {scanRunning ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <FileSearch />}
-              <h2>{scanRunning ? '正在检查文件' : formatRunStatus(selectedRun.status)}</h2>
-              <p>
-                {selectedRun.error_message ||
-                  (scanRunning
-                    ? '此运行结束后会显示质量报告。可以稍后从历史运行继续查看。'
-                    : '此次运行没有可读取的完整报告。')}
-              </p>
+                          ) : !diffQuery.isError ? (
+                            <p className="mt-4">选择另一次运行后开始对比。</p>
+                          ) : null}
+                        </Panel>
+                      </TabsContent>
+                    </Tabs>
+                  )}
+                </>
+              ) : selectedRun ? (
+                <div className={styles.empty}>
+                  {scanRunning ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <FileSearch />}
+                  <h2>{scanRunning ? '正在检查文件' : formatRunStatus(selectedRun.status)}</h2>
+                  <p>
+                    {selectedRun.error_message ||
+                      (scanRunning
+                        ? '此运行结束后会显示质量报告。可以稍后从历史运行继续查看。'
+                        : '此次运行没有可读取的完整报告。')}
+                  </p>
+                </div>
+              ) : null}
             </div>
-          ) : null}
-        </div>
+          </>
+        )}
         <ScanConfigDialog
           open={advancedOpen}
           onOpenChange={setAdvancedOpen}
@@ -1531,88 +1609,203 @@ function DatasetPrecheckWorkspace({ datasetId }: Readonly<{ datasetId: string }>
                     返回问题清单
                   </Button>{' '}
                   {fileDetail ? (
-                    <div className="space-y-3">
-                      <div className="border-b border-border py-3 text-sm">
-                        <div className="font-mono text-xs text-muted-foreground">meta</div>
-                        <div className="mt-1 font-mono text-xs">
-                          type={fileDetail.file_type} · size={formatFileSize(fileDetail.file_size)} · chars=
-                          {fileDetail.text_characters} {fileDetail.estimated_text ? '(estimated)' : ''}
-                        </div>
+                    <div className="space-y-7">
+                      <section aria-labelledby="precheck-file-overview">
+                        <h3 id="precheck-file-overview" className="text-sm font-semibold text-foreground">
+                          文件概况
+                        </h3>
+                        <dl className="mt-3 grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-3">
+                          <div>
+                            <dt className="text-xs leading-5 text-muted-foreground">文件类型</dt>
+                            <dd className="mt-0.5 text-sm font-medium text-foreground">
+                              {fileDetail.file_type.toUpperCase()}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-xs leading-5 text-muted-foreground">文件大小</dt>
+                            <dd className="mt-0.5 text-sm font-medium text-foreground">
+                              {formatFileSize(fileDetail.file_size)}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-xs leading-5 text-muted-foreground">正文字符</dt>
+                            <dd className="mt-0.5 text-sm font-medium text-foreground">
+                              {fileDetail.text_characters.toLocaleString('zh-CN')}
+                              {fileDetail.estimated_text ? '（估算）' : ''}
+                            </dd>
+                          </div>
+                        </dl>
                         {fileDetail.error_message ? (
-                          <div className="mt-2 text-xs text-destructive">{fileDetail.error_message}</div>
+                          <Alert variant="destructive" className="mt-4">
+                            <AlertCircle className="size-4" />
+                            <AlertDescription className="break-words text-sm leading-6">
+                              {fileDetail.error_message}
+                            </AlertDescription>
+                          </Alert>
                         ) : null}
-                      </div>
+                      </section>
 
                       {fileDetail.pdf_pages ? (
-                        <div className="border-b border-border py-3 text-sm">
-                          <div className="font-mono text-xs text-muted-foreground">pdf_pages</div>
-                          <div className="mt-1 font-mono text-xs">
-                            pages={fileDetail.pdf_pages.page_count} · sampled={fileDetail.pdf_pages.sampled_pages} ·
-                            scanned={fileDetail.pdf_pages.scanned_pages} · text={fileDetail.pdf_pages.text_pages} ·
-                            low_density={fileDetail.pdf_pages.low_density_pages} · unknown=
-                            {fileDetail.pdf_pages.unknown_pages}
-                          </div>
-                        </div>
+                        <section aria-labelledby="precheck-pdf-pages">
+                          <h3 id="precheck-pdf-pages" className="text-sm font-semibold text-foreground">
+                            PDF 页面分析
+                          </h3>
+                          <dl className="mt-3 grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-3">
+                            {[
+                              ['总页数', fileDetail.pdf_pages.page_count],
+                              ['抽样页数', fileDetail.pdf_pages.sampled_pages],
+                              ['扫描页', fileDetail.pdf_pages.scanned_pages],
+                              ['文本页', fileDetail.pdf_pages.text_pages],
+                              ['低文本密度页', fileDetail.pdf_pages.low_density_pages],
+                              ['未判定页', fileDetail.pdf_pages.unknown_pages],
+                            ].map(([label, value]) => (
+                              <div key={label}>
+                                <dt className="text-xs leading-5 text-muted-foreground">{label}</dt>
+                                <dd className="mt-0.5 text-sm font-medium tabular-nums text-foreground">{value}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        </section>
                       ) : null}
 
                       {fileDetail.spreadsheet ? (
-                        <div className="border-b border-border py-3 text-sm">
-                          <div className="font-mono text-xs text-muted-foreground">spreadsheet</div>
-                          <div className="mt-1 font-mono text-xs">
-                            rows={fileDetail.spreadsheet.row_count} · cols={fileDetail.spreadsheet.col_count || 0} ·
-                            sheets={fileDetail.spreadsheet.sheet_count} · merged_ratio=
-                            {fileDetail.spreadsheet.merged_cell_ratio}
-                            {fileDetail.spreadsheet.estimated_rows || fileDetail.spreadsheet.estimated_cols
-                              ? ' (estimated)'
-                              : ''}
-                          </div>
-                        </div>
+                        <section aria-labelledby="precheck-spreadsheet-stats">
+                          <h3 id="precheck-spreadsheet-stats" className="text-sm font-semibold text-foreground">
+                            表格结构
+                          </h3>
+                          <dl className="mt-3 grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-4">
+                            <div>
+                              <dt className="text-xs leading-5 text-muted-foreground">行数</dt>
+                              <dd className="mt-0.5 text-sm font-medium tabular-nums text-foreground">
+                                {fileDetail.spreadsheet.row_count.toLocaleString('zh-CN')}
+                                {fileDetail.spreadsheet.estimated_rows ? '（估算）' : ''}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-xs leading-5 text-muted-foreground">列数</dt>
+                              <dd className="mt-0.5 text-sm font-medium tabular-nums text-foreground">
+                                {fileDetail.spreadsheet.col_count.toLocaleString('zh-CN')}
+                                {fileDetail.spreadsheet.estimated_cols ? '（估算）' : ''}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-xs leading-5 text-muted-foreground">工作表</dt>
+                              <dd className="mt-0.5 text-sm font-medium tabular-nums text-foreground">
+                                {fileDetail.spreadsheet.sheet_count}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-xs leading-5 text-muted-foreground">合并单元格占比</dt>
+                              <dd className="mt-0.5 text-sm font-medium tabular-nums text-foreground">
+                                {(fileDetail.spreadsheet.merged_cell_ratio * 100).toFixed(1)}%
+                              </dd>
+                            </div>
+                          </dl>
+                        </section>
                       ) : null}
 
-                      <div className="border-b border-border overflow-hidden">
-                        <div className="px-3 py-2 text-sm font-medium bg-muted/40">findings</div>
-                        <div className="p-3 font-mono text-xs">{(fileDetail.findings || []).join(', ') || '-'}</div>
-                      </div>
+                      <section aria-labelledby="precheck-file-findings">
+                        <h3 id="precheck-file-findings" className="text-sm font-semibold text-foreground">
+                          发现的问题
+                        </h3>
+                        {fileDetail.findings.length ? (
+                          <ul className="mt-3 flex flex-wrap gap-2">
+                            {fileDetail.findings.map((finding) => (
+                              <li
+                                key={finding}
+                                className="rounded-full bg-muted/45 px-3 py-1.5 text-sm text-foreground"
+                              >
+                                {findingLabels.get(finding) ?? finding}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="mt-2 text-sm leading-6 text-muted-foreground">本次预检未发现问题。</p>
+                        )}
+                      </section>
 
-                      {(fileDetail.pii_samples || []).length ? (
-                        <div className="border-b border-border overflow-hidden">
-                          <div className="px-3 py-2 text-sm font-medium bg-muted/40">PII samples</div>
-                          <pre className="p-3 text-xs overflow-auto max-h-[220px] bg-background font-mono">
-                            {JSON.stringify(fileDetail.pii_samples, null, 2)}
-                          </pre>
-                        </div>
+                      {fileDetail.pii_samples?.length ? (
+                        <section aria-labelledby="precheck-pii-samples">
+                          <h3 id="precheck-pii-samples" className="text-sm font-semibold text-foreground">
+                            个人信息样本
+                          </h3>
+                          <p className="mt-1 text-xs leading-5 text-muted-foreground">匹配值已脱敏，结合上下文复核。</p>
+                          <ul className="mt-3 space-y-3">
+                            {fileDetail.pii_samples.map((sample, index) => (
+                              <li
+                                key={`${sample.kind}-${sample.start ?? index}`}
+                                className="rounded-lg bg-muted/30 px-4 py-3"
+                              >
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                  <span className="text-sm font-medium text-foreground">
+                                    {PRECHECK_MATCH_KIND_LABELS[sample.kind] ?? sample.kind}
+                                  </span>
+                                  <code className="break-all text-xs text-muted-foreground">{sample.masked}</code>
+                                </div>
+                                {sample.context ? (
+                                  <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-foreground/80">
+                                    {sample.context}
+                                  </p>
+                                ) : null}
+                              </li>
+                            ))}
+                          </ul>
+                        </section>
                       ) : null}
 
-                      {(fileDetail.secrets_samples || []).length ? (
-                        <div className="border-b border-border overflow-hidden">
-                          <div className="px-3 py-2 text-sm font-medium bg-muted/40">Secrets samples</div>
-                          <pre className="p-3 text-xs overflow-auto max-h-[220px] bg-background font-mono">
-                            {JSON.stringify(fileDetail.secrets_samples, null, 2)}
-                          </pre>
-                        </div>
+                      {fileDetail.secrets_samples?.length ? (
+                        <section aria-labelledby="precheck-secret-samples">
+                          <h3 id="precheck-secret-samples" className="text-sm font-semibold text-foreground">
+                            敏感信息样本
+                          </h3>
+                          <p className="mt-1 text-xs leading-5 text-muted-foreground">匹配值已脱敏，结合上下文复核。</p>
+                          <ul className="mt-3 space-y-3">
+                            {fileDetail.secrets_samples.map((sample, index) => (
+                              <li
+                                key={`${sample.kind}-${sample.start ?? index}`}
+                                className="rounded-lg bg-muted/30 px-4 py-3"
+                              >
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                  <span className="text-sm font-medium text-foreground">
+                                    {PRECHECK_MATCH_KIND_LABELS[sample.kind] ?? sample.kind}
+                                  </span>
+                                  <code className="break-all text-xs text-muted-foreground">{sample.masked}</code>
+                                </div>
+                                {sample.context ? (
+                                  <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-foreground/80">
+                                    {sample.context}
+                                  </p>
+                                ) : null}
+                              </li>
+                            ))}
+                          </ul>
+                        </section>
                       ) : null}
                     </div>
-                  ) : (
-                    <div className="py-10 text-center text-muted-foreground">暂无数据</div>
-                  )}
+                  ) : null}
                 </>
               ) : (
                 <>
                   <div className="mt-2 space-y-3">
                     {findingItemsQuery.isError && (
-                      <div role="alert" className="space-y-3">
-                        <p>{formatApiError(findingItemsQuery.error, '问题清单读取失败')}</p>
-                        <Button
-                          variant="outline"
-                          disabled={findingLoading}
-                          onClick={() => {
-                            if (findingItemsQuery.isFetchNextPageError) void loadMoreFindingPage()
-                            else void findingItemsQuery.refetch()
-                          }}
-                        >
-                          重新读取清单
-                        </Button>
-                      </div>
+                      <Alert variant="destructive">
+                        <AlertCircle className="size-4" />
+                        <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                            {formatApiError(findingItemsQuery.error, '问题清单读取失败')}
+                          </span>
+                          <Button
+                            variant="outline"
+                            disabled={findingLoading}
+                            onClick={() => {
+                              if (findingItemsQuery.isFetchNextPageError) void loadMoreFindingPage()
+                              else void findingItemsQuery.refetch()
+                            }}
+                          >
+                            重新读取清单
+                          </Button>
+                        </AlertDescription>
+                      </Alert>
                     )}
                     {(() => {
                       if (findingLoading && !findingRes) {
@@ -1621,6 +1814,15 @@ function DatasetPrecheckWorkspace({ datasetId }: Readonly<{ datasetId: string }>
                             <Loader2 className="w-5 h-5 animate-spin motion-reduce:animate-none mr-2" />
                             加载中…
                           </div>
+                        )
+                      } else if (findingRes?.items.length === 0) {
+                        return (
+                          <EmptyState
+                            icon={FileSearch}
+                            title="没有匹配的文件"
+                            description="当前预检在此问题分类下没有文件，可返回报告查看其他问题。"
+                            className="min-h-[280px]"
+                          />
                         )
                       } else if (findingRes) {
                         return (
@@ -1638,7 +1840,7 @@ function DatasetPrecheckWorkspace({ datasetId }: Readonly<{ datasetId: string }>
                                     <th className="px-3 py-2 font-medium">长度</th>
                                     <th className="px-3 py-2 font-medium">PDF</th>
                                     <th className="px-3 py-2 font-medium">表格</th>
-                                    <th className="px-3 py-2 font-medium">估算</th>
+                                    <th className="px-3 py-2 font-medium">字符统计</th>
                                   </tr>
                                 </thead>
                                 <tbody>
@@ -1671,11 +1873,11 @@ function DatasetPrecheckWorkspace({ datasetId }: Readonly<{ datasetId: string }>
                                         {d.file_type === 'pdf'
                                           ? (() => {
                                               if (d.pdf_scanned === true) {
-                                                return 'scan'
+                                                return '扫描版'
                                               } else if (d.pdf_scanned === false) {
-                                                return 'text'
+                                                return '文本版'
                                               } else {
-                                                return 'unknown'
+                                                return '未判定'
                                               }
                                             })()
                                           : ''}
@@ -1685,7 +1887,7 @@ function DatasetPrecheckWorkspace({ datasetId }: Readonly<{ datasetId: string }>
                                           ? `${d.spreadsheet.row_count || 0}x${d.spreadsheet.col_count || 0}`
                                           : ''}
                                       </td>
-                                      <td className="px-3 py-2 font-mono text-xs">{d.estimated_text ? 'yes' : ''}</td>
+                                      <td className="px-3 py-2 text-xs">{d.estimated_text ? '估算' : '实测'}</td>
                                     </tr>
                                   ))}
                                 </tbody>
@@ -1710,8 +1912,6 @@ function DatasetPrecheckWorkspace({ datasetId }: Readonly<{ datasetId: string }>
                             </div>
                           </div>
                         )
-                      } else if (!findingItemsQuery.isError) {
-                        return <div className="py-10 text-center text-muted-foreground">暂无数据</div>
                       }
                       return null
                     })()}
@@ -1725,7 +1925,7 @@ function DatasetPrecheckWorkspace({ datasetId }: Readonly<{ datasetId: string }>
           <DialogContent className={styles.reportDialog}>
             <DialogHeader className={styles.dialogHeader}>
               <DialogTitle>生成入库策略</DialogTitle>
-              <DialogDescription>根据本次预检建议处理规则，应用前可检查并下载。</DialogDescription>
+              <DialogDescription>根据本次预检生成处理规则，应用前可检查并下载。</DialogDescription>
             </DialogHeader>
             <div className={styles.dialogBody}>
               {policyLoading ? (
@@ -1734,12 +1934,17 @@ function DatasetPrecheckWorkspace({ datasetId }: Readonly<{ datasetId: string }>
                   正在生成建议…
                 </p>
               ) : policySuggestionQuery.isError ? (
-                <div role="alert" className="space-y-3 text-sm">
-                  <p>{formatApiError(policySuggestionQuery.error, '生成入库策略失败')}</p>
-                  <Button variant="outline" onClick={openPolicy}>
-                    重新生成建议
-                  </Button>
-                </div>
+                <Alert variant="destructive">
+                  <AlertCircle className="size-4" />
+                  <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                      {formatApiError(policySuggestionQuery.error, '生成入库策略失败')}
+                    </span>
+                    <Button variant="outline" onClick={openPolicy}>
+                      重新生成建议
+                    </Button>
+                  </AlertDescription>
+                </Alert>
               ) : policyRes ? (
                 <div className="space-y-5">
                   <PolicySuggestionSummary policy={policyRes.policy} />
@@ -1798,9 +2003,12 @@ function DatasetPrecheckWorkspace({ datasetId }: Readonly<{ datasetId: string }>
               ) : null}
             </div>
             {policyApplyError !== null && policyApplyError.runId === selectedRunId ? (
-              <div role="alert" className={styles.formError}>
-                {policyApplyError.message}
-              </div>
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="break-words text-[13px] leading-[22px]">
+                  {policyApplyError.message}
+                </AlertDescription>
+              </Alert>
             ) : null}
             <div className={styles.dialogFooter}>
               <Button variant="ghost" onClick={() => changePolicyOpen(false)}>

@@ -201,6 +201,8 @@ test('knowledge actions and status filters fit the split pane and phone', async 
     ),
   ).toBeGreaterThanOrEqual(14)
   await page.screenshot({ path: test.info().outputPath('split-pane.png') })
+  await page.getByRole('button', { name: '查看文本', exact: true }).click()
+  await expect(page.getByRole('tab', { name: '文本定位', exact: true })).toHaveAttribute('data-state', 'active')
   await page.getByRole('button', { name: '关闭', exact: true }).click()
   await expect(rail).toBeVisible()
   await expect(inspector).toBeVisible()
@@ -209,8 +211,12 @@ test('knowledge actions and status filters fit the split pane and phone', async 
   await expect(inspector).toHaveCount(0)
   await expectControlsInsideWorkspace(page)
   expect((await table.boundingBox())!.y).toBeLessThanOrEqual(215)
-  const searchBounds = (await page.getByRole('searchbox', { name: '搜索文档名称', exact: true }).boundingBox())!
-  const placeholderFits = await page.getByRole('searchbox', { name: '搜索文档名称', exact: true }).evaluate((input) => {
+  const search = page.getByRole('searchbox', { name: '搜索文档名称', exact: true })
+  await expect(page.getByRole('button', { name: '刷新文档', exact: true })).toHaveCount(0)
+  const searchBounds = (await search.boundingBox())!
+  const sortBounds = (await page.getByRole('combobox', { name: '文档排序', exact: true }).boundingBox())!
+  expect(sortBounds.x - searchBounds.x - searchBounds.width).toBeGreaterThanOrEqual(3)
+  const placeholderFits = await search.evaluate((input) => {
     const style = getComputedStyle(input)
     const context = document.createElement('canvas').getContext('2d')!
     context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
@@ -234,6 +240,8 @@ test('knowledge actions and status filters fit the split pane and phone', async 
     await table.locator('..').evaluate((element) => element.scrollWidth - element.clientWidth),
   ).toBeLessThanOrEqual(1)
   await page.screenshot({ path: test.info().outputPath('knowledge-phone-search.png'), animations: 'disabled' })
+  await page.getByRole('button', { name: '更多筛选', exact: true }).click()
+  await expect(page.getByRole('dialog').getByRole('button', { name: '刷新文档', exact: true })).toBeVisible()
 })
 
 for (const viewport of [

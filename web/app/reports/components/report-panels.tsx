@@ -59,7 +59,7 @@ export function AuditPanel({
       <div className={styles.sectionHeading}>
         <h2>
           <span className={styles.iconTray} data-tone="analysis" aria-hidden="true">
-            <ShieldCheck />
+            <ShieldCheck appearance="color" />
           </span>
           召回审计
         </h2>
@@ -265,7 +265,7 @@ export function FindingsTable({
               <tr key={finding.key}>
                 <td>
                   <span className={cn(styles.level, styles[finding.severity])}>
-                    {finding.severity === 'info' ? <FileText /> : <AlertCircle />}
+                    {finding.severity === 'info' ? <FileText appearance="color" /> : <AlertCircle />}
                     {findingSeverityLabel(finding.severity)}
                   </span>
                 </td>

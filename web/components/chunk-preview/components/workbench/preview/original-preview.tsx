@@ -6,6 +6,7 @@
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react'
 import { FileText, Loader2, AlertCircle } from '@/components/icons'
 import { useTranslations } from 'next-intl'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { useChunkPreview } from '@/components/chunk-preview/context'
 import { getChunkParentRange } from '@/components/chunk-preview/utils/metadata'
@@ -551,9 +552,12 @@ export function OriginalPreview() {
                   </p>
 
                   {currentRead?.status === 'failed' ? (
-                    <p className="text-[11px] text-destructive bg-destructive/10 border border-destructive/25 px-2 py-1 rounded-lg">
-                      {currentRead.message}
-                    </p>
+                    <Alert variant="destructive" className="max-w-[480px]">
+                      <AlertCircle className="size-4" />
+                      <AlertDescription className="text-[11px] break-words">
+                        {currentRead.message}
+                      </AlertDescription>
+                    </Alert>
                   ) : null}
 
                   {canLoadFromFile && sourceFile ? (

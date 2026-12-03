@@ -13,12 +13,12 @@
 
 .header {
   display: flex;
-  min-height: 52px;
+  min-height: 56px;
   flex-shrink: 0;
   align-items: center;
-  gap: 20px;
+  gap: 28px;
   border-bottom: 1px solid hsl(var(--border));
-  padding: 0 20px;
+  padding: 0 24px;
   background: hsl(var(--card));
 }
 
@@ -79,13 +79,13 @@
 .toolbar {
   display: flex;
   min-width: 0;
-  min-height: 44px;
+  min-height: 60px;
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
   border-bottom: 1px solid hsl(var(--border));
-  padding: 5px 20px;
+  padding: 12px 24px;
 }
 
 .scopeGroup {
@@ -93,7 +93,7 @@
   min-width: 0;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
 }
 
 .scopeLabel {
@@ -103,15 +103,16 @@
 }
 
 .scopeSelect {
-  height: 32px;
+  height: 36px;
   min-width: 168px;
   max-width: 280px;
   border: 1px solid hsl(var(--border));
-  border-radius: 6px;
+  border-radius: 8px;
   background: hsl(var(--card));
   padding: 0 28px 0 10px;
   color: hsl(var(--foreground));
   font-size: 13px;
+  box-shadow: var(--shadow-subtle);
 }
 
 .pollingHint {
@@ -121,7 +122,7 @@
 }
 
 .refreshButton {
-  height: 32px;
+  height: 36px;
   gap: 6px;
   border-radius: 6px;
   padding-inline: 12px;
@@ -134,7 +135,7 @@
   flex-shrink: 0;
   flex-direction: column;
   gap: 6px;
-  padding: 10px 20px 0;
+  padding: 10px 24px 0;
 }
 
 .notices:empty {
@@ -343,7 +344,51 @@
 .activeBody {
   width: 100%;
   min-width: 0;
-  padding: 18px 20px 28px;
+  padding: 16px 24px 20px;
+}
+.taskTable {
+  table-layout: auto;
+}
+.taskTable th {
+  height: 44px;
+  padding-inline: 20px;
+}
+.taskTable td {
+  height: 60px;
+  padding: 8px 20px;
+}
+.taskTable td p {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 18px;
+}
+.taskTable th:first-child {
+  width: 44%;
+}
+.taskTable th:nth-child(2) {
+  width: 13%;
+}
+.taskTable th:nth-child(3) {
+  width: 12%;
+}
+.taskTable th:nth-child(4) {
+  width: 15%;
+}
+.taskTable th:nth-child(5) {
+  width: 8%;
+}
+.taskTable th:last-child {
+  width: 8%;
+}
+.taskTable td:first-child {
+  max-width: 0;
+}
+.taskFilename {
+  max-width: 40ch;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .page button:focus-visible,
@@ -422,6 +467,16 @@
 
   .activeBody {
     padding: 12px 16px 24px;
+  }
+  .taskTable th,
+  .taskTable td {
+    padding-inline: 12px;
+  }
+  .taskTable th:first-child {
+    width: auto;
+  }
+  .taskTable th:last-child {
+    width: 1%;
   }
 }
 

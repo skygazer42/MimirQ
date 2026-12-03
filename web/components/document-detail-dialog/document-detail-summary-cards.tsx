@@ -28,7 +28,7 @@ type SummaryRowProps = {
 }
 
 function formatSummaryValue(value: SummaryValue, t: ReturnType<typeof useTranslations<'DocumentDetailDialog'>>) {
-  if (value === null || value === undefined) return t('cards.notProvided')
+  if (value === null || value === undefined) return null
   if (value === '') return t('cards.emptyValue')
   if (typeof value === 'boolean') return value ? t('cards.enabledValue') : t('cards.disabledValue')
   return String(value)
@@ -37,6 +37,8 @@ function formatSummaryValue(value: SummaryValue, t: ReturnType<typeof useTransla
 function SummaryRow({ label, value, mono }: Readonly<SummaryRowProps>) {
   const t = useTranslations('DocumentDetailDialog')
   const display = formatSummaryValue(value, t)
+
+  if (display === null) return null
 
   return (
     <div className="flex items-center justify-between gap-3 text-xs">
@@ -57,7 +59,7 @@ function SummaryCard({
   children,
 }: Readonly<{
   title: string
-  subtitle: ReactNode
+  subtitle?: ReactNode
   icon: PlatformIcon
   iconSurface: 'icon-surface-process' | 'icon-surface-governance'
   aside?: ReactNode
@@ -72,12 +74,14 @@ function SummaryCard({
           </div>
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-            <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
+            {subtitle === null || subtitle === undefined ? null : (
+              <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
+            )}
           </div>
         </div>
         {aside}
       </div>
-      <dl className="mt-3 space-y-1.5">{children}</dl>
+      <dl className="mt-3 space-y-1.5 empty:mt-0">{children}</dl>
     </Panel>
   )
 }
@@ -89,6 +93,7 @@ export function DocumentDetailSummaryCards({
   onCopyPipelineHash,
 }: DocumentDetailSummaryCardsProps) {
   const t = useTranslations('DocumentDetailDialog')
+  const versionsT = useTranslations('DocumentVersionsDialog')
   const { pipeline, governance } = document
   const parserBackend = pipeline?.parser_backend
   const chunkStrategy = pipeline?.chunk_strategy
@@ -96,9 +101,7 @@ export function DocumentDetailSummaryCards({
   const analytics = pipeline?.analytics_raw
   const effectivePipeline = pipeline?.pipeline_effective
   const governanceStatusLabel =
-    governance === undefined
-      ? t('cards.notProvided')
-      : t(governance.enabled ? 'cards.governance.enabled' : 'cards.governance.disabled')
+    governance === undefined ? null : t(governance.enabled ? 'cards.governance.enabled' : 'cards.governance.disabled')
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -158,7 +161,11 @@ export function DocumentDetailSummaryCards({
         }
       >
         <SummaryRow label={t('cards.fields.viewingVersion')} value={viewingPipelineHash} mono />
-        <SummaryRow label={t('cards.fields.activeVersion')} value={activePipelineHash} mono />
+        <SummaryRow
+          label={t('cards.fields.activeVersion')}
+          value={activePipelineHash === null ? versionsT('currentHash.empty') : activePipelineHash}
+          mono={activePipelineHash !== null}
+        />
         <SummaryRow label={t('cards.fields.lastVersion')} value={pipeline?.pipeline_hash} mono />
         <SummaryRow label={t('cards.fields.chunkSize')} value={effectivePipeline?.chunk_size} mono />
         <SummaryRow label={t('cards.fields.chunkOverlap')} value={effectivePipeline?.chunk_overlap} mono />

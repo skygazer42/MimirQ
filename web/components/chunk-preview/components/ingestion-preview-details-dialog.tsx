@@ -39,12 +39,14 @@ export function IngestionPreviewDetailsDialog({
   onOpenChange,
   preview,
   datasetId,
+  documentId,
   onApplyPipelinePatch,
 }: Readonly<{
   open: boolean
   onOpenChange: (open: boolean) => void
   preview: IngestionPreviewResponse | null
   datasetId?: string
+  documentId?: string | null
   onApplyPipelinePatch: (patch: DocumentPipelineOptions) => boolean
 }>) {
   const router = useRouter()
@@ -84,6 +86,7 @@ export function IngestionPreviewDetailsDialog({
                 params.set('tab', 'clean')
                 const scopeId = datasetId?.trim()
                 if (scopeId) params.set('dataset_id', scopeId)
+                if (documentId) params.set('document_id', documentId)
                 const profileRef = preview?.rule.governance_profile_ref?.trim()
                 if (profileRef) params.set('governance_profile_ref', profileRef)
                 router.push(`/data-governance?${params.toString()}`)

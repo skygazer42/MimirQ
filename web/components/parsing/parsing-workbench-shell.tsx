@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, type Dispatch, type RefObject, type SetStateAction } from 'react'
 import type { ChangeEvent as ReactChangeEvent, DragEvent as ReactDragEvent } from 'react'
 import {
+  AlertCircle,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -25,7 +26,10 @@ import { ParsingActiveFilePane } from './parsing-active-file-pane'
 import { ParsingLibraryPreviewPane } from './parsing-library-preview-pane'
 import { getQualityGateGrade } from './parsing-quality-notice'
 import { getParsingGovernanceTargets } from './parsing-governance'
+import { buildDocumentWorkflowHref } from '@/lib/document-workflow-links'
+import { Link } from '@/i18n/navigation'
 import { Button } from '@/components/ui/button'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { WorkspaceNotice, WorkspaceNoticeStack } from '@/components/ui/operational-workspace'
 import { FileTypeIcon } from '@/components/ui/file-type-icon'
 import { PageTitleIcon } from '@/components/ui/page-title-icon'
@@ -258,12 +262,17 @@ export function ParsingWorkbenchShell({
   const t = useTranslations('ParsingWorkbench')
   const librarySourceFeedback =
     activeLibrarySourceError === null ? null : (
-      <div role="alert" className="break-words text-sm text-destructive">
-        <p>{formatApiError(activeLibrarySourceError, '无法读取原文件状态')}</p>
-        <Button size="sm" variant="ghost" disabled={isLibrarySourceChecking} onClick={retryLibrarySource}>
-          重试检查原文件
-        </Button>
-      </div>
+      <Alert variant="destructive">
+        <AlertCircle className="size-4" />
+        <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+            {formatApiError(activeLibrarySourceError, '无法读取原文件状态')}
+          </span>
+          <Button size="sm" variant="ghost" disabled={isLibrarySourceChecking} onClick={retryLibrarySource}>
+            重试检查原文件
+          </Button>
+        </AlertDescription>
+      </Alert>
     )
   const libraryContentFeedback =
     activeLibraryContentError !== null ? (
@@ -375,6 +384,10 @@ export function ParsingWorkbenchShell({
       name: file.name,
       folderId: file.folderId || ROOT_FOLDER_ID,
       sourcePath: file.sourcePath,
+      datasetId: file.datasetId,
+      datasetName: file.datasetName,
+      source: file.librarySource ?? 'parsing_workspace',
+      fileSize: file.size,
       status: file.status,
       error: file.error,
       progress: file.progress,
@@ -394,7 +407,11 @@ export function ParsingWorkbenchShell({
         id: file.id,
         name: file.filename,
         folderId: file.folderId || ROOT_FOLDER_ID,
-        sourcePath: file.sourcePath || file.datasetName || undefined,
+        sourcePath: file.sourcePath ?? undefined,
+        datasetId: file.datasetId,
+        datasetName: file.datasetName,
+        source: file.source,
+        fileSize: file.fileSize,
         status: file.status || 'parsed',
         parser: file.parser,
         duration: file.durationSec,
@@ -499,6 +516,19 @@ export function ParsingWorkbenchShell({
             <PageTitleIcon name="parsing" className="size-[18px]" />
             <h1>{t('title')}</h1>
           </div>
+          {selectedFile ? (
+            <Button asChild variant="ghost" size="sm">
+              <Link
+                href={buildDocumentWorkflowHref(
+                  '/knowledge',
+                  selectedFile.datasetId,
+                  activeLibraryFile?.id ?? activeFile?.libraryId,
+                )}
+              >
+                返回知识库
+              </Link>
+            </Button>
+          ) : null}
           <Select
             value={selectedDatasetId || '__all__'}
             disabled={isEditing}
@@ -511,7 +541,8 @@ export function ParsingWorkbenchShell({
               <SelectItem value="__all__">全部来源</SelectItem>
               {datasetOptions.map((dataset) => (
                 <SelectItem key={dataset.id} value={dataset.id}>
-                  {dataset.name} · {dataset.count}
+                  {dataset.name}
+                  {dataset.count > 0 ? ` · ${dataset.count}` : ''}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -852,11 +883,7 @@ export function ParsingWorkbenchShell({
                         change: setVlmCorrectionEnabled,
                       },
                     ].map((setting) => (
-                      <label
-                        key={setting.id}
-                        className={styles.emptySwitchRow}
-                        htmlFor={'parsing-empty-' + setting.id}
-                      >
+                      <label key={setting.id} className={styles.emptySwitchRow} htmlFor={'parsing-empty-' + setting.id}>
                         <span>
                           <strong>{setting.label}</strong>
                           <small>{setting.description}</small>
@@ -948,16 +975,24 @@ export function ParsingWorkbenchShell({
         <div className={styles.tree}>
           {librarySyncFeedback}
           {libraryLoadError !== undefined && (
-            <div className={styles.empty} role="alert">
-              <p>本地文档记录读取失败：{formatApiError(libraryLoadError, '无法读取文档目录')}</p>
-              <Button size="sm" variant="ghost" onClick={retryLibraryLoad}>
-                重试读取文档
-              </Button>
+            <div className={styles.empty}>
+              <Alert variant="destructive" className="max-w-[420px] text-left">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    本地文档记录读取失败：{formatApiError(libraryLoadError, '无法读取文档目录')}
+                  </span>
+                  <Button size="sm" variant="ghost" onClick={retryLibraryLoad}>
+                    重试读取文档
+                  </Button>
+                </AlertDescription>
+              </Alert>
             </div>
           )}
           {isLibraryLoaded || libraryFiles.length > 0 ? (
             <DocumentFolderTree
               fileItems={sidebarFileItems}
+              selectedDatasetId={selectedDatasetId}
               showFiles="expanded"
               onRequestUpload={requestUploadToFolder}
               onRequestUploadFolder={requestUploadFolder}

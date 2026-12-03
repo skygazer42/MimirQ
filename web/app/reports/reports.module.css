@@ -284,7 +284,7 @@
   gap: 28px;
   padding: 0 28px;
   border-radius: 0;
-  border-bottom: 1px solid hsl(var(--border));
+  box-shadow: inset 0 -1px 0 hsl(var(--border));
   overflow-x: auto;
   scrollbar-width: none;
   background: transparent;
@@ -620,7 +620,7 @@
 .connectorTable {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed;
+  table-layout: auto;
   text-align: left;
   font-size: 13px;
 }
@@ -758,10 +758,10 @@
   width: 13px;
 }
 .levelColumn {
-  width: 106px;
+  width: 12%;
 }
 .ruleColumn {
-  width: 170px;
+  width: 22%;
 }
 .countColumn {
   width: 70px;

@@ -22,11 +22,9 @@ import {
   Save,
   RotateCcw,
   Trash2,
-  Search,
   Wrench,
   ScanLine,
   FileSearch,
-  X,
   AlertTriangle,
   Check,
   ArrowLeft,
@@ -39,8 +37,10 @@ import {
   SlidersHorizontal,
   PanelRightOpen,
   PanelRightClose,
+  AlertCircle,
 } from '@/components/icons'
 import { useTranslations } from 'next-intl'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { PageTitleIcon } from '@/components/ui/page-title-icon'
 import { WorkbenchPanelDialog } from '@/components/workbench'
@@ -77,6 +77,9 @@ import { DataAnnotator } from '@/components/data-governance/data-annotator'
 import { DataClassifier } from '@/components/data-governance/data-classifier'
 import { GovernanceEmptyPresets } from '@/components/data-governance/governance-empty-presets'
 import { datasetApi } from '@/lib/api/datasets'
+import { usePanelLayoutPreference } from '@/hooks/use-panel-layout-preference'
+import { writeStoredDatasetScope } from '@/lib/dataset-scope'
+import { buildDocumentWorkflowHref, readDocumentWorkflowContext } from '@/lib/document-workflow-links'
 import { queryKeys } from '@/lib/query-keys'
 import { documentApi } from '@/lib/api/documents'
 import { parsingApi } from '@/lib/api/parsing'
@@ -84,7 +87,9 @@ import { reportClientError } from '@/lib/client-logging'
 import { useParserBackendPreference } from '@/contexts/parser-backend-context'
 import { MarkdownRenderer } from '@/components/markdown/markdown-renderer'
 
-import { DocumentFolderTree, getFileIcon } from '@/components/document-library/folder-tree'
+import { DocumentFolderTree, getFileIcon, type DocumentTreeFileItem } from '@/components/document-library/folder-tree'
+import { getFileTypeMeta } from '@/components/knowledge/file-type'
+import { matchesDocumentTreeSearch } from '@/components/document-library/document-tree-model'
 import { extractZipFiles, isZipFile } from '@/lib/zip'
 import { UPLOAD_ACCEPT_WITH_ZIP, ZIP_ALLOWED_EXTENSIONS } from '@/lib/upload-extensions'
 import { getParserLabel } from '@/lib/parser-options'
@@ -280,7 +285,10 @@ export function DataGovernancePanel() {
     id: string
     filename: string
   } | null>(null)
-  const requestedDatasetId = searchParams.get('dataset_id')?.trim()
+  const inboundContext = readDocumentWorkflowContext(searchParams)
+  const requestedDatasetId = inboundContext.datasetId?.trim()
+  const requestedDocumentId = inboundContext.documentId
+  const appliedDocumentRef = useRef<string | null>(null)
   const inboundDatasetId = requestedDatasetId ? requestedDatasetId : null
   const [selectedDatasetId, setSelectedDatasetId] = useState(inboundDatasetId)
   const uploadAbortRef = useRef<AbortController | null>(null)
@@ -313,7 +321,8 @@ export function DataGovernancePanel() {
     setSelectedDatasetId(inboundDatasetId)
     setActiveFolderId(ROOT_FOLDER_ID)
     setSelectedFileId(null)
-  }, [inboundDatasetId, setActiveFolderId])
+    appliedDocumentRef.current = null
+  }, [inboundDatasetId, requestedDocumentId, setActiveFolderId])
 
   const datasetsQuery = useQuery({
     queryKey: queryKeys.datasets.exhaustive(),
@@ -375,13 +384,15 @@ export function DataGovernancePanel() {
   const handleDatasetScopeChange = useCallback(
     (value: string) => {
       const nextDatasetId = value === ALL_DATASETS_VALUE ? null : value
+      if (nextDatasetId) writeStoredDatasetScope(nextDatasetId)
       setSelectedDatasetId(nextDatasetId)
       setSelectedFileId(null)
       setActiveFolderId(ROOT_FOLDER_ID)
 
-      const params = new URLSearchParams(searchParams.toString())
+      const params = new URLSearchParams()
       if (nextDatasetId) params.set('dataset_id', nextDatasetId)
-      else params.delete('dataset_id')
+      const tab = searchParams.get('tab')
+      if (tab) params.set('tab', tab)
       const query = params.toString()
       router.replace(query ? `/data-governance?${query}` : '/data-governance')
     },
@@ -413,7 +424,7 @@ export function DataGovernancePanel() {
   }, [])
   const [mobilePane, setMobilePane] = useState<'document' | 'tools'>('document')
   const [configOpen, setConfigOpen] = useState(false)
-  const [toolsOpen, setToolsOpen] = useState(true)
+  const [toolsOpen, setToolsOpen] = usePanelLayoutPreference('data-governance', 'toolsOpen')
   const [batchMode, setBatchMode] = useState(false)
   const [saving, setSaving] = useState(false)
   const [qualityScanning, setQualityScanning] = useState(false)
@@ -601,6 +612,17 @@ export function DataGovernancePanel() {
   useEffect(() => {
     if (!isLoaded) return
 
+    if (requestedDocumentId && appliedDocumentRef.current !== requestedDocumentId) {
+      const target = scopedFiles.find((file) => file.id === requestedDocumentId)
+      if (!target) return
+      appliedDocumentRef.current = requestedDocumentId
+      if (target.datasetId) writeStoredDatasetScope(target.datasetId)
+      setActiveFolderId(target.folderId ?? ROOT_FOLDER_ID)
+      setSelectedFileId(target.id)
+      initializeGovernanceState(target)
+      return
+    }
+
     if (visibleFiles.length === 0) {
       setSelectedFileId(null)
       return
@@ -611,7 +633,15 @@ export function DataGovernancePanel() {
       setSelectedFileId(visibleFiles[0].id)
       initializeGovernanceState(visibleFiles[0])
     }
-  }, [isLoaded, visibleFiles, selectedFileId, initializeGovernanceState])
+  }, [
+    isLoaded,
+    visibleFiles,
+    scopedFiles,
+    requestedDocumentId,
+    selectedFileId,
+    initializeGovernanceState,
+    setActiveFolderId,
+  ])
 
   // 拖放处理
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -1032,9 +1062,8 @@ export function DataGovernancePanel() {
     try {
       await persistGovernanceEdits(ids, continueToChunks)
       if (continueToChunks) {
-        const params = new URLSearchParams()
-        if (selectedDatasetId) params.set('dataset_id', selectedDatasetId)
-        router.push(params.size ? '/chunk-preview?' + params : '/chunk-preview')
+        const target = batch ? selectedReadyChunkFiles[0] : selectedFile
+        router.push(buildDocumentWorkflowHref('/chunk-preview', target?.datasetId ?? selectedDatasetId, target?.id))
       } else toast.success(t('toasts.resultsSaved'))
     } catch (error) {
       setSaveError(formatApiError(error, '无法写入治理结果，请重试'))
@@ -1043,9 +1072,23 @@ export function DataGovernancePanel() {
     }
   }
 
-  const queueFiles = visibleFiles.filter((file) =>
-    file.filename.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
+  const directoryFiles: DocumentTreeFileItem[] = visibleFiles.map((file) => ({
+    id: file.id,
+    name: file.filename,
+    folderId: file.folderId,
+    sourcePath: file.sourcePath ?? undefined,
+    datasetId: file.datasetId,
+    datasetName: file.datasetName,
+    source: file.source,
+    fileSize: file.fileSize,
+    status: file.status,
+    isActive: selectedFileId === file.id,
+  }))
+  const matchingFileIds = new Set(
+    directoryFiles.filter((file) => matchesDocumentTreeSearch(file, search)).map((file) => file.id),
   )
+  const queueFiles = visibleFiles.filter((file) => matchingFileIds.has(file.id))
+  const directoryFileById = new Map(visibleFiles.map((file) => [file.id, file]))
   const isLibraryLoading =
     loadError === undefined && (!isLoaded || (documentSyncQuery.isPending && visibleFiles.length === 0))
   const statusFor = (file: ParsedFileData) => {
@@ -1054,16 +1097,16 @@ export function DataGovernancePanel() {
     const issues = draft?.issues ?? file.governanceReview?.issues ?? []
     if (file.status === 'error') return { id: 'error', label: '解析失败', tone: styles.danger, score }
     if (file.status === 'pending' || file.status === 'parsing')
-      return { id: 'processing', label: file.status === 'parsing' ? '解析中' : '等待解析', tone: styles.info, score }
+      return {
+        id: 'processing',
+        label: file.status === 'parsing' ? '解析中' : '待解析',
+        tone: file.status === 'parsing' ? styles.info : styles.warning,
+        score,
+      }
     if (draft?.isModified) return { id: 'review', label: '待核对', tone: styles.warning, score }
     if (issues.length) return { id: 'review', label: '待核对', tone: styles.warning, score }
-    if (
-      file.governanceStatus === 'ready' ||
-      file.governanceStatus === 'submitted' ||
-      file.chunkStatus === 'ready' ||
-      file.chunkStatus === 'submitted'
-    )
-      return { id: 'done', label: '已保存', tone: styles.success, score }
+    if (file.governanceStatus === 'ready' || file.chunkStatus === 'ready' || file.chunkStatus === 'submitted')
+      return { id: 'done', label: '治理已保存', tone: styles.success, score }
     if (score != null) return { id: 'review', label: '待核对', tone: styles.warning, score }
     return { id: 'pending', label: '待治理', tone: '', score: null }
   }
@@ -1071,12 +1114,16 @@ export function DataGovernancePanel() {
   const contentError = !governanceState?.contentLoaded && contentQuery.isError
   const canUseContent = Boolean(governanceState?.contentLoaded)
   const hasText = canUseContent && Boolean(governanceState?.cleanedContent.trim())
-  let saveStateText = '等待检查文档'
+  let saveStateText = ''
   if (saving) saveStateText = '正在保存…'
   else if (loadingContent) saveStateText = '等待正文加载'
   else if (contentError) saveStateText = '正文加载失败'
   else if (governanceState?.isModified) saveStateText = '修改尚未保存'
-  else if (selectedFile?.governanceStatus === 'ready' || selectedFile?.governanceStatus === 'submitted')
+  else if (
+    selectedFile?.governanceStatus === 'ready' ||
+    selectedFile?.chunkStatus === 'ready' ||
+    selectedFile?.chunkStatus === 'submitted'
+  )
     saveStateText = '治理结果已保存'
   const currentIndex = queueFiles.findIndex((file) => file.id === selectedFileId)
   const currentStatus = selectedFile ? statusFor(selectedFile) : null
@@ -1147,25 +1194,33 @@ export function DataGovernancePanel() {
   const libraryFeedback = (
     <>
       {loadError !== undefined && (
-        <div className={styles.inlineError} role="alert">
-          <span>本地文档记录读取失败：{formatApiError(loadError, '无法读取文档目录')}</span>
-          <Button size="sm" variant="ghost" onClick={() => void useParsedFiles.persist.rehydrate()}>
-            重试读取文档
-          </Button>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              本地文档记录读取失败：{formatApiError(loadError, '无法读取文档目录')}
+            </span>
+            <Button size="sm" variant="ghost" onClick={() => void useParsedFiles.persist.rehydrate()}>
+              重试读取文档
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
       {documentSyncError !== null && (
-        <div className={styles.inlineError} role="alert">
-          <span>队列加载失败</span>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={documentSyncQuery.isFetching}
-            onClick={() => void documentSyncQuery.refetch()}
-          >
-            重试
-          </Button>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">队列加载失败</span>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={documentSyncQuery.isFetching}
+              onClick={() => void documentSyncQuery.refetch()}
+            >
+              重试
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
     </>
   )
@@ -1183,6 +1238,17 @@ export function DataGovernancePanel() {
           <PageTitleIcon name="data-governance" className="size-[18px]" />
           <h1>{headerTitle}</h1>
         </div>
+        {selectedFile ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              router.push(buildDocumentWorkflowHref('/knowledge', selectedFile.datasetId, selectedFile.id))
+            }
+          >
+            返回知识库
+          </Button>
+        ) : null}
         <Select
           value={selectedDatasetId || ALL_DATASETS_VALUE}
           onValueChange={handleDatasetScopeChange}
@@ -1220,7 +1286,10 @@ export function DataGovernancePanel() {
             </span>
           )}
           {currentStatus && (
-            <span className={cn(styles.status, currentStatus.tone)}>
+            <span
+              className={cn(styles.status, currentStatus.tone)}
+              title={currentStatus.id === 'pending' ? '解析结果已就绪，尚未保存治理结果。' : undefined}
+            >
               <i className={styles.dot} aria-hidden="true" />
               {currentStatus.label}
             </span>
@@ -1293,9 +1362,12 @@ export function DataGovernancePanel() {
         </div>
       </header>
       {datasetsQuery.error && (
-        <div role="alert" className={styles.inlineError}>
-          {formatApiError(datasetsQuery.error, '加载数据集失败')}
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="text-xs break-words">
+            {formatApiError(datasetsQuery.error, '加载数据集失败')}
+          </AlertDescription>
+        </Alert>
       )}
       {!directoryOpen && libraryFeedback}
       <WorkbenchPanelDialog
@@ -1324,37 +1396,13 @@ export function DataGovernancePanel() {
               </Button>
             </div>
           </div>
-          <div className={styles.queueFilters}>
-            <div className={styles.search}>
-              <Search />
-              <input
-                type="search"
-                aria-label="搜索治理文档"
-                placeholder="搜索文件名"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-              {search && (
-                <button type="button" aria-label="清除文档搜索" onClick={() => setSearch('')}>
-                  <X className="size-3" />
-                </button>
-              )}
-            </div>
-          </div>
-          <div className={styles.folderTree}>
-            <DocumentFolderTree />
-          </div>
-          <div className={styles.fileListHeading}>
-            <span>文件</span>
-            <span>{queueFiles.length}</span>
-          </div>
           {directoryOpen && libraryFeedback}
           <div className={styles.queueScroll}>
             {isLibraryLoading ? (
               <div className={styles.emptySmall} role="status">
                 正在加载文档…
               </div>
-            ) : !queueFiles.length && loadError === undefined && documentSyncError === null ? (
+            ) : !visibleFiles.length && loadError === undefined && documentSyncError === null ? (
               <div className={styles.emptySmall}>
                 {search ? '没有找到匹配的文档' : '当前范围没有文档'}
                 {search && (
@@ -1364,53 +1412,70 @@ export function DataGovernancePanel() {
                 )}
               </div>
             ) : (
-              queueFiles.map((file) => {
-                const status = statusFor(file)
-                return (
-                  <div className={styles.queueEntry} key={file.id}>
-                    {batchMode && (
-                      <input
-                        type="checkbox"
-                        aria-label={'选择切块文档 ' + file.filename}
-                        disabled={file.chunkStatus !== 'ready' || saving}
-                        checked={selectedChunkFileIds.has(file.id)}
-                        onChange={() => toggleChunkFileSelection(file.id)}
-                      />
-                    )}
-                    <button
-                      type="button"
-                      className={styles.queueItem}
-                      disabled={saving}
-                      aria-current={selectedFileId === file.id}
-                      data-governance-file={file.id}
-                      onClick={() => handleSelectFile(file.id)}
-                    >
-                      {getFileIcon(file.filename, 'size-5')}
-                      <span className={styles.queueItemText}>
-                        <strong className={styles.queueName} title={file.filename}>
-                          {file.filename}
-                        </strong>
-                        <span className={styles.queueMeta}>
-                          <span>{formatFileSize(file.fileSize)}</span>
-                          <span
-                            className={
-                              status.score == null
-                                ? status.tone
-                                : status.score >= 80
-                                  ? styles.success
-                                  : status.score >= 60
-                                    ? styles.warning
-                                    : styles.danger
-                            }
-                          >
-                            {status.score != null ? status.score + ' 分' : status.label}
+              <DocumentFolderTree
+                fileItems={directoryFiles}
+                selectedDatasetId={selectedDatasetId}
+                showFiles="expanded"
+                search={search}
+                onSearchChange={setSearch}
+                renderFile={(item, depth) => {
+                  const file = directoryFileById.get(item.id)!
+                  const status = statusFor(file)
+                  return (
+                    <div className={styles.queueEntry} key={file.id} style={{ marginLeft: depth * 14 }}>
+                      {batchMode && (
+                        <input
+                          type="checkbox"
+                          aria-label={'选择切块文档 ' + file.filename}
+                          disabled={file.chunkStatus !== 'ready' || saving}
+                          checked={selectedChunkFileIds.has(file.id)}
+                          onChange={() => toggleChunkFileSelection(file.id)}
+                        />
+                      )}
+                      <button
+                        type="button"
+                        className={styles.queueItem}
+                        disabled={saving}
+                        aria-current={selectedFileId === file.id}
+                        data-governance-file={file.id}
+                        onClick={() => handleSelectFile(file.id)}
+                      >
+                        {getFileIcon(file.filename, 'size-[26px]')}
+                        <span className={styles.queueItemText}>
+                          <span className={styles.queueIdentity}>
+                            <strong className={styles.queueName} title={file.filename}>
+                              {file.filename}
+                            </strong>
+                            <span className={styles.formatTag}>
+                              {getFileTypeMeta({ filename: file.filename, file_type: file.fileType }).label}
+                            </span>
+                          </span>
+                          <span className={styles.queueMeta}>
+                            <span title={file.datasetName ?? undefined}>
+                              {file.datasetName || '解析工作区'} · {formatFileSize(file.fileSize)}
+                            </span>
+                            <span
+                              data-state={file.status}
+                              className={cn(
+                                styles.queueState,
+                                status.score == null
+                                  ? status.tone
+                                  : status.score >= 80
+                                    ? styles.success
+                                    : status.score >= 60
+                                      ? styles.warning
+                                      : styles.danger,
+                              )}
+                            >
+                              {status.score != null ? status.score + ' 分' : status.label}
+                            </span>
                           </span>
                         </span>
-                      </span>
-                    </button>
-                  </div>
-                )
-              })
+                      </button>
+                    </div>
+                  )
+                }}
+              />
             )}
           </div>
           <div className={styles.queueFooter}>
@@ -1451,11 +1516,7 @@ export function DataGovernancePanel() {
       <div className={styles.workspace}>
         <main className={styles.reader} data-governance-reader aria-label="文档治理工作区">
           <div className={styles.paneSwitcher} aria-label="工作区视图">
-            <button
-              type="button"
-              aria-pressed={mobilePane === 'document'}
-              onClick={() => setMobilePane('document')}
-            >
+            <button type="button" aria-pressed={mobilePane === 'document'} onClick={() => setMobilePane('document')}>
               <FileText className="size-4" />
               正文
             </button>
@@ -1480,11 +1541,7 @@ export function DataGovernancePanel() {
                 </h2>
                 {selectedFile && governanceState ? (
                   <div className={styles.viewActions} aria-label="正文显示方式">
-                    <button
-                      type="button"
-                      aria-pressed={viewMode === 'preview'}
-                      onClick={() => setViewMode('preview')}
-                    >
+                    <button type="button" aria-pressed={viewMode === 'preview'} onClick={() => setViewMode('preview')}>
                       预览
                     </button>
                     <button
@@ -1589,7 +1646,19 @@ export function DataGovernancePanel() {
                         <Button size="sm" variant="outline" onClick={() => void useParsedFiles.persist.rehydrate()}>
                           重试读取文档
                         </Button>
-                        <Button size="sm" variant="outline" onClick={() => router.push('/parsing')}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            router.push(
+                              buildDocumentWorkflowHref(
+                                '/parsing',
+                                selectedFile?.datasetId ?? selectedDatasetId,
+                                selectedFile?.id,
+                              ),
+                            )
+                          }
+                        >
                           <ExternalLink className="size-4" />
                           前往文档解析
                         </Button>
@@ -1619,23 +1688,55 @@ export function DataGovernancePanel() {
                             strokeWidth="1.2"
                           />
                           <path d="M104 14V32H124" stroke="currentColor" strokeOpacity="0.18" strokeWidth="1.2" />
-                          <rect x="70" y="42" width="38" height="4.5" rx="2.25" fill="currentColor" fillOpacity="0.18" />
-                          <rect x="70" y="55" width="42" height="4.5" rx="2.25" fill="currentColor" fillOpacity="0.14" />
-                          <rect x="70" y="68" width="28" height="4.5" rx="2.25" fill="currentColor" fillOpacity="0.12" />
+                          <rect
+                            x="70"
+                            y="42"
+                            width="38"
+                            height="4.5"
+                            rx="2.25"
+                            fill="currentColor"
+                            fillOpacity="0.18"
+                          />
+                          <rect
+                            x="70"
+                            y="55"
+                            width="42"
+                            height="4.5"
+                            rx="2.25"
+                            fill="currentColor"
+                            fillOpacity="0.14"
+                          />
+                          <rect
+                            x="70"
+                            y="68"
+                            width="28"
+                            height="4.5"
+                            rx="2.25"
+                            fill="currentColor"
+                            fillOpacity="0.12"
+                          />
                         </svg>
                       </div>
                       <h3>暂无待治理文档</h3>
                       <p>选择文档后，即可开始质量检测、规则清洗与标签归档流程</p>
                       <div className={styles.emptyStageActions}>
-                        <Button
-                          size="sm"
-                          className={styles.emptyPrimaryAction}
-                          onClick={() => setDirectoryOpen(true)}
-                        >
+                        <Button size="sm" className={styles.emptyPrimaryAction} onClick={() => setDirectoryOpen(true)}>
                           <FolderOpen className="size-4" />
                           打开文档目录
                         </Button>
-                        <Button size="sm" variant="outline" onClick={() => router.push('/parsing')}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            router.push(
+                              buildDocumentWorkflowHref(
+                                '/parsing',
+                                selectedFile?.datasetId ?? selectedDatasetId,
+                                selectedFile?.id,
+                              ),
+                            )
+                          }
+                        >
                           <ExternalLink className="size-4" />
                           前往文档解析
                         </Button>
@@ -1847,21 +1948,31 @@ export function DataGovernancePanel() {
             <span className={styles.saveState} role="status">
               {selectedFile && governanceState ? (
                 <>
-                  {saving || loadingContent ? (
-                    <Loader2 className={styles.spinner} />
-                  ) : contentError ? (
-                    <AlertTriangle className="size-3.5 text-destructive" />
-                  ) : governanceState.isModified ? (
-                    <span className={cn(styles.dot, styles.warning)} />
-                  ) : (
-                    <Check className="size-3.5" />
-                  )}
+                  {saveStateText &&
+                    (saving || loadingContent ? (
+                      <Loader2 className={styles.spinner} />
+                    ) : contentError ? (
+                      <AlertTriangle className="size-3.5 text-destructive" />
+                    ) : governanceState.isModified ? (
+                      <span className={cn(styles.dot, styles.warning)} />
+                    ) : (
+                      <Check className="size-3.5" />
+                    ))}
                   {saveStateText}
                 </>
               ) : (
                 <>
-                  <span className={cn(styles.dot, styles.success)} />
-                  {isLibraryLoading ? '正在同步文档队列…' : '就绪 · 暂无文档，请选择文档并开始治理'}
+                  <span
+                    className={cn(
+                      styles.dot,
+                      loadError === undefined && documentSyncError === null ? styles.success : styles.warning,
+                    )}
+                  />
+                  {isLibraryLoading
+                    ? '正在同步文档队列…'
+                    : loadError !== undefined || documentSyncError !== null
+                      ? '文档队列暂不可用，请先重试读取'
+                      : '就绪 · 暂无文档，请选择文档并开始治理'}
                 </>
               )}
             </span>
@@ -1890,19 +2001,28 @@ export function DataGovernancePanel() {
               )}
             </div>
             <div className={styles.footerActions}>
-              {selectedFile && governanceState && activeTab === 'quality' && toolsOpen && governanceState.qualityChecked && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label="重新检测当前文档"
-                  disabled={!hasText || saving || qualityScanning}
-                  onClick={() => qualityScanRef.current?.click()}
-                >
-                  <RotateCcw className="size-3.5" />
-                  重新检测
-                </Button>
-              )}
-              <Button size="sm" variant="ghost" onClick={nextFile} disabled={!selectedFile || queueFiles.length < 2 || saving}>
+              {selectedFile &&
+                governanceState &&
+                activeTab === 'quality' &&
+                toolsOpen &&
+                governanceState.qualityChecked && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label="重新检测当前文档"
+                    disabled={!hasText || saving || qualityScanning}
+                    onClick={() => qualityScanRef.current?.click()}
+                  >
+                    <RotateCcw className="size-3.5" />
+                    重新检测
+                  </Button>
+                )}
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={nextFile}
+                disabled={!selectedFile || queueFiles.length < 2 || saving}
+              >
                 下一份
                 <ChevronRight className="size-3.5" />
               </Button>

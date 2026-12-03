@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-import { Trash2 } from '@/components/icons'
+import { ChevronLeft, ChevronRight, Trash2 } from '@/components/icons'
 import { SettingsSwitch } from '@/components/settings/settings-switch'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -10,6 +10,8 @@ import { settingsLayoutTokens } from '@/components/ui/system-page-tokens'
 import { cn } from '@/lib/utils'
 import type { RuleRow, RuleSection } from '@/components/industry-rules/rule-editor-model'
 import styles from '../settings.module.css'
+
+const RULE_PAGE_SIZE = 8
 
 const inputClass = cn(
   settingsLayoutTokens.input,
@@ -35,9 +37,9 @@ const RULE_FIELDS: Readonly<Record<RuleSection, readonly RuleField[]>> = {
 }
 
 const EMPTY_RULE_MESSAGES: Readonly<Record<RuleSection, string>> = {
-  glossary: '还没有术语，点击「新增术语」开始。',
-  patterns: '还没有匹配规则，点击「新增规则」开始。',
-  intents: '还没有意图规则，点击「新增意图」开始。',
+  glossary: '暂无术语',
+  patterns: '暂无匹配规则',
+  intents: '暂无意图规则',
 }
 
 export function RuleRowsEditor({
@@ -64,11 +66,38 @@ export function RuleRowsEditor({
       ? [{ row, index }]
       : [],
   )
+  const scopeKey = `${section}\0${searchText}`
+  const focusRowId = focusTarget?.rowId ?? null
+  const [pageState, setPageState] = useState<{ scopeKey: string; focusRowId: string | null; page: number }>({
+    scopeKey,
+    focusRowId,
+    page: 1,
+  })
+  const totalPages = Math.max(1, Math.ceil(visibleRows.length / RULE_PAGE_SIZE))
+  const focusRowIndex = focusRowId === null ? -1 : visibleRows.findIndex((item) => item.row.id === focusRowId)
+  const focusPage = focusRowIndex >= 0 ? Math.floor(focusRowIndex / RULE_PAGE_SIZE) + 1 : null
+  const rawPage =
+    pageState.scopeKey !== scopeKey
+      ? (focusPage ?? 1)
+      : focusPage !== null && pageState.focusRowId !== focusRowId
+        ? focusPage
+        : pageState.page
+  const currentPage = Math.min(Math.max(1, rawPage), totalPages)
+  const pageStart = (currentPage - 1) * RULE_PAGE_SIZE
+  const pageRows = visibleRows.slice(pageStart, pageStart + RULE_PAGE_SIZE)
+
+  const goToPage = (nextPage: number) => {
+    setPageState({
+      scopeKey,
+      focusRowId,
+      page: Math.min(Math.max(1, nextPage), totalPages),
+    })
+  }
 
   useEffect(() => {
     if (focusTarget === null) return
     root.current?.querySelector<HTMLInputElement>(`[data-row-id="${focusTarget.rowId}"] input`)?.focus()
-  }, [focusTarget])
+  }, [focusTarget, currentPage])
 
   return (
     <div ref={root}>
@@ -83,7 +112,8 @@ export function RuleRowsEditor({
             </div>
             <span className="w-10 shrink-0" />
           </div>
-          {visibleRows.map(({ row, index }, visibleIndex) => {
+          {pageRows.map(({ row, index }, pageIndex) => {
+            const visibleIndex = pageStart + pageIndex
             const number = index + 1
             const rowName = row[sectionFields[0].key]
             const source = row.source
@@ -154,6 +184,37 @@ export function RuleRowsEditor({
               </div>
             )
           })}
+          {totalPages > 1 ? (
+            <nav className={styles.rulePagination} aria-label="规则列表分页">
+              <span className="text-[12.5px] tabular-nums text-muted-foreground">
+                第 {currentPage} / {totalPages} 页 · 共 {visibleRows.length} 条
+              </span>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-10 gap-1 px-2.5 text-[12.5px] sm:h-8"
+                  disabled={currentPage <= 1}
+                  onClick={() => goToPage(currentPage - 1)}
+                >
+                  <ChevronLeft aria-hidden="true" className="size-3.5" />
+                  上一页
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-10 gap-1 px-2.5 text-[12.5px] sm:h-8"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => goToPage(currentPage + 1)}
+                >
+                  下一页
+                  <ChevronRight aria-hidden="true" className="size-3.5" />
+                </Button>
+              </div>
+            </nav>
+          ) : null}
         </>
       ) : (
         <p className="py-10 text-center text-[14px] leading-6 text-muted-foreground">

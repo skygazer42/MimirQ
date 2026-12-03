@@ -95,12 +95,13 @@
 }
 .tabs {
   display: flex;
+  align-items: stretch;
   justify-content: flex-start;
   gap: 25px;
   width: 100%;
   height: 48px;
   padding: 0 var(--prompt-gutter);
-  border-bottom: 1px solid hsl(var(--border));
+  box-shadow: inset 0 -1px 0 hsl(var(--border));
   border-radius: 0;
   background: hsl(var(--surface-2));
   overflow-x: auto;
@@ -108,7 +109,7 @@
   scrollbar-width: none;
 }
 .tab {
-  height: 47px;
+  height: 100%;
   padding: 0;
   border-radius: 0;
   border-bottom: 2px solid transparent;
@@ -294,7 +295,7 @@
   margin: 12px var(--prompt-gutter);
 }
 .tableFrame {
-  min-width: 1150px;
+  min-width: 0;
   border: 1px solid hsl(var(--border));
   border-radius: 10px;
   overflow: clip;
@@ -304,7 +305,7 @@
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  table-layout: fixed;
+  table-layout: auto;
   text-align: left;
   font-size: 13px;
 }
@@ -312,19 +313,19 @@
   width: 32px;
 }
 .sceneColumn {
-  width: 98px;
+  width: 11%;
 }
 .sourceColumn {
-  width: 74px;
+  width: 8%;
 }
 .variablesColumn {
-  width: 215px;
+  width: 20%;
 }
 .usageColumn {
-  width: 78px;
+  width: 8%;
 }
 .dateColumn {
-  width: 113px;
+  width: 12%;
 }
 .statusColumn {
   width: 72px;
@@ -352,6 +353,9 @@
   vertical-align: middle;
   line-height: 23px;
   background: hsl(var(--card));
+}
+.table td.nameColumn {
+  max-width: 0;
 }
 .table tbody tr:last-child td {
   border-bottom: 0;
@@ -407,17 +411,16 @@
   flex: 1;
 }
 .objectIcon {
-  --tone: var(--icon-neutral);
   display: inline-flex;
   align-items: center;
   flex: none;
   justify-content: center;
   width: 26px;
   height: 26px;
-  border: 1px solid hsl(var(--tone) / 0.14);
+  border: 1px solid hsl(var(--border));
   border-radius: 7px;
-  background: color-mix(in srgb, hsl(var(--tone)) 8%, hsl(var(--card)));
-  color: hsl(var(--tone));
+  background: hsl(var(--surface-2));
+  color: hsl(var(--icon-ink));
 }
 .objectIcon > svg {
   width: 15px;
@@ -1022,7 +1025,7 @@
   flex: none;
   background: transparent;
   border-radius: 0;
-  border-bottom: 1px solid hsl(var(--border));
+  box-shadow: inset 0 -1px 0 hsl(var(--border));
 }
 .bindingTabList button {
   font-size: 14px;
@@ -1093,17 +1096,11 @@
   .dateColumn {
     display: none;
   }
-  .tableFrame {
-    min-width: 985px;
-  }
   .variablesColumn {
     width: 195px;
   }
   .sceneColumn {
     width: 94px;
-  }
-  .nameColumn {
-    min-width: 250px;
   }
   .collectionCount {
     display: none;
@@ -1121,9 +1118,6 @@
   }
   .variablesColumn {
     width: 170px;
-  }
-  .tableFrame {
-    min-width: 850px;
   }
   .sourceColumn {
     width: 70px;
@@ -1167,12 +1161,6 @@
   .sourceColumn,
   .sceneColumn {
     display: none;
-  }
-  .tableFrame {
-    min-width: 0;
-  }
-  .nameColumn {
-    min-width: 0;
   }
   .checkColumn {
     width: 28px;

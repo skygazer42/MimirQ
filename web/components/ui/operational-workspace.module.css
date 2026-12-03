@@ -195,6 +195,7 @@
 .header {
   position: relative;
   flex-shrink: 0;
+  background: hsl(var(--card));
 }
 .headerRow {
   display: flex;
@@ -245,8 +246,24 @@
   gap: 8px;
   flex-shrink: 0;
 }
-.actions button {
-  font-size: 13px;
+.actions button,
+.actions a {
+  height: 32px;
+  gap: 6px;
+  border-radius: 6px;
+  padding-inline: 11px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.actions button svg,
+.actions a svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.actions button[aria-label]:not(:has(span)):not(:has(* + *)) {
+  width: 32px;
+  padding-inline: 0;
 }
 .toolbar {
   display: flex;
@@ -355,7 +372,7 @@
   height: 52px;
   padding: 0;
   border-radius: 0;
-  border-bottom: 1px solid hsl(var(--border));
+  box-shadow: inset 0 -1px 0 hsl(var(--border));
   background: transparent;
 }
 .tabList > button {
@@ -856,7 +873,7 @@
   min-width: 0;
   overflow-y: auto;
   padding: 20px 24px;
-  background: hsl(var(--card));
+  background: hsl(var(--background));
 }
 .muted {
   color: hsl(var(--muted-foreground));

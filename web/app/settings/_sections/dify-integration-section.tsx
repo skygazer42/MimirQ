@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { CheckCircle2, Copy, RefreshCw, Trash2 } from '@/components/icons'
+import { AlertCircle, CheckCircle2, Copy, RefreshCw, Trash2 } from '@/components/icons'
 
 import { SettingsNumberInput } from '@/components/settings/settings-number-input'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { SettingsSwitch } from '@/components/settings/settings-switch'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -171,12 +172,14 @@ export function DifyIntegrationSection({
   )
 
   return (
-    <div>
+    <div className={styles.integrationWorkspace}>
       <div className={styles.integrationToggle}>
         <label htmlFor="dify-enabled" className={settingsTextTokens.panelTitle}>
-          启用 Dify 接入
+          开放检索接口
         </label>
-        <p className={cn(settingsTextTokens.helpText, styles.integrationToggleHint)}>允许 Dify 检索已绑定的数据集</p>
+        <p className={cn(settingsTextTokens.helpText, styles.integrationToggleHint)}>
+          Dify 可通过下方接口检索已绑定的数据集。
+        </p>
         <div className={cn(styles.integrationToggleStatus, 'flex shrink-0 items-center')}>
           <SettingsSwitch
             id="dify-enabled"
@@ -187,141 +190,177 @@ export function DifyIntegrationSection({
         </div>
       </div>
 
-      <div className={styles.integrationLayout}>
-        <div className={styles.integrationMain}>
-          <section aria-labelledby="dify-connection-title" className={styles.integrationGroup}>
-            <h3 id="dify-connection-title" className={styles.integrationTitle}>
-              连接配置
-            </h3>
-            <div className="mt-5 space-y-5">
-              <div className="min-w-0">
-                <div id="dify-endpoint-label" className={styles.integrationLabel}>
-                  检索接入地址
-                </div>
-                <div className={styles.integrationEndpoint}>
-                  <code aria-labelledby="dify-endpoint-label">{endpointUrl}</code>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="h-11 shrink-0 gap-1.5 px-2 text-[13px] sm:h-9"
-                    onClick={copyEndpoint}
-                    disabled={origin === ''}
-                    aria-label="复制检索地址"
-                  >
-                    {copied ? <CheckCircle2 className="size-3.5" /> : <Copy className="size-3.5" />}
-                    {copied ? '已复制' : '复制'}
-                  </Button>
-                </div>
+      <div className={styles.integrationFlow}>
+        <section aria-labelledby="dify-connection-title" className={styles.integrationGroup}>
+          <h3 id="dify-connection-title" className={styles.integrationTitle}>
+            连接凭证
+          </h3>
+          <form
+            autoComplete="off"
+            onSubmit={(event) => event.preventDefault()}
+            className={styles.integrationCredentials}
+          >
+            <div className="min-w-0">
+              <div id="dify-endpoint-label" className={styles.integrationLabel}>
+                检索接入地址
               </div>
-              <div>
-                <label htmlFor="dify-api-key" className={styles.integrationLabel}>
-                  API Key
-                </label>
-                <Input
-                  id="dify-api-key"
-                  type="password"
-                  value={difyExternalKnowledge.api_keys}
-                  placeholder="Dify Bearer Token"
-                  className={cn(inputClassName, 'mt-2')}
-                  onChange={(event) => updateDifyExternalKnowledge({ api_keys: event.target.value })}
-                />
+              <div className={styles.integrationEndpoint}>
+                <code aria-labelledby="dify-endpoint-label">{endpointUrl}</code>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-11 shrink-0 gap-1.5 px-2 text-[13px] sm:h-9"
+                  onClick={copyEndpoint}
+                  disabled={origin === ''}
+                  aria-label="复制检索地址"
+                >
+                  {copied ? <CheckCircle2 className="size-3.5" /> : <Copy className="size-3.5" />}
+                  {copied ? '已复制' : '复制'}
+                </Button>
               </div>
             </div>
-          </section>
+            <div>
+              <label htmlFor="dify-api-key" className={styles.integrationLabel}>
+                API Key
+              </label>
+              <Input
+                id="dify-api-key"
+                type="password"
+                name="dify-api-key"
+                autoComplete="new-password"
+                spellCheck={false}
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-bwignore="true"
+                value={difyExternalKnowledge.api_keys}
+                placeholder="Dify Bearer Token"
+                className={cn(inputClassName, 'mt-2')}
+                onChange={(event) => updateDifyExternalKnowledge({ api_keys: event.target.value })}
+              />
+            </div>
+            <div className={styles.integrationRequestFields}>
+              <div>
+                <label htmlFor="dify-account" className={styles.integrationLabel}>
+                  服务账号
+                </label>
+                <Input
+                  id="dify-account"
+                  value={difyExternalKnowledge.account_id}
+                  className={cn(inputClassName, 'mt-2')}
+                  onChange={(event) => updateDifyExternalKnowledge({ account_id: event.target.value })}
+                />
+              </div>
+              <div>
+                <label htmlFor="dify-top-k" className={styles.integrationLabel}>
+                  最大返回条数
+                </label>
+                <div className="mt-2 flex items-center gap-3">
+                  <SettingsNumberInput
+                    id="dify-top-k"
+                    min={1}
+                    max={200}
+                    value={difyExternalKnowledge.top_k_max}
+                    className={cn(inputClassName, 'tabular-nums')}
+                    onValueChange={(topKMax) => updateDifyExternalKnowledge({ top_k_max: topKMax })}
+                  />
+                  <span className="text-[13px] text-muted-foreground">条</span>
+                </div>
+              </div>
+            </div>
+          </form>
+        </section>
 
-          <section aria-labelledby="dify-datasets-title" className={styles.integrationGroup}>
-            <h3 id="dify-datasets-title" className={styles.integrationTitle}>
-              数据集绑定
-            </h3>
-            <p className={cn(settingsTextTokens.helpText, 'mt-1')}>将一个或多个数据集绑定到 Dify 使用的知识库标识</p>
+        <section aria-labelledby="dify-datasets-title" className={styles.integrationGroup}>
+          <h3 id="dify-datasets-title" className={styles.integrationTitle}>
+            数据集绑定
+          </h3>
+          <p className={cn(settingsTextTokens.helpText, 'mt-1')}>将一个或多个数据集绑定到 Dify 使用的知识库标识</p>
 
-            <div className="mt-5">
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <span id="dify-dataset-label" className={styles.integrationLabel}>
-                  选择数据集
-                </span>
+          <div className="mt-5">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <span id="dify-dataset-label" className={styles.integrationLabel}>
+                选择数据集
+              </span>
+              {selectedDatasets.length > 0 ? (
                 <span className="text-[13px] tabular-nums text-muted-foreground" aria-live="polite">
                   已选 {selectedDatasets.length} 项
                 </span>
-              </div>
-              <div
-                role="group"
-                aria-labelledby="dify-dataset-label"
-                className="max-h-64 divide-y divide-border/60 overflow-auto"
-              >
-                {datasetsQuery.isLoading ? (
-                  <div role="status" className="flex items-center gap-2 py-3 text-[13px] text-muted-foreground">
-                    <RefreshCw className="size-3.5 animate-spin motion-reduce:animate-none" />
-                    正在加载数据集
-                  </div>
-                ) : null}
-                {datasetsQuery.isError ? (
-                  <div role="alert" className="py-3 text-[13px] text-warning">
-                    <p>数据集加载失败</p>
-                    <p>{formatApiError(datasetsQuery.error, '请重新读取')}</p>
+              ) : null}
+            </div>
+            <div role="group" aria-labelledby="dify-dataset-label" className={styles.integrationDatasetList}>
+              {datasetsQuery.isLoading ? (
+                <div role="status" className="flex items-center gap-2 px-3 py-3 text-[13px] text-muted-foreground">
+                  <RefreshCw className="size-3.5 animate-spin motion-reduce:animate-none" />
+                  正在加载数据集
+                </div>
+              ) : null}
+              {datasetsQuery.isError ? (
+                <Alert variant="destructive" className="m-3">
+                  <AlertCircle className="size-4" />
+                  <AlertTitle>数据集加载失败</AlertTitle>
+                  <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                      {formatApiError(datasetsQuery.error, '请重新读取')}
+                    </span>
                     <Button type="button" variant="ghost" size="sm" onClick={() => void datasetsQuery.refetch()}>
                       重试
                     </Button>
-                  </div>
-                ) : null}
-                {datasetsQuery.isSuccess && datasetsQuery.data.length === 0 ? (
-                  <div className="py-3 text-[13px] text-muted-foreground">暂无可绑定数据集</div>
-                ) : null}
-                {datasetsQuery.data?.map((dataset) => {
-                  const checked = selectedDatasetIds.includes(dataset.id)
-                  return (
-                    <label
-                      key={dataset.id}
-                      className={cn(
-                        'flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring',
-                        checked ? 'bg-[var(--settings-value)] text-foreground' : 'text-foreground hover:bg-muted/30',
-                      )}
-                    >
-                      <Checkbox
-                        checked={checked}
-                        onCheckedChange={() => toggleDataset(dataset.id)}
-                        aria-label={dataset.name}
-                      />
-                      <span className="min-w-0">
-                        <span className="block break-words text-[14px] font-medium [overflow-wrap:anywhere]">
-                          {dataset.name}
-                        </span>
-                        <span className="mt-0.5 block font-mono text-xs text-muted-foreground" title={dataset.id}>
-                          {shortId(dataset.id)}
-                        </span>
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+              {datasetsQuery.isSuccess && datasetsQuery.data.length === 0 ? (
+                <div className="px-3 py-3 text-[13px] text-muted-foreground">暂无可绑定数据集</div>
+              ) : null}
+              {datasetsQuery.data?.map((dataset) => {
+                const checked = selectedDatasetIds.includes(dataset.id)
+                return (
+                  <label key={dataset.id} className={styles.integrationDatasetRow} data-selected={checked}>
+                    <Checkbox
+                      checked={checked}
+                      onCheckedChange={() => toggleDataset(dataset.id)}
+                      aria-label={dataset.name}
+                    />
+                    <span className={styles.integrationDatasetIdentity}>
+                      <span className="min-w-0 break-words text-[13px] font-medium [overflow-wrap:anywhere]">
+                        {dataset.name}
                       </span>
-                    </label>
-                  )
-                })}
-              </div>
+                      <span className="shrink-0 font-mono text-xs text-muted-foreground" title={dataset.id}>
+                        {shortId(dataset.id)}
+                      </span>
+                    </span>
+                  </label>
+                )
+              })}
             </div>
+          </div>
 
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
-              <div className="min-w-0 flex-1">
-                <label htmlFor="dify-knowledge-id" className={styles.integrationLabel}>
-                  知识库标识{' '}
-                  <span className="ml-1 font-mono text-[13px] font-normal text-muted-foreground">knowledge_id</span>
-                </label>
-                <Input
-                  id="dify-knowledge-id"
-                  aria-label="knowledge_id"
-                  value={knowledgeId}
-                  className={cn(inputClassName, 'mt-2 font-mono')}
-                  placeholder="knowledge_id"
-                  onChange={(event) => setKnowledgeIdDraft(event.target.value)}
-                />
-              </div>
-              <Button
-                type="button"
-                className="h-11 shrink-0 rounded-lg px-4 text-[14px] font-medium sm:h-10"
-                disabled={selectedDatasets.length === 0}
-                onClick={writeBinding}
-              >
-                生成绑定
-              </Button>
+          <div className={styles.integrationBindingForm}>
+            <div className="min-w-0 flex-1">
+              <label htmlFor="dify-knowledge-id" className={styles.integrationLabel}>
+                知识库标识{' '}
+                <span className="ml-1 font-mono text-[13px] font-normal text-muted-foreground">knowledge_id</span>
+              </label>
+              <Input
+                id="dify-knowledge-id"
+                aria-label="knowledge_id"
+                value={knowledgeId}
+                className={cn(inputClassName, 'mt-2 font-mono')}
+                placeholder="knowledge_id"
+                onChange={(event) => setKnowledgeIdDraft(event.target.value)}
+              />
             </div>
+            <Button
+              type="button"
+              className="h-11 shrink-0 rounded-md px-4 text-[13px] font-medium sm:h-9"
+              disabled={selectedDatasets.length === 0}
+              onClick={writeBinding}
+            >
+              生成绑定
+            </Button>
+          </div>
 
-            <div className="mt-7 border-t border-border/60 pt-5">
+          {knowledgeMapError !== null || knowledgeBindings.length > 0 ? (
+            <div className="mt-5 border-t border-border/60 pt-4">
               <div className="flex items-center gap-3">
                 <h4 className={styles.integrationLabel}>已有绑定</h4>
                 {knowledgeBindings.length > 0 ? (
@@ -329,12 +368,10 @@ export function DifyIntegrationSection({
                 ) : null}
               </div>
               {knowledgeMapError !== null ? (
-                <div role="alert" className="mt-3 text-[13px] text-warning">
-                  {knowledgeMapError}
-                </div>
-              ) : null}
-              {knowledgeMapError === null && knowledgeBindings.length === 0 ? (
-                <p className="mt-3 text-[13px] text-muted-foreground">尚未创建绑定</p>
+                <Alert variant="destructive" className="mt-3">
+                  <AlertCircle className="size-4" />
+                  <AlertDescription className="break-words">{knowledgeMapError}</AlertDescription>
+                </Alert>
               ) : null}
               <div className="mt-2 divide-y divide-border/60">
                 {knowledgeBindings.map(([bindingId, datasetIds]) => (
@@ -358,52 +395,18 @@ export function DifyIntegrationSection({
                     <Button
                       type="button"
                       variant="ghost"
-                      className="size-11 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive sm:size-9"
+                      className="h-11 shrink-0 gap-1.5 px-2 text-[13px] text-muted-foreground hover:bg-destructive/10 hover:text-destructive sm:h-9"
                       onClick={() => removeBinding(bindingId)}
                       aria-label={`删除 ${bindingId} 绑定`}
                     >
                       <Trash2 className="size-3.5" />
+                      移除
                     </Button>
                   </div>
                 ))}
               </div>
             </div>
-          </section>
-        </div>
-
-        <section aria-labelledby="dify-request-title" className={styles.integrationAside}>
-          <h3 id="dify-request-title" className={styles.integrationTitle}>
-            请求设置
-          </h3>
-          <div className="mt-5 space-y-5">
-            <div>
-              <label htmlFor="dify-account" className={styles.integrationLabel}>
-                服务账号
-              </label>
-              <Input
-                id="dify-account"
-                value={difyExternalKnowledge.account_id}
-                className={cn(inputClassName, 'mt-2')}
-                onChange={(event) => updateDifyExternalKnowledge({ account_id: event.target.value })}
-              />
-            </div>
-            <div>
-              <label htmlFor="dify-top-k" className={styles.integrationLabel}>
-                最大返回条数
-              </label>
-              <div className="mt-2 flex items-center gap-3">
-                <SettingsNumberInput
-                  id="dify-top-k"
-                  min={1}
-                  max={200}
-                  value={difyExternalKnowledge.top_k_max}
-                  className={cn(inputClassName, 'max-w-28 tabular-nums')}
-                  onValueChange={(topKMax) => updateDifyExternalKnowledge({ top_k_max: topKMax })}
-                />
-                <span className="text-[13px] text-muted-foreground">条</span>
-              </div>
-            </div>
-          </div>
+          ) : null}
         </section>
       </div>
     </div>

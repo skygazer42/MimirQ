@@ -5,10 +5,12 @@ import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { ChevronDown, Download, Loader2 } from '@/components/icons'
+import { BarChart3, ChevronDown, Download, FileSearch, History, Loader2 } from '@/components/icons'
 import { AppFrame } from '@/components/app-frame'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
@@ -285,6 +287,37 @@ function RawResult({ label, value }: { label: string; value: unknown }) {
   )
 }
 
+function DiagnosticsLoadingSkeleton({ label }: { label: string }) {
+  return (
+    <div className="space-y-6 py-6" aria-busy="true">
+      <p role="status" className="text-sm font-medium text-foreground">
+        {label}
+      </p>
+      <div aria-hidden="true" className="space-y-7">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
+          {['a', 'b', 'c', 'd', 'e', 'f'].map((key) => (
+            <div key={key} className="space-y-3 rounded-lg bg-muted/35 p-4">
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="h-7 w-12" />
+            </div>
+          ))}
+        </div>
+        <div className="space-y-4">
+          <Skeleton className="h-4 w-24" />
+          {['first', 'second', 'third'].map((key) => (
+            <div key={key} className="flex items-center gap-5 py-2">
+              <Skeleton className="h-4 min-w-0 flex-1" />
+              <Skeleton className="h-4 w-12" />
+              <Skeleton className="h-4 w-12" />
+              <Skeleton className="hidden h-4 w-12 sm:block" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function KGDiagnosticsPage() {
   const sessionKey = useSyncExternalStore(subscribeAuthSession, getAuthSessionKey, getAuthSessionKey)
   return <KGDiagnosticsWorkspace key={sessionKey} sessionKey={sessionKey} />
@@ -501,7 +534,7 @@ function KGDiagnosticsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
     } catch (error) {
       if (isCurrentDataset())
         setRunError(
-          formatApiError(error, t('toasts.diagnosticsRunFailed')) + ' 请先读取运行记录确认，再决定是否重新评测。',
+          formatApiError(error, t('toasts.diagnosticsRunFailed')) + '；请先读取运行记录确认，再决定是否重新评测。',
         )
     } finally {
       runRequests.current.delete(context.datasetId)
@@ -759,9 +792,13 @@ function KGDiagnosticsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
             </TabsList>
             <TabsContent value="run" className={ws.tabContent}>
               {running ? (
-                <p role="status" className="py-12 text-sm text-muted-foreground">
-                  {runResp ? '正在评测，当前显示上次报告。' : '正在评测…'}
-                </p>
+                runResp ? (
+                  <p role="status" className="py-4 text-sm text-muted-foreground">
+                    正在评测，当前显示上次报告。
+                  </p>
+                ) : (
+                  <DiagnosticsLoadingSkeleton label="正在评测…" />
+                )
               ) : null}
               {runResp ? (
                 <>
@@ -887,10 +924,12 @@ function KGDiagnosticsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
                   <RawResult label="完整评测结果" value={runResp} />
                 </>
               ) : !runError && !running ? (
-                <div className={ws.empty}>
-                  <h2>尚未运行评测</h2>
-                  <p>选择数据集并确认参数后，开始评测。</p>
-                </div>
+                <EmptyState
+                  icon={FileSearch}
+                  title="尚未运行评测"
+                  description="选择数据集并确认参数后，开始评测。"
+                  className="min-h-[320px]"
+                />
               ) : null}
             </TabsContent>
             <TabsContent value="quality" className={ws.tabContent}>
@@ -922,6 +961,7 @@ function KGDiagnosticsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
                   {qualityLoading ? '正在读取…' : '读取质量报告'}
                 </Button>
               </div>
+              {qualityLoading && !qualityReport ? <DiagnosticsLoadingSkeleton label="正在读取质量报告…" /> : null}
               {qualityReport ? (
                 <>
                   {qualityResult !== null ? (
@@ -978,10 +1018,12 @@ function KGDiagnosticsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
                   <RawResult label="完整质量报告" value={qualityReport} />
                 </>
               ) : !qualityLoading && !qualityError ? (
-                <div className={ws.empty}>
-                  <h2>尚未读取质量报告</h2>
-                  <p>读取后查看实体、关系和来源引用的实际统计。</p>
-                </div>
+                <EmptyState
+                  icon={BarChart3}
+                  title="尚未读取质量报告"
+                  description="读取后查看实体、关系和来源引用的实际统计。"
+                  className="min-h-[280px]"
+                />
               ) : null}
             </TabsContent>
             <TabsContent value="compare" className={ws.tabContent}>
@@ -999,17 +1041,19 @@ function KGDiagnosticsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
               </div>
               {runsLoading ? (
                 <p role="status" className="py-4 text-sm text-muted-foreground">
-                  正在读取运行历史，保留已加载页…
+                  {runsResult === null ? '正在读取运行历史…' : '正在刷新运行历史，当前仍显示已加载记录。'}
                 </p>
               ) : null}
               {runsResult === null && !runsLoading && !runsError ? (
                 <p className="py-8 text-sm text-muted-foreground">选择数据集后读取运行历史。</p>
               ) : null}
               {runsResult !== null && !runsLoading && !runsError && !runs.length ? (
-                <div className={ws.empty}>
-                  <h2>当前数据集暂无运行记录</h2>
-                  <p>运行评测时开启“保存运行记录”，即可在这里对比。</p>
-                </div>
+                <EmptyState
+                  icon={History}
+                  title="当前数据集暂无运行记录"
+                  description="运行评测时开启“保存运行记录”，即可在这里对比。"
+                  className="min-h-[280px]"
+                />
               ) : runsResult !== null ? (
                 <WorkspaceTableScroll label="诊断运行历史">
                   <table className={cn(ws.table, 'min-w-[540px]')}>

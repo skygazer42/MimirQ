@@ -71,9 +71,9 @@ function EvaluationWorkspace() {
             <PageTitleIcon name="ragas-evaluation" />
             <h1>RAG 评测</h1>
           </div>
-          <TabsList className={styles.tabs} aria-label="评测类型">
+          <TabsList variant="underline" className={styles.tabs} aria-label="评测类型">
             {TABS.map((tab) => (
-              <TabsTrigger key={tab.id} value={tab.id} className={styles.tab}>
+              <TabsTrigger key={tab.id} value={tab.id}>
                 {tab.label}
               </TabsTrigger>
             ))}
@@ -89,14 +89,14 @@ function EvaluationWorkspace() {
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuItem asChild>
                   <Link href="/knowledge/similarity">
-                    <Grid3X3 className="mr-2 size-4" />
+                    <Grid3X3 className="size-4" />
                     向量相似度诊断
                   </Link>
                 </DropdownMenuItem>
                 {showAblations && (
                   <DropdownMenuItem asChild>
                     <Link href="/evaluations/ablations">
-                      <SlidersHorizontal className="mr-2 size-4" />
+                      <SlidersHorizontal className="size-4" />
                       检索调参对比
                     </Link>
                   </DropdownMenuItem>

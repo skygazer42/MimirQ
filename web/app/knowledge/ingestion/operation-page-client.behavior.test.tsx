@@ -6,6 +6,8 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ConnectorRunOut } from '@/types/connectors'
 import { queryKeys } from '@/lib/query-keys'
+import { readStoredDatasetScope, writeStoredDatasetScope } from '@/lib/dataset-scope'
+import { waitForAssertion } from '@/test/hook-harness'
 
 const routeState = vi.hoisted(() => ({
   search: 'datasetId=ds-1',
@@ -360,6 +362,7 @@ beforeEach(() => {
   ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
   routeState.search = 'datasetId=ds-1'
+  writeStoredDatasetScope(null)
   settingsState.urlIngestEnabled = false
   clientStorageState.raw = ''
 
@@ -429,6 +432,32 @@ afterEach(() => {
 })
 
 describe('knowledge ingestion operation page behavior', () => {
+  it.each([
+    { search: '', stored: null, expected: 'core' },
+    { search: '', stored: 'ds-1', expected: 'ds-1' },
+    { search: 'dataset_id=empty', stored: 'ds-1', expected: 'empty' },
+  ])('restores the dataset scope before loading documents: %j', async ({ search, stored, expected }) => {
+    routeState.search = search
+    writeStoredDatasetScope(stored)
+    clientStorageState.raw = JSON.stringify({ datasetId: 'old-account-draft' })
+    datasetApiMock.listAll.mockResolvedValue([
+      { id: 'empty', name: 'Empty', document_count: 0 },
+      { id: 'core', name: 'Core', document_count: 1000 },
+      { id: 'ds-1', name: 'Dataset One', document_count: 7 },
+    ])
+    const { root } = renderPage()
+    try {
+      await waitForAssertion(() =>
+        expect(documentApiMock.list).toHaveBeenCalledWith(expect.objectContaining({ dataset_id: expected })),
+      )
+      expect(documentApiMock.list).not.toHaveBeenCalledWith(
+        expect.objectContaining({ dataset_id: 'old-account-draft' }),
+      )
+    } finally {
+      act(() => root.unmount())
+    }
+  })
+
   it('shows the dataset document table with search, status filtering and client pagination before importing', async () => {
     const items = Array.from({ length: 23 }, (_, index) => ({
       id: `doc-${index}`,
@@ -450,6 +479,17 @@ describe('knowledge ingestion operation page behavior', () => {
       expect(container.querySelector('[data-ingestion-context-panel]')).toBeNull()
       expect(container.textContent).toContain('共 23 条文档')
       expect(container.querySelectorAll('table[aria-label="数据集文档"] tbody tr')).toHaveLength(20)
+      const table = container.querySelector('table[aria-label="数据集文档"]')!
+      expect(Array.from(table.querySelectorAll('thead th'), (cell) => cell.textContent?.trim())).toEqual([
+        '文档名称',
+        '大小',
+        '处理状态',
+        '入库时间',
+        '操作',
+      ])
+      expect(table.querySelector('thead th:last-child .sr-only')).toBeNull()
+      expect(table.querySelector('tbody tr')?.children).toHaveLength(5)
+      expect(table.querySelector('tbody [data-icon-appearance="color"]')).not.toBeNull()
       await act(async () => findButtonByText(container, '下一页')!.click())
       expect(container.querySelectorAll('table[aria-label="数据集文档"] tbody tr')).toHaveLength(3)
       expect(container.querySelector('table')?.textContent).toContain('已登记')
@@ -598,6 +638,7 @@ describe('knowledge ingestion operation page behavior', () => {
       await waitForDatasetBootstrap(container)
       await act(async () => container.querySelector<HTMLButtonElement>('[data-select-item="ds-2"]')!.click())
       expect(container.querySelector('[data-select-item="ds-2"]')?.getAttribute('data-selected')).toBe('true')
+      expect(readStoredDatasetScope()).toBe('ds-2')
       await act(async () => {
         queryClient.setQueryData(queryKeys.datasets.exhaustive(), [
           { id: 'ds-1', name: 'Dataset One refreshed' },
@@ -729,6 +770,7 @@ describe('knowledge ingestion operation page behavior', () => {
     expect(container.querySelector('[data-ingestion-empty-file-drop="true"]')).not.toBeNull()
     expect(container.querySelector('[data-ingestion-file-staging-workspace="true"]')).toBeNull()
     expect(container.textContent).toContain('尚未添加文件')
+    expect(container.querySelector('[data-ingestion-action-bar]')?.textContent).not.toContain('请添加待入库文件')
 
     const file = new File(['pdf'], 'manual.pdf', {
       type: 'application/pdf',

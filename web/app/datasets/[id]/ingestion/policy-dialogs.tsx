@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { AlertCircle } from '@/components/icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -280,9 +282,10 @@ export function PolicyRuleEditor({
             </div>
           </Tabs>
           {error ? (
-            <p role="alert" className={styles.formError}>
-              {error}
-            </p>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="text-[13px] leading-6 [overflow-wrap:anywhere]">{error}</AlertDescription>
+            </Alert>
           ) : null}
           <div className={styles.dialogFooter}>
             <Button type="button" variant="ghost" onClick={() => policyController.setEditor(null)}>
@@ -375,9 +378,10 @@ export function PolicyTemplateDialog({ policyController }: { policyController: I
           </section>
         </div>
         {error ? (
-          <p className={styles.formError} role="alert">
-            {error}
-          </p>
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertDescription className="text-[13px] leading-6 [overflow-wrap:anywhere]">{error}</AlertDescription>
+          </Alert>
         ) : null}
         <div className={styles.templateFooter}>
           <div className={styles.field}>

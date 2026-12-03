@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useParams } from 'next/navigation'
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
-import { Cloud, Play, Sparkles, Table2 } from '@/components/icons'
+import { Cloud, FileText, Ingestion, Play, Sparkles, Table2 } from '@/components/icons'
 
 import { AppFrame } from '@/components/app-frame'
 import {
@@ -12,6 +12,7 @@ import {
   WorkspaceNotice,
   workspaceStyles as ws,
 } from '@/components/ui/operational-workspace'
+import { SplitEmptyStudio } from '@/components/ui/split-empty-studio'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -41,24 +42,62 @@ function formatTableCell(value: unknown): string {
 const TABLE_ASSET_LIST_PARAMS = { limit: 200 } as const
 
 function TableAssetsEmptyState({ datasetId }: Readonly<{ datasetId: string }>) {
+  const encodedId = encodeURIComponent(datasetId)
   return (
-    <section className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-5 py-10 text-center">
-      <div className="my-auto w-full max-w-lg">
-        <Table2 aria-hidden="true" className="mx-auto mb-4 size-7 text-muted-foreground" />
-        <h2 className="text-lg font-medium">暂无表格资产</h2>
-        <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-          含表格的文档解析入库后，可在这里预览数据并进行只读查询。
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2.5">
-          <Button asChild className="gap-2 bg-accent text-accent-foreground hover:bg-accent/90">
-            <Link href={`/knowledge/ingestion?datasetId=${encodeURIComponent(datasetId)}`}>
-              <Cloud className="size-4" />
+    <SplitEmptyStudio
+      ariaLabel="表格资产空状态"
+      illustration={<Table2 />}
+      title="暂无表格资产"
+      description="含表格的文档解析入库后，可在这里预览数据、执行 SQL 与表格问答。"
+      actions={
+        <>
+          <Button asChild className="bg-accent text-accent-foreground hover:bg-accent/90">
+            <Link href={`/knowledge/ingestion?datasetId=${encodedId}`}>
+              <Cloud className="size-3.5" aria-hidden="true" />
               前往入库操作
             </Link>
           </Button>
-        </div>
-      </div>
-    </section>
+          <Button asChild variant="outline">
+            <Link href={`/datasets/${encodedId}/ingestion`}>入库策略</Link>
+          </Button>
+        </>
+      }
+      stepsHeading="表格资产流程"
+      steps={[
+        {
+          index: '01',
+          title: '上传含表格文档',
+          description: '支持 Excel、PDF、Word 等包含结构化表格的文件',
+        },
+        {
+          index: '02',
+          title: '解析并抽取数据表',
+          description: '入库流程自动提取表头与行数据，生成可查询的表格资产',
+        },
+        {
+          index: '03',
+          title: '预览与只读查询',
+          description: '在表格资产中查看字段样本，或通过 SQL、问答与语义筛选检索数据',
+        },
+      ]}
+      shortcutsHeading="常用入口"
+      shortcuts={[
+        {
+          key: 'ingestion-policy',
+          icon: <Ingestion />,
+          title: '入库策略',
+          description: '配置当前数据集的解析引擎与表格提取参数',
+          href: `/datasets/${encodedId}/ingestion`,
+        },
+        {
+          key: 'documents',
+          icon: <FileText />,
+          title: '文档管理',
+          description: '查看当前数据集已上传的文档与处理状态',
+          href: `/knowledge?dataset=${encodedId}`,
+        },
+      ]}
+    />
   )
 }
 

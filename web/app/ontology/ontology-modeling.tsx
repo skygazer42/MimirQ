@@ -23,7 +23,7 @@ export function OntologyModeling({ controller: c }: { controller: OntologyContro
               <div className={styles.objectHeading}>
                 <div data-asset="object_types">
                   <span className={styles.iconTray} aria-hidden="true">
-                    <Box />
+                    <Box appearance="color" />
                   </span>
                   <h2>{c.active.label || c.selected}</h2>
                   <span>业务对象</span>
@@ -34,7 +34,7 @@ export function OntologyModeling({ controller: c }: { controller: OntologyContro
               </div>
               <OntologyLineage controller={c} />
               <Tabs value={c.objectTab} onValueChange={c.setObjectTab} className={styles.objectDetails}>
-                <TabsList className={styles.detailTabs} aria-label="对象明细">
+                <TabsList variant="underline" className={styles.detailTabs} aria-label="对象明细">
                   <TabsTrigger value="properties">属性与主键</TabsTrigger>
                   <TabsTrigger value="relations">关联关系</TabsTrigger>
                   <TabsTrigger value="bindings">数据绑定</TabsTrigger>
@@ -56,7 +56,7 @@ export function OntologyModeling({ controller: c }: { controller: OntologyContro
             </>
           ) : (
             <section className={styles.inlineEmpty}>
-              <Box aria-hidden="true" />
+              <Box appearance="color" aria-hidden="true" />
               <h2>从第一个业务对象开始</h2>
               <p>在资产目录中填写新对象标识，再配置属性、主键与关联关系。</p>
               <OntologyDefinitionEditor controller={c} />

@@ -17,16 +17,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
   AlertCircle,
-  BarChart3,
+  DatasetProfile,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
   Database,
-  FileSearch,
   FileText,
-  FlaskConical,
+  Document,
+  Precheck,
+  Retrieval,
   FolderOpen,
   FolderTree,
   Globe,
@@ -38,7 +39,7 @@ import {
   Loader2,
   Lock,
   MoreHorizontal,
-  Network,
+  KnowledgeGraph,
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
@@ -53,7 +54,8 @@ import {
 } from '@/components/icons'
 
 import { AppFrame } from '@/components/app-frame'
-import { Link, useRouter } from '@/i18n/navigation'
+import { Link } from '@/i18n/navigation'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -79,9 +81,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -270,7 +270,6 @@ function DatasetStatus({ dataset }: Readonly<{ dataset: Dataset }>) {
 }
 
 export function DatasetsPage() {
-  const router = useRouter()
   const queryClient = useQueryClient()
   const { options: defaultPipelineOptions } = usePipelineOptions()
   const [copiedDatasetId, setCopiedDatasetId] = useState<string | null>(null)
@@ -287,7 +286,6 @@ export function DatasetsPage() {
   const [categoryOpen, setCategoryOpen] = useState(false)
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false)
   const inspectorRef = useRef<HTMLElement>(null)
-  const focusInspectorAfterMenu = useRef(false)
   const [viewMode, setViewMode] = useState<'cards' | 'list'>('cards')
 
   useEffect(() => {
@@ -694,68 +692,21 @@ export function DatasetsPage() {
           collisionPadding={8}
           className={styles.menu}
           onCloseAutoFocus={(event) => {
-            if (focusInspectorAfterMenu.current) {
-              event.preventDefault()
-              focusInspectorAfterMenu.current = false
-              inspectorRef.current?.focus()
-            } else if (editOpen || inspectorOpen || deleteTarget) event.preventDefault()
+            if (editOpen || inspectorOpen || deleteTarget) event.preventDefault()
           }}
         >
-          <DropdownMenuGroup aria-label="基础信息">
-            <DropdownMenuLabel className={styles.menuLabel}>基础信息</DropdownMenuLabel>
-            <DropdownMenuItem
-              onSelect={() => {
-                focusInspectorAfterMenu.current = inspectorDocked
-                openDetails(dataset)
-              }}
-            >
-              <DatasetIcon className="size-4" />
-              数据集详情
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => openEdit(dataset)}>
-              <Pencil className="size-4" />
-              编辑基础信息
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
+          <DropdownMenuItem onSelect={() => openEdit(dataset)}>
+            <Pencil className="size-4" />
+            编辑基础信息
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuGroup aria-label="数据集工具">
-            <DropdownMenuLabel className={styles.menuLabel}>数据集工具</DropdownMenuLabel>
-            <DropdownMenuItem onSelect={() => router.push(`/datasets/${dataset.id}/ingestion`)}>
-              <Ingestion className="size-4" />
-              入库管理
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => router.push(`/knowledge?tab=retrieval&dataset=${dataset.id}`)}>
-              <FlaskConical className="size-4" />
-              检索测试
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => router.push(`/datasets/${dataset.id}/precheck`)}>
-              <FileSearch className="size-4" />
-              文档预检
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => router.push(`/datasets/${dataset.id}/profile`)}>
-              <BarChart3 className="size-4" />
-              数据画像
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => router.push(`/datasets/${dataset.id}/tables`)}>
-              <Table2 className="size-4" />
-              表格资产
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => router.push(`/datasets/${dataset.id}/db-catalog`)}>
-              <Database className="size-4" />
-              数据库目录
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup aria-label="危险操作">
-            <DropdownMenuLabel className={styles.menuLabel}>危险操作</DropdownMenuLabel>
-            <DropdownMenuItem
-              className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-              onSelect={() => requestDelete(dataset)}
-            >
-              <Trash2 className="size-4" />
-              删除数据集
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
+          <DropdownMenuItem
+            className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+            onSelect={() => requestDelete(dataset)}
+          >
+            <Trash2 className="size-4" />
+            删除数据集
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
@@ -789,7 +740,7 @@ export function DatasetsPage() {
       <header className={styles.inspectorHeader}>
         <div className={styles.inspectorTitle}>
           <span className={styles.domainBadge} data-tone={selectedDatasetTone} aria-hidden="true">
-            <DatasetIcon className="size-3.5" />
+            <DatasetIcon appearance="color" className="size-4" />
           </span>
           <h2 title={selectedDataset.name}>{selectedDataset.name}</h2>
         </div>
@@ -811,7 +762,6 @@ export function DatasetsPage() {
         </div>
       </header>
       <div data-testid="dataset-inspector" className={cn(styles.detailBody, 'custom-scrollbar')}>
-        {selectedDataset.description ? <p className={styles.detailDescription}>{selectedDataset.description}</p> : null}
         <div className={styles.metricsPanel}>
           <dl className={styles.detailMetrics}>
             {[
@@ -824,7 +774,10 @@ export function DatasetsPage() {
               },
             ].map(({ label, icon: Icon, value }) => (
               <div key={label}>
-                <dt><Icon aria-hidden="true" />{label}</dt>
+                <dt>
+                  <Icon aria-hidden="true" />
+                  {label}
+                </dt>
                 <dd>{value}</dd>
               </div>
             ))}
@@ -849,7 +802,7 @@ export function DatasetsPage() {
                   ? '未保存，请重试'
                   : configurationIsCurrent && configurationMutation.isSuccess
                     ? '已自动保存'
-                    : '更改后自动保存'}
+                    : ''}
             </span>
           </div>
           <dl className={styles.detailFields}>
@@ -894,22 +847,26 @@ export function DatasetsPage() {
                 aria-label={selectedDataset.pipeline ? '关闭默认管线' : '启用默认管线'}
               />
             </div>
-            <p className={styles.pipelineSummary}>{describePipeline(selectedDataset.pipeline)}</p>
+            {selectedDataset.pipeline ? (
+              <>
+                <p className={styles.pipelineSummary}>{describePipeline(selectedDataset.pipeline)}</p>
+                <Button
+                  variant="link"
+                  size="sm"
+                  className={styles.pipelineSettings}
+                  disabled={configurationMutation.isPending}
+                  onClick={() => {
+                    setInspectorOpen(false)
+                    openEdit(selectedDataset, 'pipeline')
+                  }}
+                >
+                  <Settings2 className="size-3.5" />
+                  调整管线选项
+                  <ChevronRight className="ml-auto size-3.5" aria-hidden="true" />
+                </Button>
+              </>
+            ) : null}
           </div>
-          <Button
-            variant="link"
-            size="sm"
-            className={styles.pipelineSettings}
-            disabled={configurationMutation.isPending}
-            onClick={() => {
-              setInspectorOpen(false)
-              openEdit(selectedDataset, 'pipeline')
-            }}
-          >
-            <Settings2 className="size-3.5" />
-            调整管线选项
-            <ChevronRight className="ml-auto size-3.5" aria-hidden="true" />
-          </Button>
         </section>
         <section className={styles.detailCategories} aria-label="分类归属">
           <DatasetCategoryMultiSelect key={selectedDataset.id} datasetId={selectedDataset.id} />
@@ -921,7 +878,7 @@ export function DatasetsPage() {
               {
                 label: '文档管理',
                 description: '查看、上传与维护该数据集文档',
-                icon: FileText,
+                icon: Document,
                 tone: 'knowledge' as const,
                 href: `/knowledge?dataset=${selectedDataset.id}`,
               },
@@ -935,28 +892,28 @@ export function DatasetsPage() {
               {
                 label: '检索测试',
                 description: '验证召回效果与原文引用',
-                icon: FlaskConical,
+                icon: Retrieval,
                 tone: 'source' as const,
                 href: `/knowledge?tab=retrieval&dataset=${selectedDataset.id}`,
               },
               {
                 label: '文档预检',
                 description: '扫描文档质量与重复风险',
-                icon: FileSearch,
+                icon: Precheck,
                 tone: 'governance' as const,
                 href: `/datasets/${selectedDataset.id}/precheck`,
               },
               {
                 label: '数据画像',
                 description: '分布统计、异常发现与扫描历史',
-                icon: BarChart3,
+                icon: DatasetProfile,
                 tone: 'analysis' as const,
                 href: `/datasets/${selectedDataset.id}/profile`,
               },
             ].map(({ label, description, icon: Icon, tone, href }) => (
               <Link key={href} href={href} className={cn('focus-ring', styles.toolLink)} data-tone={tone}>
                 <span className={styles.toolIconBadge} data-tone={tone} aria-hidden="true">
-                  <Icon className="size-3.5" />
+                  <Icon appearance="color" className="size-4" />
                 </span>
                 <span>
                   <span className={styles.toolTitle}>{label}</span>
@@ -966,41 +923,19 @@ export function DatasetsPage() {
               </Link>
             ))}
           </nav>
-          <div className={styles.utilityLinks}>
-            {[
-              { label: '表格资产', icon: Table2, path: 'tables', tone: 'governance' as const },
-              { label: '数据库目录', icon: Database, path: 'db-catalog', tone: 'source' as const },
-              { label: '知识图谱', icon: Network, path: 'kg', tone: 'analysis' as const },
-            ].map(({ label, icon: Icon, path, tone }) => (
-              <Link key={path} href={`/datasets/${selectedDataset.id}/${path}`} className="focus-ring" data-tone={tone}>
-                <Icon className="size-3.5" />
-                {label}
-              </Link>
-            ))}
-          </div>
         </section>
       </div>
-      <footer className={styles.detailFooter}>
-        <span className={styles.processedTime}>
-          最近处理：{formatRelativeTime(selectedDatasetStats?.last_processed_at)}
-        </span>
-        <div className={styles.detailFooterActions}>
-          <Button variant="ghost" onClick={() => requestDelete(selectedDataset)}>
-            <Trash2 className="size-3.5" />
-            删除
-          </Button>
-          <Button
-            variant="outline"
-            className={styles.editDatasetButton}
-            onClick={() => {
-              setInspectorOpen(false)
-              openEdit(selectedDataset)
-            }}
-          >
-            <Pencil className="size-3.5" />
-            编辑基础信息
-          </Button>
-        </div>
+      <footer className={styles.utilityLinks} aria-label="扩展资产入口">
+        {[
+          { label: '表格资产', icon: Table2, path: 'tables', tone: 'governance' as const },
+          { label: '数据库目录', icon: Database, path: 'db-catalog', tone: 'source' as const },
+          { label: '知识图谱', icon: KnowledgeGraph, path: 'kg', tone: 'analysis' as const },
+        ].map(({ label, icon: Icon, path, tone }) => (
+          <Link key={path} href={`/datasets/${selectedDataset.id}/${path}`} className="focus-ring" data-tone={tone}>
+            <Icon appearance="color" className="size-4" />
+            {label}
+          </Link>
+        ))}
       </footer>
     </>
   ) : null
@@ -1023,14 +958,14 @@ export function DatasetsPage() {
               </Button>
             ) : null}
             <span className={styles.titleMark}>
-              <DatasetIcon className="size-5" data-dataset-title-mark="true" />
+              <DatasetIcon appearance="color" className="size-5" data-dataset-title-mark="true" />
             </span>
             <h1>数据集</h1>
             {!showEmptyWorkspace && categoryDocked && viewMode === 'list' ? (
               <Popover open={categoryOpen} onOpenChange={setCategoryOpen}>
                 <PopoverTrigger asChild>
                   <Button variant="ghost" className={styles.categoryTrigger} aria-label="切换分类目录">
-                    <FolderOpen className="size-3.5" aria-hidden="true" />
+                    <FolderOpen appearance="color" className="size-3.5" aria-hidden="true" />
                     {selectedCategoryId === null ? '全部分类' : '已选分类'}
                     <ChevronDown className="size-3" aria-hidden="true" />
                   </Button>
@@ -1123,93 +1058,95 @@ export function DatasetsPage() {
           <div className={styles.canvas}>
             {!showEmptyWorkspace ? (
               <div className={styles.toolbar} data-testid="datasets-command-toolbar">
-              <div className={styles.filters} role="group" aria-label="数据集状态">
-                {(
-                  [
-                    { value: 'all', label: '全部', count: scopeTotal },
-                    { value: 'active', label: '常规', count: statusCounts.active },
-                    { value: 'anomaly', label: '异常', count: statusCounts.anomaly },
-                    { value: 'pending', label: '待处理', count: statusCounts.pending },
-                    { value: 'testing', label: '测试集', count: statusCounts.testing },
-                  ] as const
-                ).map((filter) => (
-                  <Button
-                    key={filter.value}
-                    variant="ghost"
-                    size="sm"
-                    className={styles.filter}
-                    aria-pressed={collectionFilter === filter.value}
-                    aria-label={filter.label}
-                    onClick={() => setCollectionFilter(filter.value)}
-                  >
-                    {filter.value !== 'all' ? (
-                      <span className={styles.filterDot} data-state={filter.value} aria-hidden="true" />
-                    ) : null}
-                    {filter.label}
-                    <span className={styles.filterCount}>{isLoading ? '—' : filter.count.toLocaleString()}</span>
-                  </Button>
-                ))}
-                {hasActiveFilters ? (
-                  <Button variant="ghost" size="sm" className={styles.resetFilters} onClick={clearFilters}>
-                    重置筛选
-                  </Button>
-                ) : null}
-              </div>
-              <div className={styles.toolsEnd}>
-                <div className={styles.search}>
-                  <Search className="size-4" aria-hidden="true" />
-                  <Input
-                    aria-label="搜索数据集"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    maxLength={DATASET_SEARCH_MAX_LENGTH}
-                    placeholder="搜索数据集"
-                    className={styles.searchInput}
-                  />
-                </div>
-                <div className={styles.viewToggle} role="group" aria-label="数据集视图">
+                <div className={styles.filters} role="group" aria-label="数据集状态">
                   {(
                     [
-                      { value: 'cards', label: '卡片视图', icon: LayoutGrid },
-                      { value: 'list', label: '列表视图', icon: LayoutList },
+                      { value: 'all', label: '全部', count: scopeTotal },
+                      { value: 'active', label: '常规', count: statusCounts.active },
+                      { value: 'anomaly', label: '异常', count: statusCounts.anomaly },
+                      { value: 'pending', label: '待处理', count: statusCounts.pending },
+                      { value: 'testing', label: '测试集', count: statusCounts.testing },
                     ] as const
-                  ).map(({ value, label, icon: Icon }) => (
+                  ).map((filter) => (
                     <Button
-                      key={value}
+                      key={filter.value}
                       variant="ghost"
-                      size="icon"
-                      aria-label={label}
-                      aria-pressed={viewMode === value}
-                      onClick={() => changeViewMode(value)}
+                      size="sm"
+                      className={styles.filter}
+                      aria-pressed={collectionFilter === filter.value}
+                      aria-label={filter.label}
+                      onClick={() => setCollectionFilter(filter.value)}
                     >
-                      <Icon className="size-3.5" />
+                      {filter.value === 'anomaly' && filter.count > 0 ? (
+                        <span className={styles.filterDot} data-state={filter.value} aria-hidden="true" />
+                      ) : null}
+                      {filter.label}
+                      {!isLoading && (filter.value === 'all' || filter.count > 0) ? (
+                        <span className={styles.filterCount}>{filter.count.toLocaleString()}</span>
+                      ) : null}
                     </Button>
                   ))}
+                  {hasActiveFilters ? (
+                    <Button variant="ghost" size="sm" className={styles.resetFilters} onClick={clearFilters}>
+                      重置筛选
+                    </Button>
+                  ) : null}
                 </div>
-                <Select value={sortBy} onValueChange={(value) => setSortBy(value as 'default' | 'name_asc')}>
-                  <SelectTrigger className={styles.sort} aria-label="排序方式">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="default">最近创建</SelectItem>
-                    <SelectItem value="name_asc">名称 A–Z</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className={styles.refresh}
-                  aria-label="刷新数据集"
-                  title="刷新数据集"
-                  onClick={() => {
-                    detachPromise(refreshDatasets())
-                  }}
-                  disabled={isRefreshing}
-                >
-                  <RefreshCw className={cn('size-4', isRefreshing && 'animate-spin motion-reduce:animate-none')} />
-                </Button>
+                <div className={styles.toolsEnd}>
+                  <div className={styles.search}>
+                    <Search className="size-4" aria-hidden="true" />
+                    <Input
+                      aria-label="搜索数据集"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      maxLength={DATASET_SEARCH_MAX_LENGTH}
+                      placeholder="搜索数据集"
+                      className={styles.searchInput}
+                    />
+                  </div>
+                  <div className={styles.viewToggle} role="group" aria-label="数据集视图">
+                    {(
+                      [
+                        { value: 'cards', label: '卡片视图', icon: LayoutGrid },
+                        { value: 'list', label: '列表视图', icon: LayoutList },
+                      ] as const
+                    ).map(({ value, label, icon: Icon }) => (
+                      <Button
+                        key={value}
+                        variant="ghost"
+                        size="icon"
+                        aria-label={label}
+                        aria-pressed={viewMode === value}
+                        onClick={() => changeViewMode(value)}
+                      >
+                        <Icon className="size-3.5" />
+                      </Button>
+                    ))}
+                  </div>
+                  <Select value={sortBy} onValueChange={(value) => setSortBy(value as 'default' | 'name_asc')}>
+                    <SelectTrigger className={styles.sort} aria-label="排序方式">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="default">最近创建</SelectItem>
+                      <SelectItem value="name_asc">名称 A–Z</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className={styles.refresh}
+                    aria-label="刷新数据集"
+                    title="刷新数据集"
+                    onClick={() => {
+                      detachPromise(refreshDatasets())
+                    }}
+                    disabled={isRefreshing}
+                  >
+                    <RefreshCw className={cn('size-4', isRefreshing && 'animate-spin motion-reduce:animate-none')} />
+                  </Button>
+                </div>
               </div>
-            </div>
             ) : null}
 
             {datasetsQuery.isRefetchError ? (
@@ -1244,6 +1181,7 @@ export function DatasetsPage() {
                   iconClassName="text-destructive"
                   title="数据集加载失败"
                   className={styles.empty}
+                  role="alert"
                 >
                   <Button
                     variant="outline"
@@ -1283,7 +1221,15 @@ export function DatasetsPage() {
                         stroke="hsl(var(--border))"
                         strokeWidth="1.5"
                       />
-                      <line x1="23" y1="23" x2="46" y2="23" stroke="hsl(var(--muted-foreground) / 0.45)" strokeWidth="2.4" strokeLinecap="round" />
+                      <line
+                        x1="23"
+                        y1="23"
+                        x2="46"
+                        y2="23"
+                        stroke="hsl(var(--muted-foreground) / 0.45)"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                      />
                       <circle cx="59" cy="23" r="2.2" fill="hsl(var(--accent))" />
                       <rect
                         x="14"
@@ -1295,7 +1241,15 @@ export function DatasetsPage() {
                         stroke="hsl(var(--border))"
                         strokeWidth="1.5"
                       />
-                      <line x1="23" y1="47" x2="42" y2="47" stroke="hsl(var(--muted-foreground) / 0.35)" strokeWidth="2.4" strokeLinecap="round" />
+                      <line
+                        x1="23"
+                        y1="47"
+                        x2="42"
+                        y2="47"
+                        stroke="hsl(var(--muted-foreground) / 0.35)"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                      />
                       <rect
                         x="22"
                         y="61"
@@ -1330,9 +1284,17 @@ export function DatasetsPage() {
                   }
                   stepsHeading="数据集能力边界"
                   steps={[
-                    { index: '01', title: '隔离文档与权限', description: '按全员、仅自己或指定成员 / 分组控制访问范围' },
+                    {
+                      index: '01',
+                      title: '隔离文档与权限',
+                      description: '按全员、仅自己或指定成员 / 分组控制访问范围',
+                    },
                     { index: '02', title: '绑定默认入库管线', description: '为数据集独立配置治理规则、向量与图谱开关' },
-                    { index: '03', title: '统一数据资产入口', description: '衔接文档预检、数据画像、表格资产与检索测试' },
+                    {
+                      index: '03',
+                      title: '统一数据资产入口',
+                      description: '衔接文档预检、数据画像、表格资产与检索测试',
+                    },
                   ]}
                   shortcutsHeading="常用入口"
                   shortcuts={[
@@ -1370,12 +1332,14 @@ export function DatasetsPage() {
                       >
                         <div className={styles.cardHeader}>
                           <span className={styles.domainBadge} data-tone={tone} aria-hidden="true">
-                            <DatasetIcon className="size-3.5" />
+                            <DatasetIcon appearance="color" className="size-4" />
                           </span>
                           {renderDatasetName(dataset)}
                           {renderDatasetActions(dataset)}
                         </div>
-                        <p className={styles.cardDescription}>{dataset.description || '暂无描述'}</p>
+                        {dataset.description?.trim() ? (
+                          <p className={styles.cardDescription}>{dataset.description}</p>
+                        ) : null}
                         <div className={styles.capabilities}>
                           <DatasetStatus dataset={dataset} />
                           <span className={styles.capabilitySeparator} aria-hidden="true" />
@@ -1471,7 +1435,7 @@ export function DatasetsPage() {
                           <td>
                             <div className={styles.dataset}>
                               <span className={styles.listDomainBadge} data-tone={tone} aria-hidden="true">
-                                <DatasetIcon className="size-3.5" />
+                                <DatasetIcon appearance="color" className="size-4" />
                               </span>
                               <div className={styles.datasetCopy}>
                                 {renderDatasetName(dataset)}
@@ -1517,64 +1481,68 @@ export function DatasetsPage() {
             </div>
             {!showEmptyWorkspace ? (
               <footer className={styles.tableFooter} data-task-center-dock="true">
-              <span className={styles.total} role="status" aria-live="polite">
-                {isLoading ? (
-                  '加载中…'
-                ) : datasetsQuery.isLoadingError ? (
-                  '加载失败'
-                ) : (
-                  <>
-                    共 <strong>{displayedTotal.toLocaleString()}</strong> 个数据集
-                  </>
-                )}
-              </span>
-              {displayedTotal > 0 ? (
-                <div className={styles.pagination}>
-                  <Select
-                    value={String(pageSize)}
-                    onValueChange={(value) => {
-                      setPageSize(Number(value))
-                      setCurrentPage(1)
-                    }}
-                  >
-                    <SelectTrigger className={styles.pageSize} aria-label="每页数据集数量">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="10">10 条 / 页</SelectItem>
-                      <SelectItem value="20">20 条 / 页</SelectItem>
-                      <SelectItem value="50">50 条 / 页</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <div className={styles.pageControls}>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="上一页"
-                      className={styles.pageArrow}
-                      disabled={isLoading || currentPage <= 1}
-                      onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                <span className={styles.total} role="status" aria-live="polite">
+                  {isLoading ? (
+                    '加载中…'
+                  ) : datasetsQuery.isLoadingError ? (
+                    '加载失败'
+                  ) : hasActiveFilters ? (
+                    <>
+                      筛选结果 <strong>{displayedTotal.toLocaleString()}</strong> / {scopeTotal.toLocaleString()}
+                    </>
+                  ) : (
+                    <>
+                      共 <strong>{displayedTotal.toLocaleString()}</strong> 个数据集
+                    </>
+                  )}
+                </span>
+                {displayedTotal > 0 ? (
+                  <div className={styles.pagination}>
+                    <Select
+                      value={String(pageSize)}
+                      onValueChange={(value) => {
+                        setPageSize(Number(value))
+                        setCurrentPage(1)
+                      }}
                     >
-                      <ChevronLeft className="size-4" />
-                    </Button>
-                    <span className={styles.pageNumber} aria-label={`第 ${currentPage} 页，共 ${totalPages} 页`}>
-                      {currentPage}
-                    </span>
-                    <span className={styles.pageOf}>/ {totalPages}</span>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="下一页"
-                      className={styles.pageArrow}
-                      disabled={isLoading || totalPages === 0 || currentPage >= totalPages}
-                      onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
-                    >
-                      <ChevronRight className="size-4" />
-                    </Button>
+                      <SelectTrigger className={styles.pageSize} aria-label="每页数据集数量">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="10">10 条 / 页</SelectItem>
+                        <SelectItem value="20">20 条 / 页</SelectItem>
+                        <SelectItem value="50">50 条 / 页</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <div className={styles.pageControls}>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="上一页"
+                        className={styles.pageArrow}
+                        disabled={isLoading || currentPage <= 1}
+                        onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                      >
+                        <ChevronLeft className="size-4" />
+                      </Button>
+                      <span className={styles.pageNumber} aria-label={`第 ${currentPage} 页，共 ${totalPages} 页`}>
+                        {currentPage}
+                      </span>
+                      <span className={styles.pageOf}>/ {totalPages}</span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="下一页"
+                        className={styles.pageArrow}
+                        disabled={isLoading || totalPages === 0 || currentPage >= totalPages}
+                        onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+                      >
+                        <ChevronRight className="size-4" />
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              ) : null}
-            </footer>
+                ) : null}
+              </footer>
             ) : null}
           </div>
           {inspectorDocked && selectedDataset ? (
@@ -1839,7 +1807,7 @@ function DatasetCategoryNavigation({
             onClick={() => onSelect(node.id)}
             title={node.name}
           >
-            <FolderOpen className={cn('size-3.5 shrink-0', styles.categoryIcon)} data-tone={tone} />
+            <FolderOpen appearance="color" className={cn('size-3.5 shrink-0', styles.categoryIcon)} data-tone={tone} />
             <span>{node.name}</span>
             <span className={styles.categoryCount}>{node.datasets}</span>
           </button>
@@ -1874,7 +1842,7 @@ function DatasetCategoryNavigation({
           aria-pressed={selectedId === null}
           onClick={() => onSelect(null)}
         >
-          <DatasetIcon className="size-3.5" />
+          <DatasetIcon appearance="color" className="size-3.5" />
           <span>全部数据集</span>
           <span className={styles.categoryCount}>{scopeTotal.toLocaleString()}</span>
         </button>
@@ -1884,17 +1852,20 @@ function DatasetCategoryNavigation({
             加载分类…
           </p>
         ) : categories.isError ? (
-          <div className={styles.categoryMessage} role="alert">
-            分类加载失败
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={categories.isFetching}
-              onClick={() => detachPromise(categories.refetch())}
-            >
-              重试
-            </Button>
-          </div>
+          <Alert variant="destructive" className="m-2">
+            <AlertCircle className="size-4" />
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-xs">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">分类加载失败</span>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={categories.isFetching}
+                onClick={() => detachPromise(categories.refetch())}
+              >
+                重试
+              </Button>
+            </AlertDescription>
+          </Alert>
         ) : categories.data.items.length === 0 ? (
           <p className={styles.categoryMessage}>暂无分类</p>
         ) : (
@@ -1982,12 +1953,12 @@ function DatasetForm({
                 <div className="text-xs text-muted-foreground">所选组内的成员和下方指定的成员都可访问。</div>
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="ds-members">允许成员（account_id，一行一个或逗号分隔）</Label>
+                <Label htmlFor="ds-members">允许成员</Label>
                 <Textarea
                   id="ds-members"
                   value={form.partialMembersText}
                   onChange={(e) => setForm({ ...form, partialMembersText: e.target.value })}
-                  placeholder="user_1&#10;user_2"
+                  placeholder="输入账号 ID，换行或逗号分隔"
                   className="font-mono text-sm"
                 />
               </div>

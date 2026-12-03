@@ -2,8 +2,10 @@
 
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { AlertCircle } from '@/components/icons'
 import { enterpriseOntologyApi } from '@/lib/api/enterprise-ontology'
 import type {
   EnterpriseOntologyMetadataStatus as FieldReview,
@@ -49,14 +51,15 @@ export function OntologyMetadataReview({
       <section className="mt-3 grid gap-3" aria-label="文档元数据">
         {metadata.isFetching && <p className="text-muted-foreground">正在读取文档元数据</p>}
         {metadata.isError && (
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-destructive" role="alert">
-              {metadata.error.message}
-            </p>
-            <Button type="button" variant="outline" size="sm" onClick={() => void metadata.refetch()}>
-              重试读取元数据
-            </Button>
-          </div>
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{metadata.error.message}</span>
+              <Button type="button" variant="outline" size="sm" onClick={() => void metadata.refetch()}>
+                重试读取元数据
+              </Button>
+            </AlertDescription>
+          </Alert>
         )}
         {Object.entries(metadata.data ?? {}).map(([id, item]) => (
           <MetadataField
@@ -232,9 +235,10 @@ function ManualSpan({
           <Input type="number" min={1} value={end} onChange={(event) => setEnd(event.target.value)} />
         </label>
         {chunks.isError && (
-          <p role="alert" className="text-destructive sm:col-span-2">
-            原文分块不可用
-          </p>
+          <Alert variant="destructive" className="sm:col-span-2">
+            <AlertCircle className="size-4" />
+            <AlertDescription className="break-words">原文分块不可用</AlertDescription>
+          </Alert>
         )}
         <Button
           type="button"

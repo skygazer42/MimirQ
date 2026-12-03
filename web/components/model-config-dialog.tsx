@@ -5,8 +5,9 @@
 
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Eye, EyeOff, FlaskConical, Save, ChevronRight } from '@/components/icons'
+import { AlertCircle, Eye, EyeOff, FlaskConical, Save, ChevronRight } from '@/components/icons'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -243,7 +244,12 @@ export function ModelConfigDialog({ provider, open, saving, onClose, onSave }: R
           </div>
         </div>
 
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <form
+          autoComplete="off"
+          onSubmit={(event) => event.preventDefault()}
+          className="min-h-0 min-w-0 flex-1 overflow-y-auto"
+        >
+          <div aria-hidden="true" className="pointer-events-none sticky top-0 z-10 -mb-5 h-5 bg-popover" />
           <fieldset disabled={saving} className="min-w-0 space-y-5 p-5">
             {/* API Key */}
             <div className="space-y-2">
@@ -271,6 +277,12 @@ export function ModelConfigDialog({ provider, open, saving, onClose, onSave }: R
                 <Input
                   id={apiKeyId}
                   type={showApiKey ? 'text' : 'password'}
+                  name="provider-api-key"
+                  autoComplete="new-password"
+                  spellCheck={false}
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  data-bwignore="true"
                   value={config.apiKey}
                   onChange={(event) => updateConfig({ apiKey: event.target.value })}
                   placeholder={apiKeyRequired ? `输入 ${provider.name} API Key` : '服务需要认证时填写'}
@@ -302,6 +314,8 @@ export function ModelConfigDialog({ provider, open, saving, onClose, onSave }: R
               <Input
                 id={apiBaseId}
                 type="text"
+                autoComplete="off"
+                spellCheck={false}
                 value={config.apiBase}
                 onChange={(event) => updateConfig({ apiBase: event.target.value })}
                 placeholder="https://api.example.com/v1"
@@ -454,12 +468,13 @@ export function ModelConfigDialog({ provider, open, saving, onClose, onSave }: R
               id={MODEL_CONNECTION_TOAST_ID}
             />
             {saveError !== null && (
-              <p role="alert" className="text-sm text-destructive">
-                {saveError}
-              </p>
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="break-words">{saveError}</AlertDescription>
+              </Alert>
             )}
           </fieldset>
-        </div>
+        </form>
 
         <DialogFooter className="shrink-0 border-t border-border bg-popover px-5 py-4">
           <div className="flex gap-3 w-full">

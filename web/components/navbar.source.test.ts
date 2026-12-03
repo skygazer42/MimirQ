@@ -89,7 +89,7 @@ describe('navbar source', () => {
       src.indexOf("labelKey: 'items.enterpriseOntology'"),
     )
     expect(src.indexOf("labelKey: 'items.enterpriseOntology'")).toBeLessThan(src.indexOf("labelKey: 'items.ragas'"))
-    expect(src).toContain("{ icon: Network, labelKey: 'items.enterpriseOntology', href: '/ontology' }")
+    expect(src).toContain("{ icon: Ontology, labelKey: 'items.enterpriseOntology', href: '/ontology' }")
 
     expect(chatMessages).toContain("datasets: '数据集'")
     expect(chatMessages).toContain("knowledgeBase: '知识库'")

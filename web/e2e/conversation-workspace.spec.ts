@@ -16,6 +16,7 @@ async function fixture(page: Page, theme: 'light' | 'dark' = 'light') {
     failList: false,
     failRename: false,
     failDelete: false,
+    messageDelayMs: 0,
     conversations: [
       {
         id: firstConversationId,
@@ -78,6 +79,9 @@ async function fixture(page: Page, theme: 'light' | 'dark' = 'light') {
     const method = route.request().method()
     if (url.pathname.endsWith('/messages')) {
       const conversationId = url.pathname.split('/').at(-2)
+      if (state.messageDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, state.messageDelayMs))
+      }
       return route.fulfill({
         json: {
           conversation_id: conversationId,
@@ -94,7 +98,7 @@ async function fixture(page: Page, theme: 'light' | 'dark' = 'light') {
               id: `${conversationId}-assistant`,
               role: 'assistant',
               content:
-                '## 检测结论\n\n报告中的关键指标均在适用限值内。建议保留原始记录，并完成以下检查：\n\n1. 核对批次与采样日期。\n2. 按作业规范归档检测结果。\n3. 对临界指标安排复检。\n\n后续处置应结合实际生产批次与最新适用标准。',
+                '## 检测结论\n\n本批次产品的菌落总数、大肠菌群与理化指标均在适用限值内，现有证据不支持启动整批召回。不过，合格结论只代表本次抽样与检测范围，不能替代对生产环境、原料来源和储运条件的持续核验。\n\n报告中有两项指标接近内部预警值。它们尚未构成不合格，但意味着后续批次需要缩短复核间隔，并把检测结果与当班设备清洁记录一并保存。\n\n> 本次判断依据为送检样品、检测原始记录及当前有效标准；若样品代表性或储运条件发生变化，应重新评估结论。\n\n## 处置建议\n\n1. 核对产品批次、采样日期与留样编号，确认检测报告能够追溯到具体生产记录。\n2. 按作业规范归档原始结果，由质量负责人复核临界指标及其计算过程。\n3. 对接近预警值的项目安排复检，并在复检完成前保留相关批次的流向记录。\n\n执行时应区分“法规要求的处置”与“企业内部的质量改进”。前者必须依据适用条款和实际风险完成，后者可以结合产线能力安排，但不能用内部流程降低法定要求。\n\n### 复核与沟通\n\n若复检结果仍然接近预警值，建议由质量、生产与供应链共同检查原料批次、清洁周期和温控记录。跨部门沟通可使用 CAPA 编号跟踪，但对外说明仍应使用完整中文事实与明确责任人，避免只留下缩写或无法验证的结论。',
               created_at: today,
             },
           ],
@@ -117,7 +121,13 @@ async function fixture(page: Page, theme: 'light' | 'dark' = 'light') {
       return route.fulfill({ json: conversation })
     }
     if (method === 'DELETE') {
-      if (state.failDelete) return route.fulfill({ status: 503, json: { detail: '删除暂不可用' } })
+      if (state.failDelete) {
+        return route.fulfill({
+          status: 503,
+          headers: { 'x-request-id': 'req-history-delete' },
+          json: { detail: '删除暂不可用' },
+        })
+      }
       state.conversations = state.conversations.filter((item) => item.id !== conversationId)
       return route.fulfill({ status: 204, body: '' })
     }
@@ -237,7 +247,11 @@ test('history keeps list, reading and mobile navigation available', async ({ pag
     timeout: 60000,
   })
   await expect(page.getByText('检测结论', { exact: true })).toBeVisible()
+  await expect(page.getByText(/合格结论只代表本次抽样与检测范围/)).toBeVisible()
+  await expect(page.locator('blockquote')).toContainText('若样品代表性或储运条件发生变化')
   await shot(page, 'history-desktop')
+  await page.getByRole('heading', { name: '复核与沟通', exact: true }).scrollIntoViewIfNeeded()
+  await shot(page, 'history-longform-detail')
   await page.getByRole('button', { name: '更多对话操作', exact: true }).click()
   await shot(page, 'history-actions')
   await page.keyboard.press('Escape')
@@ -265,14 +279,32 @@ test('history keeps list, reading and mobile navigation available', async ({ pag
   await shot(page, 'history-delete-confirmation')
   state.failDelete = true
   await row.getByRole('button', { name: '确认删除对话', exact: true }).click()
-  await expect(page.getByText(/删除暂不可用/)).toBeVisible()
+  const deleteError = page.getByText(/删除暂不可用/)
+  await expect(deleteError).toBeVisible()
+  await expect(deleteError).not.toContainText('request_id')
+  await expect(page.getByText(/request_id=req-history-delete/)).toHaveCount(0)
   await expect(row.getByRole('button', { name: '确认删除对话', exact: true })).toBeEnabled()
   state.failDelete = false
   await row.getByRole('button', { name: '确认删除对话', exact: true }).click()
+  await expect(deleteError).toHaveCount(0)
   await expect(sidebar.getByRole('button', { name: /食品安全合规分析与处置方案/ })).not.toBeVisible()
   await sidebar.getByRole('textbox', { name: '搜索对话', exact: true }).fill('不存在的对话')
   await expect(sidebar.getByText('没有找到匹配的对话', { exact: true })).toBeVisible()
+  await expect(sidebar.getByText('试试其他关键词，或清除搜索后查看全部对话。', { exact: true })).toBeVisible()
   await shot(page, 'history-filtered-empty')
+})
+
+test('history uses a structured skeleton only during the first message read', async ({ page }) => {
+  const { state } = await fixture(page)
+  state.messageDelayMs = 1200
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/history', { waitUntil: 'domcontentloaded' })
+  const skeleton = page.locator('[data-history-messages-loading="true"]')
+  await expect(skeleton).toBeVisible({ timeout: 60000 })
+  await expect(skeleton.getByText('检测结论', { exact: true })).toHaveCount(0)
+  await shot(page, 'history-messages-loading')
+  await expect(skeleton).toHaveCount(0)
+  await expect(page.getByText('检测结论', { exact: true })).toBeVisible()
 })
 
 test('conversation and history keep the dark work surface readable', async ({ page }) => {
@@ -336,8 +368,9 @@ test('history distinguishes an empty archive from a failed read', async ({ page 
   await shot(page, 'history-empty-mobile')
   state.failList = true
   await page.reload({ waitUntil: 'domcontentloaded' })
-  await expect(page.locator('main').getByRole('alert').filter({ hasText: '历史记录暂不可用' }).last()).toBeVisible({
-    timeout: 60000,
-  })
+  const readError = page.locator('main').getByRole('alert').filter({ hasText: '历史记录暂不可用' }).last()
+  await expect(readError).toBeVisible({ timeout: 60000 })
+  await expect(readError.getByText('错误详情', { exact: true })).toBeVisible()
+  await expect(readError.getByText(/request_id=/)).not.toBeVisible()
   await shot(page, 'history-read-error')
 })

@@ -1,6 +1,7 @@
 'use client'
 
-import { FileSearch, Loader2 } from '@/components/icons'
+import { AlertCircle, FileSearch, Loader2 } from '@/components/icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -75,28 +76,39 @@ export function PolicyPreviewDialog({ policyController }: { policyController: In
           </div>
         ) : null}
         {policyController.saveError ? (
-          <p className={styles.formError} role="alert">
-            {policyController.saveError}
-          </p>
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertDescription className="text-[13px] leading-6 [overflow-wrap:anywhere]">
+              {policyController.saveError}
+            </AlertDescription>
+          </Alert>
         ) : null}
         {policyController.policyQuery.isError ? (
-          <div className={styles.previewDraftNotice} role="alert">
-            <span>已保存策略重新读取失败，请重新读取后再预览。</span>
-            <Button
-              variant="outline"
-              disabled={policyController.policyQuery.isFetching}
-              onClick={() => {
-                void policyController.policyQuery.refetch()
-              }}
-            >
-              重新读取策略
-            </Button>
-          </div>
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-[13px] leading-6">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                已保存策略重新读取失败，请重新读取后再预览。
+              </span>
+              <Button
+                variant="outline"
+                disabled={policyController.policyQuery.isFetching}
+                onClick={() => {
+                  void policyController.policyQuery.refetch()
+                }}
+              >
+                重新读取策略
+              </Button>
+            </AlertDescription>
+          </Alert>
         ) : null}
         {policyController.previewError ? (
-          <p className={styles.formError} role="alert">
-            {policyController.previewError}。文件已保留，可重新生成。
-          </p>
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertDescription className="text-[13px] leading-6 [overflow-wrap:anywhere]">
+              {policyController.previewError}。文件已保留，可重新生成。
+            </AlertDescription>
+          </Alert>
         ) : null}
         {preview !== null ? (
           <div className={styles.previewResults}>
@@ -196,16 +208,24 @@ export function PolicyOverviewDialog({ policyController }: { policyController: I
           {policyController.statsQuery.isPending ? (
             <p role="status">正在读取入库概览…</p>
           ) : policyController.statsQuery.isError ? (
-            <div className={styles.fieldError} role="alert">
-              {formatApiError(policyController.statsQuery.error, '入库概览读取失败')}
-              <button
-                onClick={() => {
-                  void policyController.statsQuery.refetch()
-                }}
-              >
-                重新读取
-              </button>
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-[13px] leading-6">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  {formatApiError(policyController.statsQuery.error, '入库概览读取失败')}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    void policyController.statsQuery.refetch()
+                  }}
+                >
+                  重新读取
+                </Button>
+              </AlertDescription>
+            </Alert>
           ) : stats ? (
             <dl className={styles.statsList}>
               <div>

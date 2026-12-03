@@ -9,6 +9,7 @@ import { downloadBlob } from '@/lib/download'
 import { boundedNumberDraft } from '@/lib/number-draft-schema'
 import type { RagvizSimilarityCollection, RagvizSimilarityRequest } from '@/types'
 import { Button } from '@/components/ui/button'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   OperationalWorkspace,
   WorkspaceMetrics,
@@ -72,7 +73,7 @@ import {
   isSimilarityMatrixResult,
   readSimilarityItemId,
 } from '@/components/ragviz/similarity/utils'
-import { Eye, Filter, Grid3X3, Lock, Target } from '@/components/icons'
+import { AlertCircle, Eye, Filter, Grid3X3, Lock, Target } from '@/components/icons'
 import { toast } from 'sonner'
 
 const MAX_SIMILARITY_AXIS_ITEMS = 500
@@ -926,9 +927,12 @@ export function RagvizSimilarityWorkbench() {
                   </section>
                 </div>
                 {calculationErrors.length ? (
-                  <p className="text-[13px] text-destructive">
-                    {calculationErrors.map(({ message }) => message).join('；')}
-                  </p>
+                  <Alert variant="destructive" className="mt-2">
+                    <AlertCircle className="size-4" />
+                    <AlertDescription className="break-words">
+                      {calculationErrors.map(({ message }) => message).join('；')}
+                    </AlertDescription>
+                  </Alert>
                 ) : null}
               </fieldset>
             ) : null}
@@ -1089,7 +1093,7 @@ export function RagvizSimilarityWorkbench() {
                       <RightEmptyInfoCard
                         title="选中单元"
                         icon={<Grid3X3 className="size-5" />}
-                        description="点击热力图任意单元后，在这里查看坐标、相似度和 Top 相关项。"
+                        description="选择热力图单元格以查看详情。"
                       />
                     )
                   } else if (isDifferenceMode && differenceStats) {
@@ -1228,7 +1232,7 @@ export function RagvizSimilarityWorkbench() {
                       </div>
                     ) : (
                       <div className="rounded-[1.1rem] border border-dashed border-border/36 bg-card/54 p-4 text-xs leading-5 text-muted-foreground/70">
-                        点击热力图任意单元后，在这里查看坐标、相似度和 Top 相关项。
+                        选择热力图单元格以查看详情。
                       </div>
                     )}
                   </div>

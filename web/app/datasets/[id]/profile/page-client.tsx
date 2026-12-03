@@ -16,6 +16,7 @@ import {
 import { useParams } from 'next/navigation'
 import { toast } from 'sonner'
 import {
+  AlertCircle,
   BarChart3,
   Download,
   FileSearch,
@@ -25,6 +26,7 @@ import {
   RotateCcw,
   RefreshCw,
   Sparkles,
+  Upload,
 } from '@/components/icons'
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Tooltip, XAxis, YAxis } from 'recharts'
 
@@ -37,9 +39,11 @@ import {
 } from '@/components/ui/operational-workspace'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Panel } from '@/components/ui/panel'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
+import { SplitEmptyStudio } from '@/components/ui/split-empty-studio'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
@@ -96,6 +100,14 @@ const PROFILE_BUCKET_LABELS = {
   directory: '目录',
   quality_bucket: '质量桶',
 } as const
+const PROFILE_COMPOSITION_LABELS: Readonly<Record<string, string>> = {
+  scanned: '扫描版',
+  text: '文本版',
+  unknown: '未判定',
+  zh: '中文',
+  en: '英文',
+  mixed: '中英混合',
+}
 const profilePanelClass = styles.chartPanel
 const profileChartProps = { className: 'h-[220px]', minHeight: 220 } as const
 const profileSectionTitleClass = ws.sectionTitle
@@ -172,6 +184,147 @@ function ProfileBucketSelect({
         ))}
       </SelectContent>
     </Select>
+  )
+}
+
+type ProfileVisualizationRow = Readonly<{
+  key?: string | null
+  name: string
+  value: number
+  fill?: string
+}>
+
+function ProfileComposition({
+  rows,
+  label,
+  unit,
+  uppercaseNames = false,
+}: Readonly<{
+  rows: readonly ProfileVisualizationRow[]
+  label: string
+  unit: string
+  uppercaseNames?: boolean
+}>) {
+  const total = rows.reduce((sum, row) => sum + row.value, 0)
+  if (total === 0) return <p className={styles.chartEmpty}>暂无可展示的分布数据</p>
+
+  const displayRows = rows.map((row) => ({
+    ...row,
+    name: PROFILE_COMPOSITION_LABELS[row.name] ?? (uppercaseNames ? row.name.toUpperCase() : row.name),
+  }))
+  return (
+    <div className={styles.composition}>
+      <span className="sr-only">
+        共 {total.toLocaleString()} {unit}
+      </span>
+      <div className={styles.compositionVisual} aria-hidden="true">
+        <SafeResponsiveChart className={styles.compositionChart} minHeight={128}>
+          <PieChart>
+            <Tooltip
+              contentStyle={{
+                backgroundColor: 'hsl(var(--popover))',
+                color: 'hsl(var(--popover-foreground))',
+                borderColor: 'hsl(var(--border))',
+              }}
+              itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
+            />
+            <Pie
+              isAnimationActive={false}
+              data={displayRows}
+              dataKey="value"
+              nameKey="name"
+              innerRadius="64%"
+              outerRadius="92%"
+              paddingAngle={1.5}
+              stroke="hsl(var(--card))"
+              strokeWidth={2}
+            >
+              {displayRows.map((row, index) => (
+                <Cell key={`${row.key ?? row.name}-${index}`} fill={row.fill ?? 'hsl(var(--chart-1))'} />
+              ))}
+            </Pie>
+          </PieChart>
+        </SafeResponsiveChart>
+        <div className={styles.compositionTotal}>
+          <strong>{total.toLocaleString()}</strong>
+          <span>{unit}</span>
+        </div>
+      </div>
+      <ul className={styles.compositionLegend} aria-label={`${label}图例`}>
+        {displayRows.map((row, index) => {
+          const percentage = (row.value / total) * 100
+          return (
+            <li key={`${row.key ?? row.name}-${index}`}>
+              <span
+                className={styles.compositionSwatch}
+                style={{ backgroundColor: row.fill ?? 'hsl(var(--chart-1))' }}
+                aria-hidden="true"
+              />
+              <span className={styles.compositionName} title={row.name}>
+                {row.name}
+              </span>
+              <span className={styles.compositionValue}>
+                {row.value.toLocaleString()}
+                <small>{percentage.toLocaleString('zh-CN', { maximumFractionDigits: 1 })}%</small>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+function ProfileHistogram({
+  rows,
+  label,
+  color,
+  onOpen,
+}: Readonly<{
+  rows: readonly ProfileVisualizationRow[]
+  label: string
+  color: string
+  onOpen?: (key: string) => void
+}>) {
+  if (!rows.some((row) => row.value > 0)) return <p className={styles.chartEmpty}>暂无可展示的分布数据</p>
+  const max = Math.max(...rows.map((row) => row.value))
+
+  return (
+    <ol className={styles.histogram} aria-label={`${label}明细`}>
+      {rows.map((row, index) => {
+        const rowKey = row.key
+        const content = (
+          <>
+            <span className={styles.histogramLabel} title={row.name}>
+              {row.name}
+            </span>
+            <span className={styles.histogramTrack} aria-hidden="true">
+              <span
+                className={styles.histogramFill}
+                style={{ width: `${(row.value / max) * 100}%`, backgroundColor: row.fill ?? color }}
+              />
+            </span>
+            <span className={styles.histogramValue}>{row.value.toLocaleString()}</span>
+          </>
+        )
+        return (
+          <li key={`${row.key ?? row.name}-${index}`}>
+            {onOpen && rowKey ? (
+              <button
+                type="button"
+                className={styles.histogramRow}
+                aria-label={`查看${row.name}文档`}
+                onClick={() => onOpen(rowKey)}
+              >
+                {content}
+              </button>
+            ) : (
+              <div className={styles.histogramRow}>{content}</div>
+            )}
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 
@@ -814,11 +967,20 @@ function DatasetProfileWorkspace({ datasetId, sessionKey }: Readonly<{ datasetId
       </WorkspaceNotice>
     ) : null
 
+  const quietEmptyProfile =
+    summary !== null &&
+    !hasDocuments &&
+    !datasetQuery.isError &&
+    !summaryQuery.isError &&
+    !scanRunsQuery.isError &&
+    (scanRuns === undefined || scanRuns.length === 0)
+
   return (
     <AppFrame>
       <OperationalWorkspace
         title="数据画像"
         icon="dataset-profile"
+        mode={quietEmptyProfile ? 'canvas' : undefined}
         context={dataset?.name ?? (datasetQuery.isPending ? '正在读取数据集…' : '数据集未取得')}
         back={() => router.push('/datasets')}
         actions={
@@ -888,1038 +1050,954 @@ function DatasetProfileWorkspace({ datasetId, sessionKey }: Readonly<{ datasetId
           </>
         }
       >
-        <div className={styles.content}>
-          {((datasetQuery.isError || summaryQuery.isError) && summary !== null) ||
-          (!scanConfigOpen && scanSubmissionNotice !== null) ||
-          (scanPollError !== null && scanRunning) ||
-          (scanRunsQuery.isError && latestValidScan !== undefined) ? (
-            <WorkspaceNoticeStack ariaLabel="数据画像状态提示">
-              {(datasetQuery.isError || summaryQuery.isError) && summary !== null ? (
-                <WorkspaceNotice
-                  tone="warning"
-                  title="画像读取失败"
-                  error={datasetQuery.error ?? summaryQuery.error}
-                  fallbackMessage="画像读取失败"
-                  retry={() => {
-                    void datasetQuery.refetch()
-                    void summaryQuery.refetch()
-                  }}
-                  retryLabel="重新读取画像"
-                  pending={datasetQuery.isFetching || summaryQuery.isFetching}
-                />
-              ) : null}
-              {scanConfigOpen ? null : scanSubmissionNotice}
-              {scanPollError !== null && scanRunning ? (
-                <WorkspaceNotice
-                  tone="warning"
-                  title="扫描状态读取异常"
-                  retry={() => setScanPollFailure(null)}
-                  retryLabel="继续读取扫描状态"
-                >
-                  {scanPollError}。后台任务可能仍在运行。
-                </WorkspaceNotice>
-              ) : null}
-              {scanRunsQuery.isError && latestValidScan !== undefined ? (
-                <WorkspaceNotice
-                  tone="warning"
-                  title="扫描记录更新失败，保留上次有效结果"
-                  error={scanRunsQuery.error}
-                  fallbackMessage="扫描记录读取失败"
-                  retry={() => void scanRunsQuery.refetch()}
-                  retryLabel="重新读取扫描历史"
-                  pending={scanRunsQuery.isFetching}
-                />
-              ) : null}
-            </WorkspaceNoticeStack>
-          ) : null}
-          {(datasetQuery.isError || summaryQuery.isError) && summary === null ? (
-            <WorkspaceNotice
-              retry={() => {
-                void datasetQuery.refetch()
-                void summaryQuery.refetch()
-              }}
-              retryLabel="重新读取画像"
-              pending={datasetQuery.isFetching || summaryQuery.isFetching}
-            >
-              {formatApiError(datasetQuery.error ?? summaryQuery.error, '画像读取失败')}
-            </WorkspaceNotice>
-          ) : null}
-          {summary === null || charts === undefined ? (
-            <div className={styles.loading} role="status">
-              {summaryQuery.isPending ? '正在读取数据画像…' : '当前画像暂不可用。'}
-            </div>
-          ) : (
-            <Tabs value={view} onValueChange={setView}>
-              <TabsList className={ws.tabList} aria-label="数据画像视图">
-                <TabsTrigger value="overview">问题与概览</TabsTrigger>
-                <TabsTrigger value="distribution">分布分析</TabsTrigger>
-                <TabsTrigger value="history">扫描历史</TabsTrigger>
-              </TabsList>
-              {profileGate && view !== 'history' ? (
-                <TabsContent value={view} className={ws.tabContent}>
-                  {profileGate}
-                </TabsContent>
-              ) : (
-                <>
-                  <TabsContent value="overview" className={ws.tabContent}>
-                    <dl className={styles.metrics}>
-                      {[
-                        { label: '文档总数', value: summary.total_documents.toLocaleString(), unit: '篇' },
-                        { label: '总存储体积', value: totalSizeLabel, unit: '' },
-                        {
-                          label: '正文长度中位数',
-                          value: summary.length_percentiles.p50.toLocaleString(),
-                          unit: '字符',
-                        },
-                        { label: '正文长度 P90', value: summary.length_percentiles.p90.toLocaleString(), unit: '字符' },
-                        { label: '扫描版 PDF', value: scannedPdfCount, unit: '份' },
-                      ].map(({ label, value, unit }) => (
-                        <div key={label}>
-                          <dt>{label}</dt>
-                          <dd>
-                            <span>{value}</span>
-                            {unit ? <small>{unit}</small> : null}
-                          </dd>
+        {quietEmptyProfile ? (
+          <SplitEmptyStudio
+            ariaLabel="数据画像空状态"
+            illustration={<BarChart3 />}
+            title="先上传入库文档"
+            description="文档入库后才能运行深度扫描，查看内容分布、质量异常与扫描历史。"
+            actions={
+              <>
+                <Button asChild className="bg-accent text-accent-foreground hover:bg-accent/90">
+                  <Link href={uploadHref}>
+                    <Upload className="size-3.5" aria-hidden="true" />
+                    上传入库文档
+                  </Link>
+                </Button>
+                <Button asChild variant="outline">
+                  <Link href={`/datasets/${encodeURIComponent(datasetId)}/precheck`}>
+                    <FileSearch className="size-3.5" aria-hidden="true" />
+                    文档预检
+                  </Link>
+                </Button>
+              </>
+            }
+            stepsHeading="画像分析步骤"
+            steps={[
+              {
+                index: '01',
+                title: '上传并入库文档',
+                description: '先在入库管理上传目标文档并完成基础解析与切块',
+              },
+              {
+                index: '02',
+                title: '运行深度扫描',
+                description: '对已入库文档扫描正文长度、扫描件占比与解析质量风险',
+              },
+              {
+                index: '03',
+                title: '查看分布与导出报告',
+                description: '按类型与长度分桶下钻查看文档，支持导出 JSON 或脱敏 HTML 报告',
+              },
+            ]}
+            shortcutsHeading="常用入口"
+            shortcuts={[
+              {
+                key: 'precheck',
+                icon: <FileSearch />,
+                title: '文档预检',
+                description: '入库前先扫描源目录格式、重复度与文本质量风险',
+                href: `/datasets/${encodeURIComponent(datasetId)}/precheck`,
+              },
+              {
+                key: 'ingestion',
+                icon: <Ingestion />,
+                title: '入库策略',
+                description: '查看并调整当前数据集的解析与治理规则',
+                href: `/datasets/${encodeURIComponent(datasetId)}/ingestion`,
+              },
+            ]}
+          />
+        ) : (
+          <div className={styles.content}>
+            {((datasetQuery.isError || summaryQuery.isError) && summary !== null) ||
+            (!scanConfigOpen && scanSubmissionNotice !== null) ||
+            (scanPollError !== null && scanRunning) ||
+            (scanRunsQuery.isError && latestValidScan !== undefined) ? (
+              <WorkspaceNoticeStack ariaLabel="数据画像状态提示">
+                {(datasetQuery.isError || summaryQuery.isError) && summary !== null ? (
+                  <WorkspaceNotice
+                    tone="warning"
+                    title="画像读取失败"
+                    error={datasetQuery.error ?? summaryQuery.error}
+                    fallbackMessage="画像读取失败"
+                    retry={() => {
+                      void datasetQuery.refetch()
+                      void summaryQuery.refetch()
+                    }}
+                    retryLabel="重新读取画像"
+                    pending={datasetQuery.isFetching || summaryQuery.isFetching}
+                  />
+                ) : null}
+                {scanConfigOpen ? null : scanSubmissionNotice}
+                {scanPollError !== null && scanRunning ? (
+                  <WorkspaceNotice
+                    tone="warning"
+                    title="扫描状态读取异常"
+                    retry={() => setScanPollFailure(null)}
+                    retryLabel="继续读取扫描状态"
+                  >
+                    {scanPollError}。后台任务可能仍在运行。
+                  </WorkspaceNotice>
+                ) : null}
+                {scanRunsQuery.isError && latestValidScan !== undefined ? (
+                  <WorkspaceNotice
+                    tone="warning"
+                    title="扫描记录更新失败，保留上次有效结果"
+                    error={scanRunsQuery.error}
+                    fallbackMessage="扫描记录读取失败"
+                    retry={() => void scanRunsQuery.refetch()}
+                    retryLabel="重新读取扫描历史"
+                    pending={scanRunsQuery.isFetching}
+                  />
+                ) : null}
+              </WorkspaceNoticeStack>
+            ) : null}
+            {(datasetQuery.isError || summaryQuery.isError) && summary === null ? (
+              <WorkspaceNotice
+                retry={() => {
+                  void datasetQuery.refetch()
+                  void summaryQuery.refetch()
+                }}
+                retryLabel="重新读取画像"
+                pending={datasetQuery.isFetching || summaryQuery.isFetching}
+              >
+                {formatApiError(datasetQuery.error ?? summaryQuery.error, '画像读取失败')}
+              </WorkspaceNotice>
+            ) : null}
+            {summary === null || charts === undefined ? (
+              <div className={styles.loading} role="status">
+                {summaryQuery.isPending ? '正在读取数据画像…' : '当前画像暂不可用。'}
+              </div>
+            ) : (
+              <Tabs value={view} onValueChange={setView}>
+                <TabsList className={ws.tabList} aria-label="数据画像视图">
+                  <TabsTrigger value="overview">问题与概览</TabsTrigger>
+                  <TabsTrigger value="distribution">分布分析</TabsTrigger>
+                  <TabsTrigger value="history">扫描历史</TabsTrigger>
+                </TabsList>
+                {profileGate && view !== 'history' ? (
+                  <TabsContent value={view} className={ws.tabContent}>
+                    {profileGate}
+                  </TabsContent>
+                ) : (
+                  <>
+                    <TabsContent value="overview" className={ws.tabContent}>
+                      <dl className={styles.metrics}>
+                        {[
+                          { label: '文档总数', value: summary.total_documents.toLocaleString(), unit: '篇' },
+                          { label: '总存储体积', value: totalSizeLabel, unit: '' },
+                          {
+                            label: '正文长度中位数',
+                            value: summary.length_percentiles.p50.toLocaleString(),
+                            unit: '字符',
+                          },
+                          {
+                            label: '正文长度 P90',
+                            value: summary.length_percentiles.p90.toLocaleString(),
+                            unit: '字符',
+                          },
+                          { label: '扫描版 PDF', value: scannedPdfCount, unit: '份' },
+                        ].map(({ label, value, unit }) => (
+                          <div key={label}>
+                            <dt>{label}</dt>
+                            <dd>
+                              <span>{value}</span>
+                              {unit ? <small>{unit}</small> : null}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                      <section className={ws.section}>
+                        <div className={ws.sectionHeading}>
+                          <h2 className={ws.sectionTitle}>问题清单</h2>
+                          {charts.activeFindings.length ? (
+                            <span className={ws.muted}>{charts.activeFindings.length} 类问题</span>
+                          ) : null}
                         </div>
-                      ))}
-                    </dl>
-                    <section className={ws.section}>
-                      <div className={ws.sectionHeading}>
-                        <h2 className={ws.sectionTitle}>问题清单</h2>
                         {charts.activeFindings.length ? (
-                          <span className={ws.muted}>{charts.activeFindings.length} 类问题</span>
+                          <div className={ws.tableScroll}>
+                            <table className={ws.table} aria-label="画像问题清单">
+                              <thead>
+                                <tr>
+                                  <th>问题与说明</th>
+                                  <th>级别</th>
+                                  <th>命中文件</th>
+                                  <th>
+                                    <span className="sr-only">操作</span>
+                                  </th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {charts.activeFindings.map((finding) => (
+                                  <tr key={finding.key}>
+                                    <td>
+                                      <strong className="font-medium">{finding.label}</strong>
+                                      {finding.description ? <p>{finding.description}</p> : null}
+                                    </td>
+                                    <td>
+                                      <span
+                                        className={
+                                          finding.severity === 'error'
+                                            ? 'text-destructive'
+                                            : finding.severity === 'warning'
+                                              ? ws.warning
+                                              : ws.muted
+                                        }
+                                      >
+                                        {finding.severity === 'error'
+                                          ? '错误'
+                                          : finding.severity === 'warning'
+                                            ? '注意'
+                                            : '提示'}
+                                      </span>
+                                    </td>
+                                    <td className="tabular-nums">{finding.count}</td>
+                                    <td className="text-right">
+                                      <Button
+                                        variant="ghost"
+                                        aria-label={`查看${finding.label}文件`}
+                                        onClick={() => openFinding(finding)}
+                                      >
+                                        查看文件
+                                      </Button>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        ) : (
+                          <p className={ws.muted}>当前画像没有问题命中记录。</p>
+                        )}
+                        {charts.zeroFindings.length ? (
+                          <details className="mt-4 text-sm">
+                            <summary className="cursor-pointer text-muted-foreground">
+                              未命中的问题类型 · {charts.zeroFindings.length} 项
+                            </summary>
+                            <p className="mt-2 text-xs text-muted-foreground">未采集的检测指标不计为通过。</p>
+                            <div className="mt-3 flex flex-wrap gap-3">
+                              {charts.zeroFindings.map((finding) => (
+                                <span key={finding.key}>{finding.label}</span>
+                              ))}
+                            </div>
+                          </details>
                         ) : null}
-                      </div>
-                      {charts.activeFindings.length ? (
-                        <div className={ws.tableScroll}>
-                          <table className={ws.table} aria-label="画像问题清单">
-                            <thead>
+                      </section>
+                      <section className={ws.section}>
+                        <h2 className={ws.sectionTitle}>最近有效扫描</h2>
+                        <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
+                          <time dateTime={latestValidScan?.finished_at ?? undefined}>{completedAtLabel}</time>
+                          <span className="text-muted-foreground">统计更新于 {generatedAtLabel}</span>
+                          {scanRunning && effectiveScanRun !== null ? <span>{effectiveScanRun.progress}%</span> : null}
+                        </div>
+                        {effectiveScanRun !== null && effectiveScanRun.error_message !== null ? (
+                          <Alert variant="destructive" className="mt-3">
+                            <AlertCircle className="size-4" />
+                            <AlertDescription className="break-words text-sm">
+                              <span className="font-medium">
+                                最近一次扫描尝试{formatProfileRunStatus(effectiveScanRun.status)}：
+                              </span>
+                              {effectiveScanRun.error_message}
+                            </AlertDescription>
+                          </Alert>
+                        ) : null}
+                      </section>
+                    </TabsContent>
+                    <TabsContent value="distribution" className={ws.tabContent}>
+                      <Tabs defaultValue="documents">
+                        <TabsList className={styles.segmentedTabs} aria-label="分布分析分类">
+                          <TabsTrigger value="documents">文档分布</TabsTrigger>
+                          <TabsTrigger value="chunks">切片质量</TabsTrigger>
+                          <TabsTrigger value="risk">解析与风险</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="documents" className={ws.tabContent}>
+                          <ProfileDistribution
+                            categories={[
+                              '格式分布',
+                              '状态分布',
+                              '长度分布',
+                              'PDF 扫描占比',
+                              '文件大小分布',
+                              '页数分布',
+                              '语言分布',
+                              '目录分布',
+                            ]}
+                            hasData={[
+                              charts.fileTypes,
+                              charts.statuses,
+                              charts.lengths,
+                              charts.pdfScans,
+                              charts.fileSizes,
+                              charts.pageCounts,
+                              charts.languages,
+                              charts.directories,
+                            ].some((rows) => rows.some((row) => row.value > 0))}
+                            description={distributionEmptyDescription}
+                          >
+                            <Panel variant="seamless" className={cn(profilePanelClass, styles.widePanel)}>
+                              <ProfileCardHeader title="格式分布" caption="文件类型占比" />
+                              <ProfileComposition
+                                rows={charts.fileTypes}
+                                label="格式分布"
+                                unit="篇文档"
+                                uppercaseNames
+                              />
+                            </Panel>
+                            <Panel variant="seamless" className={cn(profilePanelClass, styles.narrowPanel)}>
+                              <ProfileCardHeader title="状态分布" caption="按文档处理状态聚合" />
+                              <ProfileComposition rows={charts.statuses} label="状态分布" unit="篇文档" />
+                            </Panel>
+                            <Panel variant="seamless" className={cn(profilePanelClass, styles.widePanel)}>
+                              <ProfileCardHeader title="长度分布" caption="按字符长度区间统计" />
+                              <ProfileHistogram rows={charts.lengths} label="长度分布" color="hsl(var(--chart-2))" />
+                            </Panel>
+                            <Panel variant="seamless" className={cn(profilePanelClass, styles.narrowPanel)}>
+                              <ProfileCardHeader title="PDF 扫描占比" caption="扫描件、文本型与未知类型" />
+                              <ProfileComposition rows={charts.pdfScans} label="PDF 扫描占比" unit="份 PDF" />
+                            </Panel>
+                            <Panel variant="seamless" className={cn(profilePanelClass, styles.widePanel)}>
+                              <ProfileCardHeader title="文件大小分布" caption="用于发现异常大文件或碎片文件" />
+                              <ProfileHistogram
+                                rows={charts.fileSizes}
+                                label="文件大小分布"
+                                color="hsl(var(--chart-3))"
+                              />
+                            </Panel>
+                            <Panel variant="seamless" className={cn(profilePanelClass, styles.narrowPanel)}>
+                              <ProfileCardHeader title="页数分布" caption="PDF / Office 页数画像" />
+                              <ProfileHistogram rows={charts.pageCounts} label="页数分布" color="hsl(var(--chart-7))" />
+                            </Panel>
+                            <Panel variant="seamless" className={cn(profilePanelClass, styles.narrowPanel)}>
+                              <ProfileCardHeader title="语言分布" caption="中文、英文、混合和未知语言占比" />
+                              <ProfileComposition rows={charts.languages} label="语言分布" unit="篇文档" />
+                            </Panel>
+                            <Panel variant="seamless" className={cn(profilePanelClass, styles.widePanel)}>
+                              <ProfileCardHeader
+                                title="目录分布"
+                                action={
+                                  <ProfileBucketSelect
+                                    label="选择目录"
+                                    rows={charts.directories}
+                                    onOpen={(key) => openBucket('directory', key)}
+                                  />
+                                }
+                              />
+                              <ProfileHistogram
+                                rows={charts.directories}
+                                label="目录分布"
+                                color="hsl(var(--chart-5))"
+                                onOpen={(key) => openBucket('directory', key)}
+                              />
+                            </Panel>
+                          </ProfileDistribution>
+                        </TabsContent>
+                        <TabsContent value="chunks" className={ws.tabContent}>
+                          <ProfileDistribution
+                            categories={['切片数量分布', '平均切片长度', '切片长度分布', '切块目标检查']}
+                            hasData={
+                              [charts.chunkCounts, charts.averageChunkChars, charts.chunkLengths].some((rows) =>
+                                rows.some((row) => row.value > 0),
+                              ) || charts.chunkTargets.length > 0
+                            }
+                            description={distributionEmptyDescription}
+                          >
+                            <Panel variant="seamless" className={profilePanelClass}>
+                              <ProfileCardHeader title="切片数量分布" caption="每个文档生成的切片数量" />
+                              <ProfileChart rows={charts.chunkCounts}>
+                                <BarChart data={charts.chunkCounts}>
+                                  <CartesianGrid strokeDasharray="3 3" />
+                                  <XAxis dataKey="name" fontSize={12} />
+                                  <YAxis allowDecimals={false} fontSize={12} />
+                                  <Tooltip
+                                    contentStyle={{
+                                      backgroundColor: 'hsl(var(--popover))',
+                                      color: 'hsl(var(--popover-foreground))',
+                                      borderColor: 'hsl(var(--border))',
+                                    }}
+                                    itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
+                                  />
+                                  <Bar
+                                    isAnimationActive={false}
+                                    dataKey="value"
+                                    fill="hsl(var(--chart-4))"
+                                    radius={[6, 6, 0, 0]}
+                                  />
+                                </BarChart>
+                              </ProfileChart>
+                            </Panel>
+                            <Panel variant="seamless" className={profilePanelClass}>
+                              <ProfileCardHeader title="平均切片长度" caption="按文档聚合的平均切片长度" />
+                              <ProfileChart rows={charts.averageChunkChars}>
+                                <BarChart data={charts.averageChunkChars}>
+                                  <CartesianGrid strokeDasharray="3 3" />
+                                  <XAxis dataKey="name" fontSize={12} />
+                                  <YAxis allowDecimals={false} fontSize={12} />
+                                  <Tooltip
+                                    contentStyle={{
+                                      backgroundColor: 'hsl(var(--popover))',
+                                      color: 'hsl(var(--popover-foreground))',
+                                      borderColor: 'hsl(var(--border))',
+                                    }}
+                                    itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
+                                  />
+                                  <Bar
+                                    isAnimationActive={false}
+                                    dataKey="value"
+                                    fill="hsl(var(--chart-2))"
+                                    radius={[6, 6, 0, 0]}
+                                  />
+                                </BarChart>
+                              </ProfileChart>
+                            </Panel>
+                            <Panel variant="seamless" className={profilePanelClass}>
+                              <ProfileCardHeader title="切片长度分布" caption="按切片粒度统计字符长度" />
+                              <ProfileChart rows={charts.chunkLengths}>
+                                <BarChart data={charts.chunkLengths}>
+                                  <CartesianGrid strokeDasharray="3 3" />
+                                  <XAxis dataKey="name" fontSize={12} />
+                                  <YAxis allowDecimals={false} fontSize={12} />
+                                  <Tooltip
+                                    contentStyle={{
+                                      backgroundColor: 'hsl(var(--popover))',
+                                      color: 'hsl(var(--popover-foreground))',
+                                      borderColor: 'hsl(var(--border))',
+                                    }}
+                                    itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
+                                  />
+                                  <Bar
+                                    isAnimationActive={false}
+                                    dataKey="value"
+                                    fill="hsl(var(--chart-6))"
+                                    radius={[6, 6, 0, 0]}
+                                  />
+                                </BarChart>
+                              </ProfileChart>
+                            </Panel>
+                            <Panel variant="seamless" className={cn(profilePanelClass, 'lg:col-span-2')}>
+                              <div className="mb-3 flex items-start justify-between gap-4">
+                                <div>
+                                  <div className={profileSectionTitleClass}>切块目标检查</div>
+                                  <div className={profileSectionCaptionClass}>
+                                    检查 token 分布、正文覆盖和重叠成本；缺统计只提示补采集，不代表入库失败。
+                                  </div>
+                                </div>
+                                <Badge
+                                  variant="outline"
+                                  className="shrink-0 border-border bg-card/70 px-2 py-0.5 text-xs font-mono text-muted-foreground"
+                                >
+                                  可选门禁
+                                </Badge>
+                              </div>
+
+                              {charts.chunkTargets.length > 0 ? (
+                                <div className="grid gap-2 md:grid-cols-3">
+                                  {charts.chunkTargets.map((target) => (
+                                    <div
+                                      key={target.key}
+                                      className={cn(
+                                        'relative overflow-hidden rounded-xl border bg-card/60 px-2.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] dark:bg-muted/20',
+                                        target.status === 'fail'
+                                          ? 'border-destructive/30'
+                                          : target.status === 'warn'
+                                            ? 'border-warning/30'
+                                            : 'border-border/60 dark:border-border/60',
+                                      )}
+                                    >
+                                      <div
+                                        className={cn(
+                                          'absolute inset-y-2 left-0 w-1 rounded-r-full',
+                                          target.status === 'fail'
+                                            ? 'bg-destructive'
+                                            : target.status === 'warn'
+                                              ? 'bg-warning'
+                                              : 'bg-info/30',
+                                        )}
+                                      />
+                                      <div className="min-w-0">
+                                        <div className="flex min-w-0 items-center gap-1.5 pl-2">
+                                          <div className="truncate text-[12px] font-semibold text-foreground/85">
+                                            {formatChunkTargetLabel(target.label)}
+                                          </div>
+                                          <Badge
+                                            variant={targetBadgeVariant(target.status)}
+                                            className="h-5 shrink-0 px-1.5 text-xs font-mono uppercase"
+                                          >
+                                            {target.status}
+                                          </Badge>
+                                        </div>
+                                        {target.message !== null ? (
+                                          <div className="mt-1 line-clamp-2 pl-2 text-xs leading-4 text-muted-foreground text-pretty">
+                                            {target.message}
+                                          </div>
+                                        ) : null}
+                                      </div>
+
+                                      {target.suggestions.length > 0 ? (
+                                        <div className="mt-2 rounded-lg bg-muted/40 px-2.5 py-1.5 text-xs leading-4 text-muted-foreground/70 dark:bg-muted/30">
+                                          {target.suggestions[0]}
+                                          {target.suggestions.length > 1 ? (
+                                            <span className="ml-1 text-muted-foreground/45">
+                                              +{target.suggestions.length - 1}
+                                            </span>
+                                          ) : null}
+                                        </div>
+                                      ) : null}
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <div className="py-8 text-center text-xs text-muted-foreground">
+                                  运行深度扫描后查看切块指标
+                                </div>
+                              )}
+                            </Panel>
+                          </ProfileDistribution>
+                        </TabsContent>
+                        <TabsContent value="risk" className={ws.tabContent}>
+                          <ProfileDistribution
+                            categories={['解析质量分布', '解析路由', '质量桶分布', 'PII 命中', '密钥 / Token 命中']}
+                            hasData={
+                              [
+                                charts.parseQuality,
+                                charts.parsingBackends,
+                                charts.qualityBuckets,
+                                charts.pii,
+                                charts.secrets,
+                              ].some((rows) => rows.some((row) => row.value > 0)) ||
+                              summary.parsing_provenance.docs_with_provenance > 0 ||
+                              summary.parsing_provenance.fallback_docs > 0 ||
+                              [
+                                summary.parsing_provenance.elapsed_ms_percentiles.p25,
+                                summary.parsing_provenance.elapsed_ms_percentiles.p50,
+                                summary.parsing_provenance.elapsed_ms_percentiles.p75,
+                                summary.parsing_provenance.elapsed_ms_percentiles.p90,
+                                summary.parsing_provenance.elapsed_ms_percentiles.p99,
+                              ].some((value) => value > 0)
+                            }
+                            description={distributionEmptyDescription}
+                          >
+                            <Panel variant="seamless" className={profilePanelClass}>
+                              <ProfileCardHeader
+                                title="解析质量分布"
+                                caption="解析文本质量评分区间"
+                                action={
+                                  parseLowQualityFinding ? (
+                                    <Button
+                                      variant="outline"
+                                      className="h-8 px-2 gap-1 text-xs"
+                                      onClick={() => detachPromise(openFinding(parseLowQualityFinding))}
+                                    >
+                                      <FileSearch className="w-3.5 h-3.5" />
+                                      低质量
+                                    </Button>
+                                  ) : null
+                                }
+                              />
+                              <ProfileChart rows={charts.parseQuality}>
+                                <BarChart data={charts.parseQuality}>
+                                  <CartesianGrid strokeDasharray="3 3" />
+                                  <XAxis dataKey="name" fontSize={12} />
+                                  <YAxis allowDecimals={false} fontSize={12} />
+                                  <Tooltip
+                                    contentStyle={{
+                                      backgroundColor: 'hsl(var(--popover))',
+                                      color: 'hsl(var(--popover-foreground))',
+                                      borderColor: 'hsl(var(--border))',
+                                    }}
+                                    itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
+                                  />
+                                  <Bar
+                                    isAnimationActive={false}
+                                    dataKey="value"
+                                    fill="hsl(var(--chart-1))"
+                                    radius={[6, 6, 0, 0]}
+                                  />
+                                </BarChart>
+                              </ProfileChart>
+                            </Panel>
+                            <Panel variant="seamless" className={profilePanelClass}>
+                              <ProfileCardHeader title="解析路由" />
+
+                              <ProfileChart rows={charts.parsingBackends}>
+                                <BarChart data={charts.parsingBackends}>
+                                  <CartesianGrid strokeDasharray="3 3" />
+                                  <XAxis dataKey="name" fontSize={12} />
+                                  <YAxis allowDecimals={false} fontSize={12} />
+                                  <Tooltip
+                                    contentStyle={{
+                                      backgroundColor: 'hsl(var(--popover))',
+                                      color: 'hsl(var(--popover-foreground))',
+                                      borderColor: 'hsl(var(--border))',
+                                    }}
+                                    itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
+                                  />
+                                  <Bar
+                                    isAnimationActive={false}
+                                    dataKey="value"
+                                    fill="hsl(var(--chart-1))"
+                                    radius={[6, 6, 0, 0]}
+                                  />
+                                </BarChart>
+                              </ProfileChart>
+
+                              <div className="mt-2 grid grid-cols-2 gap-2">
+                                <div className="rounded-lg border border-border/50 bg-muted/20 p-2">
+                                  <div className="text-xs text-muted-foreground">覆盖文档</div>
+                                  <div className="mt-0.5 font-mono text-xs font-semibold tabular-nums">
+                                    {summary.parsing_provenance.docs_with_provenance}
+                                  </div>
+                                </div>
+                                <div className="rounded-lg border border-border/50 bg-muted/20 p-2">
+                                  <div className="text-xs text-muted-foreground">后备解析</div>
+                                  <div className="mt-0.5 font-mono text-xs font-semibold tabular-nums">
+                                    {summary.parsing_provenance.fallback_docs}
+                                  </div>
+                                </div>
+                                <div className="rounded-lg border border-border/50 bg-muted/20 p-2">
+                                  <div className="text-xs text-muted-foreground">P50 耗时 ms</div>
+                                  <div className="mt-0.5 font-mono text-xs font-semibold tabular-nums">
+                                    {summary.parsing_provenance.elapsed_ms_percentiles.p50}
+                                  </div>
+                                </div>
+                                <div className="rounded-lg border border-border/50 bg-muted/20 p-2">
+                                  <div className="text-xs text-muted-foreground">P90 耗时 ms</div>
+                                  <div className="mt-0.5 font-mono text-xs font-semibold tabular-nums">
+                                    {summary.parsing_provenance.elapsed_ms_percentiles.p90}
+                                  </div>
+                                </div>
+
+                                <div className="rounded-lg border border-border/50 bg-muted/20 p-2">
+                                  <div className="text-xs text-muted-foreground">后备率</div>
+                                  <div className="mt-0.5 font-mono text-xs font-semibold tabular-nums">
+                                    {charts.fallbackRate === null ? '-' : `${(charts.fallbackRate * 100).toFixed(1)}%`}
+                                  </div>
+                                </div>
+                              </div>
+                            </Panel>
+                            <Panel variant="seamless" className={profilePanelClass}>
+                              <ProfileCardHeader
+                                title="质量桶分布"
+                                action={
+                                  <ProfileBucketSelect
+                                    label="选择质量桶"
+                                    rows={charts.qualityBuckets}
+                                    onOpen={(key) => openBucket('quality_bucket', key)}
+                                  />
+                                }
+                              />
+                              <ProfileChart rows={charts.qualityBuckets}>
+                                <BarChart data={charts.qualityBuckets}>
+                                  <CartesianGrid strokeDasharray="3 3" />
+                                  <XAxis dataKey="name" fontSize={12} interval={0} />
+                                  <YAxis allowDecimals={false} fontSize={12} />
+                                  <Tooltip
+                                    contentStyle={{
+                                      backgroundColor: 'hsl(var(--popover))',
+                                      color: 'hsl(var(--popover-foreground))',
+                                      borderColor: 'hsl(var(--border))',
+                                    }}
+                                    itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
+                                  />
+                                  <Bar
+                                    dataKey="value"
+                                    fill="hsl(var(--chart-2))"
+                                    radius={[6, 6, 0, 0]}
+                                    cursor="pointer"
+                                    onClick={(entry) => openBucket('quality_bucket', entry.payload.key)}
+                                  />
+                                </BarChart>
+                              </ProfileChart>
+                            </Panel>
+                            <Panel variant="seamless" className={profilePanelClass}>
+                              <ProfileCardHeader title="PII 命中" caption="手机号、邮箱、身份证等敏感信息次数" />
+                              <ProfileChart rows={charts.pii}>
+                                <BarChart data={charts.pii}>
+                                  <CartesianGrid strokeDasharray="3 3" />
+                                  <XAxis dataKey="name" fontSize={12} />
+                                  <YAxis allowDecimals={false} fontSize={12} />
+                                  <Tooltip
+                                    contentStyle={{
+                                      backgroundColor: 'hsl(var(--popover))',
+                                      color: 'hsl(var(--popover-foreground))',
+                                      borderColor: 'hsl(var(--border))',
+                                    }}
+                                    itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
+                                  />
+                                  <Bar
+                                    isAnimationActive={false}
+                                    dataKey="value"
+                                    fill="hsl(var(--chart-4))"
+                                    radius={[6, 6, 0, 0]}
+                                  />
+                                </BarChart>
+                              </ProfileChart>
+                            </Panel>
+                            <Panel variant="seamless" className={profilePanelClass}>
+                              <ProfileCardHeader title="密钥 / Token 命中" caption="疑似密钥、Token 和凭证命中次数" />
+                              <ProfileChart rows={charts.secrets}>
+                                <BarChart data={charts.secrets}>
+                                  <CartesianGrid strokeDasharray="3 3" />
+                                  <XAxis dataKey="name" fontSize={12} />
+                                  <YAxis allowDecimals={false} fontSize={12} />
+                                  <Tooltip
+                                    contentStyle={{
+                                      backgroundColor: 'hsl(var(--popover))',
+                                      color: 'hsl(var(--popover-foreground))',
+                                      borderColor: 'hsl(var(--border))',
+                                    }}
+                                    itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
+                                  />
+                                  <Bar
+                                    isAnimationActive={false}
+                                    dataKey="value"
+                                    fill="hsl(var(--chart-6))"
+                                    radius={[6, 6, 0, 0]}
+                                  />
+                                </BarChart>
+                              </ProfileChart>
+                            </Panel>
+                          </ProfileDistribution>
+                        </TabsContent>
+                      </Tabs>
+                    </TabsContent>
+                  </>
+                )}
+                <TabsContent value="history" className={ws.tabContent}>
+                  <div className={styles.historyActions}>
+                    <Button
+                      variant="ghost"
+                      disabled={scanRunsQuery.isFetching}
+                      onClick={() => {
+                        void scanRunsQuery.refetch()
+                      }}
+                    >
+                      重新读取扫描历史
+                    </Button>
+                  </div>
+                  {scanRunsQuery.isError && latestValidScan === undefined ? (
+                    <WorkspaceNotice
+                      retry={() => {
+                        void scanRunsQuery.refetch()
+                      }}
+                      pending={scanRunsQuery.isFetching}
+                    >
+                      {scanRuns === undefined ? null : '更新失败，保留上次完整历史与选择。'}
+                      {formatApiError(scanRunsQuery.error, '扫描历史读取失败')}
+                    </WorkspaceNotice>
+                  ) : null}
+                  {scanRunsQuery.isFetching && scanRuns !== undefined ? (
+                    <p role="status" className={ws.muted}>
+                      正在重新读取历史，当前显示上次完整结果。
+                    </p>
+                  ) : null}
+                  {scanRuns === undefined || completedRuns === undefined ? (
+                    <div className={styles.loading} role="status">
+                      {scanRunsQuery.isPending ? '正在读取完整扫描历史…' : '扫描历史暂不可用。'}
+                    </div>
+                  ) : scanRuns.length === 0 ? (
+                    <EmptyState
+                      icon={BarChart3}
+                      title="尚无扫描记录"
+                      description={hasDocuments ? '首次扫描完成后可查看记录。' : '文档入库后才能扫描。'}
+                      className={styles.guide}
+                    >
+                      {hasDocuments ? (
+                        <Button className={styles.primaryAction} onClick={() => setScanConfigOpen(true)}>
+                          配置深度扫描
+                        </Button>
+                      ) : (
+                        <Button className={styles.primaryAction} asChild>
+                          <Link href={uploadHref}>上传入库文档</Link>
+                        </Button>
+                      )}
+                    </EmptyState>
+                  ) : (
+                    <div id="prof-history">
+                      <Panel variant="seamless" className={styles.historyPanel}>
+                        <div className="mb-3">
+                          <div>
+                            <p className={profileSectionCaptionClass}>查看历史扫描记录，并对比两次扫描的指标变化。</p>
+                          </div>
+                        </div>
+
+                        <div className={cn(ws.tableScroll, styles.scanTable)}>
+                          <table aria-label="数据集画像扫描运行记录" className="w-full text-left text-xs">
+                            <thead className="bg-muted/40 text-muted-foreground">
                               <tr>
-                                <th>问题与说明</th>
-                                <th>级别</th>
-                                <th>命中文件</th>
-                                <th>
-                                  <span className="sr-only">操作</span>
-                                </th>
+                                <th className="px-2 py-1.5 font-medium">创建时间</th>
+                                <th className="px-2 py-1.5 font-medium">状态</th>
+                                <th className="px-2 py-1.5 font-medium">进度</th>
+                                <th className="px-2 py-1.5 font-medium">配置</th>
+                                <th className="px-2 py-1.5 font-medium">错误</th>
                               </tr>
                             </thead>
                             <tbody>
-                              {charts.activeFindings.map((finding) => (
-                                <tr key={finding.key}>
-                                  <td>
-                                    <strong className="font-medium">{finding.label}</strong>
-                                    {finding.description ? <p>{finding.description}</p> : null}
+                              {scanRuns.map((r) => (
+                                <tr key={r.id} className="border-t border-border/60">
+                                  <td className="px-2 py-1.5 font-mono text-xs">
+                                    {r.created_at ? formatDate(r.created_at) : '-'}
                                   </td>
-                                  <td>
-                                    <span
-                                      className={
-                                        finding.severity === 'error'
-                                          ? 'text-destructive'
-                                          : finding.severity === 'warning'
-                                            ? ws.warning
-                                            : ws.muted
-                                      }
-                                    >
-                                      {finding.severity === 'error'
-                                        ? '错误'
-                                        : finding.severity === 'warning'
-                                          ? '注意'
-                                          : '提示'}
-                                    </span>
+                                  <td className="px-2 py-1.5">
+                                    <Badge variant="outline" className="font-mono text-xs">
+                                      {formatProfileRunStatus(r.status)}
+                                    </Badge>
                                   </td>
-                                  <td className="tabular-nums">{finding.count}</td>
-                                  <td className="text-right">
-                                    <Button
-                                      variant="ghost"
-                                      aria-label={`查看${finding.label}文件`}
-                                      onClick={() => openFinding(finding)}
-                                    >
-                                      查看文件
-                                    </Button>
+                                  <td className="px-2 py-1.5 font-mono text-xs">{r.progress}%</td>
+                                  <td className="px-2 py-1.5 font-mono text-xs text-muted-foreground">
+                                    PDF:{formatProfileScanOption(r.config.backfill_pdf_quality)} · 文本:
+                                    {formatProfileScanOption(r.config.backfill_text_quality)} · 切片:
+                                    {formatProfileScanOption(r.config.backfill_chunk_stats)} · 哈希:
+                                    {formatProfileScanOption(r.config.compute_file_hash)}
                                   </td>
+                                  <td className="px-2 py-1.5 text-xs text-destructive">{r.error_message}</td>
                                 </tr>
                               ))}
                             </tbody>
                           </table>
                         </div>
-                      ) : (
-                        <p className={ws.muted}>当前画像没有问题命中记录。</p>
-                      )}
-                      {charts.zeroFindings.length ? (
-                        <details className="mt-4 text-sm">
-                          <summary className="cursor-pointer text-muted-foreground">
-                            未命中的问题类型 · {charts.zeroFindings.length} 项
-                          </summary>
-                          <p className="mt-2 text-xs text-muted-foreground">未采集的检测指标不计为通过。</p>
-                          <div className="mt-3 flex flex-wrap gap-3">
-                            {charts.zeroFindings.map((finding) => (
-                              <span key={finding.key}>{finding.label}</span>
-                            ))}
-                          </div>
-                        </details>
-                      ) : null}
-                    </section>
-                    <section className={ws.section}>
-                      <h2 className={ws.sectionTitle}>最近有效扫描</h2>
-                      <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
-                        <time dateTime={latestValidScan?.finished_at ?? undefined}>{completedAtLabel}</time>
-                        <span className="text-muted-foreground">统计更新于 {generatedAtLabel}</span>
-                        {scanRunning && effectiveScanRun !== null ? <span>{effectiveScanRun.progress}%</span> : null}
-                      </div>
-                      {effectiveScanRun !== null && effectiveScanRun.error_message !== null ? (
-                        <p className="mt-3 text-sm text-destructive">
-                          <span className="font-medium">
-                            最近一次扫描尝试{formatProfileRunStatus(effectiveScanRun.status)}：
-                          </span>
-                          {effectiveScanRun.error_message}
-                        </p>
-                      ) : null}
-                    </section>
-                  </TabsContent>
-                  <TabsContent value="distribution" className={ws.tabContent}>
-                    <Tabs defaultValue="documents">
-                      <TabsList className={styles.segmentedTabs} aria-label="分布分析分类">
-                        <TabsTrigger value="documents">文档分布</TabsTrigger>
-                        <TabsTrigger value="chunks">切片质量</TabsTrigger>
-                        <TabsTrigger value="risk">解析与风险</TabsTrigger>
-                      </TabsList>
-                      <TabsContent value="documents" className={ws.tabContent}>
-                        <ProfileDistribution
-                          categories={[
-                            '格式分布',
-                            '状态分布',
-                            '长度分布',
-                            'PDF 扫描占比',
-                            '文件大小分布',
-                            '页数分布',
-                            '语言分布',
-                            '目录分布',
-                          ]}
-                          hasData={[
-                            charts.fileTypes,
-                            charts.statuses,
-                            charts.lengths,
-                            charts.pdfScans,
-                            charts.fileSizes,
-                            charts.pageCounts,
-                            charts.languages,
-                            charts.directories,
-                          ].some((rows) => rows.some((row) => row.value > 0))}
-                          description={distributionEmptyDescription}
-                        >
-                          <Panel variant="seamless" className={profilePanelClass}>
-                            <ProfileCardHeader title="格式分布" caption="文件类型占比" />
-                            <ProfileChart rows={charts.fileTypes}>
-                              <PieChart>
-                                <Tooltip
-                                  contentStyle={{
-                                    backgroundColor: 'hsl(var(--popover))',
-                                    color: 'hsl(var(--popover-foreground))',
-                                    borderColor: 'hsl(var(--border))',
-                                  }}
-                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                                />
-                                <Pie
-                                  data={charts.fileTypes}
-                                  dataKey="value"
-                                  nameKey="name"
-                                  innerRadius={42}
-                                  outerRadius={72}
-                                  paddingAngle={2}
-                                />
-                              </PieChart>
-                            </ProfileChart>
-                          </Panel>
-                          <Panel variant="seamless" className={profilePanelClass}>
-                            <ProfileCardHeader title="状态分布" caption="按文档处理状态聚合" />
-                            <ProfileChart rows={charts.statuses}>
-                              <BarChart data={charts.statuses}>
-                                <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis dataKey="name" fontSize={12} />
-                                <YAxis allowDecimals={false} fontSize={12} />
-                                <Tooltip
-                                  contentStyle={{
-                                    backgroundColor: 'hsl(var(--popover))',
-                                    color: 'hsl(var(--popover-foreground))',
-                                    borderColor: 'hsl(var(--border))',
-                                  }}
-                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                                />
-                                <Bar
-                                  isAnimationActive={false}
-                                  dataKey="value"
-                                  fill="hsl(var(--chart-1))"
-                                  radius={[6, 6, 0, 0]}
-                                />
-                              </BarChart>
-                            </ProfileChart>
-                          </Panel>
-                          <Panel variant="seamless" className={profilePanelClass}>
-                            <ProfileCardHeader title="长度分布" caption="按字符长度区间统计" />
-                            <ProfileChart rows={charts.lengths}>
-                              <BarChart data={charts.lengths}>
-                                <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis dataKey="name" fontSize={12} />
-                                <YAxis allowDecimals={false} fontSize={12} />
-                                <Tooltip
-                                  contentStyle={{
-                                    backgroundColor: 'hsl(var(--popover))',
-                                    color: 'hsl(var(--popover-foreground))',
-                                    borderColor: 'hsl(var(--border))',
-                                  }}
-                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                                />
-                                <Bar
-                                  isAnimationActive={false}
-                                  dataKey="value"
-                                  fill="hsl(var(--chart-2))"
-                                  radius={[6, 6, 0, 0]}
-                                />
-                              </BarChart>
-                            </ProfileChart>
-                          </Panel>
-                          <Panel variant="seamless" className={profilePanelClass}>
-                            <ProfileCardHeader title="PDF 扫描占比" caption="扫描件、文本型与未知类型" />
-                            <ProfileChart rows={charts.pdfScans}>
-                              <PieChart>
-                                <Tooltip
-                                  contentStyle={{
-                                    backgroundColor: 'hsl(var(--popover))',
-                                    color: 'hsl(var(--popover-foreground))',
-                                    borderColor: 'hsl(var(--border))',
-                                  }}
-                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                                />
-                                <Pie
-                                  isAnimationActive={false}
-                                  data={charts.pdfScans}
-                                  dataKey="value"
-                                  nameKey="name"
-                                  innerRadius={42}
-                                  outerRadius={72}
-                                  paddingAngle={2}
-                                />
-                              </PieChart>
-                            </ProfileChart>
-                          </Panel>
-                          <Panel variant="seamless" className={profilePanelClass}>
-                            <ProfileCardHeader title="文件大小分布" caption="用于发现异常大文件或碎片文件" />
-                            <ProfileChart rows={charts.fileSizes}>
-                              <BarChart data={charts.fileSizes}>
-                                <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis dataKey="name" fontSize={12} />
-                                <YAxis allowDecimals={false} fontSize={12} />
-                                <Tooltip
-                                  contentStyle={{
-                                    backgroundColor: 'hsl(var(--popover))',
-                                    color: 'hsl(var(--popover-foreground))',
-                                    borderColor: 'hsl(var(--border))',
-                                  }}
-                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                                />
-                                <Bar
-                                  isAnimationActive={false}
-                                  dataKey="value"
-                                  fill="hsl(var(--chart-3))"
-                                  radius={[6, 6, 0, 0]}
-                                />
-                              </BarChart>
-                            </ProfileChart>
-                          </Panel>
-                          <Panel variant="seamless" className={profilePanelClass}>
-                            <ProfileCardHeader title="页数分布" caption="PDF / Office 页数画像" />
-                            <ProfileChart rows={charts.pageCounts}>
-                              <BarChart data={charts.pageCounts}>
-                                <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis dataKey="name" fontSize={12} />
-                                <YAxis allowDecimals={false} fontSize={12} />
-                                <Tooltip
-                                  contentStyle={{
-                                    backgroundColor: 'hsl(var(--popover))',
-                                    color: 'hsl(var(--popover-foreground))',
-                                    borderColor: 'hsl(var(--border))',
-                                  }}
-                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                                />
-                                <Bar
-                                  isAnimationActive={false}
-                                  dataKey="value"
-                                  fill="hsl(var(--chart-7))"
-                                  radius={[6, 6, 0, 0]}
-                                />
-                              </BarChart>
-                            </ProfileChart>
-                          </Panel>
-                          <Panel variant="seamless" className={profilePanelClass}>
-                            <ProfileCardHeader title="语言分布" caption="中文、英文、混合和未知语言占比" />
-                            <ProfileChart rows={charts.languages}>
-                              <PieChart>
-                                <Tooltip
-                                  contentStyle={{
-                                    backgroundColor: 'hsl(var(--popover))',
-                                    color: 'hsl(var(--popover-foreground))',
-                                    borderColor: 'hsl(var(--border))',
-                                  }}
-                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                                />
-                                <Pie
-                                  data={charts.languages}
-                                  dataKey="value"
-                                  nameKey="name"
-                                  innerRadius={42}
-                                  outerRadius={72}
-                                  paddingAngle={2}
-                                />
-                              </PieChart>
-                            </ProfileChart>
-                          </Panel>
-                          <Panel variant="seamless" className={profilePanelClass}>
-                            <ProfileCardHeader
-                              title="目录分布"
-                              action={
-                                <ProfileBucketSelect
-                                  label="选择目录"
-                                  rows={charts.directories}
-                                  onOpen={(key) => openBucket('directory', key)}
-                                />
-                              }
-                            />
-                            <ProfileChart rows={charts.directories}>
-                              <BarChart data={charts.directories}>
-                                <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis dataKey="name" fontSize={12} interval={0} />
-                                <YAxis allowDecimals={false} fontSize={12} />
-                                <Tooltip
-                                  contentStyle={{
-                                    backgroundColor: 'hsl(var(--popover))',
-                                    color: 'hsl(var(--popover-foreground))',
-                                    borderColor: 'hsl(var(--border))',
-                                  }}
-                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                                />
-                                <Bar
-                                  dataKey="value"
-                                  fill="hsl(var(--chart-5))"
-                                  radius={[6, 6, 0, 0]}
-                                  onClick={(entry) => {
-                                    const key = entry.payload.key
-                                    if (key !== null) openBucket('directory', key)
-                                  }}
-                                >
-                                  {charts.directories.map((row) => (
-                                    <Cell
-                                      key={JSON.stringify([row.key])}
-                                      cursor={row.key === null ? 'default' : 'pointer'}
-                                    />
-                                  ))}
-                                </Bar>
-                              </BarChart>
-                            </ProfileChart>
-                          </Panel>
-                        </ProfileDistribution>
-                      </TabsContent>
-                      <TabsContent value="chunks" className={ws.tabContent}>
-                        <ProfileDistribution
-                          categories={['切片数量分布', '平均切片长度', '切片长度分布', '切块目标检查']}
-                          hasData={
-                            [charts.chunkCounts, charts.averageChunkChars, charts.chunkLengths].some((rows) =>
-                              rows.some((row) => row.value > 0),
-                            ) || charts.chunkTargets.length > 0
-                          }
-                          description={distributionEmptyDescription}
-                        >
-                          <Panel variant="seamless" className={profilePanelClass}>
-                            <ProfileCardHeader title="切片数量分布" caption="每个文档生成的切片数量" />
-                            <ProfileChart rows={charts.chunkCounts}>
-                              <BarChart data={charts.chunkCounts}>
-                                <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis dataKey="name" fontSize={12} />
-                                <YAxis allowDecimals={false} fontSize={12} />
-                                <Tooltip
-                                  contentStyle={{
-                                    backgroundColor: 'hsl(var(--popover))',
-                                    color: 'hsl(var(--popover-foreground))',
-                                    borderColor: 'hsl(var(--border))',
-                                  }}
-                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                                />
-                                <Bar
-                                  isAnimationActive={false}
-                                  dataKey="value"
-                                  fill="hsl(var(--chart-4))"
-                                  radius={[6, 6, 0, 0]}
-                                />
-                              </BarChart>
-                            </ProfileChart>
-                          </Panel>
-                          <Panel variant="seamless" className={profilePanelClass}>
-                            <ProfileCardHeader title="平均切片长度" caption="按文档聚合的平均切片长度" />
-                            <ProfileChart rows={charts.averageChunkChars}>
-                              <BarChart data={charts.averageChunkChars}>
-                                <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis dataKey="name" fontSize={12} />
-                                <YAxis allowDecimals={false} fontSize={12} />
-                                <Tooltip
-                                  contentStyle={{
-                                    backgroundColor: 'hsl(var(--popover))',
-                                    color: 'hsl(var(--popover-foreground))',
-                                    borderColor: 'hsl(var(--border))',
-                                  }}
-                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                                />
-                                <Bar
-                                  isAnimationActive={false}
-                                  dataKey="value"
-                                  fill="hsl(var(--chart-2))"
-                                  radius={[6, 6, 0, 0]}
-                                />
-                              </BarChart>
-                            </ProfileChart>
-                          </Panel>
-                          <Panel variant="seamless" className={profilePanelClass}>
-                            <ProfileCardHeader title="切片长度分布" caption="按切片粒度统计字符长度" />
-                            <ProfileChart rows={charts.chunkLengths}>
-                              <BarChart data={charts.chunkLengths}>
-                                <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis dataKey="name" fontSize={12} />
-                                <YAxis allowDecimals={false} fontSize={12} />
-                                <Tooltip
-                                  contentStyle={{
-                                    backgroundColor: 'hsl(var(--popover))',
-                                    color: 'hsl(var(--popover-foreground))',
-                                    borderColor: 'hsl(var(--border))',
-                                  }}
-                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                                />
-                                <Bar
-                                  isAnimationActive={false}
-                                  dataKey="value"
-                                  fill="hsl(var(--chart-6))"
-                                  radius={[6, 6, 0, 0]}
-                                />
-                              </BarChart>
-                            </ProfileChart>
-                          </Panel>
-                          <Panel variant="seamless" className={cn(profilePanelClass, 'lg:col-span-2')}>
-                            <div className="mb-3 flex items-start justify-between gap-4">
-                              <div>
-                                <div className={profileSectionTitleClass}>切块目标检查</div>
-                                <div className={profileSectionCaptionClass}>
-                                  检查 token 分布、正文覆盖和重叠成本；缺统计只提示补采集，不代表入库失败。
-                                </div>
-                              </div>
-                              <Badge
-                                variant="outline"
-                                className="shrink-0 border-border bg-card/70 px-2 py-0.5 text-xs font-mono text-muted-foreground"
-                              >
-                                可选门禁
+
+                        <div className={styles.historyComparison}>
+                          <div>
+                            <div className="mb-2 flex items-center justify-between gap-2">
+                              <div className="text-[13px] font-semibold text-foreground/85">快照对比</div>
+                              <Badge variant="outline" className="h-5 px-1.5 text-xs font-mono text-muted-foreground">
+                                已完成 {completedRuns.length}
                               </Badge>
                             </div>
 
-                            {charts.chunkTargets.length > 0 ? (
-                              <div className="grid gap-2 md:grid-cols-3">
-                                {charts.chunkTargets.map((target) => (
-                                  <div
-                                    key={target.key}
-                                    className={cn(
-                                      'relative overflow-hidden rounded-xl border bg-card/60 px-2.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] dark:bg-muted/20',
-                                      target.status === 'fail'
-                                        ? 'border-destructive/30'
-                                        : target.status === 'warn'
-                                          ? 'border-warning/30'
-                                          : 'border-border/60 dark:border-border/60',
-                                    )}
-                                  >
-                                    <div
-                                      className={cn(
-                                        'absolute inset-y-2 left-0 w-1 rounded-r-full',
-                                        target.status === 'fail'
-                                          ? 'bg-destructive'
-                                          : target.status === 'warn'
-                                            ? 'bg-warning'
-                                            : 'bg-info/30',
-                                      )}
-                                    />
-                                    <div className="min-w-0">
-                                      <div className="flex min-w-0 items-center gap-1.5 pl-2">
-                                        <div className="truncate text-[12px] font-semibold text-foreground/85">
-                                          {formatChunkTargetLabel(target.label)}
-                                        </div>
-                                        <Badge
-                                          variant={targetBadgeVariant(target.status)}
-                                          className="h-5 shrink-0 px-1.5 text-xs font-mono uppercase"
-                                        >
-                                          {target.status}
-                                        </Badge>
-                                      </div>
-                                      {target.message !== null ? (
-                                        <div className="mt-1 line-clamp-2 pl-2 text-xs leading-4 text-muted-foreground text-pretty">
-                                          {target.message}
-                                        </div>
-                                      ) : null}
-                                    </div>
-
-                                    {target.suggestions.length > 0 ? (
-                                      <div className="mt-2 rounded-lg bg-muted/40 px-2.5 py-1.5 text-xs leading-4 text-muted-foreground/70 dark:bg-muted/30">
-                                        {target.suggestions[0]}
-                                        {target.suggestions.length > 1 ? (
-                                          <span className="ml-1 text-muted-foreground/45">
-                                            +{target.suggestions.length - 1}
-                                          </span>
+                            {completedRuns.length >= 2 || compareA !== null || compareB !== null ? (
+                              <>
+                                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                                  <div className="space-y-1.5">
+                                    <Label htmlFor={`${scanFormId}-baseline`} className="text-xs text-muted-foreground">
+                                      基准快照
+                                    </Label>
+                                    <Select value={compareA === null ? '' : compareA} onValueChange={setCompareA}>
+                                      <SelectTrigger
+                                        id={`${scanFormId}-baseline`}
+                                        className="h-8 bg-card/70 text-xs dark:bg-card/60"
+                                      >
+                                        <SelectValue placeholder="选择基准快照" />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {compareA !== null && baselineRun === undefined ? (
+                                          <SelectItem value={compareA} disabled>
+                                            {compareA}（当前历史未包含）
+                                          </SelectItem>
                                         ) : null}
-                                      </div>
-                                    ) : null}
+                                        {completedRuns.map((r) => (
+                                          <SelectItem key={r.id} value={r.id} className="text-xs">
+                                            {r.created_at ? formatDate(r.created_at) : r.id.slice(0, 8)} ·{' '}
+                                            {r.id.slice(0, 8)}
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
                                   </div>
-                                ))}
-                              </div>
+                                  <div className="space-y-1.5">
+                                    <Label
+                                      htmlFor={`${scanFormId}-comparison`}
+                                      className="text-xs text-muted-foreground"
+                                    >
+                                      对比快照
+                                    </Label>
+                                    <Select value={compareB === null ? '' : compareB} onValueChange={setCompareB}>
+                                      <SelectTrigger
+                                        id={`${scanFormId}-comparison`}
+                                        className="h-8 bg-card/70 text-xs dark:bg-card/60"
+                                      >
+                                        <SelectValue placeholder="选择对比快照" />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {compareB !== null && comparisonRun === undefined ? (
+                                          <SelectItem value={compareB} disabled>
+                                            {compareB}（当前历史未包含）
+                                          </SelectItem>
+                                        ) : null}
+                                        {completedRuns.map((r) => (
+                                          <SelectItem key={r.id} value={r.id} className="text-xs">
+                                            {r.created_at ? formatDate(r.created_at) : r.id.slice(0, 8)} ·{' '}
+                                            {r.id.slice(0, 8)}
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                </div>
+
+                                {compareDelta.status === 'ready' ? (
+                                  <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-3">
+                                    <div className="border-b border-border py-3">
+                                      <div className="text-xs text-muted-foreground">文档数 Δ</div>
+                                      <div className="mt-0.5 font-mono text-xs font-semibold">
+                                        {compareDelta.docs >= 0 ? `+${compareDelta.docs}` : String(compareDelta.docs)}
+                                      </div>
+                                    </div>
+                                    <div className="border-b border-border py-3">
+                                      <div className="text-xs text-muted-foreground">总大小 Δ</div>
+                                      <div className="mt-0.5 font-mono text-xs font-semibold">
+                                        {compareDelta.bytes >= 0 ? '+' : '-'}
+                                        {formatFileSize(Math.abs(compareDelta.bytes))}
+                                      </div>
+                                    </div>
+                                    <div className="border-b border-border py-3">
+                                      <div className="text-xs text-muted-foreground">P90 长度 Δ</div>
+                                      <div className="mt-0.5 font-mono text-xs font-semibold">
+                                        {compareDelta.p90 >= 0 ? `+${compareDelta.p90}` : String(compareDelta.p90)}
+                                      </div>
+                                    </div>
+                                    <div className="border-b border-border py-3">
+                                      <div className="text-xs text-muted-foreground">扫描 PDF Δ</div>
+                                      <div className="mt-0.5 font-mono text-xs font-semibold">
+                                        {compareDelta.scanned >= 0
+                                          ? `+${compareDelta.scanned}`
+                                          : String(compareDelta.scanned)}
+                                      </div>
+                                    </div>
+                                    <div className="border-b border-border py-3">
+                                      <div className="text-xs text-muted-foreground">PII 命中 Δ</div>
+                                      <div className="mt-0.5 font-mono text-xs font-semibold">
+                                        {compareDelta.pii >= 0 ? `+${compareDelta.pii}` : String(compareDelta.pii)}
+                                      </div>
+                                    </div>
+                                    <div className="border-b border-border py-3">
+                                      <div className="text-xs text-muted-foreground">Secrets 命中 Δ</div>
+                                      <div className="mt-0.5 font-mono text-xs font-semibold">
+                                        {compareDelta.secrets >= 0
+                                          ? `+${compareDelta.secrets}`
+                                          : String(compareDelta.secrets)}
+                                      </div>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div
+                                    role={compareDelta.status === 'invalid' ? 'alert' : 'status'}
+                                    className="mt-3 rounded-lg bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground dark:bg-muted/20"
+                                  >
+                                    {compareDelta.message}
+                                  </div>
+                                )}
+                              </>
                             ) : (
-                              <div className="py-8 text-center text-xs text-muted-foreground">
-                                暂无数据（可运行深度扫描补齐 chunk token/coverage 等指标）
+                              <div className="rounded-lg border border-dashed border-border/55 bg-muted/40 px-3 py-2 text-xs leading-4 text-muted-foreground dark:bg-muted/20">
+                                <div className="font-medium text-foreground/75">暂无可对比快照</div>
+                                <div className="mt-0.5">
+                                  至少需要 2 次已完成深度扫描；当前 {completedRuns.length}{' '}
+                                  次。完成后这里会出现基准/对比快照下拉。
+                                </div>
                               </div>
                             )}
-                          </Panel>
-                        </ProfileDistribution>
-                      </TabsContent>
-                      <TabsContent value="risk" className={ws.tabContent}>
-                        <ProfileDistribution
-                          categories={['解析质量分布', '解析路由', '质量桶分布', 'PII 命中', '密钥 / Token 命中']}
-                          hasData={
-                            [
-                              charts.parseQuality,
-                              charts.parsingBackends,
-                              charts.qualityBuckets,
-                              charts.pii,
-                              charts.secrets,
-                            ].some((rows) => rows.some((row) => row.value > 0)) ||
-                            summary.parsing_provenance.docs_with_provenance > 0 ||
-                            summary.parsing_provenance.fallback_docs > 0 ||
-                            [
-                              summary.parsing_provenance.elapsed_ms_percentiles.p25,
-                              summary.parsing_provenance.elapsed_ms_percentiles.p50,
-                              summary.parsing_provenance.elapsed_ms_percentiles.p75,
-                              summary.parsing_provenance.elapsed_ms_percentiles.p90,
-                              summary.parsing_provenance.elapsed_ms_percentiles.p99,
-                            ].some((value) => value > 0)
-                          }
-                          description={distributionEmptyDescription}
-                        >
-                          <Panel variant="seamless" className={profilePanelClass}>
-                            <ProfileCardHeader
-                              title="解析质量分布"
-                              caption="解析文本质量评分区间"
-                              action={
-                                parseLowQualityFinding ? (
-                                  <Button
-                                    variant="outline"
-                                    className="h-8 px-2 gap-1 text-xs"
-                                    onClick={() => detachPromise(openFinding(parseLowQualityFinding))}
-                                  >
-                                    <FileSearch className="w-3.5 h-3.5" />
-                                    低质量
-                                  </Button>
-                                ) : null
-                              }
-                            />
-                            <ProfileChart rows={charts.parseQuality}>
-                              <BarChart data={charts.parseQuality}>
-                                <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis dataKey="name" fontSize={12} />
-                                <YAxis allowDecimals={false} fontSize={12} />
-                                <Tooltip
-                                  contentStyle={{
-                                    backgroundColor: 'hsl(var(--popover))',
-                                    color: 'hsl(var(--popover-foreground))',
-                                    borderColor: 'hsl(var(--border))',
-                                  }}
-                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                                />
-                                <Bar
-                                  isAnimationActive={false}
-                                  dataKey="value"
-                                  fill="hsl(var(--chart-1))"
-                                  radius={[6, 6, 0, 0]}
-                                />
-                              </BarChart>
-                            </ProfileChart>
-                          </Panel>
-                          <Panel variant="seamless" className={profilePanelClass}>
-                            <ProfileCardHeader title="解析路由" />
-
-                            <ProfileChart rows={charts.parsingBackends}>
-                              <BarChart data={charts.parsingBackends}>
-                                <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis dataKey="name" fontSize={12} />
-                                <YAxis allowDecimals={false} fontSize={12} />
-                                <Tooltip
-                                  contentStyle={{
-                                    backgroundColor: 'hsl(var(--popover))',
-                                    color: 'hsl(var(--popover-foreground))',
-                                    borderColor: 'hsl(var(--border))',
-                                  }}
-                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                                />
-                                <Bar
-                                  isAnimationActive={false}
-                                  dataKey="value"
-                                  fill="hsl(var(--chart-1))"
-                                  radius={[6, 6, 0, 0]}
-                                />
-                              </BarChart>
-                            </ProfileChart>
-
-                            <div className="mt-2 grid grid-cols-2 gap-2">
-                              <div className="rounded-lg border border-border/50 bg-muted/20 p-2">
-                                <div className="text-xs text-muted-foreground">覆盖文档</div>
-                                <div className="mt-0.5 font-mono text-xs font-semibold tabular-nums">
-                                  {summary.parsing_provenance.docs_with_provenance}
-                                </div>
-                              </div>
-                              <div className="rounded-lg border border-border/50 bg-muted/20 p-2">
-                                <div className="text-xs text-muted-foreground">后备解析</div>
-                                <div className="mt-0.5 font-mono text-xs font-semibold tabular-nums">
-                                  {summary.parsing_provenance.fallback_docs}
-                                </div>
-                              </div>
-                              <div className="rounded-lg border border-border/50 bg-muted/20 p-2">
-                                <div className="text-xs text-muted-foreground">P50 耗时 ms</div>
-                                <div className="mt-0.5 font-mono text-xs font-semibold tabular-nums">
-                                  {summary.parsing_provenance.elapsed_ms_percentiles.p50}
-                                </div>
-                              </div>
-                              <div className="rounded-lg border border-border/50 bg-muted/20 p-2">
-                                <div className="text-xs text-muted-foreground">P90 耗时 ms</div>
-                                <div className="mt-0.5 font-mono text-xs font-semibold tabular-nums">
-                                  {summary.parsing_provenance.elapsed_ms_percentiles.p90}
-                                </div>
-                              </div>
-
-                              <div className="rounded-lg border border-border/50 bg-muted/20 p-2">
-                                <div className="text-xs text-muted-foreground">后备率</div>
-                                <div className="mt-0.5 font-mono text-xs font-semibold tabular-nums">
-                                  {charts.fallbackRate === null ? '-' : `${(charts.fallbackRate * 100).toFixed(1)}%`}
-                                </div>
-                              </div>
-                            </div>
-                          </Panel>
-                          <Panel variant="seamless" className={profilePanelClass}>
-                            <ProfileCardHeader
-                              title="质量桶分布"
-                              action={
-                                <ProfileBucketSelect
-                                  label="选择质量桶"
-                                  rows={charts.qualityBuckets}
-                                  onOpen={(key) => openBucket('quality_bucket', key)}
-                                />
-                              }
-                            />
-                            <ProfileChart rows={charts.qualityBuckets}>
-                              <BarChart data={charts.qualityBuckets}>
-                                <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis dataKey="name" fontSize={12} interval={0} />
-                                <YAxis allowDecimals={false} fontSize={12} />
-                                <Tooltip
-                                  contentStyle={{
-                                    backgroundColor: 'hsl(var(--popover))',
-                                    color: 'hsl(var(--popover-foreground))',
-                                    borderColor: 'hsl(var(--border))',
-                                  }}
-                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                                />
-                                <Bar
-                                  dataKey="value"
-                                  fill="hsl(var(--chart-2))"
-                                  radius={[6, 6, 0, 0]}
-                                  cursor="pointer"
-                                  onClick={(entry) => openBucket('quality_bucket', entry.payload.key)}
-                                />
-                              </BarChart>
-                            </ProfileChart>
-                          </Panel>
-                          <Panel variant="seamless" className={profilePanelClass}>
-                            <ProfileCardHeader title="PII 命中" caption="手机号、邮箱、身份证等敏感信息次数" />
-                            <ProfileChart rows={charts.pii}>
-                              <BarChart data={charts.pii}>
-                                <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis dataKey="name" fontSize={12} />
-                                <YAxis allowDecimals={false} fontSize={12} />
-                                <Tooltip
-                                  contentStyle={{
-                                    backgroundColor: 'hsl(var(--popover))',
-                                    color: 'hsl(var(--popover-foreground))',
-                                    borderColor: 'hsl(var(--border))',
-                                  }}
-                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                                />
-                                <Bar
-                                  isAnimationActive={false}
-                                  dataKey="value"
-                                  fill="hsl(var(--chart-4))"
-                                  radius={[6, 6, 0, 0]}
-                                />
-                              </BarChart>
-                            </ProfileChart>
-                          </Panel>
-                          <Panel variant="seamless" className={profilePanelClass}>
-                            <ProfileCardHeader title="密钥 / Token 命中" caption="疑似密钥、Token 和凭证命中次数" />
-                            <ProfileChart rows={charts.secrets}>
-                              <BarChart data={charts.secrets}>
-                                <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis dataKey="name" fontSize={12} />
-                                <YAxis allowDecimals={false} fontSize={12} />
-                                <Tooltip
-                                  contentStyle={{
-                                    backgroundColor: 'hsl(var(--popover))',
-                                    color: 'hsl(var(--popover-foreground))',
-                                    borderColor: 'hsl(var(--border))',
-                                  }}
-                                  itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
-                                />
-                                <Bar
-                                  isAnimationActive={false}
-                                  dataKey="value"
-                                  fill="hsl(var(--chart-6))"
-                                  radius={[6, 6, 0, 0]}
-                                />
-                              </BarChart>
-                            </ProfileChart>
-                          </Panel>
-                        </ProfileDistribution>
-                      </TabsContent>
-                    </Tabs>
-                  </TabsContent>
-                </>
-              )}
-              <TabsContent value="history" className={ws.tabContent}>
-                <div className={styles.historyActions}>
-                  <Button
-                    variant="ghost"
-                    disabled={scanRunsQuery.isFetching}
-                    onClick={() => {
-                      void scanRunsQuery.refetch()
-                    }}
-                  >
-                    重新读取扫描历史
-                  </Button>
-                </div>
-                {scanRunsQuery.isError && latestValidScan === undefined ? (
-                  <WorkspaceNotice
-                    retry={() => {
-                      void scanRunsQuery.refetch()
-                    }}
-                    pending={scanRunsQuery.isFetching}
-                  >
-                    {scanRuns === undefined ? null : '更新失败，保留上次完整历史与选择。'}
-                    {formatApiError(scanRunsQuery.error, '扫描历史读取失败')}
-                  </WorkspaceNotice>
-                ) : null}
-                {scanRunsQuery.isFetching && scanRuns !== undefined ? (
-                  <p role="status" className={ws.muted}>
-                    正在重新读取历史，当前显示上次完整结果。
-                  </p>
-                ) : null}
-                {scanRuns === undefined || completedRuns === undefined ? (
-                  <div className={styles.loading} role="status">
-                    {scanRunsQuery.isPending ? '正在读取完整扫描历史…' : '扫描历史暂不可用。'}
-                  </div>
-                ) : scanRuns.length === 0 ? (
-                  <EmptyState
-                    icon={BarChart3}
-                    title="尚无扫描记录"
-                    description={hasDocuments ? '首次扫描完成后可查看记录。' : '文档入库后才能扫描。'}
-                    className={styles.guide}
-                  >
-                    {hasDocuments ? (
-                      <Button className={styles.primaryAction} onClick={() => setScanConfigOpen(true)}>
-                        配置深度扫描
-                      </Button>
-                    ) : (
-                      <Button className={styles.primaryAction} asChild>
-                        <Link href={uploadHref}>上传入库文档</Link>
-                      </Button>
-                    )}
-                  </EmptyState>
-                ) : (
-                  <div id="prof-history">
-                    <Panel variant="seamless" className={styles.historyPanel}>
-                      <div className="mb-3">
-                        <div>
-                          <p className={profileSectionCaptionClass}>查看历史扫描记录，并对比两次扫描的指标变化。</p>
-                        </div>
-                      </div>
-
-                      <div className={cn(ws.tableScroll, styles.scanTable)}>
-                        <table aria-label="数据集画像扫描运行记录" className="w-full text-left text-xs">
-                          <thead className="bg-muted/40 text-muted-foreground">
-                            <tr>
-                              <th className="px-2 py-1.5 font-medium">创建时间</th>
-                              <th className="px-2 py-1.5 font-medium">状态</th>
-                              <th className="px-2 py-1.5 font-medium">进度</th>
-                              <th className="px-2 py-1.5 font-medium">配置</th>
-                              <th className="px-2 py-1.5 font-medium">错误</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {scanRuns.map((r) => (
-                              <tr key={r.id} className="border-t border-border/60">
-                                <td className="px-2 py-1.5 font-mono text-xs">
-                                  {r.created_at ? formatDate(r.created_at) : '-'}
-                                </td>
-                                <td className="px-2 py-1.5">
-                                  <Badge variant="outline" className="font-mono text-xs">
-                                    {formatProfileRunStatus(r.status)}
-                                  </Badge>
-                                </td>
-                                <td className="px-2 py-1.5 font-mono text-xs">{r.progress}%</td>
-                                <td className="px-2 py-1.5 font-mono text-xs text-muted-foreground">
-                                  PDF:{formatProfileScanOption(r.config.backfill_pdf_quality)} · 文本:
-                                  {formatProfileScanOption(r.config.backfill_text_quality)} · 切片:
-                                  {formatProfileScanOption(r.config.backfill_chunk_stats)} · 哈希:
-                                  {formatProfileScanOption(r.config.compute_file_hash)}
-                                </td>
-                                <td className="px-2 py-1.5 text-xs text-destructive">{r.error_message}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-
-                      <div className={styles.historyComparison}>
-                        <div>
-                          <div className="mb-2 flex items-center justify-between gap-2">
-                            <div className="text-[13px] font-semibold text-foreground/85">快照对比</div>
-                            <Badge variant="outline" className="h-5 px-1.5 text-xs font-mono text-muted-foreground">
-                              已完成 {completedRuns.length}
-                            </Badge>
                           </div>
-
-                          {completedRuns.length >= 2 || compareA !== null || compareB !== null ? (
-                            <>
-                              <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                                <div className="space-y-1.5">
-                                  <Label htmlFor={`${scanFormId}-baseline`} className="text-xs text-muted-foreground">
-                                    基准快照
-                                  </Label>
-                                  <Select value={compareA === null ? '' : compareA} onValueChange={setCompareA}>
-                                    <SelectTrigger
-                                      id={`${scanFormId}-baseline`}
-                                      className="h-8 bg-card/70 text-xs dark:bg-card/60"
-                                    >
-                                      <SelectValue placeholder="选择基准快照" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {compareA !== null && baselineRun === undefined ? (
-                                        <SelectItem value={compareA} disabled>
-                                          {compareA}（当前历史未包含）
-                                        </SelectItem>
-                                      ) : null}
-                                      {completedRuns.map((r) => (
-                                        <SelectItem key={r.id} value={r.id} className="text-xs">
-                                          {r.created_at ? formatDate(r.created_at) : r.id.slice(0, 8)} ·{' '}
-                                          {r.id.slice(0, 8)}
-                                        </SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-                                </div>
-                                <div className="space-y-1.5">
-                                  <Label htmlFor={`${scanFormId}-comparison`} className="text-xs text-muted-foreground">
-                                    对比快照
-                                  </Label>
-                                  <Select value={compareB === null ? '' : compareB} onValueChange={setCompareB}>
-                                    <SelectTrigger
-                                      id={`${scanFormId}-comparison`}
-                                      className="h-8 bg-card/70 text-xs dark:bg-card/60"
-                                    >
-                                      <SelectValue placeholder="选择对比快照" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {compareB !== null && comparisonRun === undefined ? (
-                                        <SelectItem value={compareB} disabled>
-                                          {compareB}（当前历史未包含）
-                                        </SelectItem>
-                                      ) : null}
-                                      {completedRuns.map((r) => (
-                                        <SelectItem key={r.id} value={r.id} className="text-xs">
-                                          {r.created_at ? formatDate(r.created_at) : r.id.slice(0, 8)} ·{' '}
-                                          {r.id.slice(0, 8)}
-                                        </SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-                                </div>
-                              </div>
-
-                              {compareDelta.status === 'ready' ? (
-                                <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-3">
-                                  <div className="border-b border-border py-3">
-                                    <div className="text-xs text-muted-foreground">文档数 Δ</div>
-                                    <div className="mt-0.5 font-mono text-xs font-semibold">
-                                      {compareDelta.docs >= 0 ? `+${compareDelta.docs}` : String(compareDelta.docs)}
-                                    </div>
-                                  </div>
-                                  <div className="border-b border-border py-3">
-                                    <div className="text-xs text-muted-foreground">总大小 Δ</div>
-                                    <div className="mt-0.5 font-mono text-xs font-semibold">
-                                      {compareDelta.bytes >= 0 ? '+' : '-'}
-                                      {formatFileSize(Math.abs(compareDelta.bytes))}
-                                    </div>
-                                  </div>
-                                  <div className="border-b border-border py-3">
-                                    <div className="text-xs text-muted-foreground">P90 长度 Δ</div>
-                                    <div className="mt-0.5 font-mono text-xs font-semibold">
-                                      {compareDelta.p90 >= 0 ? `+${compareDelta.p90}` : String(compareDelta.p90)}
-                                    </div>
-                                  </div>
-                                  <div className="border-b border-border py-3">
-                                    <div className="text-xs text-muted-foreground">扫描 PDF Δ</div>
-                                    <div className="mt-0.5 font-mono text-xs font-semibold">
-                                      {compareDelta.scanned >= 0
-                                        ? `+${compareDelta.scanned}`
-                                        : String(compareDelta.scanned)}
-                                    </div>
-                                  </div>
-                                  <div className="border-b border-border py-3">
-                                    <div className="text-xs text-muted-foreground">PII 命中 Δ</div>
-                                    <div className="mt-0.5 font-mono text-xs font-semibold">
-                                      {compareDelta.pii >= 0 ? `+${compareDelta.pii}` : String(compareDelta.pii)}
-                                    </div>
-                                  </div>
-                                  <div className="border-b border-border py-3">
-                                    <div className="text-xs text-muted-foreground">Secrets 命中 Δ</div>
-                                    <div className="mt-0.5 font-mono text-xs font-semibold">
-                                      {compareDelta.secrets >= 0
-                                        ? `+${compareDelta.secrets}`
-                                        : String(compareDelta.secrets)}
-                                    </div>
-                                  </div>
-                                </div>
-                              ) : (
-                                <div
-                                  role={compareDelta.status === 'invalid' ? 'alert' : 'status'}
-                                  className="mt-3 rounded-lg bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground dark:bg-muted/20"
-                                >
-                                  {compareDelta.message}
-                                </div>
-                              )}
-                            </>
-                          ) : (
-                            <div className="rounded-lg border border-dashed border-border/55 bg-muted/40 px-3 py-2 text-xs leading-4 text-muted-foreground dark:bg-muted/20">
-                              <div className="font-medium text-foreground/75">暂无可对比快照</div>
-                              <div className="mt-0.5">
-                                至少需要 2 次已完成深度扫描；当前 {completedRuns.length}{' '}
-                                次。完成后这里会出现基准/对比快照下拉。
-                              </div>
-                            </div>
-                          )}
                         </div>
-                      </div>
-                    </Panel>
-                  </div>
-                )}
-              </TabsContent>
-            </Tabs>
-          )}
-        </div>
+                      </Panel>
+                    </div>
+                  )}
+                </TabsContent>
+              </Tabs>
+            )}
+          </div>
+        )}
         <Dialog open={scanConfigOpen} onOpenChange={setScanConfigOpen}>
           <DialogContent className={ws.dialog}>
             <DialogHeader className={ws.dialogHeader}>
@@ -2030,9 +2108,7 @@ function DatasetProfileWorkspace({ datasetId, sessionKey }: Readonly<{ datasetId
                   </Button>
                 ) : null}
               </DialogTitle>
-              <DialogDescription className="text-muted-foreground">
-                点击文件名可查看文档详情。{selectedFinding?.description}
-              </DialogDescription>
+              <DialogDescription className="text-muted-foreground">{selectedFinding?.description}</DialogDescription>
             </DialogHeader>
 
             <div className={ws.dialogBody}>
@@ -2192,9 +2268,7 @@ function DatasetProfileWorkspace({ datasetId, sessionKey }: Readonly<{ datasetId
                   </Badge>
                 ) : null}
               </DialogTitle>
-              <DialogDescription className="text-muted-foreground">
-                Preview 已做 PII/Secrets 脱敏（best-effort）。点击文件名可查看文档详情。
-              </DialogDescription>
+              <DialogDescription className="text-muted-foreground">预览内容已做脱敏处理</DialogDescription>
             </DialogHeader>
 
             <div className={ws.dialogBody}>

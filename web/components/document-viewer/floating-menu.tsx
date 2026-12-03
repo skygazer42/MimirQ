@@ -128,7 +128,7 @@ export function FloatingMenu({ panelRef }: Readonly<{ panelRef: RefObject<HTMLDi
         className="h-8 text-xs text-foreground hover:bg-accent/40"
         onClick={() => handleAction('explain')}
       >
-        <Sparkles className="size-3 mr-1.5 text-primary" />
+        <Sparkles className="size-3 text-primary" />
         解释
       </Button>
       <div className="w-px bg-border/60 my-1" />
@@ -138,7 +138,7 @@ export function FloatingMenu({ panelRef }: Readonly<{ panelRef: RefObject<HTMLDi
         className="h-8 text-xs text-foreground hover:bg-accent/40"
         onClick={() => handleAction('translate')}
       >
-        <Languages className="size-3 mr-1.5 text-info" />
+        <Languages className="size-3 text-info" />
         翻译
       </Button>
       <div className="w-px bg-border/60 my-1" />
@@ -148,7 +148,7 @@ export function FloatingMenu({ panelRef }: Readonly<{ panelRef: RefObject<HTMLDi
         className="h-8 text-xs text-foreground hover:bg-accent/40"
         onClick={() => handleAction('summarize')}
       >
-        <FileText className="size-3 mr-1.5 text-warning" />
+        <FileText className="size-3 text-warning" />
         摘要
       </Button>
     </div>

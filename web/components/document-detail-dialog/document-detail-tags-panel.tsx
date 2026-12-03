@@ -2,9 +2,10 @@
 
 import { useId, type FormEvent } from 'react'
 
-import { Pencil, Tags } from '@/components/icons'
+import { AlertCircle, Pencil, Tags } from '@/components/icons'
 import { useTranslations } from 'next-intl'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { LoadingButton } from '@/components/ui/loading-button'
 import { Panel } from '@/components/ui/panel'
@@ -93,9 +94,10 @@ export function DocumentDetailTagsPanel({
             disabled={isSaving}
           />
           {tagsError !== null && (
-            <p role="alert" className="break-words text-sm text-destructive">
-              {tagsError}
-            </p>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="break-words">{tagsError}</AlertDescription>
+            </Alert>
           )}
         </form>
       ) : (

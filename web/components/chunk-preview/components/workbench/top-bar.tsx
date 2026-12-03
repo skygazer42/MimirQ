@@ -59,6 +59,8 @@ import { getAuthCacheScope, getAuthSessionRevision } from '@/lib/auth-storage'
 import { API_V1_BASE_URL } from '@/lib/env'
 import { appendChunkPreviewSettings, buildChunkPreviewQueryParams } from '@/lib/api/document-helpers'
 import { getChunkStrategyLabel } from '@/lib/chunk-strategies'
+import { buildDocumentWorkflowHref } from '@/lib/document-workflow-links'
+import { Link } from '@/i18n/navigation'
 import { cn, detachPromise, formatFileSize } from '@/lib/utils'
 
 function getFiniteNumberValue(value: unknown): number | undefined {
@@ -372,6 +374,19 @@ export function TopBar({ onOpenDocuments }: Readonly<{ onOpenDocuments: () => vo
           </Select>
         </div>
         <div className={styles.headerActions}>
+          {currentFileItem.documentId ? (
+            <Button asChild variant="ghost" disabled={isSubmitting}>
+              <Link
+                href={buildDocumentWorkflowHref(
+                  '/data-governance',
+                  currentFileItem.datasetId,
+                  currentFileItem.documentId,
+                )}
+              >
+                返回治理
+              </Link>
+            </Button>
+          ) : null}
           <Button variant="ghost" disabled={isSubmitting} onClick={onOpenDocuments} aria-label="管理文档">
             <FolderOpen />
             管理文档

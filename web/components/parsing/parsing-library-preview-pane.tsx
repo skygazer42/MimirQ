@@ -1,11 +1,23 @@
 'use client'
 
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
-import { Check, Copy, Download, Edit3, FileText, MoreHorizontal, Paperclip, Play, RotateCcw } from '@/components/icons'
+import {
+  AlertCircle,
+  Check,
+  Copy,
+  Download,
+  Edit3,
+  FileText,
+  MoreHorizontal,
+  Paperclip,
+  Play,
+  RotateCcw,
+} from '@/components/icons'
 import { FileTypeIcon } from '@/components/ui/file-type-icon'
 import styles from './parsing-compare.module.css'
 import { useTranslations } from 'next-intl'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { MarkdownRenderer } from '@/components/markdown/markdown-renderer'
 import { ParsingRightPanel } from '@/components/parsing/parsing-right-panel'
 import { ParsingQualityNotice } from './parsing-quality-notice'
@@ -153,6 +165,9 @@ export function ParsingLibraryPreviewPane({
     sourceTitle = '原文件状态尚未读取'
     sourceDescription = '读取原文件状态后，可以对照查看。'
   }
+  if (hasContent && sourceFeedback === null) {
+    sourceDescription = '已有解析正文，恢复原文件后可并排核对。'
+  }
 
   return (
     <>
@@ -272,14 +287,17 @@ export function ParsingLibraryPreviewPane({
             </p>
           ) : null}
           {file.status === 'error' && hasPreview ? (
-            <div role="alert" className={styles.failureNotice}>
-              <p>{file.error ?? '解析失败，请重试。'}</p>
-              {pendingParseAction ? (
-                <Button size="sm" variant="ghost" onClick={pendingParseAction.onClick}>
-                  {pendingParseAction.label}
-                </Button>
-              ) : null}
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{file.error ?? '解析失败，请重试。'}</span>
+                {pendingParseAction ? (
+                  <Button size="sm" variant="ghost" onClick={pendingParseAction.onClick}>
+                    {pendingParseAction.label}
+                  </Button>
+                ) : null}
+              </AlertDescription>
+            </Alert>
           ) : null}
           {activeMarkdown.length > 0 || hasPreview ? contentFeedback : null}
           {file.status === 'parsed' && hasPreview ? (

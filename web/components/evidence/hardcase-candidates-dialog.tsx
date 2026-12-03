@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useId, useState } from 'react'
-import { Copy, RefreshCw } from '@/components/icons'
+import { AlertCircle, Copy, RefreshCw } from '@/components/icons'
 import type { HardcaseDiscovery, HardcaseSnapshot } from '@/lib/evidence-hardcases'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -147,9 +148,10 @@ function HardcaseCandidate({
                       </LoadingButton>
                     </div>
                     {conversionError !== undefined ? (
-                      <p role="alert" className="break-words text-sm text-destructive">
-                        {conversionError}
-                      </p>
+                      <Alert variant="destructive">
+                        <AlertCircle className="size-4" />
+                        <AlertDescription className="break-words">{conversionError}</AlertDescription>
+                      </Alert>
                     ) : null}
                   </div>
                 )
@@ -274,11 +276,7 @@ export function HardcaseCandidatesDialog({
                   value={candidateLimit}
                   onChange={(event) => setCandidateLimit(event.target.value)}
                   aria-invalid={limitError !== null}
-                  aria-describedby={
-                    limitError === null
-                      ? 'evidence-hardcase-limit-help'
-                      : 'evidence-hardcase-limit-error evidence-hardcase-limit-help'
-                  }
+                  aria-describedby={limitError === null ? undefined : 'evidence-hardcase-limit-error'}
                   className="h-8 w-24 font-mono tabular-nums"
                 />
               </div>
@@ -295,9 +293,6 @@ export function HardcaseCandidatesDialog({
               刷新候选
             </LoadingButton>
           </form>
-          <p id="evidence-hardcase-limit-help" className="mb-3 text-xs text-muted-foreground">
-            候选数量修改后点击“刷新候选”或按 Enter 应用。
-          </p>
           {limitError !== null ? (
             <p id="evidence-hardcase-limit-error" role="alert" className="mb-3 text-sm text-destructive">
               {limitError}

@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowUpRight, ChevronLeft, ChevronRight, Database } from '@/components/icons'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Database, Dataset } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SplitEmptyStudio } from '@/components/ui/split-empty-studio'
@@ -125,7 +125,7 @@ export function UsageTable({ rows, mode, page, onPageChange, pending, failed, wi
                     <th scope="row" className={styles.datasetColumn}>
                       <div className={styles.datasetIdentity}>
                         <span className={styles.datasetIcon}>
-                          <Database />
+                          <Dataset appearance="color" />
                         </span>
                         <div>
                           <strong

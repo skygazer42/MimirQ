@@ -3,11 +3,11 @@ import { z } from 'zod'
 import { integerSchema } from '@/lib/response-schema'
 
 export const QUESTION_TYPE_OPTIONS = [
-  { key: 'factual', label: '事实型', description: '询问具体信息' },
-  { key: 'multi_hop', label: '多跳 / 推理', description: '组合多条信息推理' },
-  { key: 'comparison', label: '对比型', description: '比较不同概念' },
-  { key: 'conditional', label: '条件型', description: '判断条件变化的影响' },
-  { key: 'unanswerable', label: '不可答 / 拒答', description: '识别文档无法回答的问题' },
+  { key: 'factual' },
+  { key: 'multi_hop' },
+  { key: 'comparison' },
+  { key: 'conditional' },
+  { key: 'unanswerable' },
 ] as const
 
 const questionTypeSchema = z.enum(QUESTION_TYPE_OPTIONS.map((option) => option.key))

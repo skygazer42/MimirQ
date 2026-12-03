@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Dataset } from '@/types/datasets'
+import { MODEL_PROVIDERS } from '@/types/models'
 import { waitForAssertion } from '@/test/hook-harness'
 
 const boundary = vi.hoisted(() => ({ listAll: vi.fn(), copy: vi.fn(), toastError: vi.fn() }))
@@ -15,6 +16,8 @@ vi.mock('sonner', () => ({ toast: { error: boundary.toastError } }))
 
 import { DifyIntegrationSection } from './dify-integration-section'
 import { ParserServicesSection } from './parser-services-section'
+import { ModelProvidersSection } from './model-providers-section'
+import { IdentityToolsDialog } from '../rbac/members-dialogs'
 
 type DifyConfig = React.ComponentProps<typeof DifyIntegrationSection>['difyExternalKnowledge']
 type ParserProps = React.ComponentProps<typeof ParserServicesSection>
@@ -201,6 +204,26 @@ afterEach(() => {
 })
 
 describe('Dify binding preservation', () => {
+  it.each(['', '{}'])(
+    'omits an empty binding section for %j and shows selection counts only after choosing',
+    async (raw) => {
+      const view = await mountDify({ knowledge_map_json: raw })
+      await waitForAssertion(() => expect(view.container.textContent).toContain('资料 A'))
+      expect(view.container.textContent).not.toContain('已有绑定')
+      expect(view.container.textContent).not.toContain('尚未创建绑定')
+      expect(view.container.textContent).not.toContain('已选 0 项')
+      expect(button(view.container, '生成绑定').disabled).toBe(true)
+
+      act(() => button(view.container, '资料 A').click())
+      expect(view.container.textContent).toContain('已选 1 项')
+      act(() => button(view.container, '生成绑定').click())
+      expect(view.container.textContent).toContain('已有绑定')
+      expect(button(view.container, '删除 kb_资料_a 绑定')).toBeDefined()
+      act(() => button(view.container, '资料 A').click())
+      expect(view.container.textContent).not.toContain('已选 0 项')
+    },
+  )
+
   it('aborts the dataset read when leaving the settings section', async () => {
     let requestSignal: AbortSignal | undefined
     boundary.listAll.mockImplementationOnce((_params: unknown, { signal }: { signal: AbortSignal }) => {
@@ -262,12 +285,16 @@ describe('Dify binding preservation', () => {
     const view = await mountDify({ knowledge_map_json: '{"only":["dataset-a"]}' })
     act(() => button(view.container, '删除 only 绑定').click())
     expect(view.onPatch).toHaveBeenCalledWith({ knowledge_map_json: '' })
+    expect(view.container.textContent).not.toContain('已有绑定')
+    expect(view.container.textContent).not.toContain('尚未创建绑定')
   })
 
   it('shows invalid JSON object shape instead of silently presenting an empty map', async () => {
     const view = await mountDify({ knowledge_map_json: '[]' })
     expect(view.container.textContent).toContain('JSON')
     expect(view.container.textContent).toContain('重新生成')
+    expect(view.container.textContent).toContain('已有绑定')
+    expect(view.container.querySelector('[role="alert"]')).not.toBeNull()
   })
 
   it('shows a failed dataset load and leaves binding generation unavailable', async () => {
@@ -275,6 +302,30 @@ describe('Dify binding preservation', () => {
     const view = await mountDify()
     await waitForAssertion(() => expect(view.container.textContent).toContain('数据集加载失败'))
     expect(button(view.container, '生成绑定').disabled).toBe(true)
+  })
+})
+
+describe('model provider configuration counts', () => {
+  it.each([false, true])('only shows a category count when configured is %s', (configured) => {
+    const provider = { ...MODEL_PROVIDERS[0], isConfigured: configured }
+    const view = mount(
+      <ModelProvidersSection
+        groupedProviders={{
+          model: [provider, { ...MODEL_PROVIDERS[1], isConfigured: false }],
+          embedding: [{ ...provider, id: 'embedding', category: 'embedding' }],
+        }}
+        onConfigure={vi.fn()}
+        onConfigureReranker={vi.fn()}
+        retiredEmbeddingModel={null}
+        reranker={{ enable_reranker: false, reranker_provider: 'llm' }}
+      />,
+    )
+    expect(view.container.querySelectorAll('button[data-configured]')).toHaveLength(3)
+    expect(view.container.textContent).not.toMatch(/0\s*\/\s*[12]/)
+    if (configured) {
+      expect(view.container.textContent).toContain('1 / 2')
+      expect(view.container.textContent).toContain('1 / 1')
+    }
   })
 })
 
@@ -312,6 +363,186 @@ describe('Dify clipboard boundary', () => {
   })
 })
 
+function openParser(scope: ParentNode, name: string) {
+  const opener = button(scope, name)
+  act(() => {
+    opener.focus()
+    opener.click()
+  })
+  const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+  expect(dialog).not.toBeNull()
+  return { dialog, opener }
+}
+
+function expectCredentialForm(key: HTMLInputElement, scope: HTMLElement) {
+  const form = key.closest('form[autocomplete="off"]')!
+  expect(form).not.toBeNull()
+  expect(key.form).not.toBeNull()
+  expect(scope.contains(form)).toBe(true)
+  expect(form.querySelector('input[type="search"]')).toBeNull()
+  expect(key.autocomplete).toBe('new-password')
+  expect(key.getAttribute('spellcheck')).toBe('false')
+  for (const attribute of ['data-lpignore', 'data-1p-ignore', 'data-bwignore']) {
+    expect(key.getAttribute(attribute)).toBe('true')
+  }
+  const submit = new Event('submit', { bubbles: true, cancelable: true })
+  act(() => form.dispatchEvent(submit))
+  expect(submit.defaultPrevented).toBe(true)
+}
+
+describe('settings credential form scopes', () => {
+  it('keeps SCIM credentials in their existing connection form with login autofill disabled', () => {
+    mount(<IdentityToolsDialog tenantId="tenant-a" onClose={vi.fn()} />)
+    const key = document.querySelector<HTMLInputElement>('#members-scim-token')!
+    expect(key.closest('form[autocomplete="off"]')).not.toBeNull()
+    expect(key.autocomplete).toBe('new-password')
+    expect(key.getAttribute('spellcheck')).toBe('false')
+    for (const attribute of ['data-lpignore', 'data-1p-ignore', 'data-bwignore']) {
+      expect(key.getAttribute(attribute)).toBe('true')
+    }
+  })
+
+  it('isolates the mounted Dify API key in its connection form', async () => {
+    const view = await mountDify()
+    const key = view.container.querySelector<HTMLInputElement>('input[type="password"]')!
+    expectCredentialForm(key, view.container.querySelector('[aria-labelledby="dify-connection-title"]')!)
+    expect(key.name).toBe('dify-api-key')
+    expect(view.onPatch).not.toHaveBeenCalled()
+  })
+
+  it.each(['MinerU', 'Docling Serve', 'TextIn xParse'])(
+    'isolates the %s credential in the parser dialog form',
+    (parser) => {
+      const view = mount(<ParserServicesSection {...parserProps()} />)
+      const { dialog } = openParser(view.container, parser)
+      const key = dialog.querySelector<HTMLInputElement>('input[type="password"]')!
+      expectCredentialForm(key, dialog)
+      if (parser === 'MinerU') {
+        act(() => button(dialog, '显示在线 API 令牌').click())
+        expect(key.type).toBe('text')
+        expectCredentialForm(key, dialog)
+      }
+      expect(document.querySelector('[role="dialog"]')).toBe(dialog)
+    },
+  )
+})
+
+describe('parser directory and focused configuration', () => {
+  it('shows quiet rows, saved endpoints and configuration dots without claiming connectivity', () => {
+    const props = parserProps()
+    props.mineru.local_server_url = ' http://mineru:30001 '
+    props.docling.api_url = ' http://docling:5001 '
+    props.marker.api_url = '   '
+    const view = mount(<ParserServicesSection {...props} />)
+    const rows = [...view.container.querySelectorAll<HTMLButtonElement>('button[data-parser]')]
+    expect(rows).toHaveLength(7)
+    expect(rows.map((row) => row.dataset.configured)).toEqual([
+      'true',
+      'false',
+      'true',
+      'false',
+      'false',
+      'false',
+      'false',
+    ])
+    expect(rows[0].textContent).toContain('http://mineru:30001')
+    expect(rows[2].textContent).toContain('http://docling:5001')
+    for (const row of rows) {
+      expect(row.querySelectorAll('[data-configuration-dot]')).toHaveLength(row.dataset.configured === 'true' ? 1 : 0)
+      const visible = row.cloneNode(true) as HTMLElement
+      visible.querySelectorAll('.sr-only').forEach((node) => node.remove())
+      expect(visible.textContent).not.toMatch(/未配置|未设置|已连接|运行中/)
+    }
+    expect(view.container.querySelectorAll('input, details')).toHaveLength(0)
+    expect(props.updateMinerU).not.toHaveBeenCalled()
+  })
+
+  it('requires an online token and both TextIn credentials', () => {
+    const props = parserProps()
+    props.textIn.app_id = 'app-fixture'
+    const view = mount(<ParserServicesSection {...props} />)
+    expect(view.container.querySelector('[data-parser="mineru"]')?.getAttribute('data-configured')).toBe('true')
+    expect(view.container.querySelector('[data-parser="textIn"]')?.getAttribute('data-configured')).toBe('true')
+  })
+
+  it('keeps MinerU drafts across tabs and only shows the VLM address when used', () => {
+    const props = parserProps()
+    props.mineru.local_server_url = 'http://mineru:30001'
+    const view = mount(<ParserServicesSection {...props} />)
+    const { dialog } = openParser(view.container, 'MinerU')
+    expect(dialog.textContent).toContain('MinerU 解析服务配置')
+    expect(dialog.textContent).not.toContain('VLM 模型服务地址')
+    fill(input(dialog, '本地 MinerU API 地址'), 'http://local:30001')
+    const backend = [...dialog.querySelectorAll('select')].find((field) =>
+      field.closest('label')?.textContent?.includes('本地后端模式'),
+    )!
+    act(() => {
+      backend.value = 'vlm-http-client'
+      backend.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    fill(input(dialog, 'VLM 模型服务地址'), 'http://vlm:30002')
+    act(() => button(dialog, '在线 API').click())
+    fill(input(dialog, '在线 API 令牌'), 'new-secret')
+    act(() => button(dialog, '显示在线 API 令牌').click())
+    expect(input(dialog, '在线 API 令牌').type).toBe('text')
+    act(() => button(dialog, '本地服务').click())
+    expect(input(dialog, '本地 MinerU API 地址').value).toBe('http://local:30001')
+    expect(input(dialog, 'VLM 模型服务地址').value).toBe('http://vlm:30002')
+    expect(props.updateMinerU).not.toHaveBeenCalled()
+    act(() => button(dialog, '保存配置').click())
+    expect(props.updateMinerU).toHaveBeenCalledExactlyOnceWith({
+      local_server_url: 'http://local:30001',
+      backend: 'vlm-http-client',
+      vl_server: 'http://vlm:30002',
+      api_token: 'new-secret',
+    })
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it('saves only user edits when a settings readback arrives during an open dialog', () => {
+    const props = parserProps()
+    props.mineru.local_server_url = 'http://mineru:30001'
+    let readback!: () => void
+    function Harness() {
+      const [mineru, setMineru] = useState(props.mineru)
+      readback = () => setMineru({ ...props.mineru, api_base: 'https://new-api.example/v4' })
+      return <ParserServicesSection {...props} mineru={mineru} />
+    }
+    const view = mount(<Harness />)
+    const { dialog } = openParser(view.container, 'MinerU')
+    fill(input(dialog, '本地 MinerU API 地址'), 'http://edited:30001')
+    act(() => readback())
+    act(() => button(dialog, '保存配置').click())
+    expect(props.updateMinerU).toHaveBeenCalledExactlyOnceWith({ local_server_url: 'http://edited:30001' })
+  })
+
+  it('closes an unchanged configuration without submitting a patch', () => {
+    const props = parserProps()
+    const view = mount(<ParserServicesSection {...props} />)
+    const { dialog } = openParser(view.container, 'Docling Serve')
+    act(() => button(dialog, '保存配置').click())
+    expect(props.updateDocling).not.toHaveBeenCalled()
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it.each(['取消', 'Escape'])('discards edits on %s and restores the directory opener', async (action) => {
+    const props = parserProps()
+    props.mineru.local_server_url = 'http://mineru:30001'
+    const view = mount(<ParserServicesSection {...props} />)
+    const { dialog, opener } = openParser(view.container, 'MinerU')
+    fill(input(dialog, '本地 MinerU API 地址'), 'http://discard:30001')
+    await act(async () => {
+      if (action === '取消') button(dialog, '取消').click()
+      else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    await waitForAssertion(() => expect(document.activeElement).toBe(opener))
+    expect(props.updateMinerU).not.toHaveBeenCalled()
+    const reopened = openParser(view.container, 'MinerU').dialog
+    expect(input(reopened, '本地 MinerU API 地址').value).toBe('http://mineru:30001')
+  })
+})
+
 describe('native numeric input values', () => {
   it('rejects a fractional result limit before autosave', async () => {
     const view = await mountDify()
@@ -346,15 +577,16 @@ describe('native numeric input values', () => {
   ] as const)('passes the full exponent to %s / %s', (title, label, callback, key) => {
     const props = parserProps()
     const view = mount(<ParserServicesSection {...props} />)
-    const section = [...view.container.querySelectorAll('section')].find(
-      (node) => node.querySelector('h2')?.textContent?.trim() === title,
-    )!
+    const { dialog: section } = openParser(view.container, title.replace(' 配置', ''))
     const field = input(section, label)
     expect(field.closest('label')?.textContent).toBe(label)
     act(() => field.focus())
     fill(field, '1e2', 100)
     act(() => field.blur())
-    expect(props[callback]).toHaveBeenLastCalledWith({ [key]: 100 })
+    expect(props[callback]).not.toHaveBeenCalled()
+    act(() => button(section, '保存配置').click())
+    expect(props[callback]).toHaveBeenCalledExactlyOnceWith({ [key]: 100 })
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
   })
 
   it('keeps an empty timeout local and allows clearing optional secrets and paths', () => {
@@ -362,11 +594,7 @@ describe('native numeric input values', () => {
     props.etl4llm.timeout_sec = 90
     props.magicPdf.models_dir = '/models'
     const view = mount(<ParserServicesSection {...props} />)
-    const sections = [...view.container.querySelectorAll('section')]
-    const etl = sections.find((node) => node.querySelector('h2')?.textContent?.trim() === 'ETL4LLM 配置')!
-    const docling = sections.find((node) => node.querySelector('h2')?.textContent?.trim() === 'Docling Serve 配置')!
-    const magic = sections.find((node) => node.querySelector('h2')?.textContent?.trim() === 'MagicPDF 配置')!
-
+    const etl = openParser(view.container, 'ETL4LLM').dialog
     const timeout = input(etl, '超时（秒）')
     act(() => timeout.focus())
     fill(timeout, '')
@@ -374,10 +602,15 @@ describe('native numeric input values', () => {
     act(() => timeout.blur())
     expect(props.updateEtl4Llm).not.toHaveBeenCalled()
     expect(timeout.value).toBe('90')
+    act(() => button(etl, '取消').click())
+    const docling = openParser(view.container, 'Docling Serve').dialog
     expect(input(docling, 'API Key（可选）').value).toBe('docling***mask')
     fill(input(docling, 'API Key（可选）'), '')
-    expect(props.updateDocling).toHaveBeenLastCalledWith({ api_key: '' })
+    act(() => button(docling, '保存配置').click())
+    expect(props.updateDocling).toHaveBeenCalledExactlyOnceWith({ api_key: '' })
+    const magic = openParser(view.container, 'MagicPDF').dialog
     fill(input(magic, '模型目录'), '')
-    expect(props.updateMagicPDF).toHaveBeenLastCalledWith({ models_dir: '' })
+    act(() => button(magic, '保存配置').click())
+    expect(props.updateMagicPDF).toHaveBeenCalledExactlyOnceWith({ models_dir: '' })
   })
 })

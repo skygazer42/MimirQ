@@ -37,7 +37,7 @@ export const AlertTitle = React.forwardRef<RadixRef<'h5'>, React.ComponentPropsW
   ref,
 ) {
   return (
-    <h5 ref={ref} className={cn('mb-1 font-medium leading-none ', className)} {...props}>
+    <h5 ref={ref} className={cn('mb-1 font-medium leading-none', className)} {...props}>
       {children}
     </h5>
   )

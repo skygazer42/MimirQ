@@ -126,7 +126,7 @@
 .directoryDialog {
   width: min(640px, calc(100vw - 24px));
   max-width: 640px;
-  height: min(720px, 85dvh);
+  height: min(800px, 85dvh);
   max-height: 85dvh;
   font-family: var(--font-sans);
 }
@@ -180,85 +180,12 @@
   width: 32px;
   height: 32px;
 }
-.queueFilters {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-}
-.folderTree {
-  max-height: 28%;
-  flex-shrink: 0;
-  overflow: auto;
-  padding: 0 8px 8px;
-  border-bottom: 1px solid hsl(var(--border));
-}
-.folderTree [role='treeitem'] {
-  min-height: 36px;
-  border-radius: 4px;
-  padding-block: 4px;
-}
-.folderTree [role='treeitem']:hover {
-  background: hsl(var(--muted) / 0.45);
-}
-.folderTree [role='treeitem'][aria-selected='true'] {
-  background: hsl(var(--card));
-  box-shadow: var(--shadow-subtle);
-}
-.folderTree [role='treeitem'][aria-selected='true']::before {
-  background: hsl(var(--accent));
-}
-.fileListHeading {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 13px 16px 9px;
-  font-size: 12px;
-  color: hsl(var(--muted-foreground));
-}
-.fileListHeading > :last-child {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-}
-.search {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-.search > svg {
-  position: absolute;
-  left: 10px;
-  width: 14px;
-  height: 14px;
-  color: hsl(var(--muted-foreground));
-  pointer-events: none;
-}
-.search input {
-  width: 100%;
-  min-width: 0;
-  height: 36px;
-  border: 1px solid hsl(var(--border));
-  border-radius: 6px;
-  padding: 0 28px 0 31px;
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
-  font-size: 14px;
-}
-.search input::placeholder {
-  color: hsl(var(--muted-foreground));
-}
-.search button {
-  position: absolute;
-  right: 4px;
-  width: 24px;
-  height: 24px;
-}
 .queueScroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-bottom: 12px;
+  padding: 10px 8px 12px;
 }
 .dot {
   width: 5px;
@@ -296,13 +223,13 @@
   display: flex;
   width: 100%;
   min-width: 0;
-  min-height: 36px;
+  min-height: 40px;
   align-items: center;
   gap: 8px;
   border: 1px solid transparent;
-  border-left-width: 2px;
-  border-radius: 4px;
-  padding: 2px 8px;
+  border-left-width: 2.5px;
+  border-radius: 8px;
+  padding: 3px 8px;
   text-align: left;
   transition:
     background 160ms,
@@ -318,10 +245,24 @@
   box-shadow: var(--shadow-subtle);
 }
 .queueItem > :first-child {
-  width: 20px;
-  height: 20px;
+  width: 26px;
+  height: 26px;
   flex-shrink: 0;
-  border-radius: 4px;
+}
+.queueIdentity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+.formatTag {
+  flex-shrink: 0;
+  border: 1px solid hsl(var(--border) / 0.7);
+  border-radius: 3px;
+  padding: 2px 4px;
+  background: hsl(var(--background) / 0.7);
+  font: 10px/1 var(--font-mono);
+  color: hsl(var(--muted-foreground));
 }
 .queueItemText {
   flex: 1;
@@ -334,7 +275,7 @@
   white-space: nowrap;
   font-size: 13px;
   line-height: 18px;
-  font-weight: 400;
+  font-weight: 500;
 }
 .queueItem[aria-current='true'] .queueName {
   font-weight: 500;
@@ -353,6 +294,28 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.queueState[data-state='pending'],
+.queueState[data-state='parsing'],
+.queueState[data-state='error'] {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 999px;
+  padding: 0 6px;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  font-size: 10px;
+  line-height: 12px;
+}
+.queueState:is([data-state='pending'], [data-state='parsing'], [data-state='error'])::before {
+  width: 3px;
+  height: 3px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
 }
 .queueFooter {
   display: flex;
@@ -605,6 +568,7 @@
   --quality-ink: hsl(var(--muted-foreground));
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 20px;
   border-radius: 8px;
   padding: 16px 20px;
@@ -655,8 +619,13 @@
 }
 .healthCopy {
   min-width: 0;
+  flex: 1;
   border-left: 1px solid hsl(var(--border));
   padding-left: 20px;
+}
+.qualityCard[data-tone='pending'] .healthCopy {
+  border-left: 0;
+  padding-left: 0;
 }
 .healthCopy > strong {
   color: var(--quality-ink);
@@ -672,11 +641,12 @@
 }
 .scanActions {
   display: flex;
+  flex-basis: 100%;
   align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 12px;
-  padding-block: 10px;
+  padding-block: 0;
 }
 .scanActions > button {
   height: 32px;
@@ -941,8 +911,10 @@
   box-shadow: var(--shadow-soft);
   overflow-wrap: anywhere;
   color: hsl(var(--foreground));
-  font-size: 14px;
-  line-height: 1.8;
+  font-size: 15px;
+  line-height: 1.9;
+  line-break: strict;
+  text-wrap: pretty;
 }
 .document :global(h1) {
   margin: 0 0 20px;
@@ -2507,23 +2479,8 @@
     min-height: 44px;
   }
   .queueActions > button,
-  .folderTree [role='treeitem'] button {
-    min-width: 44px;
+  .queueItem {
     min-height: 44px;
-  }
-  .queueItem,
-  .folderTree [role='treeitem'] {
-    min-height: 44px;
-  }
-  .search input {
-    height: 44px;
-    padding-right: 44px;
-    font-size: 16px;
-  }
-  .search button {
-    right: 0;
-    width: 44px;
-    height: 44px;
   }
   .editor {
     font-size: 16px;

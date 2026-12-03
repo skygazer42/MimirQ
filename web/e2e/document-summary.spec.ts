@@ -100,9 +100,9 @@ for (const viewport of [
         .locator('dd')
     }
     await openDetail()
-    await expect(fieldValue('向量索引')).toHaveText('未提供')
-    await expect(fieldValue('BM25 索引')).toHaveText('未提供')
-    await expect(fieldValue('激活版本')).toHaveText('未提供')
+    await expect(fieldValue('向量索引')).toHaveCount(0)
+    await expect(fieldValue('BM25 索引')).toHaveCount(0)
+    await expect(fieldValue('激活版本')).toHaveText('未激活版本')
     await expect(dialog.getByRole('button', { name: '复制版本标识', exact: true })).toHaveCount(0)
     releaseInitialRead()
     await expect(fieldValue('向量索引')).toHaveText('未启用')
@@ -139,8 +139,8 @@ for (const viewport of [
 
     activeVersion = null
     await openDetail()
-    await expect(fieldValue('激活版本')).toHaveText('未提供')
-    await expect(fieldValue('查看版本')).toHaveText('未提供')
+    await expect(fieldValue('激活版本')).toHaveText('未激活版本')
+    await expect(fieldValue('查看版本')).toHaveCount(0)
     await expect(dialog.getByRole('button', { name: '复制版本标识', exact: true })).toHaveCount(0)
     await expect(fieldValue('最近版本')).toHaveText('last-canonical-version')
     expect(pageErrors).toEqual([])

@@ -27,13 +27,13 @@ const selected = (page: Page) => directory(page).locator(`[data-directory-node="
 async function json(route: Route, body: unknown, status = 200) {
   await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
 }
-async function fixture(page: Page, options: { empty?: boolean } = {}) {
+async function fixture(page: Page, options: { empty?: boolean; theme?: 'light' | 'dark' } = {}) {
   await installCommonApiMocks(page, { uploaded: false })
   await page.route('**/api/v1/meta/details', (route) => json(route, { features: { kg_enabled: true } }))
   await installDeterministicRandom(page)
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.addInitScript(() => {
-    localStorage.setItem('theme', 'light')
+  await page.addInitScript((theme) => {
+    localStorage.setItem('theme', theme)
     localStorage.setItem('mimirq.surfaceTheme', 'ocean')
     localStorage.removeItem('mimirq.themeColor')
     document.addEventListener(
@@ -45,7 +45,7 @@ async function fixture(page: Page, options: { empty?: boolean } = {}) {
       },
       { once: true },
     )
-  })
+  }, options.theme ?? 'light')
   const nodes = facts.nodes.map((node) => ({
     id: ids.get(node.id)!,
     label: node.label,
@@ -156,6 +156,37 @@ async function graphReady(page: Page) {
   )
   await expect(renderer).toHaveAttribute('aria-busy', 'false', { timeout: 45_000 })
   await expect(renderer.locator('canvas').first()).toBeVisible()
+  await renderer.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  )
+}
+
+async function graphInkBounds(page: Page) {
+  const canvas = page.locator('[data-graph-renderer="2d"]').filter({ visible: true }).locator('canvas').first()
+  return canvas.evaluate((element) => {
+    const surface = element as HTMLCanvasElement
+    const context = surface.getContext('2d')
+    if (!context) throw new Error('Graph canvas context is unavailable')
+    const { data, width, height } = context.getImageData(0, 0, surface.width, surface.height)
+    let minX = width
+    let minY = height
+    let maxX = -1
+    let maxY = -1
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        if (data[(y * width + x) * 4 + 3] <= 24) continue
+        minX = Math.min(minX, x)
+        minY = Math.min(minY, y)
+        maxX = Math.max(maxX, x)
+        maxY = Math.max(maxY, y)
+      }
+    }
+    if (maxX < 0 || maxY < 0) throw new Error('Graph canvas has no visible content')
+    return {
+      widthRatio: (maxX - minX + 1) / width,
+      heightRatio: (maxY - minY + 1) / height,
+    }
+  })
 }
 
 test('corrects ontology entities and relationships from the main graph', async ({ page }) => {
@@ -351,11 +382,43 @@ test('corrects ontology entities and relationships from the main graph', async (
   await expect(page.locator('footer')).toContainText('1 关系')
 })
 
+test('full graph fits disconnected nodes and stays readable in dark mode', async ({ page }, testInfo) => {
+  const state = await fixture(page, { theme: 'dark' })
+  await open(page)
+  await expect
+    .poll(() =>
+      page.locator('[data-graph-directory-page]').evaluate((element) => {
+        const rgb = getComputedStyle(element).backgroundColor.match(/\d+/g)?.map(Number) || []
+        return rgb.slice(0, 3).every((value) => value < 80)
+      }),
+    )
+    .toBe(true)
+  await graphReady(page)
+  await expect(page.getByRole('combobox', { name: '邻域展开层数' })).toHaveCount(0)
+  const desktopBounds = await graphInkBounds(page)
+  expect(Math.max(desktopBounds.widthRatio, desktopBounds.heightRatio)).toBeGreaterThan(0.55)
+  expect(desktopBounds.widthRatio).toBeGreaterThan(0.25)
+  await noOverflow(page)
+  await page.screenshot({ path: testInfo.outputPath('dark-overview.png'), animations: 'disabled' })
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: '关系图谱', exact: true }).click()
+  await graphReady(page)
+  const phoneBounds = await graphInkBounds(page)
+  expect(Math.max(phoneBounds.widthRatio, phoneBounds.heightRatio)).toBeGreaterThan(0.55)
+  await expect(page.getByRole('button', { name: /图谱小地图/ })).toHaveCount(0)
+  await noOverflow(page)
+  await page.screenshot({ path: testInfo.outputPath('phone-overview.png'), animations: 'disabled' })
+  expect(state.errors).toEqual([])
+})
+
 test('B directory searches aliases, focuses one or two hops and restores the full graph without hiding the directory', async ({
   page,
 }) => {
   const state = await fixture(page)
   await open(page)
+  await graphReady(page)
+  await page.screenshot({ path: test.info().outputPath('light-overview.png'), animations: 'disabled' })
   await expect(directory(page).locator('[data-directory-node]')).toHaveCount(20)
   await expect(directory(page).getByText('事件', { exact: true })).toBeVisible()
   await page.getByRole('searchbox', { name: '搜索图谱实体', exact: true }).fill('d2')

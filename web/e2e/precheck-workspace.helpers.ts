@@ -81,6 +81,7 @@ export async function precheckFixture(page: Page, theme: 'light' | 'dark' = 'lig
     failRead: false,
     failSummary: false,
     failFinding: false,
+    emptyFinding: false,
     failSamples: false,
     failStart: '',
     failCancel: '',
@@ -165,20 +166,50 @@ export async function precheckFixture(page: Page, theme: 'light' | 'dark' = 'lig
       return state.failFinding
         ? json(route, { detail: '问题清单暂不可用' }, 503)
         : json(route, {
-            total: 1,
-            items: [
-              {
-                name: 'product-guide.pdf',
-                file_type: 'pdf',
-                file_size: 4096,
-                text_characters: 2400,
-                estimated_text: false,
-                pii_hits: {},
-                secrets_hits: {},
-                pdf_scanned: true,
-                findings: ['pdf_scanned'],
-              },
-            ],
+            total: state.emptyFinding ? 0 : 1,
+            items: state.emptyFinding
+              ? []
+              : [
+                  {
+                    name: 'product-guide.pdf',
+                    file_type: 'pdf',
+                    file_size: 4096,
+                    text_characters: 2400,
+                    estimated_text: false,
+                    pii_hits: { email: 1 },
+                    secrets_hits: { openai_key: 1 },
+                    pdf_scanned: true,
+                    pdf_pages: {
+                      page_count: 24,
+                      sampled_pages: 12,
+                      scanned_pages: 9,
+                      text_pages: 2,
+                      low_density_pages: 1,
+                      unknown_pages: 1,
+                      scan_ratio: 0.75,
+                      low_density_ratio: 1 / 12,
+                    },
+                    pii_samples: [
+                      {
+                        kind: 'email',
+                        masked: 'a***@example.com',
+                        context: '技术支持邮箱：a***@example.com',
+                        start: 120,
+                        end: 145,
+                      },
+                    ],
+                    secrets_samples: [
+                      {
+                        kind: 'openai_key',
+                        masked: 'sk-••••••••',
+                        context: '示例配置包含密钥：sk-••••••••',
+                        start: 320,
+                        end: 344,
+                      },
+                    ],
+                    findings: ['pdf_scanned'],
+                  },
+                ],
           })
     if (p.endsWith('/near-dups'))
       return json(route, {

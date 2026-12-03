@@ -9,6 +9,7 @@ import {
   getAuditFilterError,
   getAuditQueryFilters,
   getAuditResourceLabel,
+  getAuditResourceTypeLabel,
   parseAuditLocation,
 } from './audit-model'
 
@@ -67,6 +68,9 @@ describe('audit filters and operation scopes', () => {
 
   it('labels actions and resources without inventing actor names or success verdicts', () => {
     expect(getAuditActionLabel('settings.update')).toBe('更新设置')
+    expect(getAuditActionLabel('dataset.access.groups.update')).toBe('更新数据集组权限')
+    expect(getAuditActionLabel('preview.samples.import')).toBe('导入预览资料')
+    expect(getAuditResourceTypeLabel('workspace')).toBe('工作空间')
     expect(getAuditActionLabel('custom.unmapped')).toBe('custom.unmapped')
     expect(getAuditActionTone('dataset.create')).toBe('create')
     expect(getAuditActionTone('audit.logs.purge')).toBe('delete')

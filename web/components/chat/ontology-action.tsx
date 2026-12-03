@@ -1,7 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import { AlertCircle } from '@/components/icons'
 import { OntologyActionForm } from '@/components/enterprise-ontology-action-form'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { formatApiError } from '@/lib/api-errors'
 import type { OntologyActionProposal } from '@/types/enterprise-ontology'
 
@@ -36,9 +38,10 @@ export function ChatOntologyAction({
         </p>
       )}
       {error && (
-        <p role="alert" className="text-destructive">
-          {error}
-        </p>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="break-words">{error}</AlertDescription>
+        </Alert>
       )}
     </details>
   )

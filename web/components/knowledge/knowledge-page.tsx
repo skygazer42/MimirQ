@@ -58,12 +58,15 @@ import { useConnectorRuns } from '@/hooks/use-connector-runs'
 import { useDatasets } from '@/hooks/use-datasets'
 import { useDocuments } from '@/hooks/use-documents'
 import { useIsMobile, useMediaQuery } from '@/hooks/use-media-query'
+import { usePanelLayoutPreference } from '@/hooks/use-panel-layout-preference'
 import { getUploadReceiptKey } from '@/lib/api/document-helpers'
 import { documentApi } from '@/lib/api/documents'
 import { formatApiError } from '@/lib/api-errors'
 import { getAuthSessionKey, subscribeAuthSession } from '@/lib/auth-storage'
 import { queryKeys } from '@/lib/query-keys'
 import { getDatasetDomainTone } from '@/lib/dataset-domain-tone'
+import { writeStoredDatasetScope } from '@/lib/dataset-scope'
+import { readDocumentWorkflowContext } from '@/lib/document-workflow-links'
 import { cn, detachPromise } from '@/lib/utils'
 import { useDocumentView } from '@/store/document-view'
 import type { DocumentBatchUploadFailure } from '@/types/backend'
@@ -102,23 +105,20 @@ export default function KnowledgePage() {
   const latestUpload = useRef<symbol | null>(null)
   const importActionsRef = useRef<KnowledgeWorkbenchActionsHandle>(null)
   const { openDocument, isOpen: documentViewerOpen } = useDocumentView()
-  const [scopeRailOpen, setScopeRailOpen] = useState(true)
+  const [scopeRailOpen, setScopeRailOpen] = usePanelLayoutPreference('knowledge', 'directoryOpen')
   const hasInspectorSpace = useMediaQuery('(min-width: 1280px)')
-  const [inspectorRailOpen, setInspectorRailOpen] = useState(true)
+  const [inspectorRailOpen, changeInspectorRail] = usePanelLayoutPreference('knowledge', 'inspectorOpen')
   const [inspectorSheetOpen, setInspectorSheetOpen] = useState(false)
-  useEffect(() => {
-    setInspectorRailOpen(localStorage.getItem('ragvia.knowledge.inspectorOpen') !== 'false')
-  }, [])
-  const changeInspectorRail = (open: boolean) => {
-    setInspectorRailOpen(open)
-    localStorage.setItem('ragvia.knowledge.inspectorOpen', String(open))
-  }
   const canShowScopeRail = hasScopeRailSpace && !documentViewerOpen
   const showScopeRail = canShowScopeRail && scopeRailOpen
   const queryString = searchParams.toString()
   const [query, setQuery] = useState(() => parseKnowledgeQueryState(new URLSearchParams(queryString)))
   const queryRef = useRef(query)
   const writtenQueryRef = useRef(queryString)
+  const requestedDocumentId = readDocumentWorkflowContext(searchParams).documentId
+  useEffect(() => {
+    if (requestedDocumentId) openDocument(requestedDocumentId)
+  }, [openDocument, requestedDocumentId])
   const [documentsPage, setDocumentsPage] = useState(1)
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
   const [selectedDocIds, setSelectedDocIds] = useState<string[]>([])
@@ -184,6 +184,9 @@ export default function KnowledgePage() {
     refreshDatasets,
   } = useDatasets()
   const selectedDataset = datasets.find((dataset) => dataset.id === selectedDatasetId) ?? null
+  useEffect(() => {
+    if (selectedDataset) writeStoredDatasetScope(selectedDataset.id)
+  }, [selectedDataset])
   const selectedDatasetLabel =
     selectedDataset === null
       ? selectedDatasetId
@@ -275,6 +278,7 @@ export default function KnowledgePage() {
 
   const handleDatasetScopeChange = useCallback(
     (value: string) => {
+      if (value !== DATASET_ALL) writeStoredDatasetScope(value)
       updateQuery({ datasetScope: value, folderPath: null })
     },
     [updateQuery],
@@ -521,14 +525,18 @@ export default function KnowledgePage() {
                 <PanelLeftOpen className="size-4" />
               </Button>
             ) : null}
-            <KnowledgeBase className="size-4.5" aria-hidden="true" />
+            <KnowledgeBase appearance="color" className="size-4.5" aria-hidden="true" />
             <h1>{t('header.title')}</h1>
             {showDatasetScope ? (
               <>
                 <span className={styles.breadcrumbSeparator} aria-hidden="true">
                   /
                 </span>
-                <span className={styles.currentDataset} title={selectedDatasetLabel ?? scopeT('dataset.all')} aria-current="true">
+                <span
+                  className={styles.currentDataset}
+                  title={selectedDatasetLabel ?? scopeT('dataset.all')}
+                  aria-current="true"
+                >
                   {selectedDatasetLabel ?? scopeT('dataset.all')}
                 </span>
               </>
@@ -617,11 +625,17 @@ export default function KnowledgePage() {
               <WorkspaceNotice tone="warning">
                 <div className="flex items-start justify-between gap-3">
                   <p>{uploadNotice.message}</p>
-                  <IconButton label={t('toasts.dismissUploadResult')} variant="ghost" onClick={() => setUploadNotice(null)}>
+                  <IconButton
+                    label={t('toasts.dismissUploadResult')}
+                    variant="ghost"
+                    onClick={() => setUploadNotice(null)}
+                  >
                     <X className="size-4" aria-hidden="true" />
                   </IconButton>
                 </div>
-                {uploadNotice.interruption !== undefined && <p className="wrap-anywhere">{uploadNotice.interruption}</p>}
+                {uploadNotice.interruption !== undefined && (
+                  <p className="wrap-anywhere">{uploadNotice.interruption}</p>
+                )}
                 {uploadNotice.failures.length > 0 && (
                   <details>
                     <summary className="cursor-pointer">{t('toasts.uploadFailureDetails')}</summary>
@@ -693,103 +707,118 @@ export default function KnowledgePage() {
                     {status !== 'all' ? (
                       <span className={styles.filterDot} data-state={status} aria-hidden="true" />
                     ) : null}
-                    {status === 'quarantined' ? documentsT('status.quarantined') : scopeT('status.' + status + '.label')}
-                    {statusCounts ? <span className={styles.filterCount}>{statusCounts[status]}</span> : null}
+                    {status === 'quarantined'
+                      ? documentsT('status.quarantined')
+                      : scopeT('status.' + status + '.label')}
+                    {statusCounts && statusCounts[status] > 0 ? (
+                      <span className={styles.filterCount}>{statusCounts[status]}</span>
+                    ) : null}
                   </Button>
                 ))}
                 {hasActiveFilters ? (
-                  <Button variant="ghost" className={styles.resetFilters} onClick={clearFilters} disabled={batchWorking}>
+                  <Button
+                    variant="ghost"
+                    className={styles.resetFilters}
+                    onClick={clearFilters}
+                    disabled={batchWorking}
+                  >
                     重置筛选
                   </Button>
                 ) : null}
               </div>
             ) : null}
-          <div className={styles.toolbarEnd}>
-            {activeTab === 'documents' ? (
-              <>
-                <SearchInput
-                  aria-label="搜索文档名称"
-                  placeholder="搜索文档名称"
-                  value={docFilter}
-                  onValueChange={(value) => updateQuery({ docFilter: value })}
-                  disabled={batchWorking}
-                  containerClassName={styles.search}
-                  inputClassName={styles.searchInput}
-                />
-                <Select
-                  value={sortKey + ':' + sortDir}
-                  onValueChange={(value) => {
-                    const [key, direction] = value.split(':')
-                    updateQuery({
-                      sortKey: key as KnowledgeQueryState['sortKey'],
-                      sortDir: direction as KnowledgeQueryState['sortDir'],
-                    })
-                  }}
-                  disabled={batchWorking}
-                >
-                  <SelectTrigger aria-label="文档排序" className={styles.sort}>
-                    排序
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SORT_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+            <div className={styles.toolbarEnd}>
+              {activeTab === 'documents' ? (
+                <>
+                  <SearchInput
+                    aria-label="搜索文档名称"
+                    placeholder="搜索文档名称"
+                    value={docFilter}
+                    onValueChange={(value) => updateQuery({ docFilter: value })}
+                    disabled={batchWorking}
+                    containerClassName={styles.search}
+                    inputClassName={styles.searchInput}
+                  />
+                  <Select
+                    value={sortKey + ':' + sortDir}
+                    onValueChange={(value) => {
+                      const [key, direction] = value.split(':')
+                      updateQuery({
+                        sortKey: key as KnowledgeQueryState['sortKey'],
+                        sortDir: direction as KnowledgeQueryState['sortDir'],
+                      })
+                    }}
+                    disabled={batchWorking}
+                  >
+                    <SelectTrigger aria-label="文档排序" className={styles.sort}>
+                      排序
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SORT_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <IconButton
+                    label="更多筛选"
+                    title="更多筛选"
+                    variant="ghost"
+                    className={styles.toolIcon}
+                    aria-pressed={hasAdvancedFilters}
+                    aria-expanded={scopeOpen}
+                    onClick={() => setScopeOpen(true)}
+                    disabled={batchWorking}
+                  >
+                    <Filter className="size-4" />
+                  </IconButton>
+                  <IconButton
+                    label="文档工具"
+                    title="文档工具"
+                    variant="ghost"
+                    className={styles.toolIcon}
+                    aria-expanded={operationsOpen}
+                    onClick={() => setOperationsOpen(true)}
+                  >
+                    <MoreHorizontal className="size-4" />
+                  </IconButton>
+                </>
+              ) : null}
+              {!isMobile ? (
                 <IconButton
-                  label="更多筛选"
-                  title="更多筛选"
+                  label="刷新文档"
+                  title="刷新文档"
                   variant="ghost"
                   className={styles.toolIcon}
-                  aria-pressed={hasAdvancedFilters}
-                  aria-expanded={scopeOpen}
-                  onClick={() => setScopeOpen(true)}
-                  disabled={batchWorking}
+                  disabled={isLoading || batchWorking}
+                  onClick={() => detachPromise(refreshDocuments())}
                 >
-                  <Filter className="size-4" />
+                  <RefreshCw className={cn('size-4', isLoading && 'animate-spin motion-reduce:animate-none')} />
                 </IconButton>
+              ) : null}
+              {isDocumentsTab && documents.length > 0 && !documentViewerOpen ? (
                 <IconButton
-                  label="文档工具"
-                  title="文档工具"
+                  label={rightInspectorVisible ? '收起文档详情' : '展开文档详情'}
+                  title={rightInspectorVisible ? '收起文档详情' : '展开文档详情'}
                   variant="ghost"
                   className={styles.toolIcon}
-                  aria-expanded={operationsOpen}
-                  onClick={() => setOperationsOpen(true)}
+                  aria-pressed={rightInspectorVisible}
+                  onClick={() =>
+                    hasInspectorSpace
+                      ? changeInspectorRail(!inspectorRailOpen)
+                      : setInspectorSheetOpen(!inspectorSheetOpen)
+                  }
                 >
-                  <MoreHorizontal className="size-4" />
+                  {rightInspectorVisible ? (
+                    <PanelRightClose className="size-4" />
+                  ) : (
+                    <PanelRightOpen className="size-4" />
+                  )}
                 </IconButton>
-              </>
-            ) : null}
-            <IconButton
-              label="刷新文档"
-              title="刷新文档"
-              variant="ghost"
-              className={styles.toolIcon}
-              disabled={isLoading || batchWorking}
-              onClick={() => detachPromise(refreshDocuments())}
-            >
-              <RefreshCw className={cn('size-4', isLoading && 'animate-spin motion-reduce:animate-none')} />
-            </IconButton>
-            {isDocumentsTab && documents.length > 0 && !documentViewerOpen ? (
-              <IconButton
-                label={rightInspectorVisible ? '收起文档详情' : '展开文档详情'}
-                title={rightInspectorVisible ? '收起文档详情' : '展开文档详情'}
-                variant="ghost"
-                className={styles.toolIcon}
-                aria-pressed={rightInspectorVisible}
-                onClick={() =>
-                  hasInspectorSpace
-                    ? changeInspectorRail(!inspectorRailOpen)
-                    : setInspectorSheetOpen(!inspectorSheetOpen)
-                }
-              >
-                {rightInspectorVisible ? <PanelRightClose className="size-4" /> : <PanelRightOpen className="size-4" />}
-              </IconButton>
-            ) : null}
+              ) : null}
+            </div>
           </div>
-        </div>
         ) : null}
 
         {activeTab === 'documents' && hasAdvancedFilters ? (

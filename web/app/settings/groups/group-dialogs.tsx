@@ -1,5 +1,6 @@
 'use client'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -16,7 +17,7 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
 } from '@/components/ui/alert-dialog'
-import { Loader2 } from '@/components/icons'
+import { AlertCircle, Loader2 } from '@/components/icons'
 import { memberIdentity, memberIds } from './groups-model'
 import type { GroupDirectoryController } from './use-group-directory'
 import styles from './groups.module.css'
@@ -100,15 +101,18 @@ export function GroupDialogs({ controller: c }: { controller: GroupDirectoryCont
                     ) : null}
                   </div>
                   {edit.error ? (
-                    <div role="alert" className={styles.domainError}>
-                      <span>{edit.error.message}</span>
-                      {edit.error.requestId ? (
-                        <details className="basis-full text-xs text-muted-foreground">
-                          <summary className="cursor-pointer">错误详情</summary>
-                          <p className="mt-1 break-all font-mono">request_id={edit.error.requestId}</p>
-                        </details>
-                      ) : null}
-                    </div>
+                    <Alert variant="destructive">
+                      <AlertCircle className="size-4" />
+                      <AlertDescription className="break-words">
+                        <span>{edit.error.message}</span>
+                        {edit.error.requestId ? (
+                          <details className="text-xs text-muted-foreground">
+                            <summary className="cursor-pointer">错误详情</summary>
+                            <p className="mt-1 break-all font-mono">request_id={edit.error.requestId}</p>
+                          </details>
+                        ) : null}
+                      </AlertDescription>
+                    </Alert>
                   ) : null}
                 </div>
                 <div className={styles.dialogFooter}>
@@ -178,17 +182,20 @@ export function GroupDialogs({ controller: c }: { controller: GroupDirectoryCont
                     正在读取成员目录…
                   </p>
                 ) : c.identitiesQuery.isError ? (
-                  <p className={styles.domainError} role="alert">
-                    成员目录获取失败，仍可使用成员 ID 添加。
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void c.identitiesQuery.refetch()
-                      }}
-                    >
-                      重试
-                    </button>
-                  </p>
+                  <Alert variant="destructive">
+                    <AlertCircle className="size-4" />
+                    <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">成员目录获取失败，仍可使用成员 ID 添加。</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void c.identitiesQuery.refetch()
+                        }}
+                      >
+                        重试
+                      </button>
+                    </AlertDescription>
+                  </Alert>
                 ) : (
                   <div className={styles.pickerList} aria-label="可添加成员">
                     {c.available.length ? (
@@ -249,9 +256,10 @@ export function GroupDialogs({ controller: c }: { controller: GroupDirectoryCont
                   <p className={styles.fieldHint}>每次最多 200 名当前租户已有成员。</p>
                 </details>
                 {add.error ? (
-                  <p role="alert" className={styles.domainError}>
-                    {add.error}
-                  </p>
+                  <Alert variant="destructive">
+                    <AlertCircle className="size-4" />
+                    <AlertDescription className="break-words">{add.error}</AlertDescription>
+                  </Alert>
                 ) : null}
               </div>
               <div className={styles.dialogFooter}>
@@ -287,9 +295,10 @@ export function GroupDialogs({ controller: c }: { controller: GroupDirectoryCont
               组名称：<strong>{c.deletion?.name}</strong>
             </p>
             {c.deleteError ? (
-              <p role="alert" className={styles.domainError}>
-                {c.deleteError}
-              </p>
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="break-words">{c.deleteError}</AlertDescription>
+              </Alert>
             ) : null}
           </div>
           <div className={styles.dialogFooter}>

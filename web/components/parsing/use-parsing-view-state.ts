@@ -38,6 +38,7 @@ type UseParsingViewStateOptions = {
   isLibraryLoaded: boolean
   libraryFiles: ParsedFileData[]
   selectedDatasetId: string | null
+  requestedDocumentId?: string | null
   setActiveFileId: Dispatch<SetStateAction<string | null>>
   setActiveLibraryFileId: Dispatch<SetStateAction<string | null>>
   setParsedFiles: (files: ParsedFileData[]) => void
@@ -162,6 +163,7 @@ export function useParsingViewState({
   isLibraryLoaded,
   libraryFiles,
   selectedDatasetId,
+  requestedDocumentId,
   setActiveFileId,
   setActiveLibraryFileId,
   setParsedFiles,
@@ -450,24 +452,43 @@ export function useParsingViewState({
 
   useEffect(() => {
     if (isEditing) return
+    if (requestedDocumentId && activeFileId === null && activeLibraryFileId === null) return
     if (activeLibraryFileId !== null) {
       const linkedQueueFile = visibleQueueFiles.find((file) => file.libraryId === activeLibraryFileId)
       if (linkedQueueFile !== undefined) {
         setActiveFileId(linkedQueueFile.id)
         setActiveLibraryFileId(null)
+        return
       }
+      if (visibleLibraryOnlyFiles.some((file) => file.id === activeLibraryFileId)) return
+    }
+    if (activeFileId !== null && visibleQueueFiles.some((file) => file.id === activeFileId)) return
+
+    if (visibleQueueFiles.length > 0) {
+      setActiveFileId(visibleQueueFiles[0].id)
+      if (activeLibraryFileId !== null) setActiveLibraryFileId(null)
       return
     }
-    if (visibleQueueFiles.length === 0) {
-      if (activeFileId) setActiveFileId(null)
+    if (isLibraryLoaded && visibleLibraryOnlyFiles.length > 0) {
+      const next = visibleLibraryOnlyFiles.find((file) => file.status === 'parsed') ?? visibleLibraryOnlyFiles[0]
+      setActiveLibraryFileId(next.id)
+      if (activeFileId !== null) setActiveFileId(null)
       return
     }
 
-    const stillVisible = activeFileId && visibleQueueFiles.some((file) => file.id === activeFileId)
-    if (!stillVisible) {
-      setActiveFileId(visibleQueueFiles[0].id)
-    }
-  }, [activeFileId, activeLibraryFileId, isEditing, setActiveFileId, setActiveLibraryFileId, visibleQueueFiles])
+    if (activeFileId !== null) setActiveFileId(null)
+    if (activeLibraryFileId !== null) setActiveLibraryFileId(null)
+  }, [
+    activeFileId,
+    activeLibraryFileId,
+    isEditing,
+    isLibraryLoaded,
+    requestedDocumentId,
+    setActiveFileId,
+    setActiveLibraryFileId,
+    visibleLibraryOnlyFiles,
+    visibleQueueFiles,
+  ])
 
   return {
     activeBlocksWithPositions,

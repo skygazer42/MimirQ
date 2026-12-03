@@ -386,14 +386,14 @@ afterEach(() => {
 })
 
 describe('document processing provenance', () => {
-  it('shows an unreturned detail snapshot as missing, then preserves actual server defaults without stale list metadata', async () => {
+  it('omits an unreturned detail snapshot, then preserves actual server defaults without stale list metadata', async () => {
     const read = deferred<Document>()
     ports.documents.get.mockReturnValueOnce(read.promise)
     mount('document-a', (id) => ({ ...row(id), metadata: { parser_backend: 'retired-list-parser' } }))
     await settle()
     expect(document.body.textContent).not.toContain('false')
     expect(document.body.textContent).not.toContain('cards.governance.disabled')
-    expect(document.body.textContent).toContain('cards.notProvided')
+    expect(document.body.textContent).not.toContain('cards.fields.charCount')
     await act(async () => read.resolve({ ...row('document-a'), ...processingFixtures.empty }))
     await settle()
     const values = new Map(
@@ -427,7 +427,7 @@ describe('document processing provenance', () => {
     expect(values.get('cards.fields.vectorEnabled')).toBe('cards.disabledValue')
     expect(values.get('cards.fields.bm25Enabled')).toBe('cards.enabledValue')
     expect(values.get('cards.fields.requestedParser')).toBe('cards.emptyValue')
-    expect(values.get('cards.fields.activeVersion')).toBe('cards.notProvided')
+    expect(values.get('cards.fields.activeVersion')).toBe('currentHash.empty')
     expect(document.body.querySelector('button[aria-label="cards.chunking.copyPipelineHash"]')).toBeNull()
   })
 })

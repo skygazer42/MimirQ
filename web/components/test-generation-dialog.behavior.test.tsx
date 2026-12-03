@@ -28,6 +28,7 @@ vi.mock('@/lib/api', () => controlled.api)
 vi.mock('sonner', () => ({ toast: controlled.toast }))
 
 import { QueryProvider } from '@/components/providers/query-provider'
+import evaluationMessages from '@/i18n/messages/zh-CN/evaluation'
 import { evaluationApi } from '@/lib/api'
 import { clearAuthSession, setAuthSession } from '@/lib/auth-storage'
 import { queryKeys } from '@/lib/query-keys'
@@ -58,7 +59,7 @@ function deferred<T>() {
 function result(
   question: string,
   savedCaseIds: string[] = [],
-  sourceId = DOC_A,
+  sourceId: string | null = DOC_A,
   sourceType: 'document' | 'conversation' = 'document',
 ): TestGenResponse {
   return {
@@ -220,9 +221,13 @@ describe('test generation session and persisted case ownership through actual Re
     act(() =>
       root.render(
         <NextIntlClientProvider
-          locale="en"
+          locale="zh-CN"
           timeZone="UTC"
-          messages={{ CommonUi: { confirmDialog: { cancel: 'Cancel', confirm: 'Confirm' } } }}
+          messages={{
+            Common: { close: '关闭' },
+            CommonUi: { confirmDialog: { cancel: 'Cancel', confirm: 'Confirm' } },
+            ...evaluationMessages,
+          }}
         >
           <QueryProvider>
             <GenerationSurface conversation={conversation} />
@@ -297,6 +302,39 @@ describe('test generation session and persisted case ownership through actual Re
     expect(generationButton().disabled).toBe(true)
     await act(async () => current.resolve(result('Current session question', [], DOC_B)))
     expect(dialog().textContent).toContain('Current session question')
+  })
+
+  it('omits missing source counts while preserving a real zero count', async () => {
+    controlled.api.documentApi.list.mockResolvedValue({
+      total: 2,
+      items: [
+        { id: DOC_A, filename: 'without-count.pdf', chunk_count: null },
+        { id: DOC_B, filename: 'zero-count.pdf', chunk_count: 0 },
+      ],
+    })
+    await mount()
+    act(() => button('上一步').click())
+    await act(async () => vi.waitFor(() => expect(dialog().textContent).toContain('zero-count.pdf')))
+    const missingCount = Array.from(dialog().querySelectorAll('label')).find((label) =>
+      label.textContent?.includes('without-count.pdf'),
+    )
+    expect(missingCount?.textContent).not.toContain('切片')
+    expect(dialog().textContent).toContain('0 切片')
+    expect(dialog().textContent).not.toContain('切片数未提供')
+  })
+
+  it('omits missing answer and source ID metadata without hiding the source kind', async () => {
+    const generation = deferred<TestGenResponse>()
+    controlled.api.evaluationApi.generateFromDocuments.mockReturnValueOnce(generation.promise)
+    await mount()
+    start()
+    await act(async () => generation.resolve(result('Question without optional metadata', [], null)))
+    const preview = Array.from(dialog().querySelectorAll('article')).find((article) =>
+      article.textContent?.includes('Question without optional metadata'),
+    )
+    expect(preview?.textContent).toContain('来源：文档')
+    expect(preview?.textContent).not.toContain('参考答案')
+    expect(preview?.textContent).not.toContain('接口未提供逐题来源标识')
   })
 
   it('refreshes the actual case library after persisted generation without refetching unrelated runs', async () => {

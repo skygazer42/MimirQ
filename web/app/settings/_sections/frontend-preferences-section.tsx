@@ -1,12 +1,18 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { PipelineOptionsPanel } from '@/components/pipeline-options-panel'
+import { SettingsDialogContent } from '@/components/settings/settings-dialog-content'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogClose, DialogTrigger } from '@/components/ui/dialog'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { usePipelineCapabilities } from '@/contexts/pipeline-capabilities-context'
 import { PARSER_BACKEND_OPTIONS, getParserOption, type ParserBackendOption } from '@/lib/parser-options'
 import { buildChunkStrategyCatalog, getChunkStrategyOption, type ChunkStrategyOption } from '@/lib/chunk-strategies'
 import { normalizeParserBackendName } from '@/lib/parser-compat'
 import {
+  AlertCircle,
   FileText,
   Cpu,
   LayoutGrid,
@@ -18,6 +24,7 @@ import {
   Hash,
   AlignLeft,
   GitBranch,
+  ChevronDown,
   ChevronRight,
   Check,
   type PlatformIcon,
@@ -66,7 +73,7 @@ type PipelineChoice = {
   unavailable?: { label: '待确认' | '不可用'; reason: string }
 }
 
-function PipelineChoiceList({
+export function PipelineChoiceList({
   label,
   choices,
   value,
@@ -77,35 +84,30 @@ function PipelineChoiceList({
   value: string
   onChange: (value: string) => void
 }>) {
-  const name = useId()
   const availableChoices = choices.filter((choice) => !choice.unavailable)
-  const firstChoices = availableChoices.slice(0, 6)
   const unavailableChoices = choices.filter((choice) => choice.unavailable)
-  const additionalChoices = [...availableChoices.slice(6), ...unavailableChoices]
   const [expanded, setExpanded] = useState<boolean>()
-  const showAdditionalChoices = expanded ?? additionalChoices.some((choice) => choice.value === value)
+  const showUnavailableChoices = expanded ?? unavailableChoices.some((choice) => choice.value === value)
+
   const renderChoice = (choice: PipelineChoice) => {
     const selected = choice.value === value
     const isUnavailable = choice.unavailable !== undefined
     const Icon = choice.icon
     return (
-      <label
+      <button
         key={choice.value}
-        className={styles.choice}
+        type="button"
+        role="option"
+        aria-selected={selected}
+        disabled={isUnavailable}
+        className={cn(styles.choice, 'focus-ring')}
+        data-value={choice.value}
         data-selected={selected}
         data-disabled={isUnavailable}
         title={choice.unavailable?.reason}
+        onClick={() => onChange(choice.value)}
       >
-        <input
-          className="sr-only"
-          type="radio"
-          name={name}
-          value={choice.value}
-          checked={selected}
-          disabled={isUnavailable}
-          onChange={() => onChange(choice.value)}
-        />
-        <Icon className="size-[18px] shrink-0" />
+        <Icon className={cn(styles.choiceIcon, 'size-4 shrink-0')} />
         <span className={styles.choiceCopy}>
           <span className={styles.choiceName}>
             {choice.label}
@@ -121,33 +123,119 @@ function PipelineChoiceList({
         {choice.unavailable ? (
           <span className={styles.availability}>{choice.unavailable.label}</span>
         ) : selected ? (
-          <Check className="size-[18px] shrink-0" />
+          <Check className="mt-0.5 size-4 shrink-0 text-foreground" />
         ) : null}
-      </label>
+      </button>
     )
   }
+
   return (
-    <div role="radiogroup" aria-label={label} className={styles.choices}>
-      {firstChoices.map(renderChoice)}
-      {additionalChoices.length > 0 ? (
+    <div role="listbox" aria-label={label} className={styles.choices}>
+      {availableChoices.map(renderChoice)}
+      {unavailableChoices.length > 0 ? (
         <details
           className={styles.more}
-          open={showAdditionalChoices}
+          open={showUnavailableChoices}
           onToggle={(event) => setExpanded(event.currentTarget.open)}
         >
           <summary className={cn(styles.moreSummary, 'focus-ring')}>
             <span>
-              {unavailableChoices.length > 0 ? '更多与暂不可用的' : '更多'}
-              {label}（{additionalChoices.length}）
+              暂不可用的{label}（{unavailableChoices.length}）
             </span>
             <ChevronRight className={cn(styles.advancedChevron, 'size-3.5')} />
           </summary>
-          {label === '解析方式' && unavailableChoices.length > 0 ? (
+          {label === '解析方式' ? (
             <p className={styles.moreHint}>可在「解析服务」中启用解析器；待确认的选项需先读取可用状态。</p>
           ) : null}
-          {additionalChoices.map(renderChoice)}
+          {unavailableChoices.map(renderChoice)}
         </details>
       ) : null}
+    </div>
+  )
+}
+
+function PipelineChoiceSelect({
+  label,
+  triggerAriaLabel,
+  selectedLabel,
+  selectedIcon: SelectedIcon,
+  note,
+  choices,
+  value,
+  loading,
+  error,
+  onRetry,
+  onChange,
+}: Readonly<{
+  label: string
+  triggerAriaLabel: string
+  selectedLabel: string
+  selectedIcon: PlatformIcon
+  note: string
+  choices: PipelineChoice[]
+  value: string
+  loading: boolean
+  error: string | null
+  onRetry: () => void
+  onChange: (value: string) => void
+}>) {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <div className={styles.field}>
+      <span className={styles.fieldLabel}>默认{label}</span>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            aria-label={triggerAriaLabel}
+            aria-haspopup="listbox"
+            aria-expanded={open}
+            data-open={open}
+            className={cn(styles.value, 'focus-ring')}
+          >
+            <SelectedIcon className="size-4 shrink-0 text-muted-foreground" />
+            <span className={styles.valueCopy}>{selectedLabel}</span>
+            <ChevronDown className={cn(styles.valueChevron, 'size-3.5 shrink-0 text-muted-foreground')} />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
+          sideOffset={6}
+          collisionPadding={12}
+          className={cn(
+            styles.choicePopover,
+            'z-50 max-h-[min(420px,var(--radix-popover-content-available-height))] w-[max(340px,var(--radix-popover-trigger-width))] max-w-[var(--radix-popover-content-available-width)] overflow-y-auto overscroll-contain p-1.5',
+          )}
+        >
+          {loading ? (
+            <p role="status" className={styles.inspectorStatus}>
+              正在读取可用选项…
+            </p>
+          ) : null}
+          {error ? (
+            <Alert variant="destructive" className="m-1.5">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">无法读取解析能力。</span>
+                <button type="button" className={cn(styles.retry, 'focus-ring')} onClick={onRetry}>
+                  重试
+                </button>
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          <PipelineChoiceList
+            label={label}
+            choices={choices}
+            value={value}
+            onChange={(nextValue) => {
+              onChange(nextValue)
+              setOpen(false)
+            }}
+          />
+        </PopoverContent>
+      </Popover>
+      <p className={styles.note}>{note}</p>
     </div>
   )
 }
@@ -158,7 +246,6 @@ export function FrontendPreferencesSection({
   chunkStrategy,
   setChunkStrategy,
 }: Readonly<FrontendPreferencesSectionProps>) {
-  const [inspector, setInspector] = useState<'parser' | 'chunk'>('parser')
   const { capabilities, loading, error, refresh, parserBackendAvailable } = usePipelineCapabilities()
   const selectedParser = getParserOption(parserBackend)
   const ParserIcon = PARSER_ICONS[selectedParser.icon]
@@ -167,6 +254,7 @@ export function FrontendPreferencesSection({
   const selectedChunk =
     catalog.find((choice) => choice.value === normalizedChunkStrategy) ?? getChunkStrategyOption(chunkStrategy)
   const ChunkIcon = CHUNK_ICONS[selectedChunk.icon]
+
   const parserChoices: PipelineChoice[] = PARSER_BACKEND_OPTIONS.map((option) => {
     const choice = {
       ...option,
@@ -189,6 +277,7 @@ export function FrontendPreferencesSection({
       unavailable: { label: '不可用', reason: notes ? notes : '此解析器暂不可用' },
     }
   })
+
   const chunkChoices: PipelineChoice[] = catalog.map((option) => ({
     ...option,
     icon: CHUNK_ICONS[option.icon],
@@ -198,95 +287,70 @@ export function FrontendPreferencesSection({
         : undefined,
   }))
 
+  const selectedParserNote = PARSER_DESCRIPTIONS[selectedParser.value] ?? selectedParser.description
+  const selectedChunkNote =
+    chunkStrategy === 'langchain_recursive'
+      ? '按段落、句号等分隔符递归切分，保留语义完整性。'
+      : selectedChunk.description
+  const capabilitiesLoading = loading && !capabilities
+
   return (
     <div className={styles.preferences}>
       <div className={styles.current}>
-        <p className={styles.regionTitle}>当前配置</p>
-        <div className={styles.field}>
-          <span className={styles.fieldLabel}>解析方式</span>
-          <button
-            type="button"
-            aria-label="选择解析方式"
-            aria-pressed={inspector === 'parser'}
-            aria-controls="settings-pipeline-inspector"
-            className={cn(styles.value, 'focus-ring')}
-            onClick={() => setInspector('parser')}
-          >
-            <ParserIcon className="size-[18px] shrink-0" />
-            <span className={styles.valueCopy}>{selectedParser.label}</span>
-            <ChevronRight className="size-3.5 shrink-0" />
-          </button>
-        </div>
-        <div className={styles.field}>
-          <span className={styles.fieldLabel}>切块策略</span>
-          <button
-            type="button"
-            aria-label="选择切块策略"
-            aria-pressed={inspector === 'chunk'}
-            aria-controls="settings-pipeline-inspector"
-            className={cn(styles.value, 'focus-ring')}
-            onClick={() => setInspector('chunk')}
-          >
-            <ChunkIcon className="size-[18px] shrink-0" />
-            <span className={styles.valueCopy}>{selectedChunk.label}</span>
-            <ChevronRight className="size-3.5 shrink-0" />
-          </button>
-          <p className={styles.note}>
-            {chunkStrategy === 'langchain_recursive'
-              ? '按段落、句号等分隔符递归切分，保留语义完整性。'
-              : selectedChunk.description}
-          </p>
-        </div>
-        <details className={styles.advanced}>
-          <summary className={cn(styles.advancedSummary, 'focus-ring')}>
-            <ChevronRight className={cn(styles.advancedChevron, 'mt-1 size-3.5 shrink-0')} />
-            <span>
-              <span className="block">管线高级选项</span>
-              <span className={cn(styles.advancedNote, 'block')}>合并切块、重叠与内容预处理</span>
-            </span>
-          </summary>
-          <div className={styles.advancedContent}>
-            <PipelineOptionsPanel compact />
+        <PipelineChoiceSelect
+          label="解析方式"
+          triggerAriaLabel="选择解析方式"
+          selectedLabel={selectedParser.label}
+          selectedIcon={ParserIcon}
+          note={selectedParserNote}
+          choices={parserChoices}
+          value={selectedParser.value}
+          loading={capabilitiesLoading}
+          error={error}
+          onRetry={() => void refresh()}
+          onChange={setParserBackend}
+        />
+        <PipelineChoiceSelect
+          label="切块策略"
+          triggerAriaLabel="选择切块策略"
+          selectedLabel={selectedChunk.label}
+          selectedIcon={ChunkIcon}
+          note={selectedChunkNote}
+          choices={chunkChoices}
+          value={selectedChunk.value}
+          loading={capabilitiesLoading}
+          error={error}
+          onRetry={() => void refresh()}
+          onChange={setChunkStrategy}
+        />
+        <Dialog>
+          <div className={styles.advanced}>
+            <DialogTrigger asChild>
+              <button type="button" className={cn(styles.advancedSummary, 'focus-ring')}>
+                <span className="min-w-0 flex-1">
+                  <span className="block">管线高级选项</span>
+                  <span className={cn(styles.advancedNote, 'block')}>索引策略、知识图谱与治理清洗</span>
+                </span>
+                <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+              </button>
+            </DialogTrigger>
           </div>
-        </details>
+          <SettingsDialogContent
+            title="管线高级选项"
+            description="索引策略、知识图谱与治理清洗，修改即时保存到当前浏览器。"
+            icon={GitBranch}
+            footer={
+              <DialogClose asChild>
+                <Button type="button" variant="outline">
+                  完成
+                </Button>
+              </DialogClose>
+            }
+          >
+            <PipelineOptionsPanel compact layout="form" />
+          </SettingsDialogContent>
+        </Dialog>
       </div>
-      <section
-        id="settings-pipeline-inspector"
-        aria-label={inspector === 'parser' ? '解析方式选项' : '切块策略选项'}
-        className={styles.inspector}
-      >
-        <h3 className={styles.inspectorHeader}>{inspector === 'parser' ? '解析方式' : '切块策略'}</h3>
-        {loading && !capabilities ? (
-          <p role="status" className={styles.inspectorStatus}>
-            正在读取可用选项…
-          </p>
-        ) : null}
-        {error ? (
-          <p role="alert" className={cn(styles.inspectorStatus, 'text-destructive')}>
-            无法读取解析能力。
-            <button type="button" className={cn(styles.retry, 'focus-ring')} onClick={() => void refresh()}>
-              重试
-            </button>
-          </p>
-        ) : null}
-        {inspector === 'parser' ? (
-          <PipelineChoiceList
-            key="parser"
-            label="解析方式"
-            choices={parserChoices}
-            value={selectedParser.value}
-            onChange={setParserBackend}
-          />
-        ) : (
-          <PipelineChoiceList
-            key="chunk"
-            label="切块策略"
-            choices={chunkChoices}
-            value={selectedChunk.value}
-            onChange={setChunkStrategy}
-          />
-        )}
-      </section>
     </div>
   )
 }

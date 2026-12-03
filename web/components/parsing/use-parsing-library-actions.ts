@@ -282,7 +282,7 @@ export function useParsingLibraryActions({
           parserLabel: label,
           datasetId: libEntry.datasetId,
           datasetName: libEntry.datasetName,
-          sourcePath: libEntry.sourcePath ?? libEntry.datasetName ?? undefined,
+          sourcePath: libEntry.sourcePath ?? undefined,
           libraryId: id,
           librarySource: libEntry.source,
           governanceStatus: currentEntry.governanceStatus,

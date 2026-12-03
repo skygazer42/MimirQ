@@ -122,7 +122,6 @@ export function OntologyProperties({ controller: c }: { controller: OntologyCont
                         aria-label={property + ' 枚举值'}
                         key={field.enum?.join(', ')}
                         placeholder="—"
-                        className={styles.enumInput}
                         defaultValue={field.enum?.join(', ')}
                         onBlur={(event) =>
                           edit({

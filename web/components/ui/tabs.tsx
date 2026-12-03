@@ -5,17 +5,21 @@ import * as TabsPrimitive from '@radix-ui/react-tabs'
 
 import { cn } from '@/lib/utils'
 import type { RadixRef } from '@/lib/radix-utils'
+import styles from './tabs.module.css'
 
 const Tabs = TabsPrimitive.Root
 
 const TabsList = React.forwardRef<
   RadixRef<typeof TabsPrimitive.List>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
->(({ className, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof TabsPrimitive.List> & { variant?: 'default' | 'underline' }
+>(({ className, variant = 'default', ...props }, ref) => (
   <TabsPrimitive.List
     ref={ref}
+    data-variant={variant}
     className={cn(
-      'inline-flex h-10 items-center justify-center rounded-lg p-1 gap-0.5 text-muted-foreground',
+      variant === 'underline'
+        ? styles.underline
+        : 'inline-flex h-10 items-center justify-center rounded-lg p-1 gap-0.5 text-muted-foreground',
       className,
     )}
     {...props}

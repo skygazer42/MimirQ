@@ -1,7 +1,7 @@
 'use client'
 
 import { Suspense, useSyncExternalStore, type ReactNode } from 'react'
-import { Code, Copy, Cpu, MessageSquare, RefreshCw, TextCursorInput, Timer } from '@/components/icons'
+import { Code, Copy, Cpu, Gauge, MessageSquare, RefreshCw, Retrieval } from '@/components/icons'
 import { TenantPermissionGate } from '@/components/auth/tenant-permission-gate'
 import { AppFrame } from '@/components/app-frame'
 import { Button } from '@/components/ui/button'
@@ -207,21 +207,21 @@ function UsageOverview({ sessionKey }: Readonly<{ sessionKey: string }>) {
                   label="助手消息"
                   value={formatCount(summary?.total_assistant_messages)}
                   unit={summary ? '条' : undefined}
-                  icon={<MessageSquare />}
+                  icon={<MessageSquare appearance="color" />}
                   tone="knowledge"
                   description={summarySnapshot ? `近 ${summarySnapshot.windowDays} 天累计` : '窗口累计'}
                 />
                 <Metric
                   label="助手 token"
                   value={formatCount(summary?.total_assistant_tokens)}
-                  icon={<Cpu />}
+                  icon={<Cpu appearance="color" />}
                   tone="process"
                   description="回答生成消耗"
                 />
                 <Metric
                   label="向量查询 token"
                   value={formatCount(cost?.total_embedding_query_tokens)}
-                  icon={<TextCursorInput />}
+                  icon={<Retrieval appearance="color" />}
                   tone="source"
                   description="检索向量化消耗"
                 />
@@ -230,7 +230,7 @@ function UsageOverview({ sessionKey }: Readonly<{ sessionKey: string }>) {
                   value={formatDuration(
                     averageRetrievalMs(cost?.total_retrieval_elapsed_sec, cost?.total_assistant_messages),
                   )}
-                  icon={<Timer />}
+                  icon={<Gauge appearance="color" />}
                   tone="analysis"
                   description="每条助手消息"
                 />

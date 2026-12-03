@@ -103,10 +103,10 @@ export function ChunksToolbarPanel({
           className="gap-2"
           onClick={onOpenCreateChunk}
           disabled={!canEditChunks}
-          title={canEditChunks ? 'Add a new chunk' : 'Document is processing; editing disabled'}
+          title={canEditChunks ? '新增切片' : '文档正在处理，暂不可编辑'}
         >
           <Plus className="size-4" />
-          Add chunk
+          新增切片
         </Button>
         <Button
           type="button"
@@ -115,17 +115,15 @@ export function ChunksToolbarPanel({
           className="gap-2"
           onClick={onOpenQaDialog}
           disabled={!canEditChunks}
-          title={canEditChunks ? 'Generate FAQ-style Q&A chunks' : 'Document is processing; editing disabled'}
+          title={canEditChunks ? '生成问答切片' : '文档正在处理，暂不可编辑'}
         >
           <Sparkles className="size-4" />
-          Q&A
+          生成问答切片
         </Button>
       </div>
 
       {serverMatchTruncatedHint ? (
-        <div className="mt-2 text-[11px] text-muted-foreground">
-          匹配结果过多，仅返回前若干条（计数后缀 “+” 表示截断）。
-        </div>
+        <div className="mt-2 text-[11px] text-muted-foreground">匹配结果较多，仅展示前若干条。</div>
       ) : null}
 
       {highlightChunkId && (!chunksLoaded || highlightContent?.kind === 'citation') ? (

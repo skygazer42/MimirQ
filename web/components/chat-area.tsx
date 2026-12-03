@@ -14,12 +14,13 @@ import {
   type ReactNode,
 } from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowUp, ArrowRight, StopCircle, Settings2, Mic, ArrowDown, Route, ChevronDown } from '@/components/icons'
+import { ArrowUp, ArrowRight, StopCircle, Settings2, Mic, ArrowDown, Route, ChevronDown, AlertCircle } from '@/components/icons'
 import { toast } from 'sonner'
 import { useQuery } from '@tanstack/react-query'
 import { useChat } from '@/hooks/use-chat'
 import type { ChatRagConfig } from '@/hooks/chat-stream-payload'
 import { Button } from '@/components/ui/button'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
@@ -652,20 +653,20 @@ export function ChatArea({
           )}
         >
           {conversationError !== undefined && initialConversationId !== undefined && (
-            <div
-              role="alert"
-              className="mb-4 flex items-center justify-between gap-4 rounded-lg border border-border p-4"
-            >
-              <p className="text-sm text-destructive">{conversationError}</p>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isLoading}
-                onClick={() => void loadConversation(initialConversationId)}
-              >
-                {t('retryConversation')}
-              </Button>
-            </div>
+            <Alert variant="destructive" className="mb-4">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{conversationError}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isLoading}
+                  onClick={() => void loadConversation(initialConversationId)}
+                >
+                  {t('retryConversation')}
+                </Button>
+              </AlertDescription>
+            </Alert>
           )}
           {hiddenCount > 0 && (
             <div className="flex justify-center py-4">
@@ -1165,7 +1166,7 @@ export function ChatArea({
               </span>
               <Link
                 href={`/knowledge?dataset=${selectedDataset.id}`}
-                className="inline-flex min-h-8 items-center gap-1 rounded-sm text-foreground hover:underline underline-offset-4 focus-ring"
+                className="inline-flex min-h-8 max-md:min-h-11 items-center gap-1 rounded-sm text-foreground hover:underline underline-offset-4 focus-ring"
               >
                 {t('inspectDocuments')}
                 <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -1264,7 +1265,6 @@ function WelcomeScreen() {
         </span>
         <h1 className="text-xl font-medium leading-8 text-foreground sm:text-[24px]">{t('welcomeTitle')}</h1>
       </div>
-      <p className="mt-2 text-sm leading-6 text-muted-foreground">{t('welcomeSubtitle')}</p>
     </header>
   )
 }

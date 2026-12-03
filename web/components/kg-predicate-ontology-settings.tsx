@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Edit, Plus, RefreshCw, Save, Trash2 } from '@/components/icons'
+import { AlertCircle, Edit, Plus, RefreshCw, Save, Trash2 } from '@/components/icons'
 
 import { kgApi } from '@/lib/api/graph'
 import { settingsApi } from '@/lib/api/settings'
@@ -18,6 +18,7 @@ import type {
 } from '@/types/knowledge-graph'
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -195,12 +196,15 @@ export function KgPredicateOntologySettings() {
       </CardHeader>
       <CardContent className="space-y-3 p-3">
         {loadError !== null && (
-          <div className="flex items-center justify-between gap-2" role="alert">
-            <p className="text-xs text-destructive">{formatApiError(loadError, '读取谓词失败')}</p>
-            <Button type="button" variant="outline" size="sm" onClick={refreshStatus}>
-              重试
-            </Button>
-          </div>
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-xs">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{formatApiError(loadError, '读取谓词失败')}</span>
+              <Button type="button" variant="outline" size="sm" onClick={refreshStatus}>
+                重试
+              </Button>
+            </AlertDescription>
+          </Alert>
         )}
         {loading ? (
           <p role="status" className="text-xs text-muted-foreground">

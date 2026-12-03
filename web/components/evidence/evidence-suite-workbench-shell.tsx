@@ -4,6 +4,7 @@ import { useId, useRef, useState } from 'react'
 import { DirectoryWorkspace, WorkspaceNotice, workspaceStyles as ws } from '@/components/ui/operational-workspace'
 import { SuiteActionsBar } from './suite-actions-bar'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { LoadingButton } from '@/components/ui/loading-button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -26,6 +27,7 @@ import { ItemListPanel } from '@/components/evidence/item-list-panel'
 import { SuiteDashboardDialog } from '@/components/evidence/suite-dashboard-dialog'
 import { SuiteListPanel } from '@/components/evidence/suite-list-panel'
 import { WhyMissedDialog } from '@/components/evidence/why-missed-dialog'
+import { AlertCircle } from '@/components/icons'
 import { detachPromise } from '@/lib/utils'
 
 import type { EvidenceSuiteWorkbenchState } from './use-evidence-suite-workbench-state'
@@ -190,9 +192,10 @@ export function EvidenceSuiteWorkbenchShell({
               </div>
               <div className="text-[11px] font-mono text-foreground/80">反馈标识：{pendingFeedbackId}</div>
               {pendingFeedbackError !== undefined ? (
-                <p role="alert" className="break-words text-sm text-destructive">
-                  {pendingFeedbackError}
-                </p>
+                <Alert variant="destructive">
+                  <AlertCircle className="size-4" />
+                  <AlertDescription className="break-words">{pendingFeedbackError}</AlertDescription>
+                </Alert>
               ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -452,9 +455,10 @@ export function EvidenceSuiteWorkbenchShell({
           </form>
           <DialogFooter className={`${ws.dialogFooter} flex-wrap`}>
             {createSuiteError !== null ? (
-              <p role="alert" className="w-full min-w-0 break-words text-sm text-destructive">
-                {createSuiteError}
-              </p>
+              <Alert variant="destructive" className="w-full min-w-0">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="break-words">{createSuiteError}</AlertDescription>
+              </Alert>
             ) : null}
             <Button type="button" variant="outline" onClick={() => setCreateSuiteOpen(false)}>
               取消

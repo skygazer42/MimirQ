@@ -120,7 +120,7 @@ beforeEach(() => {
     status: null,
     groupedProviders: { model: [], embedding: [] },
     retiredEmbeddingModel: null,
-    ragMerged: { bm25_index_enabled: false },
+    ragMerged: { bm25_index_enabled: false, enable_reranker: false, reranker_provider: 'llm' },
     getFeatureValue: () => false,
     retrySave: boundary.retry,
     loadSettings: boundary.reload,
@@ -131,6 +131,29 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+it('isolates settings search in a non-submitting search form with autofill disabled', () => {
+  const view = mount()
+  const search = view.container.querySelector<HTMLInputElement>('[aria-label="搜索设置项"]')!
+  const form = search.closest('form[role="search"][autocomplete="off"]')!
+  expect(form).not.toBeNull()
+  expect(search.form).not.toBeNull()
+  expect(search.name).toBe('settings-search-query')
+  expect(search.autocomplete).toBe('off')
+  expect(search.getAttribute('autocorrect')).toBe('off')
+  expect(search.getAttribute('autocapitalize')).toBe('none')
+  expect(search.getAttribute('spellcheck')).toBe('false')
+  for (const attribute of ['data-lpignore', 'data-1p-ignore', 'data-bwignore']) {
+    expect(search.getAttribute(attribute)).toBe('true')
+  }
+  expect(form.querySelector('input[type="password"]')).toBeNull()
+  fill(search, 'OpenAI')
+  const submit = new Event('submit', { bubbles: true, cancelable: true })
+  act(() => form.dispatchEvent(submit))
+  expect(submit.defaultPrevented).toBe(true)
+  expect(search.value).toBe('OpenAI')
+  expect(shownSections(view.container)).toEqual(['sec-models'])
+})
+
 it('groups related settings into four categories and preserves inactive editor drafts', () => {
   const view = mount()
   expect([...view.container.querySelectorAll('[role="tab"]')].map((item) => item.textContent)).toEqual([
@@ -139,25 +162,19 @@ it('groups related settings into four categories and preserves inactive editor d
     '治理与规则',
     '集成与运行',
   ])
-  expect(shownSections(view.container)).toEqual([
-    'sec-status',
-    'sec-models',
-    'sec-frontend',
-    'sec-flags',
-    'sec-navigation',
-  ])
+  expect(shownSections(view.container)).toEqual(['sec-status', 'sec-models', 'sec-flags', 'sec-navigation'])
   const field = view.container.querySelector<HTMLInputElement>('[aria-label="处理草稿"]')!
   const industry = view.container.querySelector<HTMLInputElement>('[aria-label="行业草稿"]')!
-  fill(field, 'retained')
   select(view.container, '内容与检索')
-  expect(view.container.querySelector('#sec-frontend')?.hasAttribute('hidden')).toBe(true)
-  expect(shownSections(view.container)).toEqual(['sec-rag', 'sec-parsers'])
+  expect(view.container.querySelector('#sec-frontend')?.hasAttribute('hidden')).toBe(false)
+  expect(shownSections(view.container)).toEqual(['sec-frontend', 'sec-rag', 'sec-parsers'])
+  fill(field, 'retained')
   select(view.container, '治理与规则')
   expect(shownSections(view.container)).toEqual(['sec-governance', 'sec-industry-rules'])
   fill(industry, 'retained rules')
   select(view.container, '集成与运行')
   expect(shownSections(view.container)).toEqual(['sec-dify', 'sec-runtime', 'sec-observability'])
-  select(view.container, '通用与状态')
+  select(view.container, '内容与检索')
   expect(view.container.querySelector('[aria-label="处理草稿"]')).toBe(field)
   expect(field.value).toBe('retained')
   expect(view.container.querySelector('[aria-label="行业草稿"]')).toBe(industry)
@@ -208,8 +225,8 @@ it('resolves every section and category hash, including the initial deep link', 
   expect(document.activeElement?.id).toBe('sec-industry-rules-title')
   expect(window.location.hash).toBe('#sec-industry-rules')
   const groups = [
-    ['general', ['sec-status', 'sec-models', 'sec-frontend', 'sec-flags', 'sec-navigation']],
-    ['pipeline', ['sec-rag', 'sec-parsers']],
+    ['general', ['sec-status', 'sec-models', 'sec-flags', 'sec-navigation']],
+    ['pipeline', ['sec-frontend', 'sec-rag', 'sec-parsers']],
     ['governance', ['sec-governance', 'sec-industry-rules']],
     ['operations', ['sec-dify', 'sec-runtime', 'sec-observability']],
   ] as const
@@ -249,7 +266,7 @@ it('filters across categories, clears empty searches, and keeps editor instances
   )!
   act(() => clear.click())
   expect(search.value).toBe('')
-  expect(shownSections(view.container)).toContain('sec-frontend')
+  expect(shownSections(view.container)).toContain('sec-status')
   expect(view.container.querySelector('[aria-label="处理草稿"]')).toBe(field)
   expect(field.value).toBe('unsaved preference')
   fill(search, 'llm')
@@ -271,7 +288,7 @@ it('clears cross-category filtering when selecting a tab or following a section 
   fill(search, 'Dify')
   changeHash('sec-rag')
   expect(search.value).toBe('')
-  expect(shownSections(view.container)).toEqual(['sec-rag', 'sec-parsers'])
+  expect(shownSections(view.container)).toEqual(['sec-frontend', 'sec-rag', 'sec-parsers'])
   expect(window.location.hash).toBe('#sec-rag')
 })
 
@@ -280,7 +297,7 @@ it('supports arrow and endpoint keyboard navigation between category tabs', () =
   const general = view.container.querySelector<HTMLButtonElement>('#tab-general')!
   act(() => general.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })))
   expect(document.activeElement?.id).toBe('tab-pipeline')
-  expect(shownSections(view.container)).toEqual(['sec-rag', 'sec-parsers'])
+  expect(shownSections(view.container)).toEqual(['sec-frontend', 'sec-rag', 'sec-parsers'])
   act(() => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })))
   expect(document.activeElement?.id).toBe('tab-operations')
   act(() => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })))

@@ -27,7 +27,6 @@ import { RuntimeControlsSection } from './_sections/runtime-controls-section'
 import { SystemStatusSection } from './_sections/system-status-section'
 import { useSettingsPageState } from './use-settings-page-state'
 import { useAccessAdminSession } from './use-access-admin-session'
-import { SettingsSwitchIndicator } from '@/components/settings/settings-switch'
 import {
   Activity,
   AuditLog,
@@ -35,12 +34,13 @@ import {
   DataGovernance,
   Gauge,
   Layout,
-  Link,
+  ExternalBridge,
   Loader2,
   Model,
   Parsing,
   RefreshCw,
   RuleSet,
+  Retrieval,
   Search,
   SlidersHorizontal,
   X,
@@ -65,7 +65,7 @@ type SettingsSectionDefinition = {
   label: string
   hint: string
   group: SettingsGroupId
-  column: 'left' | 'right'
+  column: 'full' | 'left' | 'right'
   keywords: string
   icon: PlatformIcon
   adminOnly?: boolean
@@ -77,7 +77,7 @@ const SETTINGS_SECTIONS: readonly SettingsSectionDefinition[] = [
     label: '系统状态',
     hint: '查看数据库、模型和解析服务的可用状态。',
     group: 'general',
-    column: 'left',
+    column: 'full',
     keywords: '数据库 向量 PostgreSQL Milvus LLM 嵌入 健康 服务状态',
     icon: Activity,
   },
@@ -89,15 +89,6 @@ const SETTINGS_SECTIONS: readonly SettingsSectionDefinition[] = [
     column: 'left',
     keywords: 'LLM 嵌入 重排 OpenAI Ollama API Key 向量',
     icon: Model,
-  },
-  {
-    id: 'sec-frontend',
-    label: '处理偏好',
-    hint: '保存在当前浏览器，用于新上传和预览。',
-    group: 'general',
-    column: 'right',
-    keywords: '解析 Docling OCR 切块 上传 管线 浏览器',
-    icon: SlidersHorizontal,
   },
   {
     id: 'sec-flags',
@@ -119,13 +110,22 @@ const SETTINGS_SECTIONS: readonly SettingsSectionDefinition[] = [
     adminOnly: true,
   },
   {
+    id: 'sec-frontend',
+    label: '处理偏好',
+    hint: '保存在当前浏览器，用于新上传和预览。',
+    group: 'pipeline',
+    column: 'full',
+    keywords: '解析 Docling OCR 切块 上传 管线 浏览器',
+    icon: SlidersHorizontal,
+  },
+  {
     id: 'sec-rag',
     label: '检索与生成',
     hint: '调整召回、重排序和内容切分参数。',
     group: 'pipeline',
     column: 'left',
     keywords: 'Top K BM25 重排 reranker 切块 召回 相似度 RAG',
-    icon: Search,
+    icon: Retrieval,
   },
   {
     id: 'sec-parsers',
@@ -156,12 +156,12 @@ const SETTINGS_SECTIONS: readonly SettingsSectionDefinition[] = [
   },
   {
     id: 'sec-dify',
-    label: 'Dify 接入',
-    hint: '外部知识库访问、API Key 与数据集绑定。',
+    label: 'Dify 外部知识库',
+    hint: '提供 Dify 兼容检索接口，管理访问密钥与数据集绑定。',
     group: 'operations',
     column: 'left',
     keywords: 'Dify 集成 外部知识库 API Key 绑定',
-    icon: Link,
+    icon: ExternalBridge,
     adminOnly: true,
   },
   {
@@ -198,28 +198,6 @@ type SettingsContentProps = {
   setChunkStrategy: ChunkStrategyPreference['setChunkStrategy']
 }
 
-function RetrievalEnhancementSection({ enabled, onToggle }: Readonly<{ enabled: boolean; onToggle: () => void }>) {
-  return (
-    <button
-      type="button"
-      aria-pressed={enabled}
-      onClick={onToggle}
-      className="flex min-h-16 w-full items-center justify-between gap-4 border-b border-border/50 py-3 text-left transition-colors hover:bg-muted/40 focus-ring"
-    >
-      <span className="flex min-w-0 items-start gap-3">
-        <Search className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-        <span className="min-w-0">
-          <span className="block text-sm font-medium text-foreground">BM25 关键词索引</span>
-          <span className="mt-1 block text-[13px] leading-5 text-muted-foreground">
-            使用关键词匹配补充语义检索，适合精确词和标题查询。
-          </span>
-        </span>
-      </span>
-      <SettingsSwitchIndicator checked={enabled} />
-    </button>
-  )
-}
-
 function SettingsSectionFrame({
   section,
   children,
@@ -237,12 +215,13 @@ function SettingsSectionFrame({
       hidden={hidden}
       data-settings-section
       data-group={section.group}
+      data-column={section.column}
       aria-labelledby={`${section.id}-title`}
       className={styles.section}
     >
       <header className={styles.sectionHeader}>
         <span className={styles.sectionIcon}>
-          <Icon aria-hidden="true" className="size-4" />
+          <Icon appearance="color" aria-hidden="true" className="size-4" />
         </span>
         <div className={styles.sectionHeading}>
           <h2 id={`${section.id}-title`} className={styles.sectionTitle} tabIndex={-1}>
@@ -415,6 +394,7 @@ function SettingsContent({
         onConfigure={state.handleConfigure}
         onConfigureReranker={() => selectSection('sec-rag')}
         retiredEmbeddingModel={state.retiredEmbeddingModel}
+        reranker={state.ragMerged}
       />
     ),
     'sec-frontend': (
@@ -426,13 +406,12 @@ function SettingsContent({
       />
     ),
     'sec-flags': (
-      <>
-        <RetrievalEnhancementSection
-          enabled={state.ragMerged.bm25_index_enabled}
-          onToggle={() => state.updateRag({ bm25_index_enabled: !state.ragMerged.bm25_index_enabled })}
-        />
-        <FeatureFlagsSection getFeatureValue={state.getFeatureValue} toggleFeature={state.toggleFeature} />
-      </>
+      <FeatureFlagsSection
+        getFeatureValue={state.getFeatureValue}
+        toggleFeature={state.toggleFeature}
+        bm25Enabled={state.ragMerged.bm25_index_enabled}
+        onToggleBm25={() => state.updateRag({ bm25_index_enabled: !state.ragMerged.bm25_index_enabled })}
+      />
     ),
     'sec-navigation': (
       <NavigationVisibilitySection navigation={state.navigationMerged} updateNavigation={state.updateNavigation} />
@@ -531,7 +510,7 @@ function SettingsContent({
               </button>
             ))}
           </div>
-          <div className={styles.search}>
+          <form role="search" autoComplete="off" onSubmit={(event) => event.preventDefault()} className={styles.search}>
             <Search
               aria-hidden="true"
               className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -539,6 +518,14 @@ function SettingsContent({
             <Input
               ref={searchRef}
               type="search"
+              name="settings-search-query"
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              data-lpignore="true"
+              data-1p-ignore="true"
+              data-bwignore="true"
               aria-label="搜索设置项"
               placeholder="搜索设置项..."
               value={query}
@@ -563,7 +550,7 @@ function SettingsContent({
                 <X aria-hidden="true" className="size-4" />
               </Button>
             ) : null}
-          </div>
+          </form>
           <div className={styles.toolbarStatus}>
             <div role="status" aria-live="polite" className="flex min-h-8 items-center gap-2">
               {state.loading ? (
@@ -648,12 +635,12 @@ function SettingsContent({
                       group.id === 'operations' && !isAdmin && styles.singleColumn,
                     )}
                   >
-                    {(['left', 'right'] as const).map((column) => {
+                    {(['full', 'left', 'right'] as const).map((column) => {
                       const sections = visibleSections.filter(
                         (section) => section.group === group.id && section.column === column,
                       )
                       return sections.length ? (
-                        <div key={column} className={styles.gridCol}>
+                        <div key={column} className={styles.gridCol} data-settings-column={column}>
                           {sections.map((section) => (
                             <SettingsSectionFrame
                               key={section.id}

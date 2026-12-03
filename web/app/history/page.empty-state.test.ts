@@ -25,7 +25,7 @@ describe('history page empty state', () => {
     expect(src).not.toContain('WorkspaceEmptyCard')
     expect(src).not.toContain("t('historyEmptyKicker')")
     expect(src).toContain("t('historyEmptyDescription')")
-    expect(src.match(/<ConversationHistory /g)).toHaveLength(2)
+    expect(src).toContain('<ConversationHistory appearance="color"')
     expect(src).not.toContain('mimirq-history-archive.png')
     expect(src).not.toContain('gradient')
     expect(src).not.toContain('blur-3xl')

@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
 import { useRouter } from '@/i18n/navigation'
+import { buildDocumentWorkflowHref } from '@/lib/document-workflow-links'
 import { parsingApi } from '@/lib/api/parsing'
 import { formatApiError } from '@/lib/api-errors'
 import { getAuthCacheScope, getAuthSessionRevision } from '@/lib/auth-storage'
@@ -478,7 +479,9 @@ export function useParsingEditorActions({
         }
         if (canNavigate) {
           toast.success(`已移交 ${submittedCount} 个文档到数据治理`)
-          router.push('/data-governance')
+          const target = targets[0]
+          const documentId = target.kind === 'queue' ? (target.file.libraryId ?? target.file.id) : target.file.id
+          router.push(buildDocumentWorkflowHref('/data-governance', target.file.datasetId, documentId))
         }
       } finally {
         if (governanceRequestRef.current === request) {

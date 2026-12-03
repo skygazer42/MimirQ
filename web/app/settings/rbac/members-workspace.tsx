@@ -174,12 +174,13 @@ function MembersTable({ c }: { c: MembersController }) {
                     <button
                       type="button"
                       className={styles.idCopy}
+                      title={accountId}
                       aria-label={`复制成员 ID ${accountId}`}
                       onClick={() => {
                         void c.copyId(accountId)
                       }}
                     >
-                      {accountId}
+                      <span>{accountId}</span>
                       <Copy />
                     </button>
                   ) : (
@@ -280,6 +281,7 @@ function MembersInsights({ c }: { c: MembersController }) {
           <div className={styles.roleList}>
             {MEMBER_ROLES.map((role) => {
               const count = c.members.filter((member) => member.role === role.key).length
+              if (count === 0) return null
               return (
                 <button
                   key={role.key}
@@ -296,7 +298,7 @@ function MembersInsights({ c }: { c: MembersController }) {
                   <span>{role.label}</span>
                   <strong>{count}</strong>
                   <span className={styles.roleTrack} aria-hidden="true">
-                    <span style={{ width: `${c.members.length === 0 ? 0 : (count / c.members.length) * 100}%` }} />
+                    <span style={{ width: `${(count / c.members.length) * 100}%` }} />
                   </span>
                 </button>
               )

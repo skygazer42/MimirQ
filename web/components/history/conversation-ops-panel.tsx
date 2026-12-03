@@ -2,10 +2,11 @@
 
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, Download, GitCommitVertical, Loader2, MessageSquarePlus, Trash2 } from '@/components/icons'
+import { AlertCircle, ChevronDown, Download, GitCommitVertical, Loader2, MessageSquarePlus, Trash2 } from '@/components/icons'
 import type { PlatformIcon } from '@/components/icons'
 import { toast } from 'sonner'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Panel } from '@/components/ui/panel'
@@ -218,9 +219,10 @@ function ConversationOpsContent({
       ) : null}
 
       {actionError !== undefined && (
-        <p role="alert" className="mt-3 text-sm text-destructive">
-          {actionError}
-        </p>
+        <Alert variant="destructive" className="mt-3">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="break-words">{actionError}</AlertDescription>
+        </Alert>
       )}
       {result ? (
         <div className="mt-4 border-t border-border pt-4">

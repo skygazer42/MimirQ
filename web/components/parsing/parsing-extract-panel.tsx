@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
-import { ChevronDown, ChevronUp, FileSearch, WandSparkles } from '@/components/icons'
+import { AlertCircle, ChevronDown, ChevronUp, FileSearch, WandSparkles } from '@/components/icons'
 
 import { parsingApi } from '@/lib/api/parsing'
 import type {
@@ -15,6 +15,7 @@ import { formatApiError } from '@/lib/api-errors'
 import { getAuthSessionKey, subscribeAuthSession } from '@/lib/auth-storage'
 import { cn } from '@/lib/utils'
 import { formatParsingPages, getParsingElementVisualKind, getParsingPages } from '@/lib/parsing-elements'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LoadingButton } from '@/components/ui/loading-button'
@@ -418,9 +419,12 @@ function ParsingExtractForm({
               </LoadingButton>
             </div>
             {error !== null ? (
-              <p role="alert" className="mt-3 text-sm text-destructive">
-                {error}
-              </p>
+              <div className="mt-3">
+                <Alert variant="destructive">
+                  <AlertCircle className="size-4" />
+                  <AlertDescription className="break-words">{error}</AlertDescription>
+                </Alert>
+              </div>
             ) : null}
           </form>
 

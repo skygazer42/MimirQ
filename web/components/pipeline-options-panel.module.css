@@ -1,3 +1,191 @@
+.panel {
+  container: pipeline-panel / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: var(--font-sans);
+  min-width: 0;
+}
+.masterBar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid hsl(var(--border) / 0.8);
+  border-radius: 8px;
+  background: hsl(var(--surface-2) / 0.42);
+}
+.masterRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.masterControl {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+.masterDivider {
+  display: none;
+  width: 1px;
+  height: 24px;
+  background: hsl(var(--border) / 0.8);
+}
+.masterPreset {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+.masterPresetLabel {
+  font-size: 12px;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+  white-space: nowrap;
+}
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.panelGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.panelGroupHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.tileGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.optionTile {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  border: 1px solid hsl(var(--border) / 0.78);
+  border-radius: 8px;
+  background: hsl(var(--card));
+  transition:
+    background-color 150ms,
+    border-color 150ms;
+}
+.optionTile[data-checked='true'] {
+  border-color: hsl(var(--foreground) / 0.16);
+  background: hsl(var(--surface-2) / 0.42);
+}
+.optionTile[data-disabled='true'] {
+  opacity: 0.56;
+}
+.governanceBox {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid hsl(var(--border) / 0.78);
+  border-radius: 8px;
+  background: hsl(var(--card));
+  overflow: hidden;
+}
+.governanceHead {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+}
+.governanceHead[data-checked='true'] {
+  background: hsl(var(--surface-2) / 0.38);
+}
+.governanceDetails {
+  border-top: 1px solid hsl(var(--border) / 0.65);
+}
+.governanceSummary {
+  display: flex;
+  min-height: 34px;
+  padding: 0 11px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+  transition:
+    background-color 150ms,
+    color 150ms;
+}
+.governanceSummary:hover {
+  background: hsl(var(--surface-2) / 0.45);
+  color: hsl(var(--foreground));
+}
+.governanceSummary::-webkit-details-marker {
+  display: none;
+}
+.governanceBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 11px;
+  border-top: 1px solid hsl(var(--border) / 0.65);
+  background: hsl(var(--background));
+}
+.subTileGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.subTile {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 1px solid hsl(var(--border) / 0.65);
+  border-radius: 6px;
+  background: hsl(var(--card));
+}
+.numberGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px 14px;
+}
+
+@container pipeline-panel (min-width: 440px) {
+  .tileGrid,
+  .subTileGrid,
+  .numberGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container pipeline-panel (min-width: 600px) {
+  .masterDivider {
+    display: block;
+  }
+  .tileGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .form {
   font-family: var(--font-sans);
   display: flex;

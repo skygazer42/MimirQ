@@ -416,10 +416,10 @@ export function SnapshotDiffView({
                           <tr key={key}>
                             <th scope="row">{key}</th>
                             <td className="break-words">
-                              {Object.hasOwn(beforeProps, key) ? propertyText(beforeProps[key]) : '未设置'}
+                              {Object.hasOwn(beforeProps, key) ? propertyText(beforeProps[key]) : '—'}
                             </td>
                             <td className="break-words">
-                              {Object.hasOwn(afterProps, key) ? propertyText(afterProps[key]) : '未设置'}
+                              {Object.hasOwn(afterProps, key) ? propertyText(afterProps[key]) : '—'}
                             </td>
                           </tr>
                         ))}

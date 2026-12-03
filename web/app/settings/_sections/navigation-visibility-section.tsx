@@ -112,14 +112,19 @@ export function NavigationVisibilitySection({
 
   const renderModule = (item: (typeof MODULE_GROUPS)[number]['items'][number]) => {
     const Icon = item.icon
+    const checked = visibleModules.has(item.key)
     return (
-      <div key={item.key} className={styles.navigationRow}>
+      <div key={item.key} className={styles.navigationRow} data-enabled={checked}>
         <Icon className={styles.navigationIcon} />
         <div className={styles.navigationCopy}>
           <label htmlFor={`navigation-${item.key}`} className={styles.navigationLabel}>
             {item.label}
           </label>
-          <p id={`navigation-${item.key}-description`} className={styles.navigationDescription}>
+          <p
+            id={`navigation-${item.key}-description`}
+            className={styles.navigationDescription}
+            title={item.description}
+          >
             {item.description}
           </p>
         </div>
@@ -127,7 +132,7 @@ export function NavigationVisibilitySection({
           id={`navigation-${item.key}`}
           aria-label={`普通用户显示${item.label}`}
           aria-describedby={`navigation-${item.key}-description`}
-          checked={visibleModules.has(item.key)}
+          checked={checked}
           onCheckedChange={(next) => setModuleVisible(item.key, next)}
         />
       </div>
@@ -142,7 +147,7 @@ export function NavigationVisibilitySection({
             <h3 id={`navigation-group-${index}`} className={styles.navigationGroupTitle}>
               {group.title}
             </h3>
-            <p className={styles.navigationDescription}>{group.description}</p>
+            <span className={styles.navigationGroupHint}>{group.description}</span>
           </header>
           <div className={styles.navigationItems}>{group.items.map(renderModule)}</div>
         </section>

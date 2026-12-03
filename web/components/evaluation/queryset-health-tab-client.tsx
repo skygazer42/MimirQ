@@ -437,7 +437,7 @@ export function QuerysetHealthTab() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="text-sm font-semibold text-foreground">最近运行</div>
-            <div className="text-xs text-muted-foreground mt-0.5">最近 {runItems.length} 条（按时间倒序）</div>
+            <div className="text-xs text-muted-foreground mt-0.5">最近 {runItems.length} 条</div>
           </div>
           {runItems.length > 30 ? (
             <Button

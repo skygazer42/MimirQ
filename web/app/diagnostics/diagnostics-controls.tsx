@@ -1,12 +1,13 @@
 'use client'
 
 import { useState } from 'react'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { SearchInput } from '@/components/ui/search-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { ChevronDown, Loader2, Play } from '@/components/icons'
+import { AlertCircle, ChevronDown, Loader2, Play } from '@/components/icons'
 import { ALL_DATASETS, type DiagnosticsController } from './use-diagnostics'
 import type { Metric, Verdict } from './diagnostics-model'
 import { cn } from '@/lib/utils'
@@ -99,17 +100,20 @@ export function ScopeControls({
                 {c.documentsQuery.isPending ? (
                   <p>加载文档中…</p>
                 ) : c.documentsQuery.isError ? (
-                  <div role="alert">
-                    <p>文档目录获取失败。</p>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        void c.documentsQuery.refetch()
-                      }}
-                    >
-                      重试
-                    </Button>
-                  </div>
+                  <Alert variant="destructive" className="m-1.5">
+                    <AlertCircle className="size-4" />
+                    <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">文档目录获取失败。</span>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          void c.documentsQuery.refetch()
+                        }}
+                      >
+                        重试
+                      </Button>
+                    </AlertDescription>
+                  </Alert>
                 ) : visible.length ? (
                   visible.map((d) => (
                     <label className={styles.documentOption} key={d.id} title={d.filename}>

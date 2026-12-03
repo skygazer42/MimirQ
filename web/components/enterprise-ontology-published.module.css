@@ -145,8 +145,8 @@
   border: 1px solid hsl(var(--border));
   border-radius: 8px;
   background: hsl(var(--card));
-  font-size: 13px;
-  line-height: 22px;
+  font-size: 14px;
+  line-height: 24px;
 }
 .metricEvidence {
   display: grid;
@@ -200,20 +200,28 @@
 }
 .draftPaper {
   display: grid;
-  gap: 6px;
-  padding: 18px 14px;
+  gap: 8px;
+  padding: 22px 20px;
   border: 1px solid hsl(var(--icon-neutral) / 0.15);
   border-radius: 6px;
   background: hsl(var(--surface-2) / 0.65);
-  font-size: 13px;
-  line-height: 24px;
+  font-size: 15px;
+  line-height: 29px;
   overflow-wrap: anywhere;
+  line-break: strict;
+  text-wrap: pretty;
 }
-.draftPaper h1,
-.draftPaper h2 {
-  font-size: 14px;
+.draftPaper h1 {
+  margin-top: 10px;
+  font-size: 21px;
   font-weight: 600;
-  margin-top: 6px;
+  line-height: 30px;
+}
+.draftPaper h2 {
+  margin-top: 10px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 28px;
 }
 .draftActions {
   display: flex;

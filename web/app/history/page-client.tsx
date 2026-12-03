@@ -27,7 +27,6 @@ import {
   MoreHorizontal,
   Loader2,
   BarChart3,
-  History,
   X,
   Plus,
   Route,
@@ -48,6 +47,7 @@ import { Label } from '@/components/ui/label'
 import { PageLoading } from '@/components/ui/page-loading'
 import { PageScaffold } from '@/components/ui/page-scaffold'
 import { SplitEmptyStudio } from '@/components/ui/split-empty-studio'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   Dialog,
   DialogContent,
@@ -68,7 +68,7 @@ import { chatApi } from '@/lib/api'
 import { queryKeys } from '@/lib/query-keys'
 import { normalizeResourceId } from '@/lib/resource-id'
 import { cn } from '@/lib/utils'
-import { formatApiError } from '@/lib/api-errors'
+import { formatApiError, splitApiErrorDisplay } from '@/lib/api-errors'
 import { WorkspaceNotice } from '@/components/ui/operational-workspace'
 import { reportClientError } from '@/lib/client-logging'
 import { AUTH_SCOPE_CHANGED_EVENT, getAuthCacheScope, getAuthSessionRevision } from '@/lib/auth-storage'
@@ -415,6 +415,8 @@ function HistoryPageContent() {
     }
     const isCurrentSession = () =>
       operation.authRevision === getAuthSessionRevision() && operation.authScope === getAuthCacheScope()
+    const feedbackId = `history-delete:${conversationId}`
+    toast.dismiss(feedbackId)
     deletionsRef.current.set(conversationId, operation)
     setDeletingConversationIds(new Set(deletionsRef.current.keys()))
     const listKeys = [queryKeys.chat.conversationPagesAll, queryKeys.chat.conversationsAll]
@@ -446,8 +448,9 @@ function HistoryPageContent() {
       if (operation.owner.active && isCurrentSession()) {
         const title = conversation.title ?? conversation.id
         const message = deleted ? `对话“${title}”已删除，历史列表刷新失败` : `删除对话“${title}”失败`
+        const detail = splitApiErrorDisplay(error, '操作失败').message
         reportClientError(message, error)
-        toast.error(`${message}：${formatApiError(error, '操作失败')}`)
+        toast.error(`${message}：${detail}`, { id: feedbackId })
       }
     } finally {
       if (deletionsRef.current.get(conversationId) === operation) {
@@ -581,7 +584,7 @@ function HistoryPageContent() {
     <AppFrame rightPanel={<DocumentViewerPanel />} withDocumentViewerPadding mainClassName="overflow-hidden">
       <PageScaffold
         title={t('pageTitle')}
-        icon={History}
+        icon={ConversationHistory}
         showHeader={false}
         size="full"
         bodyClassName="p-0 overflow-hidden"
@@ -593,7 +596,7 @@ function HistoryPageContent() {
             <header className={styles.pageHeader}>
               <div className={styles.pageHeading}>
                 <span>
-                  <History className="size-[21px]" aria-hidden="true" />
+                  <ConversationHistory appearance="color" className="size-[21px]" aria-hidden="true" />
                 </span>
                 <h1>{t('pageTitle')}</h1>
               </div>
@@ -701,12 +704,13 @@ function HistoryPageContent() {
                     </p>
                   )}
                   {isConversationPageError && !isReadingConversations && (
-                    <div role="alert" className={styles.status}>
-                      <p>{formatApiError(conversationsQuery.error, t('loadConversationListFailed'))}</p>
-                      <Button variant="ghost" size="sm" onClick={retryConversations}>
-                        重试
-                      </Button>
-                    </div>
+                    <WorkspaceNotice
+                      className="mx-3"
+                      error={conversationsQuery.error}
+                      fallbackMessage={t('loadConversationListFailed')}
+                      retry={retryConversations}
+                      retryLabel="重试"
+                    />
                   )}
                   {(() => {
                     if (isLoadingList) {
@@ -914,15 +918,7 @@ function HistoryPageContent() {
                     >
                       {(() => {
                         if (messagesQuery.isLoading) {
-                          return (
-                            <div
-                              role="status"
-                              aria-label={t('loading')}
-                              className="flex h-full items-center justify-center"
-                            >
-                              <Loader2 className="h-8 w-8 animate-spin motion-reduce:animate-none text-muted-foreground" />
-                            </div>
-                          )
+                          return <HistoryMessagesSkeleton label={t('loading')} />
                         }
                         if (messagesQuery.data === undefined) return null
                         if (messages.length === 0) {
@@ -988,12 +984,13 @@ function HistoryPageContent() {
                 ) : isConversationPageError &&
                   !isReadingConversations &&
                   (displayedConversationData === undefined || conversations.length === 0) ? (
-                  <div role="alert" className={styles.readingStatus}>
-                    <p>{formatApiError(conversationsQuery.error, t('loadConversationListFailed'))}</p>
-                    <Button variant="outline" onClick={retryConversations}>
-                      重试
-                    </Button>
-                  </div>
+                  <WorkspaceNotice
+                    className="m-6 max-w-lg"
+                    error={conversationsQuery.error}
+                    fallbackMessage={t('loadConversationListFailed')}
+                    retry={retryConversations}
+                    retryLabel="重试"
+                  />
                 ) : conversationsQuery.isPaused ? (
                   <div role="status" className={styles.readingStatus}>
                     <p>历史记录读取已暂停</p>
@@ -1091,6 +1088,29 @@ function HistoryPageContent() {
   )
 }
 
+function HistoryMessagesSkeleton({ label }: Readonly<{ label: string }>) {
+  return (
+    <div role="status" aria-label={label} data-history-messages-loading="true" className={styles.messages}>
+      <div aria-hidden="true" className="space-y-9">
+        {['question', 'answer'].map((row) => (
+          <div key={row}>
+            <div className="mb-4 flex items-center gap-2.5">
+              <Skeleton className="size-6 rounded-full" />
+              <Skeleton className="h-3.5 w-20" />
+            </div>
+            <div className="space-y-3">
+              <Skeleton className={row === 'answer' ? 'h-5 w-36' : 'h-4 w-3/4'} />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-11/12" />
+              {row === 'answer' ? <Skeleton className="h-4 w-2/3" /> : null}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function HistoryMainEmptyState({
   showEmptyHistory,
 }: Readonly<{
@@ -1153,8 +1173,10 @@ function HistorySidebarEmptyState({
 
   if (isSearching) {
     return (
-      <div aria-live="polite" className="px-3 py-6 text-sm leading-6 text-muted-foreground">
-        {t('noMatchedConversation')}
+      <div aria-live="polite" className="flex flex-col items-center px-6 py-12 text-center">
+        <Search aria-hidden="true" className="mb-3 size-5 text-muted-foreground/70" />
+        <p className="text-sm font-medium leading-6 text-foreground">{t('noMatchedConversation')}</p>
+        <p className="mt-1.5 max-w-60 text-xs leading-5 text-muted-foreground">{t('noMatchedConversationHint')}</p>
       </div>
     )
   }

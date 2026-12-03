@@ -1,10 +1,19 @@
+import { AlertCircle } from '@/components/icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { getParserLabel } from '@/lib/parser-options'
 import type { IngestionPolicy } from '@/types'
 import styles from './precheck.module.css'
 
 export function PolicySuggestionSummary({ policy }: { policy: IngestionPolicy }) {
   const { rules } = policy
-  if (!Array.isArray(rules)) return <p role="alert">建议缺少规则列表。</p>
+  if (!Array.isArray(rules)) {
+    return (
+      <Alert variant="destructive">
+        <AlertCircle className="size-4" />
+        <AlertDescription className="break-words">建议缺少规则列表。</AlertDescription>
+      </Alert>
+    )
+  }
 
   return (
     <section aria-labelledby="precheck-suggested-rules">

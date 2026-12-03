@@ -422,7 +422,13 @@ export function CommandMenu() {
             visibilityKey: undefined,
             run: () => router.push('/observability'),
           },
-          { id: 'slice', key: 'f s', icon: Search, visibilityKey: undefined, run: () => router.push('/chunk-preview') },
+          {
+            id: 'slice',
+            key: 'f s',
+            icon: Chunking,
+            visibilityKey: undefined,
+            run: () => router.push('/chunk-preview'),
+          },
           { id: 'resume', key: 'g v', icon: History, visibilityKey: undefined, run: resumeLastDocumentContext },
         ] as const
       )

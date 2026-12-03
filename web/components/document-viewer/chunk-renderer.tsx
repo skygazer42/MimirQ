@@ -146,16 +146,16 @@ export function DocumentChunkCard({
               className="h-7 w-7"
               onClick={() => onEdit(chunk)}
               disabled={!canEditChunks || chunkEditorSubmitting}
-              aria-label="Edit chunk"
-              title="Edit chunk"
+              aria-label="编辑切片"
+              title="编辑切片"
             >
               <Pencil className="size-4" />
             </Button>
             <ConfirmDialog
-              title={`Delete chunk #${chunk.chunk_index}?`}
-              description="This cannot be undone."
-              confirmLabel="Delete"
-              cancelLabel="Cancel"
+              title={`删除切片 #${chunk.chunk_index}?`}
+              description="删除后无法恢复。"
+              confirmLabel="删除"
+              cancelLabel="取消"
               confirmVariant="destructive"
               confirmDisabled={!canEditChunks || chunkDeleteSubmitting === chunk.id}
               onConfirm={() => onDelete(chunk)}
@@ -166,8 +166,8 @@ export function DocumentChunkCard({
                 size="icon"
                 className="h-7 w-7 text-destructive hover:text-destructive"
                 disabled={!canEditChunks || chunkDeleteSubmitting === chunk.id}
-                aria-label="Delete chunk"
-                title="Delete chunk"
+                aria-label="删除切片"
+                title="删除切片"
               >
                 {chunkDeleteSubmitting === chunk.id ? (
                   <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />

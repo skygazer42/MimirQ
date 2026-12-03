@@ -305,7 +305,7 @@ export default function PolicyWorkspace({ datasetId }: { datasetId: string }) {
         <div className={styles.toolbar}>
           <div className={styles.listHeading}>
             <h2>匹配规则</h2>
-            {policyController.policy ? <span>{policyController.rules.length} 条</span> : null}
+            {policyController.rules.length > 0 ? <span>{policyController.rules.length} 条</span> : null}
           </div>
           <p className={styles.matchHint}>从上到下匹配，采用第一条命中的启用规则。</p>
           <span className={styles.spacer} />

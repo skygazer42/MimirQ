@@ -151,13 +151,16 @@ export function PreviewTabPanel({
             <p className="mt-1 text-xs text-muted-foreground">
               当前文件格式为 <span className="font-mono">{doc.file_type}</span>。
             </p>
-            <div className="mt-4 flex items-center gap-2">
-              <LoadingButton type="button" size="sm" variant="outline" loading={downloadLoading} onClick={onDownload}>
-                下载原文件
-              </LoadingButton>
-              <Button size="sm" onClick={onViewChunks}>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Button size="sm" onClick={onViewText}>
+                查看文本
+              </Button>
+              <Button size="sm" variant="outline" onClick={onViewChunks}>
                 查看切片
               </Button>
+              <LoadingButton type="button" size="sm" variant="ghost" loading={downloadLoading} onClick={onDownload}>
+                下载原文件
+              </LoadingButton>
             </div>
           </div>
         </div>

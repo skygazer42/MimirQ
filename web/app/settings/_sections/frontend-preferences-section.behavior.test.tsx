@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
 
 import React from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PARSER_BACKEND_OPTIONS } from '@/lib/parser-options'
+import { waitForAssertion } from '@/test/hook-harness'
 
 const availability = vi.hoisted(() => new Map<string, boolean>())
 vi.mock('@/contexts/pipeline-capabilities-context', () => ({
@@ -15,60 +17,126 @@ vi.mock('@/contexts/pipeline-capabilities-context', () => ({
     parserBackendAvailable: (name: string) => availability.get(name),
   }),
 }))
-vi.mock('@/components/pipeline-options-panel', () => ({ PipelineOptionsPanel: () => null }))
+vi.mock('@/components/pipeline-options-panel', () => ({
+  PipelineOptionsPanel: () => <div data-testid="pipeline-options">真实管线选项</div>,
+}))
 
 import { FrontendPreferencesSection } from './frontend-preferences-section'
 
-function choices(parserBackend = 'auto') {
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+let host: HTMLDivElement | null = null
+let root: ReturnType<typeof createRoot> | null = null
+
+function mountPreferences(parserBackend = 'auto') {
   const onChange = vi.fn()
-  const container = document.createElement('div')
-  container.innerHTML = renderToStaticMarkup(
-    <FrontendPreferencesSection
-      parserBackend={parserBackend}
-      setParserBackend={onChange}
-      chunkStrategy="langchain_recursive"
-      setChunkStrategy={vi.fn()}
-    />,
-  )
-  return { group: container.querySelector('[role="radiogroup"]')!, onChange }
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  root = createRoot(host)
+  act(() => {
+    root!.render(
+      <FrontendPreferencesSection
+        parserBackend={parserBackend}
+        setParserBackend={onChange}
+        chunkStrategy="langchain_recursive"
+        setChunkStrategy={vi.fn()}
+      />,
+    )
+  })
+  return { onChange }
+}
+
+function openParserDropdown(parserBackend = 'auto') {
+  const { onChange } = mountPreferences(parserBackend)
+  const trigger = host!.querySelector<HTMLButtonElement>('button[aria-label="选择解析方式"]')!
+  expect(trigger.getAttribute('aria-haspopup')).toBe('listbox')
+  expect(document.querySelector('[role="listbox"]')).toBeNull()
+  act(() => {
+    trigger.click()
+  })
+  const listbox = document.querySelector<HTMLElement>('[role="listbox"][aria-label="解析方式"]')!
+  expect(listbox).not.toBeNull()
+  return { listbox, trigger, onChange }
 }
 
 beforeEach(() => availability.clear())
 
-describe('pipeline choice disclosure', () => {
-  it('shows available parsers first and folds unavailable or unknown options with their reasons', () => {
+afterEach(() => {
+  act(() => {
+    root?.unmount()
+  })
+  root = null
+  host?.remove()
+  host = null
+})
+
+describe('pipeline dropdown disclosure', () => {
+  it.each(['cancel', 'escape'] as const)(
+    'opens advanced options in a dialog and returns focus after %s',
+    async (close) => {
+      mountPreferences()
+      const trigger = [...host!.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
+        button.textContent?.includes('管线高级选项'),
+      )!
+      expect(document.querySelector('[data-testid="pipeline-options"]')).toBeNull()
+      expect(host!.querySelector('details')).toBeNull()
+      await act(async () => {
+        trigger.focus()
+        trigger.click()
+      })
+      const dialog = document.querySelector('[role="dialog"]')!
+      expect(dialog.textContent).toContain('真实管线选项')
+      await act(async () => {
+        if (close === 'escape')
+          document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+        else dialog.querySelector<HTMLButtonElement>('button')!.click()
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      })
+      expect(document.querySelector('[role="dialog"]')).toBeNull()
+      await waitForAssertion(() => expect(document.activeElement).toBe(trigger))
+    },
+  )
+  it('shows available parsers first in the dropdown and folds unavailable or unknown options with their reasons', () => {
     availability.set('markitdown', true)
     availability.set('docling', false)
-    const { group } = choices()
-    expect([...group.querySelectorAll(':scope > label input')].map((input) => input.getAttribute('value'))).toEqual([
-      'auto',
-      'basic',
-      'markitdown',
-    ])
-    const details = group.querySelector('details')!
+    const { listbox, onChange } = openParserDropdown()
+    expect(
+      [...listbox.querySelectorAll(':scope > button[role="option"]')].map((btn) => btn.getAttribute('data-value')),
+    ).toEqual(['auto', 'basic', 'markitdown'])
+    const details = listbox.querySelector('details')!
     expect(details.open).toBe(false)
-    const docling = details.querySelector<HTMLInputElement>('input[value="docling"]')!
+    const docling = details.querySelector<HTMLButtonElement>('button[data-value="docling"]')!
     expect(docling.disabled).toBe(true)
-    expect(docling.closest('label')?.textContent).toContain('尚未启用 Docling 服务')
+    expect(docling.textContent).toContain('尚未启用 Docling 服务')
     expect(details.textContent).toContain('尚未读取到该解析器的可用状态')
     expect(details.textContent).toContain('可在「解析服务」中启用')
+
+    const basic = listbox.querySelector<HTMLButtonElement>('button[data-value="basic"]')!
+    act(() => {
+      basic.click()
+    })
+    expect(onChange).toHaveBeenCalledWith('basic')
+    expect(document.querySelector('[role="listbox"]')).toBeNull()
   })
 
-  it('opens the disclosure for a selected unavailable parser without changing the saved value', () => {
+  it('opens the unavailable disclosure when the saved parser is unavailable without changing the saved value', () => {
     availability.set('docling', false)
-    const { group, onChange } = choices('docling')
-    expect(group.querySelector('details')!.open).toBe(true)
-    expect(group.querySelector<HTMLInputElement>('input[value="docling"]')!.checked).toBe(true)
+    const { listbox, onChange } = openParserDropdown('docling')
+    expect(listbox.querySelector('details')!.open).toBe(true)
+    expect(
+      listbox.querySelector<HTMLButtonElement>('button[data-value="docling"]')!.getAttribute('aria-selected'),
+    ).toBe('true')
     expect(onChange).not.toHaveBeenCalled()
   })
 
-  it('keeps the first six available choices visible and opens overflow for the current selection', () => {
+  it('lists all available parsers directly inside the scrollable dropdown when all are enabled', () => {
     for (const option of PARSER_BACKEND_OPTIONS) availability.set(option.value, true)
-    const { group } = choices('markitdown')
-    expect(group.querySelectorAll(':scope > label')).toHaveLength(6)
-    expect(group.querySelectorAll('[data-disabled="true"]')).toHaveLength(0)
-    const details = group.querySelector('details')!
-    expect(details.open).toBe(true)
-    expect(details.querySelector<HTMLInputElement>('input[value="markitdown"]')!.checked).toBe(true)
+    const { listbox } = openParserDropdown('markitdown')
+    expect(listbox.querySelectorAll(':scope > button[role="option"]')).toHaveLength(PARSER_BACKEND_OPTIONS.length)
+    expect(listbox.querySelectorAll('[data-disabled="true"]')).toHaveLength(0)
+    expect(listbox.querySelector('details')).toBeNull()
+    expect(
+      listbox.querySelector<HTMLButtonElement>('button[data-value="markitdown"]')!.getAttribute('aria-selected'),
+    ).toBe('true')
   })
 })

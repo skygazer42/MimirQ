@@ -4,11 +4,12 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-import { Database, FileText, Zap } from '@/components/icons'
+import { AlertCircle, Database, FileText, Zap } from '@/components/icons'
 import { Link } from '@/i18n/navigation'
 import { enterpriseOntologyApi } from '@/lib/api/enterprise-ontology'
 import type {
@@ -397,14 +398,15 @@ export function PublishedOntologyWorkspace({
         </h3>
         {datasets.isPending && <p className={status}>正在读取知识库</p>}
         {datasets.isError && (
-          <div className="flex items-center gap-2 text-sm">
-            <p className="text-destructive" role="alert">
-              {datasets.error.message}
-            </p>
-            <Button type="button" variant="outline" size="sm" onClick={() => void datasets.refetch()}>
-              重试读取知识库
-            </Button>
-          </div>
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{datasets.error.message}</span>
+              <Button type="button" variant="outline" size="sm" onClick={() => void datasets.refetch()}>
+                重试读取知识库
+              </Button>
+            </AlertDescription>
+          </Alert>
         )}
         <div className={scopeFields}>
           <label className={field}>
@@ -467,14 +469,15 @@ export function PublishedOntologyWorkspace({
           </label>
         )}
         {documents.isError && (
-          <div className="flex items-center gap-2">
-            <p className="text-sm text-destructive" role="alert">
-              {documents.error.message}
-            </p>
-            <Button type="button" variant="outline" size="sm" onClick={() => void documents.refetch()}>
-              重试读取文档
-            </Button>
-          </div>
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{documents.error.message}</span>
+              <Button type="button" variant="outline" size="sm" onClick={() => void documents.refetch()}>
+                重试读取文档
+              </Button>
+            </AlertDescription>
+          </Alert>
         )}
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" disabled={!selectedDocument} onClick={prepareDocument}>
@@ -490,9 +493,10 @@ export function PublishedOntologyWorkspace({
           </Button>
           {datasetId && active.isFetching && <p className={status}>正在读取生效版本</p>}
           {active.isError && (
-            <p className="text-sm text-destructive" role="alert">
-              {active.error.message}
-            </p>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="break-words">{active.error.message}</AlertDescription>
+            </Alert>
           )}
           {active.data && !active.isFetching && <DatasetActiveStatus active={active.data} versions={versions} />}
         </div>
@@ -884,12 +888,17 @@ function QuestionEvidence({ answer, definition }: { answer: Answer; definition: 
       )}
       {answer.conflicts.length > 0 && (
         <section aria-label="证据冲突">
-          <h4 className="font-medium">证据冲突</h4>
-          <ul className="list-disc pl-4 text-destructive">
-            {answer.conflicts.map((item, index) => (
-              <li key={index}>{item}</li>
-            ))}
-          </ul>
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertTitle>证据冲突</AlertTitle>
+            <AlertDescription>
+              <ul className="list-disc pl-4">
+                {answer.conflicts.map((item, index) => (
+                  <li key={index}>{item}</li>
+                ))}
+              </ul>
+            </AlertDescription>
+          </Alert>
         </section>
       )}
       {answer.unavailable.length > 0 && (

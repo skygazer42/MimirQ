@@ -3,8 +3,9 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
 
-import { Shield } from '@/components/icons'
+import { AlertCircle, Shield } from '@/components/icons'
 import { GroupChipsInput } from '@/components/groups/group-chips-input'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
@@ -139,12 +140,11 @@ function DocumentAccessForm({
               <SelectItem value="all_team_members">{t('mode.options.allTeamMembers')}</SelectItem>
             </SelectContent>
           </Select>
-          <p className="text-xs text-muted-foreground">
-            {t('ownerLabel')}：
-            <span className="font-mono">
-              {access.owner_id === null || access.owner_id === undefined ? t('ownerNotSet') : access.owner_id}
-            </span>
-          </p>
+          {access.owner_id === null || access.owner_id === undefined ? null : (
+            <p className="text-xs text-muted-foreground">
+              {t('ownerLabel')}：<span className="font-mono">{access.owner_id}</span>
+            </p>
+          )}
         </div>
 
         {isPartial ? (
@@ -177,9 +177,10 @@ function DocumentAccessForm({
         ) : null}
       </fieldset>
       {editor !== null && editor.error !== null ? (
-        <p role="alert" className="text-sm text-destructive">
-          {editor.error}
-        </p>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="break-words">{editor.error}</AlertDescription>
+        </Alert>
       ) : null}
       <div className="flex items-center justify-end gap-2 pt-2">
         <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
@@ -224,13 +225,16 @@ export function DocumentAccessDialog({
             </p>
           ) : null}
           {loadError !== null ? (
-            <div className="mt-4 space-y-2">
-              <p role="alert" className="text-sm text-destructive">
-                {loadError}
-              </p>
-              <Button type="button" variant="outline" size="sm" onClick={onRetry} disabled={loading}>
-                {t('actions.retry')}
-              </Button>
+            <div className="mt-4">
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{loadError}</span>
+                  <Button type="button" variant="outline" size="sm" onClick={onRetry} disabled={loading}>
+                    {t('actions.retry')}
+                  </Button>
+                </AlertDescription>
+              </Alert>
             </div>
           ) : null}
           {access !== undefined ? (

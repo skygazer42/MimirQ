@@ -20,6 +20,19 @@ describe('dataset profile status colors', () => {
     })
   })
 
+  it('keeps PDF scan categories on semantic theme colors', () => {
+    const model = buildDatasetProfileModel(
+      makeProfileSummary({ pdf_scan: { scanned: 2, not_scanned: 6, unknown: 1 } }),
+      ['green'],
+    )
+
+    expect(model.pdfScans).toEqual([
+      { name: 'scanned', value: 2, fill: 'hsl(var(--warning))' },
+      { name: 'text', value: 6, fill: 'hsl(var(--info))' },
+      { name: 'unknown', value: 1, fill: 'hsl(var(--muted-foreground))' },
+    ])
+  })
+
   it('keeps an unfamiliar status and its count visible with a neutral color', () => {
     const model = buildDatasetProfileModel(makeProfileSummary({ by_status: { importing: 3 } }), ['green'])
 

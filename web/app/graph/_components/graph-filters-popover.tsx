@@ -142,10 +142,10 @@ export function GraphFiltersPopover({
           }
           title="筛选实体类型、关系谓词和置信度"
         >
-          <SlidersHorizontal className="w-4 h-4 mr-2" />
+          <SlidersHorizontal className="w-4 h-4" />
           筛选
           {activeGraphFilterCount > 0 ? (
-            <Badge variant="soft" className="ml-2 px-2 py-0.5 text-[11px]">
+            <Badge variant="soft" className="px-2 py-0.5 text-[11px]">
               {activeGraphFilterCount}
             </Badge>
           ) : null}

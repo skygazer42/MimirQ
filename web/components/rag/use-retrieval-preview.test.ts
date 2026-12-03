@@ -39,6 +39,20 @@ describe('retrieval console requests', () => {
     expect(buildRetrieveDatasetScope(undefined, [])).toEqual({})
   })
 
+  it('keeps an unavailable dataset scope as guidance rather than a retrieval failure', async () => {
+    const hook = open(() => undefined, [])
+    act(() => hook.result.current.setDraft('权限'))
+
+    await act(async () => {
+      await hook.result.current.search()
+    })
+
+    expect(hook.result.current.hasScope).toBe(false)
+    expect(hook.result.current.error).toBeNull()
+    expect(hook.result.current.isSearching).toBe(false)
+    expect(api.retrieve).not.toHaveBeenCalled()
+  })
+
   it('inherits saved settings without diagnostic profile or frontend parameter overrides', async () => {
     const hook = open(() => undefined, ['team-a', 'team-b'])
     act(() => hook.result.current.setDraft('  如何管理权限？  '))

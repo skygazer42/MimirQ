@@ -278,7 +278,7 @@ describe('runtime controlled configuration', () => {
     const view = mount()
     const heartbeat = input(view.container, '心跳间隔')
     expect(heartbeat.value).toBe('0')
-    expect(view.container.textContent).toContain('0 表示禁用，不推荐')
+    expect(view.container.textContent).toContain('设为 0 时禁用心跳')
     act(() => heartbeat.focus())
     fill(heartbeat, '12.5', 12.5)
     act(() => heartbeat.blur())

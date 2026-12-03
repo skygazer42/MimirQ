@@ -144,4 +144,14 @@ describe('persisted RAG settings', () => {
     fill(ranges[1], '0', 0)
     expect(view.onPatch).toHaveBeenLastCalledWith({ similarity_threshold: 0 })
   })
+
+  it('keeps slider fills synchronized with their complete numeric domains', () => {
+    const view = mountRag({ retrieval_top_k: 1, similarity_threshold: 0, chunk_size: 200, chunk_overlap: 0 })
+    const ranges = [...view.container.querySelectorAll<HTMLInputElement>('input[type="range"]')]
+    for (const range of ranges) {
+      expect(range.style.getPropertyValue('--range-pct')).toBe('0%')
+      fill(range, range.max, Number(range.max))
+      expect(range.style.getPropertyValue('--range-pct')).toBe('100%')
+    }
+  })
 })

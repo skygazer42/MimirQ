@@ -2,7 +2,8 @@
 
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
-import { Download, Loader2 } from '@/components/icons'
+import { AlertCircle, Download, Loader2 } from '@/components/icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -132,6 +133,7 @@ export function IdentityToolsDialog({ tenantId, onClose }: { tenantId: string; o
           </TabsList>
           <TabsContent value="scim" className={styles.tabContent}>
             <form
+              autoComplete="off"
               onSubmit={(event) => {
                 void fetchIdentityConfiguration(event, 'scim')
               }}
@@ -156,7 +158,11 @@ export function IdentityToolsDialog({ tenantId, onClose }: { tenantId: string; o
                   <Input
                     id="members-scim-token"
                     type="password"
-                    autoComplete="off"
+                    autoComplete="new-password"
+                    spellCheck={false}
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    data-bwignore="true"
                     value={token}
                     required
                     disabled={Boolean(busy)}
@@ -168,15 +174,18 @@ export function IdentityToolsDialog({ tenantId, onClose }: { tenantId: string; o
                 </div>
                 <p className={styles.hint}>凭据仅用于本次请求，关闭窗口后清除。测试不会同步或修改成员。</p>
                 {error ? (
-                  <div role="alert" className={styles.formError}>
-                    <p>{error.message}</p>
-                    {error.requestId ? (
-                      <details className="mt-1 text-xs text-muted-foreground">
-                        <summary className="cursor-pointer">错误详情</summary>
-                        <p className="mt-1 break-all font-mono">request_id={error.requestId}</p>
-                      </details>
-                    ) : null}
-                  </div>
+                  <Alert variant="destructive">
+                    <AlertCircle className="size-4" />
+                    <AlertDescription className="break-words">
+                      <p>{error.message}</p>
+                      {error.requestId ? (
+                        <details className="mt-1 text-xs text-muted-foreground">
+                          <summary className="cursor-pointer">错误详情</summary>
+                          <p className="mt-1 break-all font-mono">request_id={error.requestId}</p>
+                        </details>
+                      ) : null}
+                    </AlertDescription>
+                  </Alert>
                 ) : null}
               </div>
               <div className={styles.dialogFooter}>
@@ -215,15 +224,18 @@ export function IdentityToolsDialog({ tenantId, onClose }: { tenantId: string; o
                 </div>
                 <p className={styles.hint}>下载当前服务的 XML 元数据，用于对接已有 SAML 身份源。</p>
                 {error ? (
-                  <div role="alert" className={styles.formError}>
-                    <p>{error.message}</p>
-                    {error.requestId ? (
-                      <details className="mt-1 text-xs text-muted-foreground">
-                        <summary className="cursor-pointer">错误详情</summary>
-                        <p className="mt-1 break-all font-mono">request_id={error.requestId}</p>
-                      </details>
-                    ) : null}
-                  </div>
+                  <Alert variant="destructive">
+                    <AlertCircle className="size-4" />
+                    <AlertDescription className="break-words">
+                      <p>{error.message}</p>
+                      {error.requestId ? (
+                        <details className="mt-1 text-xs text-muted-foreground">
+                          <summary className="cursor-pointer">错误详情</summary>
+                          <p className="mt-1 break-all font-mono">request_id={error.requestId}</p>
+                        </details>
+                      ) : null}
+                    </AlertDescription>
+                  </Alert>
                 ) : null}
               </div>
               <div className={styles.dialogFooter}>
@@ -274,9 +286,10 @@ export function MembersConfirmations({ c }: { c: MembersController }) {
               </div>
             ) : null}
             {c.deleteError ? (
-              <p role="alert" className={styles.formError}>
-                {c.deleteError}
-              </p>
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="break-words">{c.deleteError}</AlertDescription>
+              </Alert>
             ) : null}
           </div>
           <div className={styles.dialogFooter}>

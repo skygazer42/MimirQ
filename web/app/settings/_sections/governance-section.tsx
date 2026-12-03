@@ -36,9 +36,9 @@ const RTBF_MANUAL_ACCOUNT_VALUE = '__manual_account__'
 type RtbfSubjectSource = 'current' | 'member' | 'manual'
 
 const RTBF_SUBJECT_SOURCE_LABELS: Readonly<Record<RtbfSubjectSource, string>> = {
-  current: '当前账号自动绑定',
-  member: '成员列表选择',
-  manual: '手动覆盖',
+  current: '当前账号',
+  member: '租户成员',
+  manual: '手动指定',
 }
 
 function rtbfModeButtonClass(isActive: boolean, tone: 'info' | 'destructive') {
@@ -121,7 +121,7 @@ function RtbfResultSummary({ result }: Readonly<{ result: RtbfCascadeResponse }>
 
       <details data-testid="rtbf-raw-response" className="group mt-2.5 text-[13px] text-muted-foreground">
         <summary className="cursor-pointer select-none font-medium text-muted-foreground transition-colors hover:text-foreground">
-          原始响应（排障时展开）
+          原始响应
         </summary>
         <pre className="mt-2 max-h-44 overflow-auto rounded-md bg-muted/30 p-3 font-mono text-[13px] leading-5 text-foreground whitespace-pre-wrap break-words">
           {JSON.stringify(result, null, 2)}
@@ -229,7 +229,7 @@ export function GovernanceSection({
               checked={isGovernanceEnabled}
               onCheckedChange={(checked) => updateGovernance({ enabled: checked })}
               className="shrink-0"
-              aria-label="切换数据治理开关（governance.enabled）"
+              aria-label="切换数据治理开关"
             />
           </div>
 
@@ -244,7 +244,7 @@ export function GovernanceSection({
               checked={isPiiAnonymizeEnabled}
               onCheckedChange={(checked) => updateGovernance({ pii_anonymize: checked })}
               className="shrink-0"
-              aria-label="切换 PII 脱敏（governance.pii_anonymize）"
+              aria-label="切换个人信息脱敏"
             />
           </div>
 
@@ -257,7 +257,7 @@ export function GovernanceSection({
               checked={isSecretsRedactEnabled}
               onCheckedChange={(checked) => updateGovernance({ secrets_redact: checked })}
               className="shrink-0"
-              aria-label="切换密钥信息脱敏（governance.secrets_redact）"
+              aria-label="切换密钥信息脱敏"
             />
           </div>
 
@@ -272,18 +272,27 @@ export function GovernanceSection({
               checked={isQuarantineOnDropEnabled}
               onCheckedChange={(checked) => updateGovernance({ quarantine_on_drop: checked })}
               className="shrink-0"
-              aria-label="切换过滤后隔离（governance.quarantine_on_drop）"
+              aria-label="切换过滤后隔离"
             />
           </div>
         </div>
 
         <DangerZonePanel
-          title="删除个人数据（RTBF）"
+          title="删除个人数据 (RTBF)"
           impact="按账号删除文档、切片、向量和图谱数据，并清理相关缓存。默认预演，确认范围后再执行。"
-          badge=""
-          compact
-          tone="neutral"
-          icon="help"
+          busy={rtbfRunning}
+          action={
+            <Button
+              type="button"
+              variant={rtbfDryRun ? 'outline' : 'destructive'}
+              className="gap-1.5"
+              disabled={rtbfRunning || subjectAccountId === undefined || subjectAccountId === ''}
+              onClick={() => detachPromise(runRtbfRequest())}
+            >
+              {rtbfRunning ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> : null}
+              {rtbfDryRun ? '开始安全预演' : '确认执行删除'}
+            </Button>
+          }
         >
           <div className="grid gap-4 md:grid-cols-2">
             <button
@@ -350,7 +359,7 @@ export function GovernanceSection({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={RTBF_CURRENT_ACCOUNT_VALUE}>
-                      当前账号（自动绑定） · {autoSubjectId ?? (currentAccessQuery.isPending ? '加载中' : '未取得')}
+                      当前账号 · {autoSubjectId ?? (currentAccessQuery.isPending ? '加载中' : '未取得')}
                     </SelectItem>
                     {selectableMembers.map((member) => {
                       const id = member.user_id.trim()
@@ -361,23 +370,20 @@ export function GovernanceSection({
                         </SelectItem>
                       )
                     })}
-                    <SelectItem value={RTBF_MANUAL_ACCOUNT_VALUE}>手动输入账号 ID</SelectItem>
+                    <SelectItem value={RTBF_MANUAL_ACCOUNT_VALUE}>指定账号 ID</SelectItem>
                   </SelectContent>
                 </Select>
                 <div className={cn('break-words', settingsTextTokens.helpText)}>
-                  将提交：
+                  当前目标：
                   <span className="break-all font-mono text-foreground">
                     {subjectAccountId === undefined || subjectAccountId === '' ? '待确认目标账号' : subjectAccountId}
                   </span>
-                  。
-                  {membersQuery.isError
-                    ? '成员列表加载失败时仍可使用手动输入'
-                    : '下拉会优先使用当前账号，也可切换到其他租户成员'}
+                  {membersQuery.isError ? '（成员列表读取失败，可手动指定）' : null}
                 </div>
               </div>
               <div className="space-y-1.5 md:col-span-2">
                 <label className="block space-y-1.5">
-                  <span className={cn(FIELD_LABEL, 'block')}>手动覆盖（找不到成员时使用）</span>
+                  <span className={cn(FIELD_LABEL, 'block')}>指定账号 ID</span>
                   <Input
                     value={rtbfSubjectSource === 'manual' ? rtbfAccountId : ''}
                     disabled={rtbfRunning}
@@ -386,12 +392,10 @@ export function GovernanceSection({
                       setRtbfAccountId(event.currentTarget.value)
                     }}
                     className="h-11 sm:h-9 rounded-md border-input bg-background text-base sm:text-sm"
-                    placeholder="例如 user-123 / acct-1 / 用户 UUID"
+                    placeholder="输入账号 ID 或 UUID"
                   />
                 </label>
-                <div className={settingsTextTokens.helpText}>
-                  请填写归属账号、生命周期负责人或用户 ID。可从成员权限或审计日志复制。
-                </div>
+                <div className={settingsTextTokens.helpText}>支持账号 ID 或用户 UUID</div>
               </div>
               <div className="space-y-1.5">
                 <label className="block space-y-1.5">
@@ -418,23 +422,6 @@ export function GovernanceSection({
                   />
                 </label>
                 <div className={settingsTextTokens.microText}>范围 0–10</div>
-              </div>
-              <div className="flex flex-col gap-2 md:col-span-2">
-                <div className={settingsTextTokens.helpText}>
-                  操作顺序：确认目标账号 → 点“开始安全预演” → 看候选文档数量 → 确认无误后切换“执行删除”
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    variant={rtbfDryRun ? 'outline' : 'destructive'}
-                    className="h-11 sm:h-9 gap-1.5 rounded-lg px-3 text-xs font-semibold"
-                    disabled={rtbfRunning || subjectAccountId === undefined || subjectAccountId === ''}
-                    onClick={() => detachPromise(runRtbfRequest())}
-                  >
-                    {rtbfRunning ? <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" /> : null}
-                    {rtbfDryRun ? '开始安全预演' : '确认执行删除'}
-                  </Button>
-                </div>
               </div>
             </div>
           </div>

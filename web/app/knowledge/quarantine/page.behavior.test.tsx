@@ -266,6 +266,24 @@ describe('QuarantineQueuePage behavior', () => {
     document.body.innerHTML = ''
   })
 
+  it('keeps zero-count filters available and omits pagination for a single page', async () => {
+    documentApiMock.list.mockResolvedValue({ items: [createDocument(1)], total: 1 })
+    const container = renderPage()
+    await loaded(container)
+    const riskFilters = container.querySelector('[aria-label="风险分布"]')!
+    expect(riskFilters.querySelectorAll('button')).toHaveLength(3)
+    expect([...riskFilters.querySelectorAll('strong')].every((node) => Number(node.textContent) > 0)).toBe(true)
+    expect(container.querySelector('[aria-label="下一页"]')).toBeNull()
+    expect(container.querySelector('[aria-label="上一页"]')).toBeNull()
+    const reviewed = [...container.querySelectorAll('header button')].find((node) =>
+      node.textContent?.startsWith('已复核'),
+    )!
+    expect(reviewed.textContent).toBe('已复核')
+    expect((reviewed as HTMLButtonElement).disabled).toBe(false)
+    await click(reviewed as HTMLElement)
+    expect(reviewed.getAttribute('aria-pressed')).toBe('true')
+  })
+
   it('reviews in the right review panel, keeps source text inert, and updates when changing pages', async () => {
     const container = renderPage()
     await loaded(container)

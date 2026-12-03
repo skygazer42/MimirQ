@@ -361,8 +361,8 @@ export function KGSnapshotsPage() {
   const liveGraphPipelineHash = hashBValue || hashAValue || undefined
   const hasHashA = Boolean(hashAValue)
   const hasHashB = Boolean(hashBValue)
-  const hashATitle = hashAValue || '未设置'
-  const hashBTitle = hashBValue || '未设置'
+  const hashATitle = hashAValue || '—'
+  const hashBTitle = hashBValue || '—'
   const diffBaseName = sanitizeFilename(`kg_snapshot_${hashAValue || 'A'}_vs_${hashBValue || 'B'}`)
   const snapshotScopeSubtitle = getSnapshotScopeSubtitle(
     scopeDocumentIds?.length ?? 0,
@@ -657,7 +657,7 @@ export function KGSnapshotsPage() {
               emptyState={
                 <DiffEmptyState
                   title="A 视图为空"
-                  description="选择版本 A，再点击“读取 A”查看快照内容。"
+                  description="选择快照版本 A"
                   hint={hasHashA ? '可在“版本与范围”中读取 A' : '请先选择版本 A'}
                 />
               }
@@ -679,7 +679,7 @@ export function KGSnapshotsPage() {
               emptyState={
                 <DiffEmptyState
                   title="B 视图为空"
-                  description="选择版本 B，再点击“读取 B”查看快照内容。"
+                  description="选择快照版本 B"
                   hint={hasHashB ? '可在“版本与范围”中读取 B' : '请先选择版本 B'}
                 />
               }

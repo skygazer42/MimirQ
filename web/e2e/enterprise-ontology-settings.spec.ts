@@ -1,6 +1,17 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { EnterpriseOntologyAnswerView, EnterpriseOntologyMetricView } from '../types/enterprise-ontology'
 import { promptFixture } from './prompts-table.helpers'
+import { assertUnderlineGeometry } from './tabs-geometry.helpers'
+
+for (const width of [1920, 390]) {
+  test(`ontology shares flush underline tabs at ${width}`, async ({ page }) => {
+    await promptFixture(page)
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 1080 })
+    await page.route(/\/api\/v1\/kg\/ontologies$/, (route) => route.fulfill({ json: [] }))
+    await openOntology(page)
+    await assertUnderlineGeometry(page, page.getByRole('tablist', { name: '本体生命周期', exact: true }))
+  })
+}
 
 const ontologyId = '24f201cb-9b5e-4fea-b898-15e884cfa28f'
 const firstVersion = 'ec8c2bef-7c6e-4404-8077-b56ab067aaec'
@@ -72,6 +83,44 @@ test('ontology failures remain retryable and a genuine empty tenant can start mo
     .first()
     .click()
   await expect(page.getByRole('button', { name: '添加绑定', exact: true })).toBeVisible()
+})
+
+test('runtime distinguishes version loading, read failure and a genuinely unpublished ontology', async ({ page }) => {
+  await promptFixture(page)
+  let failVersions = true
+  let releaseVersions!: () => void
+  const versionsGate = new Promise<void>((resolve) => {
+    releaseVersions = resolve
+  })
+  await page.route(/\/kg\/ontologies(?:\/|$)/, async (route) => {
+    const request = route.request()
+    const path = new URL(request.url()).pathname
+    if (path.endsWith('/versions')) {
+      await versionsGate
+      return route.fulfill(failVersions ? { status: 503, json: { detail: '版本服务暂不可用' } } : { json: [] })
+    }
+    if (path === base && request.method() === 'GET') {
+      return route.fulfill({
+        json: [{ id: ontologyId, code: 'maintenance', draft: definition, draft_revision: 1 }],
+      })
+    }
+    return route.fulfill({ json: [] })
+  })
+
+  const workspace = await openOntology(page)
+  await workspace.getByRole('combobox', { name: '本体草稿' }).selectOption(ontologyId)
+  await workspace.getByRole('tab', { name: '运行应用', exact: true }).click()
+  await expect(workspace.getByRole('heading', { name: '正在读取发布版本', exact: true })).toBeVisible()
+  await expect(workspace.getByRole('heading', { name: '尚无可运行的发布版本', exact: true })).toHaveCount(0)
+  releaseVersions()
+  const readError = workspace.getByRole('alert').filter({ hasText: '发布版本读取失败' })
+  await expect(readError).toBeVisible()
+  await expect(readError).toContainText('读取失败不代表当前本体尚未发布版本')
+  await page.screenshot({ path: test.info().outputPath('runtime-version-read-error.png'), animations: 'disabled' })
+  failVersions = false
+  await readError.getByRole('button', { name: '重试', exact: true }).click()
+  await expect(workspace.getByRole('heading', { name: '尚无可运行的发布版本', exact: true })).toBeVisible()
+  await expect(readError).toHaveCount(0)
 })
 
 test('reviews a quoted rule candidate and saves it through the existing draft flow', async ({ page }) => {
@@ -578,7 +627,7 @@ test('a published version supplies evidence and templates independently of the c
   await expect(fusion.getByText('生效日期 · 2026-11-01')).toBeVisible()
   await expect(
     dialog.getByRole('region', { name: '引用来源' }).getByRole('link', { name: 'SLA-2026-11.pdf' }),
-  ).toHaveAttribute('href', `/chunk-preview?docId=${documentId}`)
+  ).toHaveAttribute('href', `/chunk-preview?document_id=${documentId}`)
   await expect(fusion.getByText(quote, { exact: true })).toBeVisible()
   expect(actionExecutions).toBe(0)
 

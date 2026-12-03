@@ -11,7 +11,8 @@ import {
 import * as React from 'react'
 import { toast } from 'sonner'
 
-import { Copy, RefreshCw, Trash2 } from '@/components/icons'
+import { AlertCircle, Copy, RefreshCw, Trash2 } from '@/components/icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
@@ -182,7 +183,7 @@ export function ConversationSummaryDialog(
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>摘要记忆</DialogTitle>
-          <DialogDescription>持久化的会话摘要（用于压缩历史上下文）。更新操作可能触发一次 LLM 调用。</DialogDescription>
+          <DialogDescription>用于压缩历史上下文，更新会重新生成摘要。</DialogDescription>
         </DialogHeader>
 
         {hasConversation ? (
@@ -253,9 +254,12 @@ export function ConversationSummaryDialog(
                       <AlertDialogDescription>将删除该会话的持久化摘要。你可以稍后重新生成。</AlertDialogDescription>
                     </AlertDialogHeader>
                     {clearError ? (
-                      <p role="alert" className="text-sm text-destructive">
-                        {formatApiError(clearError, '清空摘要失败')}
-                      </p>
+                      <Alert variant="destructive">
+                        <AlertCircle className="size-4" />
+                        <AlertDescription className="break-words">
+                          {formatApiError(clearError, '清空摘要失败')}
+                        </AlertDescription>
+                      </Alert>
                     ) : null}
                     <AlertDialogFooter>
                       <AlertDialogCancel disabled={clearing}>返回</AlertDialogCancel>
@@ -277,9 +281,12 @@ export function ConversationSummaryDialog(
             </div>
 
             {summaryQuery.isError && !reading ? (
-              <p role="alert" className="text-sm text-destructive">
-                {formatApiError(summaryQuery.error, '加载摘要失败')}
-              </p>
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="break-words">
+                  {formatApiError(summaryQuery.error, '加载摘要失败')}
+                </AlertDescription>
+              </Alert>
             ) : null}
 
             {hasSummary && (

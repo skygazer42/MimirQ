@@ -37,9 +37,7 @@ export function isChunkPreviewFileInScope(
     const sourceDatasetId = item.datasetId?.trim()
     return scope.length > 0 ? sourceDatasetId === scope : !sourceDatasetId
   }
-  return scope.length === 0
-    ? item.source === 'parsing_workspace'
-    : item.source === 'knowledge_base' && item.datasetId === scope
+  return scope.length === 0 ? item.source === 'parsing_workspace' : item.datasetId === scope
 }
 
 export function mergeScopedFiles(

@@ -47,6 +47,44 @@ describe('ModelConfigDialog custom model IDs', () => {
     vi.clearAllMocks()
   })
 
+  it('keeps provider credentials in their own form with password-manager autofill disabled', () => {
+    const provider = MODEL_PROVIDERS.find((item) => item.id === 'openai')!
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    const onSave = vi.fn()
+    act(() => root.render(<ModelConfigDialog provider={provider} open onClose={vi.fn()} onSave={onSave} />))
+
+    const key = container.querySelector<HTMLInputElement>('input[type="password"]')!
+    const form = key.closest('form[autocomplete="off"]')!
+    expect(form).not.toBeNull()
+    expect(key.form).not.toBeNull()
+    expect(form.querySelector('fieldset')).not.toBeNull()
+    expect(form.querySelector('input[type="search"]')).toBeNull()
+    expect(key.name).toBe('provider-api-key')
+    expect(key.autocomplete).toBe('new-password')
+    expect(key.getAttribute('spellcheck')).toBe('false')
+    for (const attribute of ['data-lpignore', 'data-1p-ignore', 'data-bwignore']) {
+      expect(key.getAttribute(attribute)).toBe('true')
+    }
+    const base = container.querySelector<HTMLInputElement>('input[id$="-apiBase"]')!
+    expect(base.autocomplete).toBe('off')
+    expect(base.getAttribute('spellcheck')).toBe('false')
+    clickButtonByText(container, '自定义模型 ID')
+    const model = container.querySelector<HTMLInputElement>('input[id$="-model-custom"]')!
+    expect(model.autocomplete).toBe('off')
+    expect(model.getAttribute('spellcheck')).toBe('false')
+    act(() => container.querySelector<HTMLButtonElement>('button[aria-label="显示 API Key"]')!.click())
+    expect(key.type).toBe('text')
+    expect(key.autocomplete).toBe('new-password')
+    expect(key.closest('form')).toBe(form)
+    const submit = new Event('submit', { bubbles: true, cancelable: true })
+    act(() => form.dispatchEvent(submit))
+    expect(submit.defaultPrevented).toBe(true)
+    expect(onSave).not.toHaveBeenCalled()
+    act(() => root.unmount())
+  })
+
   it('saves a provider-specific model ID that is not limited to the presets', () => {
     const provider = MODEL_PROVIDERS.find((item) => item.id === 'ark')
     expect(provider).toBeDefined()

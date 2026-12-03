@@ -226,20 +226,19 @@
 .detailHeader {
   z-index: 2;
   flex-shrink: 0;
-  border-bottom: 1px solid hsl(var(--border));
   background: hsl(var(--card));
   color: hsl(var(--foreground));
 }
 .detailHeaderInner {
   display: flex;
   width: 100%;
-  max-width: 60rem;
+  max-width: 48rem;
   min-height: 88px;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
   margin: 0 auto;
-  padding: 22px 40px;
+  padding: 24px 40px 20px;
 }
 .detailHeading {
   min-width: 0;
@@ -247,9 +246,10 @@
 }
 .detailTitle {
   overflow: hidden;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 500;
-  line-height: 25px;
+  line-height: 28px;
+  letter-spacing: -0.01em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -257,20 +257,16 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-top: 5px;
+  gap: 6px 16px;
+  margin-top: 6px;
   color: hsl(var(--muted-foreground));
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 18px;
 }
 .detailMeta > span {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border: 1px solid hsl(var(--border));
-  border-radius: 999px;
-  padding: 1px 8px;
-  background: hsl(var(--surface-2));
 }
 .detailMeta svg {
   width: 12px;
@@ -303,12 +299,12 @@
 }
 .messages {
   width: 100%;
-  max-width: 60rem;
+  max-width: 48rem;
   margin: 0 auto;
-  padding: 20px 40px 40px;
+  padding: 20px 40px 56px;
 }
 .messageGroup + .messageGroup {
-  margin-top: 28px;
+  margin-top: 36px;
 }
 .messageDate {
   margin-bottom: 20px;
@@ -317,11 +313,10 @@
   line-height: 18px;
 }
 .messageEntry + .messageEntry {
-  margin-top: 30px;
+  margin-top: 36px;
 }
 .messageEntry[data-history-message-role='user']:not(:first-child) {
-  border-top: 1px solid hsl(var(--border));
-  padding-top: 24px;
+  padding-top: 8px;
 }
 .status {
   padding: 28px 13px;
@@ -419,8 +414,8 @@
     overflow: visible;
     white-space: normal;
     overflow-wrap: anywhere;
-    font-size: 17px;
-    line-height: 26px;
+    font-size: 18px;
+    line-height: 28px;
   }
   .detailActions {
     width: 100%;
@@ -431,10 +426,10 @@
     font-size: 14px;
   }
   .messages {
-    padding: 20px 20px 32px;
+    padding: 16px 20px 44px;
   }
   .messageEntry + .messageEntry {
-    margin-top: 26px;
+    margin-top: 32px;
   }
 }
 

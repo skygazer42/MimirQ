@@ -1,8 +1,9 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { ArrowRight, Search, FileText, Clock, Layers, Hash, Filter, Sparkles } from '@/components/icons'
+import { AlertCircle, ArrowRight, Search, FileText, Clock, Layers, Hash, Filter, Sparkles } from '@/components/icons'
 import { buildChannels, record, rerankState, text, timestamp, type Channel, type Verdict } from './diagnostics-model'
 import { Reading, Status } from './diagnostics-controls'
 import { CitationOutput } from './citation-output'
@@ -123,10 +124,13 @@ export function RetrievalChain({ controller: c }: { controller: DiagnosticsContr
           </button>
         </div>
         {c.preview.error !== null ? (
-          <div className={styles.domainError} role="alert">
-            {c.preview.error}
-            {r ? <span>以下保留 {timestamp(r.finishedAt)} 的上次结果。</span> : null}
-          </div>
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertDescription className="break-words">
+              {c.preview.error}
+              {r ? <span>以下保留 {timestamp(r.finishedAt)} 的上次结果。</span> : null}
+            </AlertDescription>
+          </Alert>
         ) : null}
         {r?.partialErrors.length ? (
           <div className={styles.domainWarning} role="status">
@@ -144,7 +148,7 @@ export function RetrievalChain({ controller: c }: { controller: DiagnosticsContr
                   <dt>
                     {metric.label}
                     <span className={styles.metricIcon} aria-hidden="true">
-                      <Icon />
+                      <Icon appearance="color" />
                     </span>
                   </dt>
                   <dd>
@@ -221,7 +225,7 @@ export function RetrievalChain({ controller: c }: { controller: DiagnosticsContr
               >
                 <span className={styles.chainNodeTitle}>
                   <span className={styles.iconTray} aria-hidden="true">
-                    <Layers />
+                    <Layers appearance="color" />
                   </span>
                   融合配置
                 </span>
@@ -265,7 +269,7 @@ export function RetrievalChain({ controller: c }: { controller: DiagnosticsContr
               >
                 <span className={styles.chainNodeTitle}>
                   <span className={styles.iconTray} aria-hidden="true">
-                    <FileText />
+                    <FileText appearance="color" />
                   </span>
                   引用输出
                 </span>

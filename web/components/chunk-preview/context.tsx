@@ -37,6 +37,7 @@ import { getChunkStrategyLabel, isRetiredChunkStrategy } from '@/lib/chunk-strat
 import { isRetiredParserBackend } from '@/lib/parser-compat'
 import { getParserLabel } from '@/lib/parser-options'
 import { assertCompleteDocumentContent, hasParsedFileMemoryContent } from '@/lib/document-library'
+import { readDocumentWorkflowContext } from '@/lib/document-workflow-links'
 import { readMetadataString } from '@/components/chunk-preview/utils/metadata'
 import type { ChunkPreviewResponse, ManualChunk } from '@/types'
 import { applyChunkEdits } from '@/components/chunk-preview/utils/chunk-edits'
@@ -336,18 +337,50 @@ async function loadParsingWorkspaceChunkFiles(isSessionCurrent: () => boolean): 
   return items
 }
 
-async function loadScopedChunkFiles(datasetId: string): Promise<ScopedChunkFiles> {
+async function loadWorkflowChunkFile(documentId: string, datasetId: string): Promise<ScopedChunkFiles> {
+  const doc = await documentApi.get(documentId)
+  const workspaceDocument = isParsingWorkspaceDocument(doc)
+  const targetDatasetId = workspaceDocument ? readMetadataString(doc.metadata?.target_dataset_id) : doc.dataset_id
+  if (datasetId && targetDatasetId !== datasetId) throw new Error('该文档不属于当前数据集范围')
+  let markdown: string
+  if (workspaceDocument) {
+    markdown = (await parsingApi.getContent(documentId)).markdown_content
+  } else {
+    const content = await documentApi.getParsedContent(documentId, { max_chars: 2_000_000 })
+    assertCompleteDocumentContent(content)
+    markdown = content.markdown_content
+  }
+  return {
+    sources: [
+      {
+        id: doc.id,
+        documentId: doc.id,
+        markdown,
+        filename: doc.filename,
+        fileType: doc.file_type,
+        fileSize: doc.file_size,
+        source: workspaceDocument ? 'parsing_workspace' : 'knowledge_base',
+        datasetId: targetDatasetId ?? null,
+      },
+    ],
+    error: null,
+  }
+}
+
+async function loadScopedChunkFiles(datasetId: string, documentId: string | null): Promise<ScopedChunkFiles> {
   const scopedDatasetId = datasetId.trim()
   const authScope = getAuthCacheScope()
   const sessionRevision = getAuthSessionRevision()
   const isSessionCurrent = () => getAuthCacheScope() === authScope && getAuthSessionRevision() === sessionRevision
-  const scopeKey = JSON.stringify([authScope, sessionRevision, scopedDatasetId])
+  const scopeKey = JSON.stringify([authScope, sessionRevision, scopedDatasetId, documentId])
   const existing = scopedChunkFilesInFlight.get(scopeKey)
   if (existing) return existing
 
-  const promise = scopedDatasetId
-    ? loadKnowledgeChunkFiles(scopedDatasetId, isSessionCurrent)
-    : loadParsingWorkspaceChunkFiles(isSessionCurrent).then((sources) => ({ sources, error: null }))
+  const promise = documentId
+    ? loadWorkflowChunkFile(documentId, scopedDatasetId)
+    : scopedDatasetId
+      ? loadKnowledgeChunkFiles(scopedDatasetId, isSessionCurrent)
+      : loadParsingWorkspaceChunkFiles(isSessionCurrent).then((sources) => ({ sources, error: null }))
   scopedChunkFilesInFlight.set(scopeKey, promise)
 
   try {
@@ -395,6 +428,7 @@ function ChunkPreviewWorkspace({ children, onConfirm, onClose }: Readonly<ChunkP
   const router = useRouter()
   const queryClient = useQueryClient()
   const searchParams = useSearchParams()
+  const { datasetId: requestedDatasetId, documentId: requestedDocumentId } = readDocumentWorkflowContext(searchParams)
   // 外部依赖
   const parsedFiles = useParsedFiles((state) => state.files)
   const { parserBackend, setParserBackend } = useParserBackendPreference()
@@ -481,6 +515,9 @@ function ChunkPreviewWorkspace({ children, onConfirm, onClose }: Readonly<ChunkP
   const scopeSyncControlRef = useRef<ScopeSyncControl>({ datasetId, cancelled: false, removedIds: new Set() })
   const chunkParamNavigationRef = useRef<ChunkParamNavigation | null>(null)
   const chunkParam = searchParams.get('chunk')?.trim() ?? null
+  useEffect(() => {
+    setFileSelectionReady(false)
+  }, [requestedDocumentId])
   const currentFileItem = fileList[currentFileIndex] ?? null
   const file = currentFileItem?.file ?? null
   const processedStatus = useMemo(() => {
@@ -578,12 +615,12 @@ function ChunkPreviewWorkspace({ children, onConfirm, onClose }: Readonly<ChunkP
   useEffect(() => {
     if (datasetScopeLoadedRef.current) return
     const nextDatasetId =
-      readMetadataString(searchParams.get('dataset_id')) ??
-      readMetadataString(readClientStorage(STORAGE_DATASET_ID_KEY))
+      readMetadataString(requestedDatasetId) ??
+      (requestedDocumentId ? undefined : readMetadataString(readClientStorage(STORAGE_DATASET_ID_KEY)))
     if (nextDatasetId !== undefined) setDatasetId(nextDatasetId)
     datasetScopeLoadedRef.current = true
     setDatasetScopeLoaded(true)
-  }, [searchParams])
+  }, [requestedDatasetId, requestedDocumentId])
 
   useEffect(() => {
     if (!datasetScopeLoaded) return
@@ -708,13 +745,14 @@ function ChunkPreviewWorkspace({ children, onConfirm, onClose }: Readonly<ChunkP
     if (globalThis.window === undefined) return
     if (fileSelectionReady) return
     if (fileList.length === 0) return
-    const saved = readClientStorage(STORAGE_FOCUS_FILE_ID_KEY)?.trim()
+    if (requestedDocumentId && !fileList.some((file) => file.id === requestedDocumentId)) return
+    const saved = requestedDocumentId ?? readClientStorage(STORAGE_FOCUS_FILE_ID_KEY)?.trim()
     if (saved) {
       if (fileList.some((file) => file.id === saved)) setFileWorkspace((prev) => selectWorkspaceFile(prev, saved))
       else if (scopeSyncLoading || scopeSyncError !== null) return
     }
     setFileSelectionReady(true)
-  }, [fileList, fileSelectionReady, scopeSyncLoading, scopeSyncError])
+  }, [fileList, fileSelectionReady, requestedDocumentId, scopeSyncLoading, scopeSyncError])
 
   // 初始化/切换范围：从解析工作台缓存加载。后端同步会在稍后补齐持久化内容。
   useEffect(() => {
@@ -760,9 +798,17 @@ function ChunkPreviewWorkspace({ children, onConfirm, onClose }: Readonly<ChunkP
       )
 
       try {
-        const { sources, error } = await loadScopedChunkFiles(datasetId)
+        const localTarget = parsedFilesRef.current.find(
+          (file) => file.id === requestedDocumentId && file.source === undefined && hasParsedFileMemoryContent(file),
+        )
+        if (localTarget && datasetId && localTarget.datasetId !== datasetId)
+          throw new Error('该文档不属于当前数据集范围')
+        const { sources, error } = localTarget
+          ? { sources: [], error: null }
+          : await loadScopedChunkFiles(datasetId, requestedDocumentId)
 
         if (!isCurrent()) return
+        if (requestedDocumentId && !datasetId && sources[0]?.datasetId) setDatasetId(sources[0].datasetId)
         const scopedFiles = makeMarkdownChunkFileItems(
           [...getParsedChunkFileSources(parsedFilesRef.current, datasetId), ...sources].filter(
             (source) => !control.removedIds.has(source.id),
@@ -783,7 +829,7 @@ function ChunkPreviewWorkspace({ children, onConfirm, onClose }: Readonly<ChunkP
     return () => {
       control.cancelled = true
     }
-  }, [datasetId, datasetScopeLoaded, scopeReloadRequest])
+  }, [datasetId, datasetScopeLoaded, requestedDocumentId, scopeReloadRequest])
 
   // 同步 pipeline options
   useEffect(() => {
@@ -1095,10 +1141,7 @@ function ChunkPreviewWorkspace({ children, onConfirm, onClose }: Readonly<ChunkP
       if (!file) return
       setFileSelectionReady(true)
       if (!mountedRef.current || getAuthCacheScope() !== workspaceAuthScope) return
-      if (!currentFileItem || !isChunkPreviewFileInScope(currentFileItem, datasetId)) {
-        setError(datasetId ? '当前数据集暂无可预览文档，请先在该数据集完成入库。' : '当前范围暂无可预览文档。')
-        return
-      }
+      if (!currentFileItem || !isChunkPreviewFileInScope(currentFileItem, datasetId)) return
       const baseParams = buildChunkPreviewRequestParams(options?.settings)
       if (baseParams.chunk_overlap >= baseParams.chunk_size) {
         setError('重叠长度必须小于切块长度')
@@ -1876,6 +1919,7 @@ function ChunkPreviewWorkspace({ children, onConfirm, onClose }: Readonly<ChunkP
       setSelectedChunkIndex(null)
       setIngestResult(null)
       const params = new URLSearchParams(searchParams.toString())
+      for (const key of ['document_id', 'doc', 'docId', 'dataset', 'datasetId']) params.delete(key)
       if (nextDatasetId.length > 0) params.set('dataset_id', nextDatasetId)
       else params.delete('dataset_id')
       params.delete('chunk')

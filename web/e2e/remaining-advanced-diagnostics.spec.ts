@@ -10,7 +10,15 @@ test('diagnostics retain failed configuration, expose results and reject a late 
   await expect(dataset).toHaveValue(policyDatasetId)
   await page.getByRole('spinbutton', { name: '评测样本数', exact: true }).fill('25')
   await page.getByRole('button', { name: '开始评测', exact: true }).click()
-  await expect(page.getByRole('alert').filter({ hasText: '诊断服务暂不可用' })).toBeVisible()
+  const failureNotice = page.getByRole('alert').filter({ hasText: '诊断服务暂不可用' })
+  await expect(failureNotice).toBeVisible()
+  await expect(failureNotice).toContainText('诊断服务暂不可用；请先读取运行记录确认，再决定是否重新评测。')
+  expect(await failureNotice.innerText()).not.toContain('request_id=')
+  const errorDetails = failureNotice.getByText('错误详情', { exact: true })
+  await errorDetails.click()
+  await expect(failureNotice.getByText('request_id=req-kg-diagnostics-e2e', { exact: true })).toBeVisible()
+  await errorDetails.click()
+  await expect(failureNotice.getByText('request_id=req-kg-diagnostics-e2e', { exact: true })).not.toBeVisible()
   await remainingShot(page, 'after-graph-diagnostics-error')
   await expect(page.getByRole('spinbutton', { name: '评测样本数', exact: true })).toHaveValue('25')
   state.fail = false
@@ -132,7 +140,19 @@ for (const variant of [
       await expect(page.getByRole('columnheader', { name: 'MRR', exact: true })).toBeInViewport()
     }
     await page.getByRole('tab', { name: '抽取质量', exact: true }).click()
+    await expect(page.getByRole('heading', { name: '尚未读取质量报告', exact: true })).toBeVisible()
+    await remainingShot(page, `after-graph-diagnostics-${variant.name}-quality-empty`)
+    let releaseQuality!: () => void
+    state.qualityGate = new Promise<void>((resolve) => {
+      releaseQuality = resolve
+    })
     await page.getByRole('button', { name: '读取质量报告', exact: true }).click()
+    try {
+      await expect(page.getByRole('status').filter({ hasText: /^正在读取质量报告…$/ })).toBeVisible()
+      await remainingShot(page, `after-graph-diagnostics-${variant.name}-quality-loading`)
+    } finally {
+      releaseQuality()
+    }
     await expect(page.getByText('实体数', { exact: true }).locator('..').getByRole('definition')).toHaveText('43')
     const average = page.getByText('平均每实体关系数', { exact: true }).locator('..').getByRole('definition')
     await expect(average).toHaveText('1.907')

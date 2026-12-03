@@ -6,11 +6,12 @@ import {
   Link2,
   Database,
   BarChart3,
-  Layers,
+  RuleSet,
+  KnowledgeBase,
   Braces,
   Zap,
   Workflow,
-  FileText,
+  Document,
   ClipboardList,
   Search,
   ChevronDown,
@@ -26,13 +27,13 @@ const icons = {
   relations: Link2,
   bindings: Database,
   metrics: BarChart3,
-  rules: Layers,
+  rules: RuleSet,
   functions: Braces,
   actions: Zap,
   action_workflows: Workflow,
   document_metadata: ClipboardList,
-  concepts: Layers,
-  document_templates: FileText,
+  concepts: KnowledgeBase,
+  document_templates: Document,
 }
 
 export function OntologyDirectory({ controller: c }: { controller: OntologyController }) {
@@ -114,7 +115,7 @@ export function OntologyDirectory({ controller: c }: { controller: OntologyContr
                   className={expanded ? styles.expandedChevron : styles.collapsedChevron}
                 />
                 <span className={styles.iconTray} aria-hidden="true">
-                  <Icon />
+                  <Icon appearance="color" />
                 </span>
                 <span>{category.label}</span>
                 <small data-populated={all.length > 0} aria-label={all.length + ' 项'}>

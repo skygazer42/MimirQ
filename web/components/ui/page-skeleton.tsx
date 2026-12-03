@@ -138,9 +138,24 @@ export function PageSkeleton({ layout, label }: PageSkeletonProps) {
               </div>
             ) : null}
             {layout === 'neutral' ? (
-              <div className="flex min-h-0 flex-1 items-center justify-center gap-3 p-6 text-[14px] text-muted-foreground">
-                <Loader2 className="size-5 animate-spin motion-reduce:animate-none" />
-                <span>{label}</span>
+              <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-9 p-8">
+                <div className="w-full max-w-xl space-y-8">
+                  <div className="space-y-3">
+                    <Skeleton className="h-7 w-52 max-w-[65%] rounded" />
+                    <Skeleton className="h-3.5 w-80 max-w-[90%] rounded" />
+                  </div>
+                  {ROWS.slice(0, 3).map((key) => (
+                    <div key={key} className="flex items-start gap-4">
+                      <Skeleton className="size-8 shrink-0 rounded-full" />
+                      <div className="min-w-0 flex-1 space-y-2.5">
+                        <Skeleton className="h-3.5 w-2/5 rounded" />
+                        <Skeleton className="h-3 w-full rounded" />
+                        <Skeleton className="h-3 w-4/5 rounded" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <span className="text-sm font-medium text-muted-foreground">{label}</span>
               </div>
             ) : null}
             {layout === 'table' || layout === 'knowledge' ? (

@@ -10,8 +10,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { AlertCircle } from '@/components/icons'
 import {
   Dialog,
   DialogContent,
@@ -131,9 +133,10 @@ export function GraphActionDialogs({
     mergeSearchContent = <div className="text-xs text-muted-foreground">Searching…</div>
   } else if (mergeSearchError !== null) {
     mergeSearchContent = (
-      <div className="text-xs text-destructive" role="alert">
-        {mergeSearchError}
-      </div>
+      <Alert variant="destructive">
+        <AlertCircle className="size-4" />
+        <AlertDescription className="text-xs break-words">{mergeSearchError}</AlertDescription>
+      </Alert>
     )
   } else if (mergeSearch.trim().length < 2) {
     mergeSearchContent = <div className="text-xs text-muted-foreground">输入至少 2 个字符开始搜索</div>
@@ -253,12 +256,10 @@ export function GraphActionDialogs({
             {mergePreviewContent}
 
             {mergeError ? (
-              <div
-                role="alert"
-                className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive"
-              >
-                {mergeError}
-              </div>
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="text-xs break-words">{mergeError}</AlertDescription>
+              </Alert>
             ) : null}
           </div>
 
@@ -327,7 +328,7 @@ export function GraphActionDialogs({
             </div>
 
             <div className="space-y-2">
-              <div className="text-xs font-medium text-muted-foreground">选择事件（Recent Events）</div>
+              <div className="text-xs font-medium text-muted-foreground">选择事件</div>
               <div className="max-h-48 overflow-y-auto rounded-xl border border-border bg-background/60 p-2 space-y-2">
                 {splitEvents.slice(0, 30).map((event) => {
                   const checked = splitSelectedEventIds.has(event.id)
@@ -357,9 +358,10 @@ export function GraphActionDialogs({
             </div>
 
             {splitError ? (
-              <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
-                {splitError}
-              </div>
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="text-xs break-words">{splitError}</AlertDescription>
+              </Alert>
             ) : null}
           </div>
 
@@ -385,7 +387,7 @@ export function GraphActionDialogs({
                   <span className="font-mono">{connectTargetNode.label}</span>
                 </>
               ) : (
-                '请输入关系名称（例如：related_to）'
+                '输入关系名称'
               )}
             </DialogDescription>
           </DialogHeader>

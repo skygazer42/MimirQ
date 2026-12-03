@@ -11,7 +11,6 @@ import {
   Fingerprint,
   Loader2,
   RefreshCw,
-  AlertTriangle,
   ChevronRight,
   HardDrive,
   Layers3,
@@ -22,6 +21,7 @@ import { useTranslations } from 'next-intl'
 import { motion } from 'framer-motion'
 
 import { Panel } from '@/components/ui/panel'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { useIndexAudit } from '@/hooks/use-index-audit'
@@ -590,10 +590,10 @@ export function KnowledgeRetrievalPanel({
 
         <div className="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar">
           {indexAuditError && (
-            <div className="rounded-[18px] border border-destructive/20 bg-destructive/5 p-4 text-[12px] leading-relaxed text-destructive">
-              <AlertTriangle className="size-3.5 mb-1.5" />
-              {indexAuditError}
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="text-xs break-words">{indexAuditError}</AlertDescription>
+            </Alert>
           )}
 
           <div className="space-y-4">
@@ -773,16 +773,12 @@ export function KnowledgeRetrievalPanel({
           {renderDiagnosticHeader()}
 
           {indexAuditError ? (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="mb-6 p-4 rounded-2xl border border-destructive/20 bg-destructive/5 flex gap-3 items-start"
-            >
-              <AlertTriangle className="size-4 text-destructive shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <div className="text-xs font-medium text-destructive">审计执行中断</div>
-                <p className="text-[11px] text-destructive/80 leading-relaxed font-medium">{indexAuditError}</p>
-              </div>
+            <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="mb-6">
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertTitle className="text-xs">审计执行中断</AlertTitle>
+                <AlertDescription className="text-[11px] break-words">{indexAuditError}</AlertDescription>
+              </Alert>
             </motion.div>
           ) : null}
 

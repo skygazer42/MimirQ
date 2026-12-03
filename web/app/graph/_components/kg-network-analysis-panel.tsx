@@ -189,7 +189,7 @@ export function KgNetworkAnalysisPanel({ nodes, links, selectedNodeId }: KgNetwo
             </div>
           ) : (
             <div className="flex min-h-[92px] items-center justify-center rounded-md bg-info/[0.035] px-3 text-center text-xs leading-5 text-muted-foreground">
-              点击任意图谱节点后，在这里查看节点类型、关系和后续分析入口。
+              选择图谱节点以查看详情。
             </div>
           )}
         </div>

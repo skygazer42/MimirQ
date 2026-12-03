@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Download, FileText } from '@/components/icons'
+import { AlertCircle, Download, FileText } from '@/components/icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { FileTypeIcon } from '@/components/ui/file-type-icon'
 import { Button } from '@/components/ui/button'
 import { formatApiError } from '@/lib/api-errors'
@@ -19,11 +20,16 @@ type TextPreviewState = { file: File } & ({ status: 'ready'; text: string } | { 
 
 function OriginalPreviewError({ message, onRetry }: Readonly<{ message: string; onRetry: () => void }>) {
   return (
-    <div className={styles.resourceBody} role="alert">
-      <p className="p-4 text-sm text-destructive">{message}</p>
-      <Button type="button" variant="outline" size="sm" className="mx-4 mb-4" onClick={onRetry}>
-        重试预览
-      </Button>
+    <div className={styles.resourceBody}>
+      <Alert variant="destructive" className="m-4">
+        <AlertCircle className="size-4" />
+        <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{message}</span>
+          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            重试预览
+          </Button>
+        </AlertDescription>
+      </Alert>
     </div>
   )
 }

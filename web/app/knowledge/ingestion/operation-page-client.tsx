@@ -13,6 +13,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import {
+  AlertCircle,
   Archive,
   ArrowRight,
   ChevronDown,
@@ -33,10 +34,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { PageTitleIcon } from '@/components/ui/page-title-icon'
+import { FileTypeBadge } from '@/components/ui/file-type-icon'
 import { WorkspaceNotice } from '@/components/ui/operational-workspace'
 import { getFileTypeMeta } from '@/components/knowledge/file-type'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
@@ -56,6 +59,8 @@ import { useDocumentView } from '@/store/document-view'
 import { formatApiError } from '@/lib/api-errors'
 import { getAuthSessionRevision, subscribeAuthSession } from '@/lib/auth-storage'
 import { readClientStorage } from '@/lib/client-storage'
+import { readStoredDatasetScope, resolveInitialDatasetId, writeStoredDatasetScope } from '@/lib/dataset-scope'
+import { readDocumentWorkflowContext } from '@/lib/document-workflow-links'
 import { getParserOption, PARSER_BACKEND_REGISTRY_OPTIONS } from '@/lib/parser-options'
 import { readNonEmptyString } from '@/lib/primitive-text'
 import { queryKeys } from '@/lib/query-keys'
@@ -280,9 +285,14 @@ function getIngestionDocumentStatus(document: Document) {
   return { value: document.status, label: labels[document.status] }
 }
 
-function FormatPill({ filename, fileType }: Readonly<{ filename: string; fileType?: string }>) {
+function FileFormat({ filename, fileType }: Readonly<{ filename: string; fileType?: string }>) {
   const meta = getFileTypeMeta({ filename, file_type: fileType })
-  return <span className={cn(styles.formatPill, meta.color, meta.bg)}>{meta.label}</span>
+  return (
+    <>
+      <FileTypeBadge filename={filename} type={fileType} className={styles.fileIcon} />
+      <span className={cn(styles.formatLabel, meta.color)}>{meta.label}</span>
+    </>
+  )
 }
 
 function DatasetSelector({
@@ -446,7 +456,7 @@ export default function KnowledgeIngestionOperationPage({ active = true }: Reado
   const queryClient = useQueryClient()
   const authRevision = useSyncExternalStore(subscribeAuthSession, getAuthSessionRevision, getAuthSessionRevision)
   const searchParams = useSearchParams()
-  const routeDatasetId = searchParams.get('datasetId')
+  const routeDatasetId = readDocumentWorkflowContext(searchParams).datasetId
   const activeRef = useRef(active)
   const inputRef = useRef<HTMLInputElement | null>(null)
   const sourceNavRef = useRef<HTMLElement | null>(null)
@@ -493,7 +503,7 @@ export default function KnowledgeIngestionOperationPage({ active = true }: Reado
 
   useEffect(() => {
     const nextDraft = loadDraft()
-    setDraft(nextDraft)
+    setDraft({ ...nextDraft, datasetId: '' })
     if (nextDraft.datasetId) {
       setDatasetIngestContextById({
         [nextDraft.datasetId]: {
@@ -513,6 +523,7 @@ export default function KnowledgeIngestionOperationPage({ active = true }: Reado
   const datasets = useMemo(() => datasetsQuery.data ?? [], [datasetsQuery.data])
 
   useEffect(() => {
+    if (!datasetsQuery.isSuccess) return
     if (!active) {
       observedRouteDatasetIdRef.current = routeDatasetId
       appliedRouteDatasetIdRef.current = routeDatasetId
@@ -523,15 +534,22 @@ export default function KnowledgeIngestionOperationPage({ active = true }: Reado
       appliedRouteDatasetIdRef.current = null
     }
     const routeDataset = datasets.find((dataset) => dataset.id === routeDatasetId)
-    const fallbackDatasetId = datasets[0]?.id
+    const initialDatasetId = resolveInitialDatasetId({
+      urlDatasetId: routeDatasetId,
+      storedDatasetId: readStoredDatasetScope(),
+      datasets,
+    })
     const applyRoute = routeDataset !== undefined && appliedRouteDatasetIdRef.current !== routeDataset.id
-    if (applyRoute) appliedRouteDatasetIdRef.current = routeDataset.id
+    if (applyRoute) {
+      appliedRouteDatasetIdRef.current = routeDataset.id
+      writeStoredDatasetScope(routeDataset.id)
+    }
     setDraft((current) => {
       if (applyRoute && current.datasetId !== routeDataset.id) return { ...current, datasetId: routeDataset.id }
-      if (current.datasetId || !fallbackDatasetId) return current
-      return { ...current, datasetId: fallbackDatasetId }
+      if (current.datasetId || !initialDatasetId) return current
+      return { ...current, datasetId: initialDatasetId }
     })
-  }, [active, datasets, routeDatasetId])
+  }, [active, datasets, datasetsQuery.isSuccess, routeDatasetId])
 
   const selectedDataset = useMemo(
     () => datasets.find((dataset) => dataset.id === draft.datasetId) ?? null,
@@ -1055,6 +1073,7 @@ export default function KnowledgeIngestionOperationPage({ active = true }: Reado
     loading: datasetsQuery.isLoading,
     locked: isSubmitting,
     onChange: (value: string) => {
+      writeStoredDatasetScope(value)
       updateDraft('datasetId', value)
       setDocumentPage(1)
     },
@@ -1162,12 +1181,17 @@ export default function KnowledgeIngestionOperationPage({ active = true }: Reado
       ) : null}
       <div data-ingestion-operation-workspace="true" className={styles.workspace}>
         {documentsQuery.isError ? (
-          <div className={styles.emptyQueue} role="alert">
-            <strong>文档加载失败</strong>
-            <p>请重试以获取当前数据集的文档。</p>
-            <Button variant="outline" onClick={() => detachPromise(documentsQuery.refetch())}>
-              重试
-            </Button>
+          <div className={styles.emptyQueue}>
+            <Alert variant="destructive" className="max-w-[420px] text-left">
+              <AlertCircle className="size-4" />
+              <AlertTitle>文档加载失败</AlertTitle>
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">请重试以获取当前数据集的文档。</span>
+                <Button variant="outline" onClick={() => detachPromise(documentsQuery.refetch())}>
+                  重试
+                </Button>
+              </AlertDescription>
+            </Alert>
           </div>
         ) : datasetsQuery.isLoading || (draft.datasetId && documentsQuery.isLoading) ? (
           <div className={styles.emptyQueue} role="status">
@@ -1333,47 +1357,43 @@ export default function KnowledgeIngestionOperationPage({ active = true }: Reado
         ) : (
           <div className={styles.documentTableWrap}>
             <table className={styles.documentTable} aria-label="数据集文档">
-              <colgroup>
-                <col className={styles.indexCol} />
-                <col />
-                <col className={styles.sizeCol} />
-                <col className={styles.statusCol} />
-                <col className={styles.dateCol} />
-                <col className={styles.documentActionsCol} />
-              </colgroup>
               <thead>
                 <tr>
-                  <th scope="col">#</th>
-                  <th scope="col">文档名称</th>
-                  <th scope="col" className={styles.numeric}>
+                  <th scope="col" className={styles.documentNameCol}>
+                    文档名称
+                  </th>
+                  <th scope="col" className={cn(styles.sizeCol, styles.numeric)}>
                     大小
                   </th>
-                  <th scope="col">处理状态</th>
-                  <th scope="col">入库时间</th>
-                  <th scope="col">
-                    <span className="sr-only">操作</span>
+                  <th scope="col" className={styles.statusCol}>
+                    处理状态
+                  </th>
+                  <th scope="col" className={styles.dateCol}>
+                    入库时间
+                  </th>
+                  <th scope="col" className={styles.documentActionsCol}>
+                    操作
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {visibleDocuments.map((document, index) => {
+                {visibleDocuments.map((document) => {
                   const state = getIngestionDocumentStatus(document)
                   return (
                     <tr key={document.id}>
-                      <td className={styles.rowIndex}>{(currentPage - 1) * pageSize + index + 1}</td>
-                      <td>
+                      <td className={styles.documentNameCol}>
                         <div className={styles.fileName}>
-                          <FormatPill filename={document.filename} fileType={document.file_type} />
+                          <FileFormat filename={document.filename} fileType={document.file_type} />
                           <strong title={document.filename}>{document.filename}</strong>
                         </div>
                       </td>
-                      <td className={styles.numeric}>{formatFileSize(document.file_size)}</td>
-                      <td>
+                      <td className={cn(styles.sizeCol, styles.numeric)}>{formatFileSize(document.file_size)}</td>
+                      <td className={styles.statusCol}>
                         <span className={styles.fileState} data-state={state.value}>
                           {state.label}
                         </span>
                       </td>
-                      <td className={styles.documentDate}>
+                      <td className={cn(styles.dateCol, styles.documentDate)}>
                         {new Date(document.created_at).toLocaleString('zh-CN', {
                           year: 'numeric',
                           month: '2-digit',
@@ -1383,10 +1403,10 @@ export default function KnowledgeIngestionOperationPage({ active = true }: Reado
                           hour12: false,
                         })}
                       </td>
-                      <td>
+                      <td className={styles.documentActionsCol}>
                         <Button
-                          variant="ghost"
-                          className={styles.quietButton}
+                          variant="outline"
+                          className={styles.documentAction}
                           onClick={() => openDocument(document.id)}
                         >
                           查看文档
@@ -1524,9 +1544,12 @@ export default function KnowledgeIngestionOperationPage({ active = true }: Reado
             <aside data-ingestion-context-panel="true" className={styles.settingsPane} aria-label="入库配置">
               <IngestionConfiguration {...configurationProps} />
               {submissionError ? (
-                <p role="alert" className={styles.submissionError}>
-                  {submissionError}。文件和配置已保留，可再次提交。
-                </p>
+                <Alert variant="destructive" className="mt-[10px]">
+                  <AlertCircle className="size-4" />
+                  <AlertDescription className="text-xs [overflow-wrap:anywhere]">
+                    {submissionError}。文件和配置已保留，可再次提交。
+                  </AlertDescription>
+                </Alert>
               ) : null}
               {submissionSummary ? (
                 <p role="status" className={styles.receipt}>
@@ -1546,7 +1569,11 @@ export default function KnowledgeIngestionOperationPage({ active = true }: Reado
                     ? `已选择 ${files.length} 个文件 · ${formatFileSize(selectedTotalBytes)}`
                     : `已配置 ${pendingSourceCount} ${source === 'url' ? '个 URL' : source === 'api' ? '份 API 内容' : '个对象（上限）'}`}
               </strong>
-              {!operationReady && !isSubmitting ? <span>{preflightMessage}</span> : null}
+              {!operationReady &&
+              !isSubmitting &&
+              (!isFileSource || files.length > 0 || preflightMessage !== emptySourceMessage) ? (
+                <span>{preflightMessage}</span>
+              ) : null}
             </div>
             <div className={styles.footerActions}>
               <Button variant="outline" onClick={() => setImportOpen(false)} disabled={isSubmitting}>
@@ -1885,7 +1912,7 @@ function SelectedFilesTable({ rows, onClear, onRemove, disabled, receipt }: Read
                 <tr key={key}>
                   <td>
                     <div className={styles.fileName}>
-                      <FormatPill filename={file.name} />
+                      <FileFormat filename={file.name} />
                       <strong title={getUploadFilename(file)}>{file.name}</strong>
                     </div>
                   </td>
@@ -1993,12 +2020,15 @@ function IngestionConfiguration({
             onChange={(value) => updateDraft('datasetId', value)}
           />
           {loadError ? (
-            <p role="alert" className={styles.datasetError}>
-              数据集加载失败。
-              <button type="button" onClick={onRetry}>
-                重试
-              </button>
-            </p>
+            <Alert variant="destructive" className="mt-2">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="text-xs">
+                数据集加载失败。
+                <button type="button" className="ml-1.5 underline underline-offset-[3px]" onClick={onRetry}>
+                  重试
+                </button>
+              </AlertDescription>
+            </Alert>
           ) : !loading && datasets.length === 0 ? (
             <p className={styles.destinationMeta}>先新建一个数据集，再添加文件。</p>
           ) : selectedDataset && documentCount !== undefined ? (

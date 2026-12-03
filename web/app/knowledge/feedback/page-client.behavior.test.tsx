@@ -206,6 +206,31 @@ describe('feedback inbox', () => {
     )
   })
 
+  it('uses the regression evaluation set consistently in its empty guidance', async () => {
+    records = []
+    const container = renderPage()
+    await act(async () => vi.waitFor(() => expect(container.textContent).toContain('暂无反馈记录')))
+    expect(container.textContent).toContain('回归评测集')
+    expect(container.textContent).not.toContain('Golden')
+    expect(container.textContent).not.toContain('训练三元组')
+  })
+
+  it('keeps a filtered empty result in the queue without duplicating it in the reader', async () => {
+    const container = renderPage()
+    await ready(container)
+    const search = container.querySelector('input')!
+    await act(async () => {
+      search.value = '没有这条反馈'
+      search.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => vi.waitFor(() => expect(container.querySelector('[data-feedback-item]')).toBeNull()))
+    const queue = container.querySelector('[data-feedback-queue]') as HTMLElement
+    expect(queue.textContent).toContain('没有匹配的反馈')
+    expect(container.textContent?.match(/没有匹配的反馈/g)).toHaveLength(1)
+    await click(button(queue, '清除筛选'))
+    await ready(container)
+  })
+
   it('keeps the failed record and filters, then archives and reads back the persisted status', async () => {
     const container = renderPage()
     await ready(container)

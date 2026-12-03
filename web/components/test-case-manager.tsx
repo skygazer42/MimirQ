@@ -15,10 +15,12 @@ import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import { evaluationApi, ragApi } from '@/lib/api'
 import type { RegressionCase, RegressionCaseCreate } from '@/types'
 import { Button } from '@/components/ui/button'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import {
+  AlertCircle,
   Search,
   Trash2,
   Plus,
@@ -895,21 +897,24 @@ export function TestCaseManager({
           </p>
         ) : null}
         {regressionCasesQuery.error !== null ? (
-          <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-sm text-destructive">
-            <p>
-              {formatApiError(regressionCasesQuery.error, '样本列表读取失败')}
-              {regressionCasesQuery.data !== undefined ? '；保留上次读取结果。' : ''}
-            </p>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={regressionCasesQuery.isFetching}
-              onClick={() => detachPromise(regressionCasesQuery.refetch())}
-            >
-              重新读取
-            </Button>
-          </div>
+          <Alert variant="destructive" className="mt-2">
+            <AlertCircle className="size-4" />
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                {formatApiError(regressionCasesQuery.error, '样本列表读取失败')}
+                {regressionCasesQuery.data !== undefined ? '；保留上次读取结果。' : ''}
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={regressionCasesQuery.isFetching}
+                onClick={() => detachPromise(regressionCasesQuery.refetch())}
+              >
+                重新读取
+              </Button>
+            </AlertDescription>
+          </Alert>
         ) : null}
       </div>
 
@@ -1105,9 +1110,10 @@ export function TestCaseManager({
                 <p className="text-xs text-muted-foreground">每条引用摘录最多保存 2,000 个字符。</p>
               </fieldset>
               {evidenceSaveError !== null ? (
-                <p role="alert" className="text-sm text-destructive">
-                  {evidenceSaveError}
-                </p>
+                <Alert variant="destructive">
+                  <AlertCircle className="size-4" />
+                  <AlertDescription className="break-words">{evidenceSaveError}</AlertDescription>
+                </Alert>
               ) : null}
               <div className="flex items-center justify-end gap-2">
                 <Button

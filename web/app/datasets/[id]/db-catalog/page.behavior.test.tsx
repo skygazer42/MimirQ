@@ -17,7 +17,7 @@ import DatasetDbCatalogPage from './page'
 const createdAt = '2026-11-23T14:00:00Z'
 const cleanups: Array<() => void> = []
 
-function renderCatalog() {
+function renderCatalog(empty = false) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
   client.setQueryData(queryKeys.datasets.detail('dataset-a'), { id: 'dataset-a', name: '设备资料' })
   client.setQueryData(
@@ -25,15 +25,17 @@ function renderCatalog() {
     { items: [], total: 0 },
   )
   client.setQueryData(queryKeys.connectors.runs({ dataset_id: 'dataset-a', limit: 10 }), {
-    items: [
-      {
-        id: 'run-a',
-        connector_id: 'mysql_catalog',
-        status: 'completed',
-        created_at: createdAt,
-        stats: { result: { tables: 4 } },
-      },
-    ],
+    items: empty
+      ? []
+      : [
+          {
+            id: 'run-a',
+            connector_id: 'mysql_catalog',
+            status: 'completed',
+            created_at: createdAt,
+            stats: { result: { tables: 4 } },
+          },
+        ],
   })
   const container = document.createElement('div')
   document.body.appendChild(container)
@@ -71,6 +73,14 @@ async function click(button: HTMLButtonElement) {
 }
 
 describe('database catalog presentation', () => {
+  it('keeps one primary synchronization action in a genuine empty catalog', () => {
+    const view = renderCatalog(true)
+    expect(view.textContent).toContain('连接只读数据库，同步表结构。')
+    const actions = Array.from(view.querySelectorAll('button')).filter(
+      (button) => button.textContent?.trim() === '新建同步',
+    )
+    expect(actions).toHaveLength(1)
+  })
   it('labels synchronization totals as connector scoped and preserves ISO timestamps in titles', async () => {
     const view = renderCatalog()
     expect(view.textContent).toContain('连接器 mysql_catalog')

@@ -1,5 +1,14 @@
 import { expect, test, type Page } from '@playwright/test'
 import { installCommonApiMocks, UPLOADED_DOCUMENT_ID } from './enterprise-quality-telemetry.helpers'
+import { assertUnderlineGeometry } from './tabs-geometry.helpers'
+
+for (const width of [1920, 390]) {
+  test(`document viewer shares flush underline tabs at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 1080 })
+    await openChunkViewer(page)
+    await assertUnderlineGeometry(page, page.getByRole('tablist', { name: '文档视图', exact: true }))
+  })
+}
 
 test.use({ serviceWorkers: 'block' })
 
@@ -28,7 +37,7 @@ async function openChunkViewer(page: Page) {
   )
   await page.goto(`/?doc=${UPLOADED_DOCUMENT_ID}&chunk=edit-hit`)
   await page.getByRole('tab', { name: '切片', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Edit chunk', exact: true })).toBeEnabled()
+  await expect(page.getByRole('button', { name: '编辑切片', exact: true })).toBeEnabled()
 }
 
 test('saves exact text, locks the accepted draft and supports clearing an existing chunk', async ({ page }) => {
@@ -51,23 +60,23 @@ test('saves exact text, locks the accepted draft and supports clearing an existi
       await route.fulfill({ json: { ...existingChunk, content: updates.length === 1 ? raw : '' } })
     },
   )
-  await page.getByRole('button', { name: 'Edit chunk', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: 'Edit chunk #0', exact: true })
-  await dialog.getByRole('textbox', { name: 'Content', exact: true }).fill(raw)
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: '编辑切片', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '编辑切片 #0', exact: true })
+  await dialog.getByRole('textbox', { name: '切片内容', exact: true }).fill(raw)
+  await dialog.getByRole('button', { name: '保存', exact: true }).click()
   try {
-    await expect(dialog.getByRole('textbox', { name: 'Content', exact: true })).toBeDisabled()
-    await expect(dialog.getByRole('textbox', { name: 'Page (optional)', exact: true })).toBeDisabled()
+    await expect(dialog.getByRole('textbox', { name: '切片内容', exact: true })).toBeDisabled()
+    await expect(dialog.getByRole('textbox', { name: '页码（选填）', exact: true })).toBeDisabled()
   } finally {
     release()
   }
   await expect(dialog).toHaveCount(0)
   expect(updates[0]).toMatchObject({ content: raw, page_number: 0, start_char: 0, end_char: 2 })
-  await page.getByRole('button', { name: 'Edit chunk', exact: true }).click()
-  await expect(dialog.getByRole('textbox', { name: 'Content', exact: true })).toHaveValue(raw)
-  await dialog.getByRole('textbox', { name: 'Content', exact: true }).fill('')
-  await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: '编辑切片', exact: true }).click()
+  await expect(dialog.getByRole('textbox', { name: '切片内容', exact: true })).toHaveValue(raw)
+  await dialog.getByRole('textbox', { name: '切片内容', exact: true }).fill('')
+  await expect(dialog.getByRole('button', { name: '保存', exact: true })).toBeEnabled()
+  await dialog.getByRole('button', { name: '保存', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   expect(updates[1]).toMatchObject({ content: '' })
 })
@@ -88,22 +97,22 @@ test('preserves invalid position text and submits legitimate zero positions', as
       })
     },
   )
-  await page.getByRole('button', { name: 'Add chunk', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: 'Add chunk', exact: true })
-  await dialog.getByRole('textbox', { name: 'Content', exact: true }).fill('New chunk')
-  await dialog.getByRole('textbox', { name: 'Page (optional)', exact: true }).fill('1.5')
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(dialog.getByRole('textbox', { name: 'Page (optional)', exact: true })).toHaveValue('1.5')
+  await page.getByRole('button', { name: '新增切片', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '新增切片', exact: true })
+  await dialog.getByRole('textbox', { name: '切片内容', exact: true }).fill('New chunk')
+  await dialog.getByRole('textbox', { name: '页码（选填）', exact: true }).fill('1.5')
+  await dialog.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(dialog.getByRole('textbox', { name: '页码（选填）', exact: true })).toHaveValue('1.5')
   await expect(page.getByText('页码必须为 0 到 100000 之间的整数', { exact: true })).toBeVisible()
   expect(created).toEqual([])
   await page.screenshot({
     path: '../.frontend-structure/20261112-full-frontend-guidelines/viewer-edits/invalid-position.png',
     fullPage: true,
   })
-  await dialog.getByRole('textbox', { name: 'Page (optional)', exact: true }).fill('0')
-  await dialog.getByRole('textbox', { name: 'Start Char', exact: true }).fill('0')
-  await dialog.getByRole('textbox', { name: 'End Char', exact: true }).fill('0')
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await dialog.getByRole('textbox', { name: '页码（选填）', exact: true }).fill('0')
+  await dialog.getByRole('textbox', { name: '起始字符', exact: true }).fill('0')
+  await dialog.getByRole('textbox', { name: '结束字符', exact: true }).fill('0')
+  await dialog.getByRole('button', { name: '保存', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   expect(created).toContainEqual(expect.objectContaining({ page_number: 0, start_char: 0, end_char: 0 }))
 })
@@ -127,17 +136,17 @@ test('keeps invalid Q&A drafts and submits exact valid integers and false flags'
       })
     },
   )
-  await page.getByRole('button', { name: 'Q&A', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: 'Generate Q&A chunks', exact: true })
-  await dialog.getByRole('textbox', { name: 'Num pairs', exact: true }).fill('0')
-  await dialog.getByRole('button', { name: 'Generate', exact: true }).click()
-  await expect(dialog.getByRole('textbox', { name: 'Num pairs', exact: true })).toHaveValue('0')
+  await page.getByRole('button', { name: '生成问答切片', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '生成问答切片', exact: true })
+  await dialog.getByRole('textbox', { name: '问答数量', exact: true }).fill('0')
+  await dialog.getByRole('button', { name: '生成', exact: true }).click()
+  await expect(dialog.getByRole('textbox', { name: '问答数量', exact: true })).toHaveValue('0')
   expect(requests).toEqual([])
-  await dialog.getByRole('textbox', { name: 'Num pairs', exact: true }).fill('1')
-  await dialog.getByRole('textbox', { name: 'Max source chars', exact: true }).fill('500')
-  await dialog.getByRole('checkbox', { name: 'Replace existing QA chunks', exact: true }).uncheck()
-  await dialog.getByRole('checkbox', { name: 'Prefer LLM (if configured)', exact: true }).uncheck()
-  await dialog.getByRole('button', { name: 'Generate', exact: true }).click()
+  await dialog.getByRole('textbox', { name: '问答数量', exact: true }).fill('1')
+  await dialog.getByRole('textbox', { name: '原文字符上限', exact: true }).fill('500')
+  await dialog.getByRole('checkbox', { name: '替换已有问答切片', exact: true }).uncheck()
+  await dialog.getByRole('checkbox', { name: '优先使用已配置的语言模型', exact: true }).uncheck()
+  await dialog.getByRole('button', { name: '生成', exact: true }).click()
   await expect.poll(() => requests.length).toBe(1)
   expect(requests[0]).toMatchObject({ num_pairs: 1, max_source_chars: 500, replace_existing: false, prefer_llm: false })
 })

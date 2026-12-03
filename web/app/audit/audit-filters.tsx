@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { Calendar, ChevronDown, Filter, X } from '@/components/icons'
+import { AlertCircle, Calendar, ChevronDown, Filter, X } from '@/components/icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -230,9 +231,10 @@ export function AuditFiltersBar({ audit, children }: Readonly<{ audit: AuditStat
                   ))}
                 </div>
                 {error !== undefined ? (
-                  <p className={styles.fieldError} role="alert">
-                    {error}
-                  </p>
+                  <Alert variant="destructive" className="mt-3">
+                    <AlertCircle className="size-4" />
+                    <AlertDescription className="break-words">{error}</AlertDescription>
+                  </Alert>
                 ) : null}
               </div>
               <div className={styles.dialogFooter}>

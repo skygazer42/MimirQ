@@ -486,6 +486,7 @@
   background: hsl(var(--card));
 }
 .tableScroll {
+  container: document-table / inline-size;
   min-width: 0;
   flex: 1;
   overflow: auto;
@@ -507,40 +508,40 @@
   width: 100%;
   min-width: 0;
   border-spacing: 0;
-  table-layout: fixed;
+  table-layout: auto;
   text-align: left;
 }
 .checkColumn {
-  width: 40px;
+  width: 1%;
 }
 .nameColumn {
-  width: auto;
+  width: 36%;
 }
 .datasetColumn {
-  width: 140px;
+  width: 16%;
 }
 .statusColumn {
-  width: 148px;
+  width: 15%;
 }
 .chunksColumn {
-  width: 64px;
+  width: 7%;
 }
 .sizeColumn {
-  width: 80px;
+  width: 9%;
 }
 .dateColumn {
-  width: 112px;
+  width: 15%;
 }
 .actionsColumn {
-  width: 56px;
+  width: 1%;
 }
 .table th {
   position: sticky;
   top: 0;
   z-index: 1;
-  height: 36px;
+  height: 44px;
   border-bottom: 1px solid hsl(var(--border));
-  padding: 0 10px;
+  padding: 0 16px;
   background: hsl(var(--surface-2));
   color: hsl(var(--muted-foreground));
   font-size: 12px;
@@ -548,9 +549,9 @@
   white-space: nowrap;
 }
 .table td {
-  height: 44px;
+  height: 56px;
   border-bottom: 1px solid hsl(var(--border));
-  padding: 2px 10px;
+  padding: 8px 16px;
   font-size: 13px;
   font-weight: 400;
   line-height: 20px;
@@ -558,11 +559,11 @@
 }
 .table th:first-child,
 .table td:first-child {
-  padding-left: 12px;
+  padding-left: 16px;
 }
 .table th:last-child,
 .table td:last-child {
-  padding-right: 14px;
+  padding-right: 16px;
 }
 .table tbody tr {
   transition: background-color 150ms ease-out;
@@ -602,6 +603,7 @@
 }
 .documentCopy {
   min-width: 0;
+  width: 0;
   flex: 1;
 }
 .documentName {
@@ -634,6 +636,7 @@
   white-space: nowrap;
 }
 .table .datasetCell {
+  max-width: 0;
   overflow: hidden;
   color: hsl(var(--muted-foreground));
   font-size: 12px;
@@ -985,13 +988,14 @@
 }
 .inspectorTabs > button {
   height: 34px;
+  margin-bottom: -1px;
   border-bottom: 2px solid transparent;
   color: hsl(var(--muted-foreground));
   font-size: 13px;
   font-weight: 400;
 }
 .inspectorTabs > button[aria-selected='true'] {
-  border-bottom-color: hsl(var(--icon-knowledge));
+  border-bottom-color: hsl(var(--accent));
   color: hsl(var(--foreground));
   font-weight: 500;
 }
@@ -1291,30 +1295,6 @@
 .importActions > button > svg {
   color: var(--domain-ink);
 }
-.documents[data-inspector-open='true'] .datasetColumn {
-  width: 108px;
-}
-.documents[data-inspector-open='true'] .statusColumn {
-  width: 128px;
-}
-.documents[data-inspector-open='true'] .chunksColumn {
-  width: 48px;
-}
-.documents[data-inspector-open='true'] .checkColumn {
-  width: 32px;
-}
-.documents[data-inspector-open='true'] .actionsColumn {
-  width: 48px;
-}
-@media (min-width: 1280px) and (max-width: 1520px) {
-  .documents[data-inspector-open='true'] .sizeColumn,
-  .documents[data-inspector-open='true'] .dateColumn,
-  .documents[data-inspector-open='true'] .size,
-  .documents[data-inspector-open='true'] .date {
-    display: none;
-  }
-}
-
 @container knowledge (max-width: 980px) {
   .toolbar:has(.filters) {
     display: grid;
@@ -1360,33 +1340,27 @@
     display: none;
   }
 }
-@container documents (max-width: 920px) {
-  .shell[data-viewer-open='true'] .dateColumn,
-  .shell[data-viewer-open='true'] .table .date {
+@container document-table (max-width: 880px) {
+  .dateColumn,
+  .table .date {
     display: none;
   }
 }
-@container documents (max-width: 800px) {
-  .shell[data-viewer-open='true'] .sizeColumn,
-  .shell[data-viewer-open='true'] .table .size {
+@container document-table (max-width: 800px) {
+  .sizeColumn,
+  .table .size {
     display: none;
   }
-  .statusColumn {
-    width: 148px;
-  }
 }
-@container documents (max-width: 620px) {
+@container document-table (max-width: 620px) {
   .documents[data-inspector-open='false'] .desktopColumn {
     display: none;
   }
-  .checkColumn {
-    width: 32px;
+  .nameColumn {
+    width: auto;
   }
   .statusColumn {
-    width: 98px;
-  }
-  .actionsColumn {
-    width: 52px;
+    width: 1%;
   }
   .table th,
   .table td {
@@ -1474,11 +1448,11 @@
   }
   .toolbar:has(.filters) .toolbarEnd {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 44px repeat(3, 44px);
-    gap: 0;
+    grid-template-columns: minmax(0, 1fr) repeat(3, 44px);
+    gap: 4px;
   }
   .toolbar:has(.filters) .toolbarEnd:has(> button[aria-label$='文档详情']) {
-    grid-template-columns: minmax(0, 1fr) 44px repeat(4, 44px);
+    grid-template-columns: minmax(0, 1fr) repeat(4, 44px);
   }
   .search {
     width: 100%;
@@ -1519,10 +1493,12 @@
     height: 68px;
     padding-block: 6px;
   }
-  .actionsColumn {
-    width: 64px;
+  .table th:first-child,
+  .table td:first-child {
+    padding-inline: 14px;
   }
   .checkbox {
+    display: block;
     position: relative;
     width: 16px;
     height: 16px;
@@ -1543,6 +1519,7 @@
   }
   .documentName {
     display: -webkit-box;
+    min-height: 44px;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow-wrap: anywhere;
@@ -1573,7 +1550,7 @@
     gap: 8px;
   }
   .pageArrow {
-    width: 36px;
+    width: 44px;
     height: 44px;
   }
   .pageSize {

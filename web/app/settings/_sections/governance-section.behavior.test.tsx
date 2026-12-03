@@ -52,7 +52,7 @@ function deferred<T>() {
   return { promise, resolve, reject }
 }
 
-async function mount() {
+async function mount(open = true) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 10_000, gcTime: Infinity, refetchOnWindowFocus: false } },
   })
@@ -82,8 +82,15 @@ async function mount() {
     container.remove()
   }
   cleanup.push(unmount)
-  await waitForAssertion(() => expect(button(container, '开始安全预演').disabled).toBe(false))
-  return { container, client, unmount, updateGovernance }
+  const trigger = button(container, '删除个人数据 (RTBF)')
+  if (open) {
+    act(() => {
+      trigger.focus()
+      trigger.click()
+    })
+    await waitForAssertion(() => expect(button(document.body, '开始安全预演').disabled).toBe(false))
+  }
+  return { container: document.body, trigger, client, unmount, updateGovernance }
 }
 
 function button(container: ParentNode, label: string) {
@@ -134,6 +141,19 @@ afterEach(() => {
 })
 
 describe('RTBF input and wire policy', () => {
+  it('opens a focused dialog and restores its trigger on cancellation', async () => {
+    const view = await mount(false)
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    act(() => {
+      view.trigger.focus()
+      view.trigger.click()
+    })
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('目标账号')
+    await act(async () => button(document.body, '取消').click())
+    await waitForAssertion(() => expect(document.activeElement).toBe(view.trigger))
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(api.request).not.toHaveBeenCalled()
+  })
   it('offers cleanup requests without a ticket status input or action', async () => {
     const view = await mount()
     expect(view.container.textContent).not.toContain('状态查询工单')
@@ -161,6 +181,7 @@ describe('RTBF input and wire policy', () => {
     await act(async () => button(view.container, '开始安全预演').click())
 
     expect(api.request).toHaveBeenCalledWith(expect.objectContaining({ subject_account_id: 'account-a' }))
+    expect(view.container.textContent).toContain('当前目标：account-a')
   })
 
   it('shows partial deletion errors without a success notification', async () => {
@@ -211,9 +232,13 @@ describe('RTBF input and wire policy', () => {
   })
 
   it('shows the existing backend permission failure without clearing user input', async () => {
+    api.members.mockRejectedValueOnce(new Error('Members unavailable'))
     api.request.mockRejectedValueOnce(new Error('No permission to execute RTBF deletion'))
     const view = await mount()
-    const manual = view.container.querySelector<HTMLInputElement>('input[placeholder^="例如 user-123"]')!
+    await waitForAssertion(() =>
+      expect(view.container.textContent).toContain('当前目标：account-a（成员列表读取失败，可手动指定）'),
+    )
+    const manual = input(view.container, '指定账号 ID')
     fill(manual, 'manual-subject')
     await act(async () => button(view.container, '开始安全预演').click())
 
@@ -229,12 +254,15 @@ describe('RTBF result lifetime', () => {
     const view = await mount()
     act(() => button(view.container, '开始安全预演').click())
     await waitForAssertion(() => expect(api.request).toHaveBeenCalledOnce())
-    const manual = view.container.querySelector<HTMLInputElement>('input[placeholder^="例如 user-123"]')!
+    const manual = input(view.container, '指定账号 ID')
     expect(manual.disabled).toBe(true)
     expect(input(view.container, '最多扫描文档').disabled).toBe(true)
     expect(input(view.container, '失败重试').disabled).toBe(true)
     const deletion = button(view.container, '执行删除')
     expect(deletion.disabled).toBe(true)
+    expect(button(document.body, '取消').disabled).toBe(true)
+    act(() => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull()
     act(() => deletion.click())
     expect(button(view.container, '开始安全预演').disabled).toBe(true)
     expect(api.request).toHaveBeenCalledExactlyOnceWith({
@@ -296,7 +324,7 @@ describe('RTBF result lifetime', () => {
 
   it('keeps explicit false governance patches and zero response metrics', async () => {
     const view = await mount()
-    act(() => button(view.container, '切换数据治理开关（governance.enabled）').click())
+    act(() => button(view.container, '切换数据治理开关').click())
     expect(view.updateGovernance).toHaveBeenCalledWith({ enabled: false })
     await act(async () => button(view.container, '开始安全预演').click())
     expect(view.container.querySelector('[data-testid="rtbf-result-summary"]')?.textContent).toContain(

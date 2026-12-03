@@ -9,6 +9,7 @@ import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy, RenderTask
 import type { ParsingEditFocusHint } from '@/lib/parsing-edit-focus'
 import { computePdfOverlayRect, computePdfOverlayScrollTop, detectPdfBboxCoordinateSpace } from '@/lib/pdf-bbox'
 import { toPrimitiveString } from '@/lib/primitive-text'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -193,13 +194,11 @@ export function PdfViewer({ file, fileUrl, ...pageProps }: Readonly<PdfViewerPro
   if (currentLoadResult.status === 'error') {
     return (
       <div className="flex h-full items-center justify-center px-6">
-        <div className="max-w-md py-5 text-center">
-          <AlertCircle className="mx-auto mb-3 size-5 text-destructive" aria-hidden="true" />
-          <div role="alert">
-            <div className="text-sm font-semibold text-foreground">PDF 加载失败</div>
-            <div className="mt-1 text-xs text-muted-foreground">{currentLoadResult.message}</div>
-          </div>
-          <div className="mt-4 flex justify-center">
+        <Alert variant="destructive" className="max-w-md">
+          <AlertCircle className="size-4" />
+          <AlertTitle>PDF 加载失败</AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span className="min-w-0 flex-1 text-xs [overflow-wrap:anywhere]">{currentLoadResult.message}</span>
             <Button
               type="button"
               variant="outline"
@@ -210,8 +209,8 @@ export function PdfViewer({ file, fileUrl, ...pageProps }: Readonly<PdfViewerPro
               <RotateCcw className="h-4 w-4" />
               重试
             </Button>
-          </div>
-        </div>
+          </AlertDescription>
+        </Alert>
       </div>
     )
   }

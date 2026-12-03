@@ -42,6 +42,12 @@ describe('api error user-facing copy hygiene', () => {
       requestId: 'eb1a1801-0672-44b4-8fde-89941c0eb7b7',
     })
     expect(stripRequestIdFromMessage('权限更新失败 (request_id=abc-123)')).toBe('权限更新失败')
+    expect(stripRequestIdFromMessage('诊断服务暂不可用 (request_id=abc-123)；请先读取运行记录。')).toBe(
+      '诊断服务暂不可用；请先读取运行记录。',
+    )
+    expect(stripRequestIdFromMessage('Operation failed (request_id=abc-123), please retry.')).toBe(
+      'Operation failed, please retry.',
+    )
   })
 
   it('sanitizes internal openapi-request schema errors before displaying them in product UI', () => {

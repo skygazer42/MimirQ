@@ -64,10 +64,7 @@ export function useRetrievalPreview(
   const search = useCallback(async () => {
     const query = draft.trim()
     if (query === '' || scopeError !== null || activeRequestRef.current !== null) return
-    if (!hasScope) {
-      setState({ scopeKey, run: null, isSearching: false, error: '暂无可检索数据集，请先导入文档。' })
-      return
-    }
+    if (!hasScope) return
     const request = new AbortController()
     activeRequestRef.current = request
     const startedAt = Date.now()

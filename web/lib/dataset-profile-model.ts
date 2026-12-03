@@ -70,9 +70,9 @@ export function buildDatasetProfileModel(summary: DatasetProfileSummary, palette
       name: Object.hasOwn(QUALITY_LABELS, row.key) ? QUALITY_LABELS[row.key] : row.name,
     })),
     pdfScans: [
-      { name: 'scanned', value: summary.pdf_scan.scanned, fill: '#fb7185' },
-      { name: 'text', value: summary.pdf_scan.not_scanned, fill: '#38bdf8' },
-      { name: 'unknown', value: summary.pdf_scan.unknown, fill: '#94a3b8' },
+      { name: 'scanned', value: summary.pdf_scan.scanned, fill: 'hsl(var(--warning))' },
+      { name: 'text', value: summary.pdf_scan.not_scanned, fill: 'hsl(var(--info))' },
+      { name: 'unknown', value: summary.pdf_scan.unknown, fill: 'hsl(var(--muted-foreground))' },
     ],
     pii: largestRows(summary.pii_hits_total, { limit: 10 }),
     secrets: largestRows(summary.secrets_hits_total, { limit: 10 }),

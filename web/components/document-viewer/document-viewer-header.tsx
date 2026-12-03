@@ -4,7 +4,7 @@ import { CornerUpLeft, Download, Maximize2, Minimize2, X } from '@/components/ic
 
 import { Button } from '@/components/ui/button'
 import { LoadingButton } from '@/components/ui/loading-button'
-import { FileTypeIcon } from '@/components/ui/file-type-icon'
+import { FileTypeBadge } from '@/components/ui/file-type-icon'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { Document } from '@/types/backend'
 
@@ -34,12 +34,10 @@ export function DocumentViewerHeader({
   const filenameLabel = doc === null ? '文档信息' : doc.filename
   return (
     <div className="flex min-h-[52px] shrink-0 items-center justify-between border-b border-sidebar-border bg-sidebar px-4 py-1.5 supports-[padding:env(safe-area-inset-top)]:pt-[calc(env(safe-area-inset-top)+0.375rem)]">
-      <div className="flex items-center gap-3 overflow-hidden">
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-card shadow-subtle">
-          <FileTypeIcon filename={doc?.filename} className="size-5" />
-        </div>
+      <div className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden">
+        <FileTypeBadge filename={doc?.filename} className="size-8" />
         <div className="flex min-w-0 flex-col">
-          <h2 className="max-w-[200px] truncate text-sm font-semibold leading-snug" title={doc?.filename}>
+          <h2 className="truncate text-sm font-semibold leading-snug" title={doc?.filename}>
             {doc === null && isLoading ? (
               <Skeleton asChild className="block h-4 w-32">
                 <span />

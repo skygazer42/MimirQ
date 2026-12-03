@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { reportClientError } from '@/lib/client-logging'
 import * as React from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Loader2, Route, Quote, Timer, Database, ExternalLink, Download, GitCompare } from '@/components/icons'
+import { AlertCircle, Loader2, Route, Quote, Timer, Database, ExternalLink, Download, GitCompare } from '@/components/icons'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
@@ -22,6 +22,7 @@ import { TENANT_PERMISSIONS, tenantAccessAllows } from '@/lib/tenant-permissions
 import { cn, detachPromise } from '@/lib/utils'
 import { useDocumentView } from '@/store/document-view'
 import { Badge } from '@/components/ui/badge'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
@@ -1183,12 +1184,17 @@ export function RagTracePanel({ conversationId, onCitationOpen, className }: Rea
   return (
     <div className={cn('min-w-0 space-y-3', className)} aria-busy={tracesQuery.isFetching}>
       {tracesQuery.isError && !reading && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 text-sm text-destructive">
-          <p>{formatApiError(tracesQuery.error, t('panel.errors.traceLoadFailed'))}</p>
-          <Button type="button" variant="outline" onClick={refreshTraces}>
-            重新读取
-          </Button>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              {formatApiError(tracesQuery.error, t('panel.errors.traceLoadFailed'))}
+            </span>
+            <Button type="button" variant="outline" onClick={refreshTraces}>
+              重新读取
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
       {(tracesQuery.isPaused || tracesQuery.isRefetching) && (
         <p role="status" className="text-sm text-muted-foreground">
@@ -1736,9 +1742,10 @@ function RagTraceDetails({
         </div>
 
         {canReadObservability && bundleError ? (
-          <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
-            {bundleError}
-          </div>
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertDescription className="text-xs break-words">{bundleError}</AlertDescription>
+          </Alert>
         ) : null}
 
         <AnimatePresence initial={false}>
@@ -1837,9 +1844,10 @@ function RagTraceDetails({
                 )}
 
                 {canReadObservability && diffError ? (
-                  <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
-                    {diffError}
-                  </div>
+                  <Alert variant="destructive">
+                    <AlertCircle className="size-4" />
+                    <AlertDescription className="text-xs break-words">{diffError}</AlertDescription>
+                  </Alert>
                 ) : null}
 
                 {localCitationDiff !== null && selectedDiffComparisonTrace !== null ? (
@@ -2610,9 +2618,10 @@ function RagTraceDetails({
           </div>
         </div>
         {traceTargetError !== undefined && (
-          <p role="alert" className="px-4 py-2 text-sm text-destructive">
-            {traceTargetError}
-          </p>
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertDescription className="break-words">{traceTargetError}</AlertDescription>
+          </Alert>
         )}
         <ScrollArea className="h-[360px]">
           <div className="p-2">

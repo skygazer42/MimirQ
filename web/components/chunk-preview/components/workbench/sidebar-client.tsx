@@ -1365,6 +1365,7 @@ export function Sidebar({ variant = 'panel', section = 'all' }: SidebarProps = {
               onOpenChange={setIngestionDetailsOpen}
               preview={ingestionPreview}
               datasetId={datasetId}
+              documentId={fileList[currentFileIndex]?.documentId}
               onApplyPipelinePatch={applyPipelinePatch}
             />
           </div>

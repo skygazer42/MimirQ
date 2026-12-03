@@ -24,6 +24,7 @@ import {
   Trash2,
 } from '@/components/icons'
 import { toast } from 'sonner'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import {
@@ -257,13 +258,15 @@ export function ProfileDetail({
           正在读取规则…
         </div>
       ) : query.isError ? (
-        <div className={styles.detailError} role="alert">
-          <AlertCircle />
-          <p>{formatApiError(query.error, '读取配置失败')}</p>
-          <Button variant="outline" onClick={() => void query.refetch()}>
-            重试读取
-          </Button>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{formatApiError(query.error, '读取配置失败')}</span>
+            <Button variant="outline" onClick={() => void query.refetch()}>
+              重试读取
+            </Button>
+          </AlertDescription>
+        </Alert>
       ) : (
         effective && (
           <div className={styles.detailBody}>
@@ -278,10 +281,18 @@ export function ProfileDetail({
                   ))}
                   <span className={styles.summarySep} aria-hidden="true">·</span>
                   <span className={styles.ruleCount}>共 {entries.length} 项配置</span>
-                  <span className={styles.summarySep} aria-hidden="true">·</span>
-                  <span className={styles.enabled}>已启用 {enabled}</span>
-                  <span className={styles.summarySep} aria-hidden="true">·</span>
-                  <span>已关闭 {disabledCount}</span>
+                  {enabled > 0 ? (
+                    <>
+                      <span className={styles.summarySep} aria-hidden="true">·</span>
+                      <span className={styles.enabled}>已启用 {enabled}</span>
+                    </>
+                  ) : null}
+                  {disabledCount > 0 ? (
+                    <>
+                      <span className={styles.summarySep} aria-hidden="true">·</span>
+                      <span>已关闭 {disabledCount}</span>
+                    </>
+                  ) : null}
                 </div>
                 <span className={styles.summaryHint}>
                   {profile.is_system ? (
@@ -313,7 +324,7 @@ export function ProfileDetail({
                 </p>
               )}
 
-              {entries.length ? (
+              {entries.length > 0 && (
                 <div className={styles.rulesMatrix} data-rule-matrix="true">
                   {entries.map(([key, value]) => {
                     const field = profileField(key)
@@ -349,9 +360,7 @@ export function ProfileDetail({
                               {typeof value === 'number' && field.unit && <small>{field.unit}</small>}
                             </span>
                           )}
-                          {state === 'unset' ? (
-                            <small className={styles.ruleOrigin}>未设置</small>
-                          ) : !ownRule ? (
+                          {state !== 'unset' && !ownRule ? (
                             <small className={styles.ruleOrigin}>继承</small>
                           ) : null}
                         </div>
@@ -359,8 +368,6 @@ export function ProfileDetail({
                     )
                   })}
                 </div>
-              ) : (
-                <p className={styles.note}>未设置其他管线覆盖参数。</p>
               )}
 
               {(effective.regex_rules.length > 0 || (effective.processing_scripts?.length || 0) > 0) && (

@@ -1,11 +1,12 @@
 'use client'
 import { useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, RefreshCcw, Search } from '@/components/icons'
+import { AlertCircle, ChevronLeft, ChevronRight, RefreshCcw, Search } from '@/components/icons'
 import type { EChartsOption } from 'echarts'
 import type { Document } from '@/types'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { FileTypeIcon } from '@/components/ui/file-type-icon'
+import { FileTypeBadge } from '@/components/ui/file-type-icon'
 import { Badge } from '@/components/ui/badge'
 import { EChart } from '@/components/ui/echart'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
@@ -102,9 +103,10 @@ export function ExecutionMonitorPanel(props: Readonly<ExecutionMonitorPanelProps
   return (
     <>
       {props.executionPipelineWarning ? (
-        <p role="alert" className="px-5 pt-3 text-sm text-destructive">
-          {props.executionPipelineWarning}
-        </p>
+        <Alert variant="destructive" className="px-5 pt-3">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="break-words">{props.executionPipelineWarning}</AlertDescription>
+        </Alert>
       ) : null}
       {isStandbyEmpty ? (
         <div className={styles.standbySplit} data-execution-monitor-empty="true">
@@ -230,7 +232,7 @@ export function ExecutionMonitorPanel(props: Readonly<ExecutionMonitorPanelProps
                 >
                   <span className={styles.stageName}>最近事件</span>
                   <span className={styles.summaryValue}>
-                    {props.executionRecentLogs.length > 0 ? `${props.executionRecentLogs.length} 条记录` : '暂无记录'}
+                    {props.executionRecentLogs.length > 0 && `${props.executionRecentLogs.length} 条记录`}
                     <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
                   </span>
                 </button>
@@ -297,7 +299,7 @@ export function ExecutionMonitorPanel(props: Readonly<ExecutionMonitorPanelProps
           </div>
         </div>
         <WorkspaceTableScroll label="执行任务表格" stickyActions>
-          <table className={cn(ws.table, 'table-fixed sm:min-w-[880px] sm:table-auto')}>
+          <table className={cn(ws.table, styles.taskTable)}>
             <thead>
               <tr>
                 <th>文件</th>
@@ -305,7 +307,7 @@ export function ExecutionMonitorPanel(props: Readonly<ExecutionMonitorPanelProps
                 <th className="hidden sm:table-cell">状态</th>
                 <th className="hidden sm:table-cell">进度</th>
                 <th className="hidden sm:table-cell">耗时</th>
-                <th className="w-20 sm:w-auto">操作</th>
+                <th className="text-right">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -323,10 +325,10 @@ export function ExecutionMonitorPanel(props: Readonly<ExecutionMonitorPanelProps
                 return (
                   <tr key={doc.id}>
                     <td>
-                      <div className="flex items-center gap-3">
-                        <FileTypeIcon type={doc.file_type} filename={doc.filename} className="size-5 shrink-0" />
-                        <div className="min-w-0">
-                          <div className="max-w-[360px] truncate font-medium" title={doc.filename}>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <FileTypeBadge type={doc.file_type} filename={doc.filename} />
+                        <div className="w-0 min-w-0 flex-1">
+                          <div className={styles.taskFilename} title={doc.filename}>
                             {doc.filename}
                           </div>
                           <p className="hidden sm:block">
@@ -373,7 +375,7 @@ export function ExecutionMonitorPanel(props: Readonly<ExecutionMonitorPanelProps
                     <td className="hidden tabular-nums sm:table-cell">
                       {Number.isFinite(duration) && duration > 0 ? formatDurationClock(duration / 1000) : '—'}
                     </td>
-                    <td>
+                    <td className="text-right whitespace-nowrap">
                       <Button
                         variant="ghost"
                         aria-label={`查看任务 ${doc.filename}`}

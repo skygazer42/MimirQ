@@ -2,7 +2,7 @@
 
 import { workspaceStyles as ws } from '@/components/ui/operational-workspace'
 import * as React from 'react'
-import { Copy, ExternalLink, FileText, Image as ImageIcon, Table2 } from '@/components/icons'
+import { AlertCircle, Copy, ExternalLink, FileText, Image as ImageIcon, Table2 } from '@/components/icons'
 import { toast } from 'sonner'
 
 import Image from 'next/image'
@@ -17,6 +17,7 @@ import { resolveSafeCitationImageUrl } from '@/lib/citation-images'
 import type { DocumentViewSourceContext } from '@/store/document-view'
 import { useDocumentView } from '@/store/document-view'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { LoadingButton } from '@/components/ui/loading-button'
@@ -214,9 +215,12 @@ export function EvidenceViewerDialog({
           </div>
 
           {copyError !== null ? (
-            <p role="alert" className="px-4 py-3 break-words text-sm text-destructive">
-              {copyError}。可重试复制。
-            </p>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="break-words">
+                {copyError}。可重试复制。
+              </AlertDescription>
+            </Alert>
           ) : null}
           <ScrollArea className="max-h-[70vh]">
             <div className="p-4 space-y-4">
@@ -240,14 +244,17 @@ export function EvidenceViewerDialog({
                         <Skeleton className="h-full w-full rounded-none" />
                       </div>
                     ) : imageState.status === 'error' ? (
-                      <div className="space-y-3 p-4">
-                        <p role="alert" className="break-words text-sm text-muted-foreground">
-                          图片读取失败：{imageState.message}
-                        </p>
-                        <Button type="button" variant="outline" size="sm" onClick={retryImage}>
-                          重试读取图片
-                        </Button>
-                      </div>
+                      <Alert variant="destructive" className="m-4">
+                        <AlertCircle className="size-4" />
+                        <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                            图片读取失败：{imageState.message}
+                          </span>
+                          <Button type="button" variant="outline" size="sm" onClick={retryImage}>
+                            重试读取图片
+                          </Button>
+                        </AlertDescription>
+                      </Alert>
                     ) : (
                       <div className="p-6 text-sm text-muted-foreground">无法加载图片预览（URL 不安全或缺失）。</div>
                     )}

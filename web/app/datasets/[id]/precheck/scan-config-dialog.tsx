@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, type Dispatch, type FormEvent, type RefObject, type SetStateAction } from 'react'
-import { Loader2, Play } from '@/components/icons'
+import { AlertCircle, Loader2, Play } from '@/components/icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -183,9 +184,10 @@ export function ScanConfigDialog({
             </div>
           </Tabs>
           {formError !== null ? (
-            <div role="alert" className={styles.formError}>
-              {formError}
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="break-words text-[13px] leading-[22px]">{formError}</AlertDescription>
+            </Alert>
           ) : null}
           <div className={styles.dialogFooter}>
             <Button variant="ghost" type="button" onClick={() => onOpenChange(false)}>

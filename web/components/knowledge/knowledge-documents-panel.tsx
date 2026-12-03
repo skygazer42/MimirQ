@@ -27,7 +27,7 @@ import {
 import { DocumentOperationsPanel } from '@/components/documents/document-operations-panel'
 import { KnowledgeInspector } from '@/components/knowledge/knowledge-inspector'
 import type { KnowledgeImportSource } from '@/components/knowledge/knowledge-workbench-actions'
-import { getFileTypeMeta } from '@/components/knowledge/file-type'
+import { FileTypeBadge } from '@/components/ui/file-type-icon'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { IconButton } from '@/components/ui/icon-button'
@@ -246,8 +246,6 @@ export function KnowledgeDocumentsPanel({
 
   const renderRow = (doc: Document) => {
     const isSelected = selectedSet.has(doc.id)
-    const fileType = getFileTypeMeta(doc)
-    const TypeIcon = fileType.icon
     const statusLabel =
       doc.status === 'cancelled' ? '已取消' : doc.status === 'deleting' ? '删除中' : t('status.' + doc.status)
     const datasetId = doc.dataset_id
@@ -286,9 +284,7 @@ export function KnowledgeDocumentsPanel({
         </td>
         <td>
           <div className={styles.documentIdentity}>
-            <span className={cn(styles.fileBadge, fileType.bg)}>
-              <TypeIcon appearance="color" aria-hidden="true" className={styles.fileIcon} />
-            </span>
+            <FileTypeBadge filename={doc.filename} type={doc.file_type} />
             <div className={styles.documentCopy}>
               <button
                 type="button"

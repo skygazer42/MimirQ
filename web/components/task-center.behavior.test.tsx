@@ -142,6 +142,52 @@ describe('TaskCenter auth and polling gates', () => {
     vi.unstubAllGlobals()
   })
 
+  it.each([
+    { failed: 0, quarantined: 2, tone: 'bg-warning' },
+    { failed: 1, quarantined: 0, tone: 'bg-destructive' },
+    { failed: 1, quarantined: 2, tone: 'bg-destructive' },
+  ])('separates failed=$failed from quarantined=$quarantined tasks', async ({ failed, quarantined, tone }) => {
+    documentApiMock.list.mockResolvedValue({
+      items: [
+        ...Array.from({ length: failed }, (_, i) => ({
+          id: `failed-${i}`,
+          filename: `failed-${i}.pdf`,
+          status: 'failed',
+        })),
+        ...Array.from({ length: quarantined }, (_, i) => ({
+          id: `review-${i}`,
+          filename: `review-${i}.pdf`,
+          status: 'quarantined',
+        })),
+      ],
+    })
+    const { container, root } = renderTaskCenter()
+    try {
+      await act(async () => {
+        await vi.waitFor(() => expect(container.querySelector('[aria-label="title"]')).not.toBeNull())
+      })
+      const trigger = container.querySelector<HTMLButtonElement>('[aria-label="title"]')!
+      expect(trigger.querySelector('span')?.classList.contains(tone)).toBe(true)
+      act(() => trigger.click())
+      const failedSection = container.querySelector('[aria-label="sectionFailed"]')
+      const reviewSection = container.querySelector('[aria-label="sectionQuarantined"]')
+      expect(failedSection !== null).toBe(failed > 0)
+      expect(reviewSection !== null).toBe(quarantined > 0)
+      if (failedSection) {
+        expect(failedSection.textContent).toContain('failed-0.pdf')
+        expect(failedSection.textContent).not.toContain('review-0.pdf')
+      }
+      if (reviewSection) {
+        expect(reviewSection.textContent).toContain('review-0.pdf')
+        expect(reviewSection.textContent).not.toContain('failed-0.pdf')
+      }
+      expect(container.textContent?.includes('failedBadge')).toBe(failed > 0)
+      expect(container.textContent?.includes('quarantinedBadge')).toBe(quarantined > 0)
+    } finally {
+      act(() => root.unmount())
+    }
+  })
+
   it.each(['composer', 'footer', 'notice'])('docks above a mounted %s and follows its height', async (surface) => {
     routeState.pathname = '/'
     documentApiMock.list.mockResolvedValue({

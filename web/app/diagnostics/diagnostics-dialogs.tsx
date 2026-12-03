@@ -1,7 +1,9 @@
 'use client'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
+import { AlertCircle } from '@/components/icons'
 import { formatApiError } from '@/lib/api-errors'
 import { timestamp } from './diagnostics-model'
 import { Status } from './diagnostics-controls'
@@ -60,9 +62,12 @@ export function DiagnosticsDialogs({ controller: c }: { controller: DiagnosticsC
               ))}
             </div>
             {serviceErrors.length > 0 ? (
-              <p className={styles.domainError} role="alert">
-                {serviceErrors.map((error) => formatApiError(error, '服务状态获取失败')).join('；')}
-              </p>
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="break-words">
+                  {serviceErrors.map((error) => formatApiError(error, '服务状态获取失败')).join('；')}
+                </AlertDescription>
+              </Alert>
             ) : null}
             <details className={styles.serviceRaw}>
               <summary>就绪探针</summary>

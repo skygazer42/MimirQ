@@ -552,7 +552,7 @@
     align-items: center;
     gap: 24px;
     padding: 0 20px;
-    border-bottom: 1px solid hsl(var(--border));
+    box-shadow: inset 0 -1px 0 hsl(var(--border));
     height: 44px;
     flex: none;
   }
@@ -563,7 +563,7 @@
     border-bottom: 2px solid transparent;
   }
   .mobileTabs > button[aria-pressed='true'] {
-    border-bottom-color: hsl(var(--foreground));
+    border-bottom-color: hsl(var(--accent));
     color: hsl(var(--foreground));
     font-weight: 550;
   }

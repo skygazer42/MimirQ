@@ -1,3 +1,5 @@
+import { AlertCircle } from '@/components/icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   formatRegressionCount,
   formatRegressionMetric,
@@ -8,9 +10,10 @@ export function RegressionItemMetadata({ metadata }: Readonly<{ metadata: Readon
   const parsed = regressionItemMetadataSchema.safeParse(metadata)
   if (!parsed.success) {
     return (
-      <p role="alert" className="mt-2 text-sm text-destructive">
-        当前样本的附加信息格式不正确，原始结果已保留。
-      </p>
+      <Alert variant="destructive" className="mt-2">
+        <AlertCircle className="size-4" />
+        <AlertDescription className="break-words">当前样本的附加信息格式不正确，原始结果已保留。</AlertDescription>
+      </Alert>
     )
   }
   const meta = parsed.data

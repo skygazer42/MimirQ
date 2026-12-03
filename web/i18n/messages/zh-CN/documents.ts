@@ -2,17 +2,19 @@ const documentsMessages = {
   Documents: {
     loadingChunks: '正在加载切片数据...',
     loadingTimeline: '正在加载时间线...',
-    emptyChunks: '暂无切片数据',
+    emptyChunks: '当前版本没有切片',
     emptyTimeline: '暂无时间线事件',
   },
   TaskCenter: {
     title: '任务中心',
     activeBadge: '进行中',
     failedBadge: '失败',
+    quarantinedBadge: '待复核',
     monitor: '监控',
     closeTaskCenter: '关闭任务中心',
     sectionActive: '进行中',
-    sectionFailed: '失败/隔离',
+    sectionFailed: '失败',
+    sectionQuarantined: '待复核',
     cancelTask: '取消任务',
     retryTask: '重试任务',
     cancelledTask: '已取消任务',
@@ -119,7 +121,6 @@ const documentsMessages = {
       clear: '清除搜索',
     },
     cards: {
-      notProvided: '未提供',
       emptyValue: '无',
       enabledValue: '已启用',
       disabledValue: '未启用',
@@ -171,7 +172,6 @@ const documentsMessages = {
       empty: '暂无标签',
     },
     timeline: {
-      description: '文档处理时间线（可回溯）',
       refresh: '刷新时间线',
       emptyDescription: '暂无文档处理记录。请确认是否已启用审计。',
       listAriaLabel: '文档时间线',
@@ -189,10 +189,8 @@ const documentsMessages = {
     },
     lifecycle: {
       title: '生命周期',
-      description: '维护发布状态、负责人、复核时间和检索权威度。',
       readOnly: '只读：需要数据集编辑权限',
       permissionChecking: '权限确认中',
-      notProvided: '未设置',
       retry: '重新读取',
       fields: {
         publicationStatus: {
@@ -229,7 +227,6 @@ const documentsMessages = {
     },
     chunks: {
       editContentLabel: '编辑切片 {index} 的内容',
-      emptyDescription: '暂无切片内容。',
       searchEmptyTitle: '未找到匹配切片',
       searchEmptyDescription: '尝试更换关键词，或清空筛选条件。',
       clearFilter: '清空筛选',
@@ -263,7 +260,6 @@ const documentsMessages = {
     title: '文档访问控制',
     description: '在数据集权限基础上，进一步设置此文档的可见范围。',
     ownerLabel: '所有者',
-    ownerNotSet: '未设置',
     loading: '正在读取访问设置…',
     errors: {
       save: '保存访问设置失败',

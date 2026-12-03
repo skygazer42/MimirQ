@@ -20,9 +20,59 @@ test('read a report, inspect a finding and file, export and compare without chan
   await finding.getByRole('button', { name: 'product-guide.pdf', exact: true }).focus()
   await page.keyboard.press('Enter')
   await expect(finding.getByRole('heading', { name: '文件详情', exact: true })).toBeVisible()
+  await expect(finding.getByRole('heading', { name: '文件概况', exact: true })).toBeVisible()
+  await expect(finding.getByRole('heading', { name: 'PDF 页面分析', exact: true })).toBeVisible()
+  await expect(finding.getByText('扫描版 PDF', { exact: true })).toBeVisible()
+  await expect(finding.getByText('邮箱', { exact: true })).toBeVisible()
+  await expect(finding.getByText('OpenAI 密钥', { exact: true })).toBeVisible()
+  await expect(finding.getByText('meta', { exact: true })).toHaveCount(0)
+  await expect(finding.locator('pre')).toHaveCount(0)
+  await precheckShot(page, 'file-detail-desktop')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await precheckShot(page, 'file-detail-phone')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  await finding.getByText('OpenAI 密钥', { exact: true }).scrollIntoViewIfNeeded()
+  await precheckShot(page, 'file-detail-phone-sensitive')
+  await page.setViewportSize({ width: 1600, height: 1000 })
   await expect(page.getByRole('dialog')).toHaveCount(1)
   await finding.getByRole('button', { name: '返回问题清单' }).click()
   await expect(finding.getByRole('button', { name: 'product-guide.pdf', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.route('**/findings/empty_text*', (route) =>
+    route.fulfill({
+      json: {
+        total: 1,
+        items: [
+          {
+            name: 'inventory.xlsx',
+            file_type: 'xlsx',
+            file_size: 8192,
+            text_characters: 0,
+            estimated_text: false,
+            pii_hits: {},
+            secrets_hits: {},
+            findings: ['empty_text'],
+            spreadsheet: {
+              row_count: 1200,
+              col_count: 18,
+              sheet_count: 4,
+              merged_cell_ratio: 0.125,
+              estimated_rows: true,
+              estimated_cols: false,
+            },
+          },
+        ],
+      },
+    }),
+  )
+  await page.getByRole('button', { name: '查看正文过短文件' }).click()
+  await finding.getByRole('button', { name: 'inventory.xlsx', exact: true }).click()
+  await expect(finding.getByRole('heading', { name: '表格结构', exact: true })).toBeVisible()
+  await expect(finding.getByText('1,200（估算）', { exact: true })).toBeVisible()
+  await expect(finding.getByText('12.5%', { exact: true })).toBeVisible()
+  await expect(finding.getByText('正文过短', { exact: true })).toBeVisible()
+  await expect(finding.getByText('spreadsheet', { exact: true })).toHaveCount(0)
+  await precheckShot(page, 'file-detail-spreadsheet')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   for (const format of ['JSON', 'HTML']) {
@@ -65,6 +115,14 @@ test('read failures remain distinct from empty runs and recover in place', async
   state.failFinding = false
   await page.getByRole('button', { name: '重新读取清单', exact: true }).click()
   await expect(page.getByRole('dialog').getByRole('button', { name: 'product-guide.pdf', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  state.emptyFinding = true
+  await page.getByRole('button', { name: '查看正文过短文件' }).click()
+  const emptyFinding = page.getByRole('dialog')
+  await expect(emptyFinding.getByRole('heading', { name: '没有匹配的文件', exact: true })).toBeVisible()
+  await expect(emptyFinding.getByRole('table')).toHaveCount(0)
+  await expect(emptyFinding.getByRole('button', { name: '加载更多', exact: true })).toHaveCount(0)
+  await precheckShot(page, 'finding-empty')
 })
 
 test('a delayed previous report cannot replace the selected history run', async ({ page }) => {

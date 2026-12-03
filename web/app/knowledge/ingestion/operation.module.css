@@ -12,12 +12,12 @@
 }
 .header {
   display: flex;
-  min-height: 52px;
+  min-height: 56px;
   flex-shrink: 0;
   align-items: center;
-  gap: 20px;
+  gap: 28px;
   border-bottom: 1px solid hsl(var(--border));
-  padding: 0 20px;
+  padding: 0 24px;
   background: hsl(var(--card));
 }
 .title {
@@ -59,13 +59,13 @@
 .toolbar {
   display: flex;
   min-width: 0;
-  min-height: 44px;
+  min-height: 60px;
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
   border-bottom: 1px solid hsl(var(--border));
-  padding: 5px 20px;
+  padding: 12px 24px;
 }
 .datasetScope,
 .filters,
@@ -78,13 +78,21 @@
 }
 .datasetScope {
   flex: 1;
+  gap: 14px;
+}
+.filters {
+  gap: 10px;
 }
 .toolbar .scopeSelect {
   width: auto;
   max-width: 280px;
-  min-height: 32px;
-  border-color: transparent;
-  padding: 4px 0;
+  height: 36px;
+  min-height: 36px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  padding: 0 12px;
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
 }
 .documentCount {
   flex-shrink: 0;
@@ -94,14 +102,15 @@
 }
 .search {
   display: flex;
-  width: 190px;
+  width: 240px;
   min-width: 0;
-  height: 32px;
+  height: 36px;
   align-items: center;
   gap: 6px;
   border: 1px solid hsl(var(--border));
   border-radius: 6px;
   padding-left: 9px;
+  background: hsl(var(--card));
   color: hsl(var(--muted-foreground));
   box-shadow: var(--shadow-subtle);
 }
@@ -109,7 +118,7 @@
   flex-shrink: 0;
 }
 .search input {
-  height: 30px;
+  height: 34px;
   min-width: 0;
   border: 0;
   padding: 0 8px 0 0;
@@ -118,9 +127,9 @@
   box-shadow: none;
 }
 .toolbar .statusSelect {
-  width: 116px;
-  min-height: 32px;
-  height: 32px;
+  width: 132px;
+  min-height: 36px;
+  height: 36px;
   padding-block: 4px;
 }
 .workspace {
@@ -128,18 +137,26 @@
   min-width: 0;
   min-height: 0;
   flex: 1;
+  padding: 16px 24px 20px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 .documentTableWrap {
   width: 100%;
   min-width: 0;
+  max-height: 100%;
+  align-self: flex-start;
+  overflow: auto;
+  border: 1px solid hsl(var(--border));
+  border-radius: 10px;
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
 }
 .documentTable,
 .fileTable {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed;
+  table-layout: auto;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
@@ -152,44 +169,63 @@
   font-weight: 600;
 }
 .documentTable th {
-  height: 36px;
-  padding: 0 12px;
+  height: 44px;
+  padding: 0 20px;
   color: hsl(var(--muted-foreground));
   font-size: 12px;
   font-weight: 600;
   text-align: left;
 }
 .documentTable td {
-  height: 52px;
+  height: 60px;
   border-bottom: 1px solid hsl(var(--border));
-  padding: 6px 12px;
+  padding: 12px 20px;
+}
+.documentTable tbody tr:last-child td {
+  border-bottom: 0;
 }
 .documentTable tbody tr:hover,
 .fileTable tbody tr:hover {
   background: hsl(var(--surface-2) / 0.6);
 }
-.indexCol {
-  width: 44px;
+.documentNameCol {
+  width: 44%;
+  min-width: 240px;
+}
+td.documentNameCol {
+  max-width: 0;
 }
 .sizeCol {
-  width: 110px;
+  width: 12%;
+  white-space: nowrap;
 }
 .statusCol {
-  width: 112px;
+  width: 14%;
+  white-space: nowrap;
 }
 .dateCol {
-  width: 172px;
+  width: 18%;
+  white-space: nowrap;
 }
-.documentActionsCol {
-  width: 96px;
+.documentTable .documentActionsCol {
+  width: 12%;
+  text-align: right;
+  white-space: nowrap;
 }
-.rowIndex,
+.documentAction {
+  height: 30px;
+  border-radius: 6px;
+  padding: 0 12px;
+  font-size: 12px;
+}
 .numeric,
 .documentDate {
   color: hsl(var(--muted-foreground));
   font-variant-numeric: tabular-nums;
 }
-.documentTable .numeric,
+.documentTable .numeric {
+  text-align: left;
+}
 .fileTable .numeric {
   text-align: right;
 }
@@ -201,7 +237,10 @@
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
+}
+.documentTable .fileName {
+  max-width: 560px;
 }
 .fileName strong {
   display: block;
@@ -212,25 +251,27 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.formatPill {
+.fileIcon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.formatLabel {
   display: inline-flex;
-  min-width: 34px;
-  height: 22px;
   flex-shrink: 0;
   align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  padding: 0 5px;
   font-size: 10px;
+  font-family: var(--font-mono), monospace;
   font-weight: 600;
+  line-height: 20px;
 }
 .fileState {
   --state-ink: hsl(var(--muted-foreground));
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border-radius: 4px;
-  padding: 1px 6px;
+  border-radius: 6px;
+  padding: 3px 10px;
   background: color-mix(in srgb, var(--state-ink) 10%, transparent);
   color: color-mix(in srgb, var(--state-ink) 80%, hsl(var(--foreground)));
   font-size: 12px;
@@ -495,7 +536,7 @@
   align-items: center;
   gap: 12px;
   border-top: 1px solid hsl(var(--border));
-  padding: 6px 20px;
+  padding: 8px 24px;
   color: hsl(var(--muted-foreground));
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -753,10 +794,15 @@
 .fileTable .fileName {
   gap: 6px;
 }
-.fileTable .formatPill {
-  min-width: 30px;
-  padding-inline: 3px;
-  font-size: 10px;
+.fileTable .fileIcon {
+  width: 20px;
+  height: 20px;
+}
+.fileTable td:first-child {
+  max-width: 0;
+}
+.fileTable .fileName strong {
+  flex: 1;
 }
 .fileTable .fileState {
   gap: 3px;
@@ -764,13 +810,13 @@
   font-size: 11px;
 }
 .stagedSizeCol {
-  width: 66px;
+  width: 18%;
 }
 .stagedStateCol {
-  width: 70px;
+  width: 22%;
 }
 .actionCol {
-  width: 28px;
+  width: 1%;
 }
 .removeFile {
   display: inline-flex;
@@ -1116,11 +1162,11 @@
 }
 .submitButton {
   min-width: 108px;
-  height: 32px;
+  height: 36px;
   flex-shrink: 0;
   gap: 6px;
   border-radius: 6px;
-  padding: 0 12px;
+  padding: 0 16px;
   background: hsl(var(--accent));
   color: hsl(var(--accent-foreground));
   font-size: 13px;
@@ -1180,7 +1226,7 @@
 @container ingestion (max-width: 900px) {
   .toolbar {
     flex-wrap: wrap;
-    gap: 4px 12px;
+    gap: 12px 16px;
   }
   .datasetScope {
     flex-basis: 100%;
@@ -1208,11 +1254,12 @@
   }
   .datasetScope {
     flex-wrap: nowrap;
-    gap: 2px 8px;
+    gap: 10px;
   }
   .datasetScope .scopeSelect {
     min-width: 0;
     flex: 1;
+    height: 44px;
   }
   .datasetScope .scopeSelect > span {
     min-width: 0;
@@ -1224,34 +1271,66 @@
     flex-shrink: 0;
     margin-left: auto;
     padding-inline: 4px;
+    height: 44px;
   }
   .documentCount {
     font-size: 11px;
   }
-  .documentTable col:nth-child(3),
-  .documentTable col:nth-child(5),
-  .documentTable th:nth-child(3),
-  .documentTable td:nth-child(3),
-  .documentTable th:nth-child(5),
-  .documentTable td:nth-child(5) {
+  .filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .search {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 44px;
+  }
+  .search input {
+    height: 42px;
+    font-size: 16px;
+  }
+  .toolbar .statusSelect {
+    width: 100%;
+    height: 44px;
+  }
+  .filters .submitButton {
+    height: 44px;
+  }
+  .workspace {
+    padding: 12px 16px 16px;
+  }
+  .documentTable .sizeCol,
+  .documentTable .dateCol {
     display: none;
   }
   .documentTable th,
   .documentTable td {
-    padding-inline: 6px;
+    padding-inline: 8px;
   }
-  .indexCol {
-    width: 28px;
+  .documentNameCol {
+    width: auto;
+    min-width: 0;
   }
   .statusCol {
-    width: 86px;
+    width: 1%;
   }
-  .documentActionsCol {
-    width: 76px;
+  .documentTable .documentActionsCol {
+    width: 1%;
   }
-  .documentTable .quietButton {
-    padding-inline: 3px;
+  .documentAction {
+    height: 44px;
+    padding-inline: 8px;
     font-size: 11px;
+  }
+  .documentTable .fileName {
+    gap: 6px;
+  }
+  .documentTable .fileIcon {
+    width: 20px;
+    height: 20px;
+  }
+  .documentTable .fileState {
+    padding-inline: 6px;
   }
   .pagination {
     flex-wrap: wrap;

@@ -127,7 +127,7 @@ export function ItemDetailPanel({
                 <article key={index} className="space-y-2 border-b border-border/60 py-3">
                   <div className="flex flex-col items-start justify-between gap-2 sm:flex-row">
                     <h4 className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">
-                      {reference.label || `引用 ${index + 1}（未提供来源名称）`}
+                      {reference.label || `引用 ${index + 1}`}
                     </h4>
                     <p className="text-xs tabular-nums text-muted-foreground">
                       {typeof reference.page_number === 'number' ? `第 ${reference.page_number} 页` : null}

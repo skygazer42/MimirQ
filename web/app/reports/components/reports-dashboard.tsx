@@ -145,7 +145,7 @@ export function ReportsDashboard(props: ReportsDashboardProps) {
         <TabsContent value="overview" className={styles.tabBody}>
           {report.profile.total_documents === 0 ? (
             <div className={styles.emptyDataset}>
-              <FileText />
+              <FileText appearance="color" />
               <h2>当前报告范围没有文档</h2>
               <p>可切换处理版本，或前往知识库查看当前可见文档。</p>
               <Link href={`/knowledge?dataset=${encodeURIComponent(report.dataset_id)}`}>
@@ -160,7 +160,7 @@ export function ReportsDashboard(props: ReportsDashboardProps) {
                   <div data-tone="source">
                     <dt>
                       <span className={styles.iconTray} aria-hidden="true">
-                        <FileText />
+                        <FileText appearance="color" />
                       </span>
                       文档总数
                     </dt>
@@ -184,7 +184,7 @@ export function ReportsDashboard(props: ReportsDashboardProps) {
                   <div data-tone="analysis">
                     <dt>
                       <span className={styles.iconTray} aria-hidden="true">
-                        <Database />
+                        <Database appearance="color" />
                       </span>
                       数据体积
                     </dt>
@@ -238,7 +238,7 @@ export function ReportsDashboard(props: ReportsDashboardProps) {
                   <div className={styles.sectionHeading}>
                     <h2>
                       <span className={styles.iconTray} data-tone="source" aria-hidden="true">
-                        <Layers />
+                        <Layers appearance="color" />
                       </span>
                       文档分组与来源
                     </h2>
@@ -254,7 +254,7 @@ export function ReportsDashboard(props: ReportsDashboardProps) {
                   <div className={styles.sectionHeading}>
                     <h2>
                       <span className={styles.iconTray} data-tone="analysis" aria-hidden="true">
-                        <GitBranch />
+                        <GitBranch appearance="color" />
                       </span>
                       处理版本
                     </h2>
@@ -270,7 +270,7 @@ export function ReportsDashboard(props: ReportsDashboardProps) {
                   <div className={styles.sectionHeading}>
                     <h2>
                       <span className={styles.iconTray} data-tone="source" aria-hidden="true">
-                        <FileText />
+                        <FileText appearance="color" />
                       </span>
                       文件构成
                     </h2>

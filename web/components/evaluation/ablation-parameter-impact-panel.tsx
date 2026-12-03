@@ -1,7 +1,8 @@
 'use client'
 
-import { SlidersHorizontal } from '@/components/icons'
+import { AlertCircle, SlidersHorizontal } from '@/components/icons'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { getRegressionRunParameters, type RegressionRunStatistics } from '@/lib/regression-run-statistics'
 import { formatApiError } from '@/lib/api-errors'
 
@@ -101,13 +102,16 @@ export function AblationParameterImpactPanel({
       </div>
 
       {errors.length > 0 ? (
-        <div role="alert" className="mt-3 text-sm text-destructive">
-          {errors.map((issue) => (
-            <p key={issue.runId} className="break-words">
-              运行 {issue.runId} 的参数未参与比较：{formatApiError(issue.error, '参数结构无效')}
-            </p>
-          ))}
-        </div>
+        <Alert variant="destructive" className="mt-3">
+          <AlertCircle className="size-4" />
+          <AlertDescription>
+            {errors.map((issue) => (
+              <p key={issue.runId} className="break-words">
+                运行 {issue.runId} 的参数未参与比较：{formatApiError(issue.error, '参数结构无效')}
+              </p>
+            ))}
+          </AlertDescription>
+        </Alert>
       ) : null}
       {rows.length > 0 ? (
         <div className="mt-3 space-y-2">

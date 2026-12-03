@@ -105,7 +105,7 @@ export function ReportsControlPanel(
                 }}
                 aria-label="导出 HTML"
               >
-                <FileText className={styles.exportIcon} data-format="html" />
+                <FileText appearance="color" className={styles.exportIcon} data-format="html" />
                 HTML 阅读版
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -115,7 +115,7 @@ export function ReportsControlPanel(
                 }}
                 aria-label="导出 RAG 审计报告"
               >
-                <ShieldCheck className={styles.exportIcon} data-format="audit" />
+                <ShieldCheck appearance="color" className={styles.exportIcon} data-format="audit" />
                 RAG 审计报告
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -125,7 +125,7 @@ export function ReportsControlPanel(
                 }}
                 aria-label="导出数据包 ZIP"
               >
-                <Archive className={styles.exportIcon} data-format="zip" />
+                <Archive appearance="color" className={styles.exportIcon} data-format="zip" />
                 Bundle ZIP 归档
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -154,7 +154,7 @@ export function ReportsControlPanel(
                 onSelect={props.onExportCompleteJson}
                 aria-label="导出完整 JSON"
               >
-                <Archive className={styles.exportIcon} data-format="json" />
+                <Archive appearance="color" className={styles.exportIcon} data-format="json" />
                 完整 JSON 快照
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -162,7 +162,7 @@ export function ReportsControlPanel(
                 onSelect={props.onExportChartsJson}
                 aria-label="导出 RAG 统计"
               >
-                <BarChart3 className={styles.exportIcon} data-format="chart" />
+                <BarChart3 appearance="color" className={styles.exportIcon} data-format="chart" />
                 RAG 统计数据
               </DropdownMenuItem>
             </DropdownMenuContent>

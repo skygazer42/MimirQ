@@ -51,13 +51,13 @@ export function ChunkEditorDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{mode === 'create' ? 'Add chunk' : `Edit chunk #${target?.chunk_index ?? '-'}`}</DialogTitle>
+          <DialogTitle>{mode === 'create' ? '新增切片' : `编辑切片 #${target?.chunk_index ?? '-'}`}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-3">
           <div className="space-y-2">
             <label htmlFor="viewer-chunk-content" className="text-sm font-medium text-foreground/80">
-              Content
+              切片内容
             </label>
             <Textarea
               id="viewer-chunk-content"
@@ -65,15 +65,15 @@ export function ChunkEditorDialog({
               disabled={submitting}
               onChange={(event) => onContentChange(event.target.value)}
               className="min-h-[220px] font-mono"
-              placeholder="Paste or edit chunk content..."
+              placeholder="粘贴或编辑切片内容"
             />
-            <div className="text-xs text-muted-foreground tabular-nums">{content.length.toLocaleString()} chars</div>
+            <div className="text-xs text-muted-foreground tabular-nums">{content.length.toLocaleString()} 字符</div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div className="space-y-2">
               <label htmlFor="viewer-chunk-page" className="text-sm font-medium text-foreground/80">
-                Page (optional)
+                页码（选填）
               </label>
               <Input
                 id="viewer-chunk-page"
@@ -81,13 +81,13 @@ export function ChunkEditorDialog({
                 disabled={submitting}
                 onChange={(event) => onPageNumberChange(event.target.value)}
                 inputMode="numeric"
-                placeholder="e.g. 12"
+                placeholder="例如 12"
               />
             </div>
             <div className="space-y-2">
-              <div className="text-sm font-medium text-foreground/80">Status</div>
+              <div className="text-sm font-medium text-foreground/80">编辑状态</div>
               <div className="text-xs text-muted-foreground">
-                {canEditChunks ? 'Editable' : 'Document is processing; editing disabled'}
+                {canEditChunks ? '可编辑' : '文档正在处理，暂不可编辑'}
               </div>
             </div>
           </div>
@@ -95,7 +95,7 @@ export function ChunkEditorDialog({
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div className="space-y-2">
               <label htmlFor="viewer-chunk-start" className="text-sm font-medium text-foreground/80">
-                Start Char
+                起始字符
               </label>
               <Input
                 id="viewer-chunk-start"
@@ -103,12 +103,12 @@ export function ChunkEditorDialog({
                 disabled={submitting}
                 onChange={(event) => onStartCharChange(event.target.value)}
                 inputMode="numeric"
-                placeholder="e.g. 1200"
+                placeholder="例如 1200"
               />
             </div>
             <div className="space-y-2">
               <label htmlFor="viewer-chunk-end" className="text-sm font-medium text-foreground/80">
-                End Char
+                结束字符
               </label>
               <Input
                 id="viewer-chunk-end"
@@ -116,7 +116,7 @@ export function ChunkEditorDialog({
                 disabled={submitting}
                 onChange={(event) => onEndCharChange(event.target.value)}
                 inputMode="numeric"
-                placeholder="e.g. 1680"
+                placeholder="例如 1680"
               />
             </div>
           </div>
@@ -128,7 +128,7 @@ export function ChunkEditorDialog({
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
-            Cancel
+            取消
           </Button>
           <Button
             type="button"
@@ -138,7 +138,7 @@ export function ChunkEditorDialog({
             className="gap-2"
           >
             {submitting ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> : null}
-            Save
+            保存
           </Button>
           <Button
             type="button"

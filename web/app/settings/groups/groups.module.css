@@ -294,7 +294,6 @@
 }
 .detailContent {
   width: 100%;
-  max-width: 1120px;
   min-width: 0;
   margin-inline: auto;
 }
@@ -482,7 +481,7 @@
 .memberTable {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed;
+  table-layout: auto;
   text-align: left;
   font-size: 13px;
   line-height: 24px;
@@ -508,13 +507,17 @@
   font-weight: 600;
 }
 .memberTable th:first-child {
-  width: auto;
+  max-width: 0;
+  width: 38%;
+}
+.memberTable .idColumn {
+  max-width: 0;
 }
 .memberTable th:nth-child(2) {
-  width: 220px;
+  width: 36%;
 }
 .memberTable th:nth-child(3) {
-  width: 176px;
+  width: 20%;
 }
 .memberTable th:last-child {
   width: 56px;
@@ -566,22 +569,29 @@
 }
 .memberIdentity > span:last-child {
   min-width: 0;
+  overflow: hidden;
 }
 .memberIdentity strong {
   display: block;
   font-size: 14px;
   line-height: 24px;
   font-weight: 550;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .memberIdentity small {
   display: block;
   font-size: 12px;
   line-height: 20px;
   color: hsl(var(--muted-foreground));
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .idCopy {
+  display: block;
+  max-width: 100%;
   padding: 1px 5px;
   border: 0;
   border-radius: 3px;
@@ -591,7 +601,9 @@
   font-size: 12px;
   line-height: 22px;
   cursor: pointer;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-mono), monospace;
 }
 .idCopy:hover {

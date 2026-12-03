@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type SyntheticEvent } from 'react'
-import Image from 'next/image'
+import { BrandLogo } from '@/components/brand-logo'
 import { FeedbackToast } from '@/components/feedback-toast'
 import { ArrowRight, Loader2, Eye, EyeOff, AlertCircle } from '@/components/icons'
 import { Button } from '@/components/ui/button'
@@ -411,15 +411,7 @@ export default function AuthPage() {
       <div className={styles.shell} data-auth-layout="centered">
         <AuthBrandPanel />
         <section className={styles.formPanel} data-auth-panel="ruled" aria-labelledby="auth-title">
-          <Image
-            src="/brand/explorations/ragvia/logo.svg"
-            alt="ragvia"
-            width={144}
-            height={44}
-            priority
-            unoptimized
-            className={styles.brand}
-          />
+          <BrandLogo priority className={styles.brand} />
           <div className={styles.formContent}>
             <header className={styles.heading}>
               <h1 id="auth-title" className={styles.title}>

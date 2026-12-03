@@ -3,6 +3,7 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  AlertCircle,
   ChevronDown,
   ChevronRight,
   FolderOpen,
@@ -24,6 +25,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -362,17 +364,22 @@ function DatasetCategoryTreeContent({
       </div>
 
       {categoryTreeQuery.isError ? (
-        <div className="flex items-center gap-2 text-xs text-destructive" role="alert">
-          <span>{formatApiError(categoryTreeQuery.error, '加载分类失败')}</span>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={categoryTreeQuery.isFetching}
-            onClick={() => void categoryTreeQuery.refetch()}
-          >
-            重试
-          </Button>
-        </div>
+        <Alert variant="destructive" className="mb-2">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              {formatApiError(categoryTreeQuery.error, '加载分类失败')}
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={categoryTreeQuery.isFetching}
+              onClick={() => void categoryTreeQuery.refetch()}
+            >
+              重试
+            </Button>
+          </AlertDescription>
+        </Alert>
       ) : null}
       <div className="rounded-[1rem] border border-border/60 bg-background/55 p-1.5 shadow-sm">
         {loading ? (

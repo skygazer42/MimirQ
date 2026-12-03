@@ -35,11 +35,6 @@
 .titleMark {
   display: flex;
   align-items: center;
-  color: hsl(var(--icon-knowledge));
-}
-.titleMark > svg {
-  width: 16px;
-  height: 16px;
 }
 .createButton {
   height: 32px;
@@ -225,7 +220,7 @@
 .categoryChoice > svg,
 .allDatasets > svg {
   flex-shrink: 0;
-  color: hsl(var(--domain-ink, var(--icon-knowledge)));
+  color: hsl(var(--icon-ink));
 }
 .allDatasets {
   margin-bottom: 4px;
@@ -285,28 +280,35 @@
   background: hsl(var(--background));
 }
 .filters {
-  display: flex;
+  display: inline-flex;
   flex-shrink: 0;
   align-items: center;
   gap: 2px;
+  border: 1px solid hsl(var(--border) / 0.75);
+  border-radius: 7px;
+  padding: 2px;
+  background: hsl(var(--surface-2));
 }
 .filter {
-  height: 30px;
+  height: 26px;
   gap: 5px;
   border-radius: 5px;
-  padding: 0 6px;
+  padding: 0 9px;
   color: hsl(var(--muted-foreground));
   font-size: 12px;
   font-weight: 400;
   white-space: nowrap;
+  box-shadow: none;
 }
-.filter:hover,
-.filter[aria-pressed='true'] {
-  background: hsl(var(--surface-2));
+.filter:hover {
+  background: transparent;
   color: hsl(var(--foreground));
 }
 .filter[aria-pressed='true'] {
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
   font-weight: 500;
+  box-shadow: var(--shadow-subtle);
 }
 .filterCount {
   color: hsl(var(--muted-foreground));
@@ -320,23 +322,14 @@
   flex-shrink: 0;
   border-radius: 50%;
 }
-.filterDot[data-state='active'] {
-  background: hsl(var(--success));
-}
-.filterDot[data-state='pending'] {
-  background: hsl(var(--warning));
-}
 .filterDot[data-state='anomaly'] {
   background: hsl(var(--destructive));
 }
-.filterDot[data-state='testing'] {
-  background: hsl(var(--icon-analysis));
-}
 .resetFilters {
-  height: 30px;
-  padding: 0 6px;
+  height: 26px;
+  padding: 0 7px;
   color: hsl(var(--muted-foreground));
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 400;
 }
 .toolsEnd {
@@ -505,9 +498,9 @@
   transform: translateY(-1px);
 }
 .card[data-selected='true'] {
-  border-color: hsl(var(--accent) / 0.55);
+  border-color: hsl(var(--foreground) / 0.34);
   box-shadow:
-    inset 3px 0 0 hsl(var(--accent)),
+    0 0 0 1px hsl(var(--foreground) / 0.08),
     var(--shadow-soft);
 }
 .cardHeader {
@@ -525,9 +518,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 7px;
-  border: 1px solid hsl(var(--domain-ink, var(--icon-source)) / 0.2);
-  background: color-mix(in srgb, hsl(var(--domain-ink, var(--icon-source))) 12%, hsl(var(--card)));
-  color: hsl(var(--domain-ink, var(--icon-source)));
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--surface-2));
 }
 .listDomainBadge {
   border-radius: 6px;
@@ -546,7 +538,7 @@
   border-radius: 3px;
   text-align: left;
   font-size: 13px;
-  font-weight: 400;
+  font-weight: 500;
   line-height: 22px;
 }
 .cardHeader .datasetName {
@@ -693,6 +685,7 @@
 .more {
   width: 28px;
   height: 28px;
+  flex-shrink: 0;
   border-radius: 4px;
   color: hsl(var(--muted-foreground));
 }
@@ -708,35 +701,30 @@
   font-size: 13px;
   font-weight: 400;
 }
-.menuLabel {
-  color: hsl(var(--muted-foreground));
-  font-size: 12px;
-  font-weight: 500;
-}
 .table {
   width: 100%;
   border-spacing: 0;
-  table-layout: fixed;
+  table-layout: auto;
   background: hsl(var(--card));
   text-align: left;
 }
 .nameColumn {
-  width: auto;
+  width: 32%;
 }
 .statusColumn {
-  width: 96px;
+  width: 14%;
 }
 .numericColumn {
-  width: 64px;
+  width: 10%;
 }
 .chunksColumn {
-  width: 68px;
+  width: 10%;
 }
 .accessColumn {
-  width: 80px;
+  width: 13%;
 }
 .updatedColumn {
-  width: 96px;
+  width: 15%;
 }
 .actionsColumn {
   width: 40px;
@@ -751,11 +739,12 @@
   background: hsl(var(--surface-2));
   color: hsl(var(--muted-foreground));
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 20px;
   white-space: nowrap;
 }
 .table td {
+  max-width: 0;
   height: 48px;
   border-bottom: 1px solid hsl(var(--border));
   padding: 6px 10px;
@@ -1003,7 +992,7 @@
   min-width: 0;
   flex: 1;
   overflow: hidden;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 18px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1020,14 +1009,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 16px 18px;
-}
-.detailDescription {
-  margin-bottom: 16px;
-  overflow-wrap: anywhere;
-  color: hsl(var(--muted-foreground));
-  font-size: 12.5px;
-  font-weight: 400;
-  line-height: 1.6;
 }
 .metricsPanel {
   border: 1px solid hsl(var(--border));
@@ -1098,43 +1079,53 @@
 }
 .saveStatus {
   color: hsl(var(--muted-foreground));
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 18px;
   text-align: right;
 }
 .detailFields {
-  margin-top: 12px;
+  margin-top: 10px;
 }
 .detailRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
   font-size: 12px;
   line-height: 20px;
 }
 .detailRow > dt {
-  margin-bottom: 6px;
   color: hsl(var(--muted-foreground));
 }
 .detailRow > dd {
+  display: flex;
   min-width: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
 }
 .detailSelect {
-  width: 100%;
-  height: 32px;
+  width: auto;
+  min-width: 104px;
+  height: 28px;
+  gap: 6px;
   border: 1px solid hsl(var(--border));
-  border-radius: 5px;
-  padding: 0 10px;
+  border-radius: 6px;
+  padding: 0 8px 0 10px;
   background: hsl(var(--background));
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 400;
   box-shadow: none;
 }
 .accessMembers {
-  height: 28px;
+  height: 24px;
   padding: 0;
   font-size: 12px;
   font-weight: 400;
 }
 .pipelineField {
-  margin-top: 14px;
+  margin-top: 10px;
 }
 .pipelineControl {
   display: flex;
@@ -1183,22 +1174,23 @@
 .detailLinks {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  margin-top: 10px;
+  margin-top: 6px;
 }
 .toolLink {
   display: flex;
   min-width: 0;
   align-items: center;
   gap: 10px;
-  border: 1px solid hsl(var(--border));
-  border-radius: 8px;
-  padding: 10px 12px;
-  background: hsl(var(--card));
-  box-shadow: var(--shadow-subtle);
-  transition:
-    border-color 150ms ease-out,
-    box-shadow 150ms ease-out;
+  border: 0;
+  border-radius: 4px;
+  padding: 10px 6px;
+  background: transparent;
+  box-shadow: none;
+  transition: background-color 150ms ease-out;
+}
+.toolLink + .toolLink {
+  border-top: 1px solid hsl(var(--border) / 0.75);
+  border-radius: 0;
 }
 .toolIconBadge {
   display: inline-flex;
@@ -1207,10 +1199,9 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border: 1px solid hsl(var(--domain-ink, var(--icon-source)) / 0.2);
+  border: 1px solid hsl(var(--border));
   border-radius: 7px;
-  background: color-mix(in srgb, hsl(var(--domain-ink, var(--icon-source))) 12%, hsl(var(--card)));
-  color: hsl(var(--domain-ink, var(--icon-source)));
+  background: hsl(var(--surface-2));
 }
 .toolLink > svg {
   color: hsl(var(--muted-foreground));
@@ -1219,8 +1210,8 @@
   min-width: 0;
 }
 .toolLink:hover {
-  border-color: hsl(var(--domain-ink, var(--accent)) / 0.45);
-  box-shadow: var(--shadow-soft);
+  background: hsl(var(--card) / 0.65);
+  box-shadow: none;
 }
 .toolTitle {
   display: block;
@@ -1237,17 +1228,21 @@
 }
 .utilityLinks {
   display: flex;
+  height: 44px;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-top: 12px;
+  gap: 6px;
+  border-top: 1px solid hsl(var(--border));
+  padding: 0 14px;
+  background: hsl(var(--background));
 }
 .utilityLinks > a {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border-radius: 4px;
-  padding: 3px 6px;
+  border-radius: 5px;
+  padding: 4px 7px;
   color: hsl(var(--muted-foreground));
   font-size: 11.5px;
   white-space: nowrap;
@@ -1261,45 +1256,6 @@
 .utilityLinks > a:hover {
   background: hsl(var(--domain-ink, var(--accent)) / 0.08);
   color: hsl(var(--foreground));
-}
-.detailFooter {
-  flex-shrink: 0;
-  border-top: 1px solid hsl(var(--border));
-  padding: 10px 18px 12px;
-  padding-bottom: max(12px, env(safe-area-inset-bottom));
-  background: hsl(var(--card));
-}
-.processedTime {
-  color: hsl(var(--muted-foreground));
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-.detailFooterActions {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 8px;
-}
-.detailFooterActions > button {
-  height: 32px;
-  gap: 6px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 400;
-  box-shadow: none;
-}
-.detailFooterActions > button:first-child {
-  color: hsl(var(--destructive));
-}
-.detailFooterActions > button:first-child:hover {
-  background: hsl(var(--destructive) / 0.08);
-}
-.editDatasetButton {
-  border-color: hsl(var(--accent) / 0.45);
-  color: hsl(var(--foreground));
-}
-.editDatasetButton:hover {
-  background: hsl(var(--accent) / 0.04);
 }
 .categorySheet {
   display: flex;
@@ -1368,6 +1324,9 @@
   }
 }
 @container dataset-canvas (max-width: 539px) {
+  .nameColumn {
+    width: auto;
+  }
   .numericColumn,
   .chunksColumn,
   .accessColumn,
@@ -1379,7 +1338,7 @@
     width: 94px;
   }
   .actionsColumn {
-    width: 48px;
+    width: 52px;
   }
   .table td {
     padding-inline: 6px;
@@ -1427,46 +1386,64 @@
     gap: 6px;
   }
   .createButton {
+    height: 44px;
     padding: 0 9px;
     font-size: 12px;
   }
   .categoryToggle {
-    width: 30px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
   }
   .filter {
-    min-height: 34px;
+    min-width: 44px;
+    min-height: 44px;
   }
   .searchInput {
-    height: 36px;
+    height: 44px;
     font-size: 16px;
   }
-  .sort,
+  .sort {
+    width: 88px;
+    height: 44px;
+  }
   .refresh {
-    height: 36px;
+    width: 44px;
+    height: 44px;
   }
   .viewToggle > button {
-    height: 30px;
+    width: 44px;
+    height: 44px;
   }
   .more {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
   }
   .menu [role='menuitem'] {
     min-height: 44px;
   }
   .copyId {
-    width: 32px;
-    height: 32px;
-  }
-  .detailFooterActions > button {
-    height: 40px;
+    width: 44px;
+    height: 44px;
   }
   .detailSelect {
-    height: 40px;
+    height: 44px;
   }
   .toolLink {
     min-height: 52px;
+  }
+  .anomalyLink,
+  .utilityLinks > a {
+    min-height: 44px;
+  }
+  .tableFooter {
+    height: 56px;
+  }
+  .pageSize {
+    height: 44px;
+  }
+  .pageArrow {
+    width: 44px;
+    height: 44px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

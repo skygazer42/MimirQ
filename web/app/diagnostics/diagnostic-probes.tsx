@@ -1,9 +1,10 @@
 'use client'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { BarChart3, Check, Hash, Loader2, Play, Search } from '@/components/icons'
+import { AlertCircle, BarChart3, Check, Hash, Loader2, Play, Search } from '@/components/icons'
 import {
   currentProbeVerdict,
   driftVerdict,
@@ -98,9 +99,10 @@ export function DriftProbe({ controller: c }: { controller: DiagnosticsControlle
             </div>
           ) : null}
           {c.drift.error !== null ? (
-            <p role="alert" className={styles.domainError}>
-              {c.drift.error}
-            </p>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="break-words">{c.drift.error}</AlertDescription>
+            </Alert>
           ) : null}
           {result ? (
             <>
@@ -136,7 +138,7 @@ export function DriftProbe({ controller: c }: { controller: DiagnosticsControlle
                   <dt>
                     超阈值比例
                     <span className={styles.metricIcon} aria-hidden="true">
-                      <BarChart3 />
+                      <BarChart3 appearance="color" />
                     </span>
                   </dt>
                   <dd>
@@ -258,9 +260,10 @@ export function PerformanceProbe({ controller: c }: { controller: DiagnosticsCon
             </div>
           ) : null}
           {c.perf.error !== null ? (
-            <p role="alert" className={styles.domainError}>
-              {c.perf.error}
-            </p>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="break-words">{c.perf.error}</AlertDescription>
+            </Alert>
           ) : null}
           {result ? (
             <>

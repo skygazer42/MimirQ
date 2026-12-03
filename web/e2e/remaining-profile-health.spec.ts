@@ -68,6 +68,48 @@ test('health presents actual exceptions and a failed read can recover without re
   await page.screenshot({ path: test.info().outputPath('health-phone.png'), animations: 'disabled' })
 })
 
+test('profile document distribution keeps counts readable on desktop and phone', async ({ page }) => {
+  const state = await remainingFixture(page)
+  state.scanRuns = [makeProfileScan(state.profile)]
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await openRemaining(page, datasetRoute('profile'), '数据画像')
+  await page.getByRole('tab', { name: '分布分析', exact: true }).click()
+  await expect(page.getByText('格式分布', { exact: true })).toBeVisible()
+  await expect(page.getByText('状态分布', { exact: true })).toBeVisible()
+  await expect(page.getByText('PDF 扫描占比', { exact: true })).toBeVisible()
+  const formatLegend = page.getByRole('list', { name: '格式分布图例', exact: true })
+  await expect(formatLegend).toContainText('PDF')
+  await expect(formatLegend).toContainText('80')
+  await expect(formatLegend).toContainText('62.5%')
+  await expect(page.getByRole('list', { name: '状态分布图例', exact: true })).toContainText('已完成')
+  await expect(page.getByRole('list', { name: '状态分布图例', exact: true })).toContainText('120')
+  await expect(page.getByRole('list', { name: 'PDF 扫描占比图例', exact: true })).toContainText('扫描版')
+  await expect(page.getByRole('list', { name: 'PDF 扫描占比图例', exact: true })).toContainText('15%')
+  await expect(page.getByRole('list', { name: '长度分布明细', exact: true })).toContainText('1k–5k')
+  await expect(page.getByRole('list', { name: '长度分布明细', exact: true })).toContainText('64')
+  await expect(page.locator('.recharts-wrapper')).toHaveCount(3)
+  await expect(page.locator('.recharts-cartesian-axis')).toHaveCount(0)
+  await expect(page.getByText('暂无可展示的分布数据', { exact: true })).toHaveCount(3)
+  await page.screenshot({ path: test.info().outputPath('profile-distribution-desktop.png'), animations: 'disabled' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await page.screenshot({ path: test.info().outputPath('profile-distribution-phone.png'), animations: 'disabled' })
+  await page.getByText('PDF 扫描占比', { exact: true }).scrollIntoViewIfNeeded()
+  await page.screenshot({ path: test.info().outputPath('profile-distribution-phone-pdf.png'), animations: 'disabled' })
+})
+
+test('profile document distribution remains readable in dark mode', async ({ page }) => {
+  const state = await remainingFixture(page, 'dark')
+  state.scanRuns = [makeProfileScan(state.profile)]
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await openRemaining(page, datasetRoute('profile'), '数据画像')
+  await page.getByRole('tab', { name: '分布分析', exact: true }).click()
+  await expect(page.getByRole('list', { name: '格式分布图例', exact: true })).toContainText('DOCX')
+  await expect(page.locator('.recharts-pie-sector path')).toHaveCount(9)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440)
+  await page.screenshot({ path: test.info().outputPath('profile-distribution-dark.png'), animations: 'disabled' })
+})
+
 test('capture current profile and health workspaces', async ({ page }) => {
   await remainingFixture(page)
   for (const [name, title] of [

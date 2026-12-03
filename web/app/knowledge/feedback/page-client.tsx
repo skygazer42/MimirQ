@@ -27,6 +27,7 @@ import { toast } from 'sonner'
 
 import { AppFrame } from '@/components/app-frame'
 import { PageTitleIcon } from '@/components/ui/page-title-icon'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { SplitEmptyStudio } from '@/components/ui/split-empty-studio'
 import { LoadingButton } from '@/components/ui/loading-button'
@@ -233,7 +234,9 @@ function FeedbackReader({
           </h2>
           <div className={styles.context}>
             <span>
-              <span className={styles.userAvatar} aria-hidden="true">{item.account_id.slice(0, 1).toUpperCase()}</span>
+              <span className={styles.userAvatar} aria-hidden="true">
+                {item.account_id.slice(0, 1).toUpperCase()}
+              </span>
               {item.account_id}
             </span>
             <span>{SOURCE_LABELS[getFeedbackSource(item)]}</span>
@@ -252,17 +255,22 @@ function FeedbackReader({
             </p>
           )}
           {context.isError && (
-            <div className={styles.contextError} role="alert">
-              <p>{formatApiError(context.error, '原会话读取失败')}</p>
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={context.isFetching}
-                onClick={() => void context.refetch({ cancelRefetch: false })}
-              >
-                重新读取
-              </Button>
-            </div>
+            <Alert variant="destructive" className="mb-3">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  {formatApiError(context.error, '原会话读取失败')}
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={context.isFetching}
+                  onClick={() => void context.refetch({ cancelRefetch: false })}
+                >
+                  重新读取
+                </Button>
+              </AlertDescription>
+            </Alert>
           )}
           <section className={styles.section}>
             <div className={styles.sectionHeading}>
@@ -387,10 +395,10 @@ function FeedbackReader({
       </div>
       <footer className={styles.recordFooter} data-task-center-dock>
         {result?.error !== undefined && (
-          <p className={styles.actionError} role="alert">
-            <AlertCircle aria-hidden="true" />
-            {result.error}
-          </p>
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertDescription className="text-xs break-words">{result.error}</AlertDescription>
+          </Alert>
         )}
         <div className={styles.actions}>
           <StateLabel item={item} />
@@ -693,8 +701,24 @@ function FeedbackTriageWorkspace({ sessionKey }: Readonly<{ sessionKey: string }
                   stroke="hsl(var(--border))"
                   strokeWidth="1.5"
                 />
-                <line x1="25" y1="29" x2="47" y2="29" stroke="hsl(var(--muted-foreground) / 0.45)" strokeWidth="2.5" strokeLinecap="round" />
-                <line x1="25" y1="38" x2="39" y2="38" stroke="hsl(var(--muted-foreground) / 0.35)" strokeWidth="2.5" strokeLinecap="round" />
+                <line
+                  x1="25"
+                  y1="29"
+                  x2="47"
+                  y2="29"
+                  stroke="hsl(var(--muted-foreground) / 0.45)"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
+                <line
+                  x1="25"
+                  y1="38"
+                  x2="39"
+                  y2="38"
+                  stroke="hsl(var(--muted-foreground) / 0.35)"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
                 <path
                   d="M42 44a5 5 0 0 1 5-5h23a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5h-2v6l-7-6H47a5 5 0 0 1-5-5V44Z"
                   fill="hsl(var(--card))"
@@ -715,7 +739,7 @@ function FeedbackTriageWorkspace({ sessionKey }: Readonly<{ sessionKey: string }
               </svg>
             }
             title="暂无反馈记录"
-            description="复核问答反馈，转为 Golden 回归评测用例。"
+            description="复核问答反馈，将用例加入回归评测集。"
             actions={
               <>
                 <Button asChild className="bg-accent text-accent-foreground hover:bg-accent/90">
@@ -727,11 +751,11 @@ function FeedbackTriageWorkspace({ sessionKey }: Readonly<{ sessionKey: string }
                 </Button>
               </>
             }
-            stepsHeading="质检反哺闭环"
+            stepsHeading="处理反馈"
             steps={[
               { index: '01', title: '问答采集', description: '收集问答点赞、点踩与期望回答' },
               { index: '02', title: '复核归因', description: '核对原回答、引用来源与问题类型' },
-              { index: '03', title: '回归反哺', description: '转为 Golden 回归评测用例' },
+              { index: '03', title: '回归评测集', description: '将复核后的用例加入回归评测集' },
             ]}
             shortcutsHeading="常用入口"
             shortcuts={[
@@ -739,7 +763,7 @@ function FeedbackTriageWorkspace({ sessionKey }: Readonly<{ sessionKey: string }
                 key: 'candidates',
                 icon: <TestTube2 />,
                 title: '反哺候选',
-                description: '查看困难负样本、训练三元组与规则候选',
+                description: '查看反馈生成的候选并复核',
                 ariaLabel: '打开反哺候选列表',
                 ariaExpanded: candidatesOpen,
                 onClick: () => setCandidatesOpen(true),
@@ -876,17 +900,19 @@ function FeedbackTriageWorkspace({ sessionKey }: Readonly<{ sessionKey: string }
                 )}
               </div>
               {query.isError && (
-                <div className={styles.queueError} role="alert">
-                  <AlertCircle />
-                  <span>反馈加载失败</span>
-                  <Button variant="ghost" onClick={() => void query.refetch()}>
-                    重试
-                  </Button>
-                  <details>
+                <Alert variant="destructive">
+                  <AlertCircle className="size-4" />
+                  <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">反馈加载失败</span>
+                    <Button variant="ghost" onClick={() => void query.refetch()}>
+                      重试
+                    </Button>
+                  </AlertDescription>
+                  <details className="text-xs break-words">
                     <summary>错误详情</summary>
                     {formatApiError(query.error, '请稍后重试')}
                   </details>
-                </div>
+                </Alert>
               )}
               <div className={styles.queueList} ref={queueScroll} aria-busy={query.isFetching}>
                 {waitingForNetwork ? (
@@ -999,26 +1025,17 @@ function FeedbackTriageWorkspace({ sessionKey }: Readonly<{ sessionKey: string }
                 onArchive={() => void runAction(selected, 'archive')}
                 onCreate={() => void runAction(selected, 'case')}
               />
-            ) : (
+            ) : query.isError ? (
               <div className={styles.emptyReader}>
-                {query.isError ? (
-                  <>
-                    <AlertCircle />
-                    <h2>暂时无法读取反馈</h2>
-                    <p>可在左侧重试。</p>
-                  </>
-                ) : (
-                  <>
-                    <Inbox />
-                    <h2>{items?.length ? '没有匹配的反馈' : '暂无反馈'}</h2>
-                    <p>{items?.length ? '调整左侧筛选后再查看。' : '暂无用户反馈。'}</p>
-                    {activeFilters && (
-                      <Button variant="outline" onClick={clearFilters}>
-                        清除筛选
-                      </Button>
-                    )}
-                  </>
-                )}
+                <AlertCircle />
+                <h2>暂时无法读取反馈</h2>
+                <p>可在左侧重试。</p>
+              </div>
+            ) : items?.length ? null : (
+              <div className={styles.emptyReader}>
+                <Inbox />
+                <h2>暂无反馈</h2>
+                <p>暂无用户反馈。</p>
               </div>
             )}
           </div>

@@ -10,6 +10,7 @@ import { IconButton } from './icon-button'
 import { SearchInput } from './search-input'
 import { Switch } from './switch'
 import { TagInput } from './tag-input'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs'
 
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
@@ -43,6 +44,39 @@ afterEach(() => {
   act(() => root.unmount())
   container.remove()
   vi.restoreAllMocks()
+})
+
+describe('Tabs shared variants', () => {
+  it.each(['default', 'underline'] as const)('preserves selection and panels with the %s variant', (variant) => {
+    render(
+      <Tabs defaultValue="first">
+        <TabsList variant={variant} aria-label="views">
+          <TabsTrigger value="first">First</TabsTrigger>
+          <TabsTrigger value="second">Second</TabsTrigger>
+        </TabsList>
+        <TabsContent value="first">First panel</TabsContent>
+        <TabsContent value="second">Second panel</TabsContent>
+      </Tabs>,
+    )
+    const list = container.querySelector('[role="tablist"]')!
+    expect(list.getAttribute('data-variant')).toBe(variant)
+    expect(list.hasAttribute('variant')).toBe(false)
+    const second = container.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1]
+    act(() => second.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })))
+    expect(second.getAttribute('aria-selected')).toBe('true')
+    expect(container.querySelector('[role="tabpanel"][data-state="active"]')?.textContent).toBe('Second panel')
+  })
+
+  it('keeps the existing segmented variant when no variant is supplied', () => {
+    render(
+      <Tabs defaultValue="first">
+        <TabsList>
+          <TabsTrigger value="first">First</TabsTrigger>
+        </TabsList>
+      </Tabs>,
+    )
+    expect(container.querySelector('[role="tablist"]')?.getAttribute('data-variant')).toBe('default')
+  })
 })
 
 describe('Switch event and state ownership', () => {

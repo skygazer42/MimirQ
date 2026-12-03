@@ -202,7 +202,7 @@ export function GraphMinimap({
     <button
       type="button"
       className={cn(
-        'block cursor-pointer rounded-xl border border-border/50 bg-card/60 shadow-sm backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+        'block cursor-pointer rounded-lg border border-border/60 bg-card shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         className,
       )}
       onClick={handleClick}

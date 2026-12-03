@@ -3,7 +3,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { ChevronDown, RefreshCw, Save } from '@/components/icons'
+import { AlertCircle, ChevronDown, RefreshCw, Save } from '@/components/icons'
 
 import type { PromptTemplate } from '@/lib/api/prompts'
 import { settingsApi } from '@/lib/api/settings'
@@ -11,6 +11,7 @@ import { formatApiError } from '@/lib/api-errors'
 import { getAuthSessionKey } from '@/lib/auth-storage'
 import { queryKeys } from '@/lib/query-keys'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
@@ -98,12 +99,17 @@ export function KgExtractPromptSettings({ templates }: Readonly<KgExtractPromptS
       </CardHeader>
       <CardContent className="space-y-3 p-3">
         {settingsQuery.isError && (
-          <div className="flex items-center justify-between gap-2" role="alert">
-            <p className="text-xs text-destructive">{formatApiError(settingsQuery.error, '读取 KG 配置失败')}</p>
-            <Button type="button" variant="outline" size="sm" onClick={() => void settingsQuery.refetch()}>
-              重试
-            </Button>
-          </div>
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-xs">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                {formatApiError(settingsQuery.error, '读取 KG 配置失败')}
+              </span>
+              <Button type="button" variant="outline" size="sm" onClick={() => void settingsQuery.refetch()}>
+                重试
+              </Button>
+            </AlertDescription>
+          </Alert>
         )}
         {draft === undefined ? (
           loading ? (

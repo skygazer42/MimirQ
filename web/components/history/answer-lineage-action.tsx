@@ -2,8 +2,9 @@
 
 import { useState, useSyncExternalStore } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { GitBranch, Loader2 } from '@/components/icons'
+import { AlertCircle, GitBranch, Loader2 } from '@/components/icons'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -79,9 +80,12 @@ function AnswerLineageDetails({ requestId }: AnswerLineageActionProps) {
         </p>
       )}
       {lineageQuery.isError && !reading && (
-        <p role="alert" className="text-sm text-destructive">
-          {formatApiError(lineageQuery.error, '加载答案血缘失败')}
-        </p>
+        <Alert variant="destructive" className="shrink-0">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="break-words">
+            {formatApiError(lineageQuery.error, '加载答案血缘失败')}
+          </AlertDescription>
+        </Alert>
       )}
       {lineageQuery.isSuccess && !reading && lineage === null && (
         <p className="text-sm text-muted-foreground">该回答暂无血缘数据。</p>

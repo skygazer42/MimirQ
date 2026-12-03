@@ -28,7 +28,7 @@ export function OntologyInspector({ controller: c }: { controller: OntologyContr
       <section className={styles.inspectorSection}>
         <div className={styles.objectIdentity} data-asset={c.category}>
           <span className={styles.iconTray} aria-hidden="true">
-            <Box />
+            <Box appearance="color" />
           </span>
           <strong>{current?.label || '尚未选择资产'}</strong>
           <span>{assetCategories.find((item) => item.id === c.category)!.label}</span>
@@ -64,65 +64,67 @@ export function OntologyInspector({ controller: c }: { controller: OntologyContr
           </label>
         )}
       </section>
-      <section className={styles.inspectorSection} aria-label="关联函数">
-        <div className={styles.sectionHeading}>
-          <h3>关联函数</h3>
-          <span>{links.functions.length}</span>
-        </div>
-        {links.functions.map(([id, item]) => (
-          <button
-            key={id}
-            className={styles.inspectorLink}
-            data-asset="functions"
-            onClick={() => c.chooseAsset('functions', id)}
-          >
-            <span className={styles.iconTray} aria-hidden="true">
-              <Braces />
-            </span>
-            <span className={styles.linkContent}>
-              {item.label || id}
-              <small>依赖指标 · {item.metric}</small>
-            </span>
-            <ChevronRight aria-hidden="true" />
-          </button>
-        ))}
-        {!links.functions.length && <p className={styles.help}>暂无关联函数</p>}
-      </section>
-      <section className={styles.inspectorSection} aria-label="关联动作">
-        <div className={styles.sectionHeading}>
-          <h3>关联动作</h3>
-          <span>{links.actions.length}</span>
-        </div>
-        {links.actions.map(([id, item]) => (
-          <button
-            key={id}
-            className={styles.inspectorLink}
-            data-asset="actions"
-            onClick={() => c.chooseAsset('actions', id)}
-          >
-            <span className={styles.iconTray} aria-hidden="true">
-              <Zap />
-            </span>
-            <span className={styles.linkContent}>
-              {item.label || id}
-              <small>
-                {item.target}
-                {item.approval_required && (
-                  <>
-                    {' '}
-                    ·{' '}
-                    <span className={styles.semanticBadge} data-approval="true">
-                      需审批
-                    </span>
-                  </>
-                )}
-              </small>
-            </span>
-            <ChevronRight aria-hidden="true" />
-          </button>
-        ))}
-        {!links.actions.length && <p className={styles.help}>暂无关联动作</p>}
-      </section>
+      {links.functions.length > 0 ? (
+        <section className={styles.inspectorSection} aria-label="关联函数">
+          <div className={styles.sectionHeading}>
+            <h3>关联函数</h3>
+            <span>{links.functions.length}</span>
+          </div>
+          {links.functions.map(([id, item]) => (
+            <button
+              key={id}
+              className={styles.inspectorLink}
+              data-asset="functions"
+              onClick={() => c.chooseAsset('functions', id)}
+            >
+              <span className={styles.iconTray} aria-hidden="true">
+                <Braces appearance="color" />
+              </span>
+              <span className={styles.linkContent}>
+                {item.label || id}
+                <small>依赖指标 · {item.metric}</small>
+              </span>
+              <ChevronRight aria-hidden="true" />
+            </button>
+          ))}
+        </section>
+      ) : null}
+      {links.actions.length > 0 ? (
+        <section className={styles.inspectorSection} aria-label="关联动作">
+          <div className={styles.sectionHeading}>
+            <h3>关联动作</h3>
+            <span>{links.actions.length}</span>
+          </div>
+          {links.actions.map(([id, item]) => (
+            <button
+              key={id}
+              className={styles.inspectorLink}
+              data-asset="actions"
+              onClick={() => c.chooseAsset('actions', id)}
+            >
+              <span className={styles.iconTray} aria-hidden="true">
+                <Zap appearance="color" />
+              </span>
+              <span className={styles.linkContent}>
+                {item.label || id}
+                <small>
+                  {item.target}
+                  {item.approval_required && (
+                    <>
+                      {' '}
+                      ·{' '}
+                      <span className={styles.semanticBadge} data-approval="true">
+                        需审批
+                      </span>
+                    </>
+                  )}
+                </small>
+              </span>
+              <ChevronRight aria-hidden="true" />
+            </button>
+          ))}
+        </section>
+      ) : null}
       <section className={styles.inspectorSection} aria-label="建模与绑定就绪度">
         <div className={styles.sectionHeading}>
           <h3>建模与绑定就绪度</h3>

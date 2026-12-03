@@ -23,8 +23,10 @@ import {
   RefreshCw,
   Trash2,
   X,
+  AlertCircle,
 } from '@/components/icons'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { WorkspaceNotice } from '@/components/ui/operational-workspace'
@@ -210,9 +212,10 @@ function GraphNodeKgDetail({
     aliasContent = <div className="text-[11px] text-muted-foreground">Loading...</div>
   } else if (entityAliasesError !== null) {
     aliasContent = (
-      <div role="alert" className="text-[11px] text-destructive">
-        {entityAliasesError}
-      </div>
+      <Alert variant="destructive">
+        <AlertCircle className="size-4" />
+        <AlertDescription className="text-[11px] break-words">{entityAliasesError}</AlertDescription>
+      </Alert>
     )
   } else if (entityAliases.length === 0) {
     aliasContent = <div className="text-[11px] text-muted-foreground">No aliases</div>
@@ -246,9 +249,10 @@ function GraphNodeKgDetail({
     aliasSuggestionsContent = <div className="text-[11px] text-muted-foreground">Loading...</div>
   } else if (aliasSuggestionsError !== null) {
     aliasSuggestionsContent = (
-      <div role="alert" className="text-[11px] text-destructive">
-        {aliasSuggestionsError}
-      </div>
+      <Alert variant="destructive">
+        <AlertCircle className="size-4" />
+        <AlertDescription className="text-[11px] break-words">{aliasSuggestionsError}</AlertDescription>
+      </Alert>
     )
   } else if (aliasSuggestions.length === 0) {
     aliasSuggestionsContent = <div className="text-[11px] text-muted-foreground">No suggestions</div>
@@ -278,7 +282,7 @@ function GraphNodeKgDetail({
   return (
     <div className="space-y-2.5">
       <div className={styles.evidenceCard}>
-        <div className={styles.inspectorSectionLabel}>Recent Events</div>
+        <div className={styles.inspectorSectionLabel}>最近事件</div>
         <div className="space-y-1.5">
           {entityDetail.events.slice(0, 6).map((ev) => (
             <div key={ev.id}>
@@ -292,7 +296,7 @@ function GraphNodeKgDetail({
       </div>
 
       <div className={styles.propertyCard}>
-        <div className={styles.inspectorSectionLabel}>Top Neighbors</div>
+        <div className={styles.inspectorSectionLabel}>关联节点</div>
         <div className="space-y-1.5">
           {entityDetail.neighbors.slice(0, 8).map((neighbor) => (
             <div key={neighbor.entity_id} className="flex items-center justify-between gap-2 text-[11px]">

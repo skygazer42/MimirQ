@@ -44,6 +44,41 @@ type GraphNodeDatum = GraphNodeLike & {
   fz?: number | null
 }
 
+type GraphForceNode = {
+  x?: number
+  y?: number
+  vx?: number
+  vy?: number
+  fx?: number
+  fy?: number
+}
+
+type GraphConvergenceForce = ((alpha: number) => void) & {
+  initialize: (nodes: GraphForceNode[]) => void
+}
+
+function createGraphConvergenceForce(strength: number): GraphConvergenceForce {
+  let nodes: GraphForceNode[] = []
+  const force = ((alpha: number) => {
+    for (const node of nodes) {
+      if (node.fx === undefined && typeof node.x === 'number' && Number.isFinite(node.x)) {
+        node.vx = (node.vx ?? 0) - node.x * strength * alpha
+      }
+      if (node.fy === undefined && typeof node.y === 'number' && Number.isFinite(node.y)) {
+        node.vy = (node.vy ?? 0) - node.y * strength * alpha
+      }
+    }
+  }) as GraphConvergenceForce
+  force.initialize = (nextNodes) => {
+    nodes = nextNodes
+  }
+  return force
+}
+
+function graphFitPadding(width: number, height: number) {
+  return Math.max(28, Math.min(84, width * 0.16, height * 0.12))
+}
+
 type GraphLinkDatum = GraphLinkLike & {
   source: GraphEndpointRef | GraphNodeDatum
   target: GraphEndpointRef | GraphNodeDatum
@@ -70,6 +105,7 @@ type GraphCanvasPalette = {
   edgeLabelText: string
   labelDim: string
   labelFill: string
+  labelStroke: string
 }
 
 type LinkLabelRenderState = {
@@ -107,6 +143,11 @@ type GraphNodeRenderState = {
   emphasis: boolean
   isDark: boolean
   globalScale: number
+}
+
+type DiagramNodeLabel = {
+  state: GraphNodeRenderState
+  radius: number
 }
 
 function graphDisplayString(value: unknown): string {
@@ -556,6 +597,133 @@ function shouldShowNodeLabel(
   return state.degree >= 7 && state.globalScale > 1.02
 }
 
+function diagramGlyphInk(state: GraphNodeRenderState) {
+  if (!state.isSelected) return state.color
+  const rgb = parseColorToRgb(state.color)
+  if (!rgb) return state.isDark ? '#0f172a' : '#ffffff'
+  const luminance = (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 255
+  return luminance > 0.56 ? '#172033' : '#ffffff'
+}
+
+function drawDiagramNodeGlyph(ctx: CanvasRenderingContext2D, state: GraphNodeRenderState, size: number) {
+  const glyphScale = (size * 0.62) / 24
+  const ink = diagramGlyphInk(state)
+
+  ctx.save()
+  ctx.translate(state.nx, state.ny)
+  ctx.scale(glyphScale, glyphScale)
+  ctx.translate(-12, -12)
+  ctx.fillStyle = ink
+  ctx.strokeStyle = ink
+
+  if (graphNodeKind(state.node) === 'event') {
+    ctx.beginPath()
+    ctx.moveTo(2.5, 12)
+    ctx.lineTo(7, 12)
+    ctx.lineTo(10, 5)
+    ctx.lineTo(14.5, 19)
+    ctx.lineTo(17, 12)
+    ctx.lineTo(21.5, 12)
+    ctx.lineWidth = 2.1
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.stroke()
+  } else {
+    ctx.beginPath()
+    ctx.moveTo(3.1, 6.6)
+    ctx.lineTo(12, 2.5)
+    ctx.lineTo(20.9, 6.6)
+    ctx.lineTo(12, 11.5)
+    ctx.closePath()
+    ctx.moveTo(2.5, 8.5)
+    ctx.lineTo(11.1, 13.3)
+    ctx.lineTo(11.1, 21.5)
+    ctx.lineTo(2.5, 16.7)
+    ctx.closePath()
+    ctx.moveTo(12.9, 13.3)
+    ctx.lineTo(21.5, 8.5)
+    ctx.lineTo(21.5, 16.7)
+    ctx.lineTo(12.9, 21.5)
+    ctx.closePath()
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
+function drawDiagramNode(ctx: CanvasRenderingContext2D, state: GraphNodeRenderState) {
+  const scale = Math.max(state.globalScale, 0.1)
+  const size = 22 / Math.sqrt(Math.max(scale, 0.35))
+  const halfSize = size / 2
+  const surface = state.isDark ? '#111827' : '#fffef9'
+
+  ctx.save()
+  ctx.globalAlpha = state.isDimmed ? 0.4 : 1
+  traceRoundRect(ctx, state.nx - halfSize, state.ny - halfSize, size, size, size * 0.27)
+  ctx.fillStyle = state.isSelected ? state.color : mixHexColors(state.color, surface, state.isDark ? 0.7 : 0.8)
+  ctx.fill()
+  ctx.strokeStyle = nodeStrokeStyle({
+    isPathNode: state.isPathNode,
+    color: state.color,
+    isSelected: state.isSelected,
+    isHighlighted: state.isHighlighted,
+    isHovered: state.isHovered,
+    isDark: state.isDark,
+  })
+  ctx.lineWidth = nodeStrokeWidth(state.isSelected, state.isHighlighted, state.isHovered, state.globalScale)
+  ctx.stroke()
+  drawDiagramNodeGlyph(ctx, state, size)
+  ctx.restore()
+
+  return halfSize
+}
+
+function drawDiagramNodeLabels(
+  ctx: CanvasRenderingContext2D,
+  labels: DiagramNodeLabel[],
+  globalScale: number,
+  canvasColors: GraphCanvasPalette,
+) {
+  const scale = Math.max(globalScale, 0.1)
+  const occupied: Array<{ left: number; right: number; top: number; bottom: number }> = []
+  const ordered = [...labels].sort(
+    (a, b) =>
+      Number(b.state.isSelected) - Number(a.state.isSelected) ||
+      Number(b.state.isHovered) - Number(a.state.isHovered) ||
+      Number(b.state.emphasis) - Number(a.state.emphasis) ||
+      b.state.degree - a.state.degree,
+  )
+
+  ctx.save()
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'top'
+  ctx.lineJoin = 'round'
+  for (const { state, radius } of ordered) {
+    const fontSize = (state.isSelected ? 13 : 12) / scale
+    ctx.font = `${state.isSelected ? 600 : 500} ${fontSize}px "Ragvia Manrope", "Ragvia Sans SC", sans-serif`
+    const labelY = state.ny + radius + 6 / scale
+    const halfWidth = ctx.measureText(state.label).width / 2
+    const bounds = {
+      left: state.nx - halfWidth - 2 / scale,
+      right: state.nx + halfWidth + 2 / scale,
+      top: labelY - 2 / scale,
+      bottom: labelY + fontSize + 3 / scale,
+    }
+    const overlaps = occupied.some(
+      (rect) =>
+        bounds.left < rect.right && bounds.right > rect.left && bounds.top < rect.bottom && bounds.bottom > rect.top,
+    )
+    if (overlaps && !state.emphasis) continue
+
+    occupied.push(bounds)
+    ctx.lineWidth = 4 / scale
+    ctx.strokeStyle = canvasColors.labelStroke
+    ctx.strokeText(state.label, state.nx, labelY)
+    ctx.fillStyle = state.isDimmed ? canvasColors.labelDim : canvasColors.labelFill
+    ctx.fillText(state.label, state.nx, labelY)
+  }
+  ctx.restore()
+}
+
 function drawNodeLabel({
   ctx,
   state,
@@ -909,6 +1077,7 @@ export const GraphViewer = forwardRef<GraphViewerRef, GraphViewerProps>(function
   const viewportLodFrameRef = useRef<number | null>(null)
   const viewportLodTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendingViewportLodRef = useRef<GraphViewportLod | null>(null)
+  const diagramLabelsRef = useRef<DiagramNodeLabel[]>([])
   const { resolvedTheme } = useTheme()
   const isDark = resolvedTheme === 'dark'
   const canvasColors = useMemo(() => {
@@ -995,8 +1164,9 @@ export const GraphViewer = forwardRef<GraphViewerRef, GraphViewerProps>(function
   const edgeLabelScale = isLargeGraph ? 2.5 : 2
   const nodeRelSize = isLargeGraph ? 4 : 6
   const arrowLength = isLargeGraph ? 0 : 3.5
-  const cooldownTicks = isLargeGraph ? 50 : 100
+  const cooldownTicks = isLargeGraph ? 50 : appearance === 'diagram' ? 180 : 100
   const cooldownTime = isLargeGraph ? 4000 : 8000
+  const showDiagramLabels = sanitizedData.nodes.length <= 80
   const graphRenderResetKey = `${sanitizedData.nodes.length}:${sanitizedData.links.length}:${layoutMode}`
   const fitRequest = useMemo(
     () => ({ width, height, layoutMode, data: sanitizedData }),
@@ -1005,8 +1175,22 @@ export const GraphViewer = forwardRef<GraphViewerRef, GraphViewerProps>(function
   const [fittedView, setFittedView] = useState<typeof fitRequest | null>(null)
   const fittedViewRef = useRef<typeof fitRequest | null>(null)
   useEffect(() => {
-    if (appearance === 'diagram') fgRef.current?.d3ReheatSimulation?.()
-  }, [appearance, fitRequest])
+    const graph = fgRef.current
+    if (appearance !== 'diagram' || !graph) return
+
+    graph.d3Force(
+      'convergence',
+      layoutMode === 'force' ? createGraphConvergenceForce(isLargeGraph ? 0.008 : 0.05) : null,
+    )
+    if (layoutMode === 'force') {
+      graph
+        .d3Force('charge')
+        ?.strength?.(isLargeGraph ? -45 : -85)
+        .distanceMax?.(700)
+      graph.d3Force('link')?.distance?.(isLargeGraph ? 48 : 82)
+    }
+    graph.d3ReheatSimulation?.()
+  }, [appearance, fitRequest, isLargeGraph, layoutMode, mounted])
   const graphCursor = graphCursorStyle(isCanvasPanning, hoveredNodeId, hoveredLinkId)
   const viewportPinnedNodeIds = useMemo(() => {
     const pinned = new Set<string>(highlightedNodeIds)
@@ -1177,7 +1361,7 @@ export const GraphViewer = forwardRef<GraphViewerRef, GraphViewerProps>(function
     },
     zoomToFit: () => {
       if (fgRef.current) {
-        fgRef.current.zoomToFit(400, 20)
+        fgRef.current.zoomToFit(400, appearance === 'diagram' ? graphFitPadding(width, height) : 20)
       }
     },
     focusNode: (nodeId: string) => {
@@ -1428,7 +1612,7 @@ export const GraphViewer = forwardRef<GraphViewerRef, GraphViewerProps>(function
                   width > 0 &&
                   height > 0
                 ) {
-                  graph.zoomToFit(0, Math.min(70, width * 0.12, height * 0.12))
+                  graph.zoomToFit(0, graphFitPadding(width, height))
                   fittedViewRef.current = fitRequest
                   setFittedView(fitRequest)
                 }
@@ -1460,6 +1644,12 @@ export const GraphViewer = forwardRef<GraphViewerRef, GraphViewerProps>(function
                 node.fx = node.x
                 node.fy = node.y
               }}
+              onRenderFramePre={() => {
+                diagramLabelsRef.current.length = 0
+              }}
+              onRenderFramePost={(ctx: CanvasRenderingContext2D, globalScale: number) => {
+                drawDiagramNodeLabels(ctx, diagramLabelsRef.current, globalScale, canvasColors)
+              }}
 
               // Custom Node Painting
               nodeCanvasObject={(node: GraphNodeDatum, ctx: CanvasRenderingContext2D, globalScale: number) => {
@@ -1478,45 +1668,14 @@ export const GraphViewer = forwardRef<GraphViewerRef, GraphViewerProps>(function
                   degree,
                 })
                 if (appearance === 'diagram') {
-                  const scale = Math.max(globalScale, 0.1)
-                  const radius = (state.isSelected ? 17 : 11) / Math.sqrt(Math.max(scale, 0.35))
-                  ctx.save()
-                  ctx.globalAlpha = state.isDimmed ? 0.4 : 1
-                  if (state.isSelected) {
-                    ctx.beginPath()
-                    ctx.arc(state.nx, state.ny, radius + 5 / scale, 0, 2 * Math.PI)
-                    ctx.fillStyle = withAlpha(state.color, 0.08)
-                    ctx.fill()
-                    ctx.strokeStyle = withAlpha(state.color, 0.4)
-                    ctx.lineWidth = 1 / scale
-                    ctx.stroke()
+                  const radius = drawDiagramNode(ctx, state)
+                  const showLabel =
+                    state.emphasis ||
+                    (showDiagramLabels && !state.isDimmed && state.globalScale >= 0.65) ||
+                    shouldShowNodeLabel(state, viewportLodTier, isLargeGraph)
+                  if (showLabel) {
+                    diagramLabelsRef.current.push({ state, radius })
                   }
-                  ctx.beginPath()
-                  ctx.arc(state.nx, state.ny, radius, 0, 2 * Math.PI)
-                  ctx.fillStyle = state.isSelected ? state.color : withAlpha(state.color, state.isDark ? 0.2 : 0.1)
-                  ctx.fill()
-                  ctx.strokeStyle = state.color
-                  ctx.lineWidth = (state.isHovered ? 2 : 1.3) / scale
-                  ctx.stroke()
-                  ctx.beginPath()
-                  ctx.arc(state.nx, state.ny, 2.4 / scale, 0, 2 * Math.PI)
-                  ctx.fillStyle = state.isSelected ? '#ffffff' : state.color
-                  ctx.fill()
-                  ctx.globalAlpha = 1
-                  if (!shouldShowNodeLabel(state, viewportLodTier, isLargeGraph)) {
-                    ctx.restore()
-                    return
-                  }
-                  ctx.font = `${state.isSelected ? 600 : 450} ${(state.isSelected ? 14 : 13) / scale}px "Ragvia Manrope", "Ragvia Sans SC", sans-serif`
-                  ctx.textAlign = 'center'
-                  ctx.textBaseline = 'top'
-                  ctx.lineJoin = 'round'
-                  ctx.lineWidth = 4 / scale
-                  ctx.strokeStyle = canvasColors.labelStroke
-                  ctx.strokeText(state.label, state.nx, state.ny + radius + 7 / scale)
-                  ctx.fillStyle = state.isDimmed ? canvasColors.labelDim : canvasColors.labelFill
-                  ctx.fillText(state.label, state.nx, state.ny + radius + 7 / scale)
-                  ctx.restore()
                   return
                 }
                 drawGraphNode({
@@ -1548,7 +1707,7 @@ export const GraphViewer = forwardRef<GraphViewerRef, GraphViewerProps>(function
                 LOD {viewportLod.tier} · 隐藏 {viewportLod.hiddenNodeCount} 节点 / {viewportLod.hiddenLinkCount} 连线
               </div>
             ) : null}
-            {showMinimap && !isLargeGraph && sanitizedData.nodes.length > 0 && (
+            {showMinimap && !isLargeGraph && width >= 640 && sanitizedData.nodes.length > 0 && (
               <div className="absolute bottom-24 right-6 z-10">
                 <GraphMinimap
                   graphRef={fgRef}
@@ -1556,6 +1715,8 @@ export const GraphViewer = forwardRef<GraphViewerRef, GraphViewerProps>(function
                   graphWidth={width}
                   graphHeight={height}
                   isDark={isDark}
+                  width={128}
+                  height={88}
                 />
               </div>
             )}

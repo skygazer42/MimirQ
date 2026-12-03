@@ -101,7 +101,7 @@ function citation(extra: Partial<Citation> = {}): Citation {
   }
 }
 
-function mount(message = assistant(), variant: 'default' | 'minimal' = 'default') {
+function mount(message = assistant(), variant: 'default' | 'minimal' | 'history' = 'default') {
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
@@ -144,6 +144,40 @@ afterEach(() => {
 })
 
 describe('message rendering contracts', () => {
+  it('previews three history sources and expands every original citation with format icons', () => {
+    const citations = ['台账.xlsx', '说明.md', '合同.pdf', '补充.pdf'].map((name, index) =>
+      citation({ document_name: name, document_id: `document-${index}`, chunk_id: `chunk-${index}` }),
+    )
+    const { container } = mount(
+      assistant({
+        citations,
+        message_metadata: { claim_evidence: [{ claim: '结论', evidence: [] }] },
+      }),
+      'history',
+    )
+    const sources = container.querySelector('[aria-label="引用来源"]')!
+    expect(sources.querySelectorAll('button:not([aria-expanded])')).toHaveLength(3)
+    for (const icon of ['file-spreadsheet', 'file-markdown', 'file-pdf']) {
+      expect(sources.querySelector(`[data-platform-icon="${icon}"]`)).not.toBeNull()
+    }
+    expect(container.textContent).toContain('1 条结论证据')
+    act(() => button(sources, '查看全部 4 条来源').click())
+    expect(sources.querySelectorAll('button:not([aria-expanded])')).toHaveLength(4)
+    act(() => sources.querySelectorAll<HTMLButtonElement>('button:not([aria-expanded])')[3].click())
+    expect(boundary.openDocument).toHaveBeenCalledWith(
+      'document-3',
+      'chunk-3',
+      { start: 12, end: 22 },
+      expect.anything(),
+    )
+    act(() => button(sources, '收起').click())
+    expect(sources.querySelectorAll('button:not([aria-expanded])')).toHaveLength(3)
+  })
+
+  it('does not add a source disclosure for at most three citations', () => {
+    const { container } = mount(assistant({ citations: [citation()] }), 'history')
+    expect(container.querySelector('[aria-label="引用来源"] button[aria-expanded]')).toBeNull()
+  })
   it('keeps past processing events out of the completed summary without losing the log', () => {
     const step = '找到 0 条相关参考，正在整理回答...'
     const { container } = mount(assistant({ steps: [step] }))

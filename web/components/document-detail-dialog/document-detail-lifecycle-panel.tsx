@@ -3,7 +3,8 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
 
-import { Calendar, Pencil } from '@/components/icons'
+import { AlertCircle, Calendar, Pencil } from '@/components/icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -130,7 +131,6 @@ export function DocumentDetailLifecyclePanel({
           </div>
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-foreground">{t('lifecycle.title')}</h3>
-            <p className="text-xs text-muted-foreground">{t('lifecycle.description')}</p>
           </div>
         </div>
         {editor === null ? (
@@ -162,25 +162,30 @@ export function DocumentDetailLifecyclePanel({
         </p>
       ) : null}
       {loadError !== null ? (
-        <div className="mt-3 space-y-2">
-          <p role="alert" className="break-words text-sm text-destructive">
-            {loadError}
-          </p>
-          <Button type="button" variant="outline" size="sm" onClick={onRetry} disabled={loading}>
-            {t('lifecycle.retry')}
-          </Button>
+        <div className="mt-3">
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{loadError}</span>
+              <Button type="button" variant="outline" size="sm" onClick={onRetry} disabled={loading}>
+                {t('lifecycle.retry')}
+              </Button>
+            </AlertDescription>
+          </Alert>
         </div>
       ) : null}
       {editor === null ? (
         <dl className="mt-4 space-y-1.5">
-          {rows.map(({ key, label, value, title }) => (
-            <div key={key} className="flex items-start justify-between gap-3 text-xs">
-              <dt className="shrink-0 text-muted-foreground">{label}</dt>
-              <dd className="min-w-0 break-words text-right text-foreground" title={title}>
-                {value === null || value === undefined ? t('lifecycle.notProvided') : value}
-              </dd>
-            </div>
-          ))}
+          {rows.map(({ key, label, value, title }) =>
+            value === null || value === undefined ? null : (
+              <div key={key} className="flex items-start justify-between gap-3 text-xs">
+                <dt className="shrink-0 text-muted-foreground">{label}</dt>
+                <dd className="min-w-0 break-words text-right text-foreground" title={title}>
+                  {value}
+                </dd>
+              </div>
+            ),
+          )}
         </dl>
       ) : (
         <form id={formId} onSubmit={save} className="mt-4 space-y-3">
@@ -255,14 +260,16 @@ export function DocumentDetailLifecyclePanel({
             </div>
           </fieldset>
           {validationKey !== null ? (
-            <p role="alert" className="break-words text-sm text-destructive">
-              {t(validationKey)}
-            </p>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="break-words">{t(validationKey)}</AlertDescription>
+            </Alert>
           ) : null}
           {editor.error !== null ? (
-            <p role="alert" className="break-words text-sm text-destructive">
-              {editor.error}
-            </p>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="break-words">{editor.error}</AlertDescription>
+            </Alert>
           ) : null}
         </form>
       )}

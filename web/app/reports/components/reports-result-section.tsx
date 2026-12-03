@@ -1,6 +1,7 @@
 'use client'
 
 import { AlertCircle, CheckCircle2, Database, RefreshCw, Upload } from '@/components/icons'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { LoadingButton } from '@/components/ui/loading-button'
 import { WorkspaceNotice, WorkspaceNoticeStack } from '@/components/ui/operational-workspace'
@@ -77,19 +78,21 @@ export function ReportsResultSection({
     const error = reportErrorMessage ?? datasetsErrorMessage
     if (error !== undefined)
       return (
-        <div className={styles.pageState} role="alert">
-          <AlertCircle />
-          <h2>{reportFailed ? '报告读取失败' : '数据集读取失败'}</h2>
-          <p>{error}</p>
-          <LoadingButton
-            loading={reportFailed ? isFetchingReport : isFetchingDatasets}
-            variant="outline"
-            aria-label={reportFailed ? '重试报告' : '重试数据集'}
-            onClick={reportFailed ? onRetry : onRetryDatasets}
-          >
-            重试
-          </LoadingButton>
-        </div>
+        <Alert variant="destructive" className="my-8">
+          <AlertCircle className="size-4" />
+          <AlertTitle>{reportFailed ? '报告读取失败' : '数据集读取失败'}</AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{error}</span>
+            <LoadingButton
+              loading={reportFailed ? isFetchingReport : isFetchingDatasets}
+              variant="outline"
+              aria-label={reportFailed ? '重试报告' : '重试数据集'}
+              onClick={reportFailed ? onRetry : onRetryDatasets}
+            >
+              重试
+            </LoadingButton>
+          </AlertDescription>
+        </Alert>
       )
     if (reportPaused || datasetsPaused)
       return (

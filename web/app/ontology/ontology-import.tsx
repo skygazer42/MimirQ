@@ -1,8 +1,10 @@
 'use client'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { AlertCircle } from '@/components/icons'
 import type { OntologyController } from './use-ontology-workspace'
 import styles from './ontology.module.css'
 
@@ -32,14 +34,16 @@ export function OntologyAssetScope({ controller: c }: { controller: OntologyCont
         <p className={styles.help}>该知识库没有可选资产</p>
       )}
       {c.datasets.isError && (
-        <p role="alert" className={styles.error}>
-          {c.datasets.error.message}
-        </p>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="break-words">{c.datasets.error.message}</AlertDescription>
+        </Alert>
       )}
       {c.assets.isError && (
-        <p role="alert" className={styles.error}>
-          {c.assets.error.message}
-        </p>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="break-words">{c.assets.error.message}</AlertDescription>
+        </Alert>
       )}
     </div>
   )
@@ -60,9 +64,10 @@ export function OntologyImport({ controller: c }: { controller: OntologyControll
         </DialogHeader>
         <div className={styles.importBody}>
           {c.issue && (
-            <p role="alert" className={styles.error}>
-              {c.issue}
-            </p>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="break-words">{c.issue}</AlertDescription>
+            </Alert>
           )}
           {c.busy && (
             <p role="status" className={styles.help}>

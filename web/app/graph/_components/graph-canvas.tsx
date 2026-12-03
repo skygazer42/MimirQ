@@ -47,6 +47,7 @@ type GraphCanvasProps = Readonly<{
   layoutMode: LayoutMode
   isLoading: boolean
   hasLoadError: boolean
+  hasActiveFilters: boolean
   onNodeClick: (node: GraphNodeLike) => void
   onNodeRightClick: (node: GraphNodeLike, event: MouseEvent) => void
   onLinkClick: (link: GraphLinkLike) => void
@@ -72,6 +73,7 @@ export function GraphCanvas({
   layoutMode,
   isLoading,
   hasLoadError,
+  hasActiveFilters,
   onNodeClick,
   onNodeRightClick,
   onLinkClick,
@@ -145,8 +147,12 @@ export function GraphCanvas({
             <GraphLoadingIndicator message="正在读取图谱…" />
           ) : hasLoadError ? null : (
             <div className={styles.filteredEmpty}>
-              <h2>当前筛选条件下暂无匹配实体</h2>
-              <p>调整实体类型或关系筛选条件，或重新选择图谱范围。</p>
+              <h2>{hasActiveFilters ? '当前筛选条件下暂无匹配实体' : '当前图谱范围暂无实体'}</h2>
+              <p>
+                {hasActiveFilters
+                  ? '调整实体类型或关系筛选条件，或重新选择图谱范围。'
+                  : '选择其他图谱范围，或导入 KG JSON / JSONL。'}
+              </p>
               <div className={styles.filteredEmptyActions}>
                 <Button variant="outline" onClick={onOpenGraphPicker}>
                   选择图谱

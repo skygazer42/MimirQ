@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, ChevronRight, Hash, Loader2, Lock, Plus, RefreshCw, Upload } from '@/components/icons'
 import { toast } from 'sonner'
 import { Link } from '@/i18n/navigation'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { PageTitleIcon } from '@/components/ui/page-title-icon'
 import { SearchInput } from '@/components/ui/search-input'
@@ -323,13 +324,17 @@ export function GovernanceProfilesPage() {
           </div>
           <nav className={styles.directoryScroll} aria-label="配置列表" aria-busy={waiting || activeQuery.isFetching}>
             {activeQuery.isError ? (
-              <div className={styles.listState} role="alert">
-                <AlertCircle />
-                <p>{formatApiError(activeQuery.error, '读取目录失败')}</p>
-                <Button variant="outline" onClick={() => void activeQuery.refetch()}>
-                  重试读取
-                </Button>
-              </div>
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    {formatApiError(activeQuery.error, '读取目录失败')}
+                  </span>
+                  <Button variant="outline" onClick={() => void activeQuery.refetch()}>
+                    重试读取
+                  </Button>
+                </AlertDescription>
+              </Alert>
             ) : waiting ? (
               <div className={styles.listLoading} role="status">
                 <Loader2 className="animate-spin motion-reduce:animate-none" />

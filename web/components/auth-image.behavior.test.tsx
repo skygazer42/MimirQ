@@ -19,7 +19,10 @@ vi.mock('next/image', () => ({
     src: string
     alt: string
     onError?: React.ReactEventHandler<HTMLImageElement>
-  }) => <img src={src} alt={alt} onError={onError} />,
+  }) => {
+    // eslint-disable-next-line @next/next/no-img-element -- The test isolates AuthImage from Next image transport.
+    return <img src={src} alt={alt} onError={onError} />
+  },
 }))
 vi.mock('@/lib/env', () => ({
   API_BASE_URL: 'http://localhost:8000',

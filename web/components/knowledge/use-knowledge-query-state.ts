@@ -1,4 +1,5 @@
 import { coerceOneOf } from '@/lib/one-of'
+import { readDocumentWorkflowContext } from '@/lib/document-workflow-links'
 
 export const DATASET_ALL = '__all__'
 export const TABS = ['documents', 'retrieval'] as const
@@ -38,7 +39,7 @@ function readQueryOption<const T extends readonly string[]>(value: string | null
 
 export function parseKnowledgeQueryState(searchParams: URLSearchParams): KnowledgeQueryState {
   const query = searchParams.get('q')
-  const datasetScope = readQueryTarget(searchParams.get('dataset')) ?? DATASET_ALL
+  const datasetScope = readQueryTarget(readDocumentWorkflowContext(searchParams).datasetId) ?? DATASET_ALL
   const connectorRunId = readQueryTarget(searchParams.get('run'))
 
   return {

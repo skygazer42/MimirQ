@@ -33,6 +33,7 @@ export function GovernanceOpsPanel() {
   const [mode, setMode] = useState<(typeof REVIEW_MODES)[number]['value']>('overdue')
   const [dueWithinDays, setDueWithinDays] = useState('14')
   const [isReading, setIsReading] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
   const [result, setResult] = useState<{ title: string; payload: unknown } | null>(null)
   const reviewRequest = useRef<AbortController | null>(null)
   const reviewWindow = reviewWindowSchema.safeParse(dueWithinDays)
@@ -146,28 +147,21 @@ export function GovernanceOpsPanel() {
         className="mt-3"
         title="切块预设删除"
         impact="不按上方数据集筛选；删除前请确认没有数据集或入库策略继续引用该预设"
-        badge="高级维护"
-        compact
-        tone="neutral"
-        icon="help"
-      >
-        <div className="mt-3 grid gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
-          <Field id={`${fieldId}-preset`} label="切块预设 ID">
-            <Input
-              id={`${fieldId}-preset`}
-              value={presetId}
-              onChange={(event) => setPresetId(event.target.value)}
-              className="h-11 font-mono text-[13px] sm:h-9"
-            />
-          </Field>
+        busy={isDeleting}
+        action={
           <ConfirmDialog
             title="删除切块预设？"
             description={`将删除切块预设 ${targetPresetId}。如果数据集仍引用该预设，后续策略可能需要重新配置。`}
             confirmLabel="确认删除"
             onConfirm={async () => {
-              await chunkPresetApi.delete(targetPresetId)
-              setResult({ title: '删除切块预设', payload: { preset_id: targetPresetId, deleted: true } })
-              toast.success('删除切块预设完成')
+              setIsDeleting(true)
+              try {
+                await chunkPresetApi.delete(targetPresetId)
+                setResult({ title: '删除切块预设', payload: { preset_id: targetPresetId, deleted: true } })
+                toast.success('删除切块预设完成')
+              } finally {
+                setIsDeleting(false)
+              }
             }}
           >
             <Button
@@ -179,10 +173,23 @@ export function GovernanceOpsPanel() {
               删除切块预设
             </Button>
           </ConfirmDialog>
-        </div>
+        }
+      >
+        <Field id={`${fieldId}-preset`} label="切块预设 ID">
+          <Input
+            id={`${fieldId}-preset`}
+            value={presetId}
+            disabled={isDeleting}
+            onChange={(event) => setPresetId(event.target.value)}
+            className="h-11 font-mono text-[13px] sm:h-10"
+          />
+        </Field>
+        {result?.title === '删除切块预设' ? (
+          <OperationResultPanel className="mt-4" title="删除结果" result={result} emptyMessage="尚无删除结果。" />
+        ) : null}
       </DangerZonePanel>
 
-      {result ? (
+      {result?.title === '待复核文档' ? (
         <OperationResultPanel className="mt-3" title="治理运维结果" result={result} emptyMessage="尚无复核结果。" />
       ) : null}
     </section>

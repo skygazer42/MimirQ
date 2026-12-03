@@ -28,7 +28,7 @@ export function isEmptyCollectionOption(option: SelectOption) {
 
 function collectionOptionLabel(option: SelectOption) {
   if (typeof option.count !== 'number') return option.label
-  if (option.count <= 0) return `${option.label}（0 项，暂无数据）`
+  if (option.count <= 0) return `${option.label}（无数据）`
   return `${option.label}（${option.count} 项）`
 }
 

@@ -57,8 +57,8 @@
   height: 26px;
   border: 1px solid hsl(var(--asset-ink) / 0.12);
   border-radius: 7px;
-  color: hsl(var(--asset-ink));
-  background: hsl(var(--asset-ink) / 0.08);
+  color: hsl(var(--icon-ink));
+  background: hsl(var(--surface-2));
 }
 .iconTray svg {
   width: 16px;
@@ -147,8 +147,10 @@
 .workspace select:disabled {
   opacity: 0.5;
 }
-.draftSelect {
-  width: 128px;
+.workspace .draftSelect {
+  width: 260px;
+  min-width: 180px;
+  max-width: 260px;
   flex-shrink: 1;
   text-overflow: ellipsis;
 }
@@ -192,34 +194,10 @@
   border-color: hsl(var(--icon-governance) / 0.16);
 }
 .lifecycleTabs {
-  height: 51px;
-  padding: 0;
+  --tabs-height: auto;
+  align-self: stretch;
   margin: 0 auto;
-  gap: 4px;
-  border-radius: 0;
   flex: none;
-}
-.lifecycleTabs button {
-  height: 51px;
-  min-height: 51px;
-  padding: 0 16px;
-  border-radius: 0;
-  border-bottom: 2px solid transparent;
-  color: hsl(var(--muted-foreground));
-  background: transparent;
-  font-weight: 500;
-  transition:
-    color 140ms ease,
-    background-color 140ms ease;
-}
-.lifecycleTabs button:hover {
-  color: hsl(var(--foreground));
-  background: hsl(var(--foreground) / 0.025);
-}
-.lifecycleTabs button[data-state='active'] {
-  color: hsl(var(--foreground));
-  border-bottom-color: hsl(var(--accent));
-  background: hsl(var(--foreground) / 0.035);
 }
 .headerActions,
 .desktopActions,
@@ -699,28 +677,8 @@
   min-width: 0;
 }
 .detailTabs {
-  display: flex;
-  justify-content: flex-start;
-  gap: 16px;
-  height: 40px;
   width: 100%;
-  padding: 0;
   overflow-x: auto;
-  border-radius: 0;
-  border-bottom: 1px solid hsl(var(--border));
-}
-.detailTabs button {
-  height: 40px;
-  flex: none;
-  padding: 0 3px;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  font-size: 12px;
-  background: transparent;
-}
-.detailTabs button[data-state='active'] {
-  border-bottom-color: hsl(var(--accent));
-  background: transparent;
 }
 .tableScroll {
   min-width: 0;
@@ -775,10 +733,6 @@
   font-family: var(--font-mono);
   font-size: 11px;
   padding-left: 6px;
-}
-.workspace .propertyTable .enumInput:placeholder-shown {
-  border-bottom: 1px dashed hsl(var(--border));
-  border-radius: 0;
 }
 .workspace .propertyTable :is(select, input:not([type='checkbox'])):hover {
   border-color: hsl(var(--input));
@@ -1331,9 +1285,6 @@
   .desktopCode {
     width: 108px;
   }
-  .lifecycleTabs button {
-    padding: 0 12px;
-  }
   .modelCanvas {
     padding-left: 16px;
     padding-right: 16px;
@@ -1394,8 +1345,9 @@
     width: 20px;
     height: 20px;
   }
-  .draftSelect {
+  .workspace .draftSelect {
     width: 124px;
+    min-width: 0;
     max-width: 38vw;
   }
   .headerActions button {
@@ -1414,19 +1366,12 @@
     display: none;
   }
   .lifecycleTabs {
+    --tabs-height: 44px;
     position: absolute;
     left: 0;
     top: 52px;
     width: 100%;
-    height: 44px;
-    justify-content: flex-start;
     padding: 0 12px;
-    border-bottom: 1px solid hsl(var(--border));
-  }
-  .lifecycleTabs button {
-    min-height: 44px;
-    height: 44px;
-    padding: 0 20px;
   }
   .phoneActions {
     display: flex;
@@ -1549,13 +1494,6 @@
   .lineageNode {
     padding: 6px 8px;
   }
-  .detailTabs {
-    gap: 12px;
-    height: 45px;
-  }
-  .detailTabs button {
-    height: 44px;
-  }
   .table {
     min-width: 460px;
   }
@@ -1602,7 +1540,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .lineageNode,
-  .lifecycleTabs button,
   .inspectorLink,
   .categoryButton {
     transition: none;

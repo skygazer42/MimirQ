@@ -176,12 +176,19 @@ const asyncTools = [
 ] as const
 
 describe('focused governance tools', () => {
-  it('keeps an unchecked health ring neutral even when a previous score is supplied', async () => {
+  it('shows one unchecked guide without a score ring or a previous score', async () => {
     const view = renderTool(<QualityChecker content="Alpha source" initialScore={89} onComplete={vi.fn()} />)
     await view.ready
-    expect(view.container.querySelector('[aria-label="尚未检测"]')).not.toBeNull()
+    expect(view.container.querySelector('[aria-label^="数据质量评分"]')).toBeNull()
+    expect(
+      [...view.container.querySelectorAll('strong')].filter((item) => item.textContent === '尚未检测'),
+    ).toHaveLength(1)
     expect(view.container.textContent).not.toContain('89')
-    expect(view.container.textContent).toContain('运行检测后查看结果')
+    expect(view.container.textContent).not.toContain('/ 100')
+    expect(view.container.textContent).toContain('尚未执行质量检测')
+    expect(
+      [...view.container.querySelectorAll('button')].filter((item) => item.textContent === '开始检测'),
+    ).toHaveLength(1)
   })
 
   it('puts actionable issues before collapsed statistics and expands the actual source excerpt', async () => {

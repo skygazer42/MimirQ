@@ -1,15 +1,12 @@
 'use client'
 
-import { DangerZonePanel } from '@/components/settings/danger-zone-panel'
 import { SettingsNumberInput } from '@/components/settings/settings-number-input'
 import { SettingsSwitch } from '@/components/settings/settings-switch'
 import { Input } from '@/components/ui/input'
-import { settingsLayoutTokens, settingsTextTokens } from '@/components/ui/system-page-tokens'
-import { cn } from '@/lib/utils'
-import { Database, EyeOff, Network, Server } from '@/components/icons'
-import type { PlatformIcon } from '@/components/icons'
+import { settingsLayoutTokens } from '@/components/ui/system-page-tokens'
 import type { ReactNode } from 'react'
 import type { CacheConfig, ChatConfig, LangGraphConfig, SafetyConfig } from '@/types/settings'
+import styles from '../settings.module.css'
 
 type RuntimeControlsSectionProps = {
   chat: ChatConfig
@@ -20,36 +17,6 @@ type RuntimeControlsSectionProps = {
   updateSafety: (patch: Partial<SafetyConfig>) => void
   langgraph: LangGraphConfig
   updateLangGraph: (patch: Partial<LangGraphConfig>) => void
-}
-
-function RuntimeGroup({
-  icon: Icon,
-  title,
-  description,
-  action,
-  children,
-}: Readonly<{
-  icon: PlatformIcon
-  title: string
-  description?: string
-  action?: ReactNode
-  children?: ReactNode
-}>) {
-  return (
-    <div className={settingsLayoutTokens.group}>
-      <div className="min-w-0">
-        <h3 className={cn(settingsTextTokens.panelTitle, 'flex items-center gap-2')}>
-          <Icon className={settingsTextTokens.panelTitleIcon} />
-          {title}
-        </h3>
-        {description ? <p className={cn(settingsTextTokens.helpText, 'mt-1')}>{description}</p> : null}
-      </div>
-      <div className="min-w-0 space-y-4">
-        {action ? <div className="flex justify-end">{action}</div> : null}
-        {children}
-      </div>
-    </div>
-  )
 }
 
 function OptionRow({
@@ -66,25 +33,22 @@ function OptionRow({
   label: string
 }>) {
   return (
-    <div className={settingsLayoutTokens.row}>
+    <div className={styles.operationRow}>
       <div className="min-w-0">
-        <div className={settingsTextTokens.panelTitle}>{title}</div>
-        <div className={cn(settingsTextTokens.helpText, 'mt-0.5')}>{description}</div>
+        <h3 className={styles.operationTitle}>{title}</h3>
+        <p className={styles.operationDescription}>{description}</p>
       </div>
       <SettingsSwitch checked={checked} onCheckedChange={onCheckedChange} className="shrink-0" aria-label={label} />
     </div>
   )
 }
 
-function Field({ label, children, hint }: Readonly<{ label: string; children: ReactNode; hint?: string }>) {
+function Field({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
   return (
-    <div className="space-y-1.5">
-      <label className="block space-y-1.5">
-        <span className={cn(settingsTextTokens.fieldLabel, 'block')}>{label}</span>
-        {children}
-      </label>
-      {hint ? <div className={settingsTextTokens.helpText}>{hint}</div> : null}
-    </div>
+    <label className={styles.parameterField}>
+      <span>{label}</span>
+      {children}
+    </label>
   )
 }
 
@@ -102,30 +66,21 @@ export function RuntimeControlsSection({
   const isPiiRedactionEnabled = safety.pii_redaction_enabled
 
   return (
-    <DangerZonePanel
-      title="运行控制"
-      impact="会影响对话长连接、上传去重、响应缓存、敏感信息脱敏和子图编排；建议只在排障或上线前窗口调整"
-      badge="高影响配置"
-      compact
-      tone="neutral"
-      icon="help"
-    >
-      <section>
-        <RuntimeGroup
-          icon={Server}
-          title="对话流式稳定性"
-          description="心跳保活连接，断连后自动释放资源"
-          action={
-            <SettingsSwitch
-              checked={chat.stream_cancel_on_disconnect}
-              onCheckedChange={(checked) => updateChat({ stream_cancel_on_disconnect: checked })}
-              className="shrink-0"
-              aria-label="切换断连自动取消"
-            />
-          }
-        >
-          <div className="grid gap-3 sm:grid-cols-[140px_minmax(0,1fr)]">
-            <Field label="心跳间隔" hint="0 表示禁用，不推荐">
+    <section className={styles.runtimeGroups}>
+      <p className={styles.impactNotice}>
+        高影响配置 · 修改影响对话连接、缓存、脱敏和子图编排。
+      </p>
+      <div className={styles.operationList}>
+        <div className={styles.operationItem}>
+          <OptionRow
+            title="对话流式稳定性"
+            description="心跳保活连接，断连后自动释放资源"
+            checked={chat.stream_cancel_on_disconnect}
+            onCheckedChange={(checked) => updateChat({ stream_cancel_on_disconnect: checked })}
+            label="切换断连自动取消"
+          />
+          <div className={styles.parameterBand}>
+            <Field label="心跳间隔">
               <SettingsNumberInput
                 max={120}
                 step="any"
@@ -133,32 +88,31 @@ export function RuntimeControlsSection({
                 onValueChange={(value) => updateChat({ stream_heartbeat_sec: value })}
               />
             </Field>
-            <div className={cn('sm:pt-7', settingsTextTokens.helpText)}>
-              适合经过代理或负载均衡的长连接场景，避免空闲连接被误断
-            </div>
+            <span className={styles.parameterUnit}>秒</span>
+            <p className={styles.parameterHint}>设为 0 时禁用心跳</p>
           </div>
-        </RuntimeGroup>
+        </div>
 
-        <RuntimeGroup icon={Database} title="性能与缓存">
-          <div className="divide-y divide-border/60">
-            <OptionRow
-              title="上传去重"
-              description="同文件指纹和管线配置时复用已有文档"
-              checked={cache.upload_dedup_enabled}
-              onCheckedChange={(checked) => updateCache({ upload_dedup_enabled: checked })}
-              label="切换上传去重"
-            />
-            <OptionRow
-              title="对话响应缓存"
-              description="相同问题、范围和配置命中后直接返回"
-              checked={isChatResponseCacheEnabled}
-              onCheckedChange={(checked) => updateCache({ chat_response_cache_enabled: checked })}
-              label="切换对话响应缓存"
-            />
-          </div>
+        <div className={styles.operationItem}>
+          <OptionRow
+            title="上传去重"
+            description="同文件指纹和管线配置时复用已有文档"
+            checked={cache.upload_dedup_enabled}
+            onCheckedChange={(checked) => updateCache({ upload_dedup_enabled: checked })}
+            label="切换上传去重"
+          />
+        </div>
 
+        <div className={styles.operationItem}>
+          <OptionRow
+            title="对话响应缓存"
+            description="相同问题、范围和配置命中后直接返回"
+            checked={isChatResponseCacheEnabled}
+            onCheckedChange={(checked) => updateCache({ chat_response_cache_enabled: checked })}
+            label="切换对话响应缓存"
+          />
           {isChatResponseCacheEnabled ? (
-            <div className="grid gap-4 border-l border-border/60 pl-4 md:grid-cols-2">
+            <div className={styles.parameterBand}>
               <Field label="缓存时长（秒）">
                 <SettingsNumberInput
                   max={86400}
@@ -173,7 +127,7 @@ export function RuntimeControlsSection({
                   onValueChange={(value) => updateCache({ chat_response_cache_max_value_bytes: value })}
                 />
               </Field>
-              <div className="flex items-center justify-between gap-3 text-[13px] font-medium text-foreground md:col-span-2">
+              <div className={styles.parameterToggle}>
                 <span>仅无历史</span>
                 <SettingsSwitch
                   checked={cache.chat_response_cache_require_empty_history}
@@ -183,23 +137,18 @@ export function RuntimeControlsSection({
               </div>
             </div>
           ) : null}
-        </RuntimeGroup>
+        </div>
 
-        <RuntimeGroup
-          icon={EyeOff}
-          title="敏感信息脱敏"
-          description="对模型输入、输出和工具调用做敏感信息遮蔽"
-          action={
-            <SettingsSwitch
-              checked={isPiiRedactionEnabled}
-              onCheckedChange={(checked) => updateSafety({ pii_redaction_enabled: checked })}
-              className="shrink-0"
-              aria-label="切换敏感信息脱敏"
-            />
-          }
-        >
+        <div className={styles.operationItem}>
+          <OptionRow
+            title="敏感信息脱敏"
+            description="对模型输入、输出和工具调用做敏感信息遮蔽"
+            checked={isPiiRedactionEnabled}
+            onCheckedChange={(checked) => updateSafety({ pii_redaction_enabled: checked })}
+            label="切换敏感信息脱敏"
+          />
           {isPiiRedactionEnabled ? (
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className={styles.parameterBand}>
               <Field label="脱敏占位符">
                 <Input
                   value={safety.pii_redaction_mask}
@@ -216,21 +165,18 @@ export function RuntimeControlsSection({
               </Field>
             </div>
           ) : null}
-        </RuntimeGroup>
+        </div>
 
-        <RuntimeGroup
-          icon={Network}
-          title="子图编排"
-          action={
-            <SettingsSwitch
-              checked={langgraph.use_subgraphs}
-              onCheckedChange={(checked) => updateLangGraph({ use_subgraphs: checked })}
-              className="shrink-0"
-              aria-label="切换子图编排"
-            />
-          }
-        />
-      </section>
-    </DangerZonePanel>
+        <div className={styles.operationItem}>
+          <OptionRow
+            title="子图编排"
+            description="将复杂流程拆分为可复用的子图"
+            checked={langgraph.use_subgraphs}
+            onCheckedChange={(checked) => updateLangGraph({ use_subgraphs: checked })}
+            label="切换子图编排"
+          />
+        </div>
+      </div>
+    </section>
   )
 }

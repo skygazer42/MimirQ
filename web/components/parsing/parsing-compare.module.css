@@ -40,9 +40,9 @@
 }
 .scope {
   width: auto;
-  flex: 0 1 120px;
+  flex: 0 1 180px;
   min-width: 0;
-  max-width: 140px;
+  max-width: 210px;
   height: 30px;
   border: 0;
   background: transparent;
@@ -282,9 +282,11 @@
 }
 .markdown {
   color: hsl(var(--foreground));
-  font-size: 14px;
-  line-height: 1.85;
+  font-size: 15px;
+  line-height: 1.9;
   overflow-wrap: anywhere;
+  line-break: strict;
+  text-wrap: pretty;
 }
 .markdown :global(h1) {
   margin: 0 0 18px;
@@ -1139,8 +1141,8 @@
   font-size: 12px;
 }
 .fileDialog {
-  width: min(680px, 94vw);
-  max-width: min(680px, 94vw);
+  width: min(760px, 94vw);
+  max-width: min(760px, 94vw);
   height: auto;
   max-height: min(720px, 80dvh);
 }
@@ -1166,6 +1168,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 10px 12px;
 }
 .settingsBody {

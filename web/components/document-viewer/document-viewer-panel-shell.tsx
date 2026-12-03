@@ -41,7 +41,7 @@ function ReadErrorFeedback({
   return (
     <div
       role="alert"
-      className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-destructive/10 px-4 py-2 text-xs text-destructive"
+      className="flex shrink-0 items-center justify-between gap-3 border-b border-destructive/20 bg-destructive/5 px-4 py-2 text-xs text-destructive"
     >
       <p className="min-w-0 break-words">{error}</p>
       <Button size="sm" variant="ghost" disabled={loading} onClick={onRetry}>
@@ -311,7 +311,7 @@ export function DocumentViewerPanelShell({
         ref={panelRef}
         style={panelStyle}
         className={cn(
-          'fixed inset-y-0 right-0 z-50 flex flex-col border-l border-border bg-card shadow-soft',
+          'fixed inset-y-0 right-0 z-50 flex flex-col border-l border-border bg-card shadow-soft md:shadow-none',
           isResizing ? 'select-none' : 'transition-[width] duration-150 ease-out motion-reduce:transition-none',
           !isExpanded &&
             'md:min-w-[var(--document-viewer-panel-min-width)] md:max-w-[var(--document-viewer-panel-max-width)]',
@@ -386,27 +386,15 @@ export function DocumentViewerPanelShell({
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <Tabs value={activeTab} onValueChange={handleActiveTabChange} className="flex min-h-0 flex-1 flex-col">
-            <div className="border-b border-border bg-surface-2/70 px-4">
-              <TabsList className="h-10 w-full justify-start gap-6 bg-transparent p-0">
-                <TabsTrigger
-                  value="preview"
-                  data-viewer-tab="preview"
-                  className="h-10 rounded-none border-b-2 border-transparent px-2 text-[11px] font-semibold text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground"
-                >
+            <div className="bg-surface-2/70 px-4">
+              <TabsList variant="underline" className="w-full" aria-label="文档视图">
+                <TabsTrigger value="preview" data-viewer-tab="preview">
                   原文
                 </TabsTrigger>
-                <TabsTrigger
-                  value="text"
-                  data-viewer-tab="text"
-                  className="h-10 rounded-none border-b-2 border-transparent px-2 text-[11px] font-semibold text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground"
-                >
+                <TabsTrigger value="text" data-viewer-tab="text">
                   文本定位
                 </TabsTrigger>
-                <TabsTrigger
-                  value="chunks"
-                  data-viewer-tab="chunks"
-                  className="h-10 rounded-none border-b-2 border-transparent px-2 text-[11px] font-semibold text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground"
-                >
+                <TabsTrigger value="chunks" data-viewer-tab="chunks">
                   切片
                 </TabsTrigger>
               </TabsList>

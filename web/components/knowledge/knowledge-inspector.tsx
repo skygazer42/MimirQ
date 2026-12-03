@@ -18,9 +18,12 @@ import {
   RefreshCw,
   Route,
   Tags,
+  AlertCircle,
 } from '@/components/icons'
 import { getFileTypeMeta } from '@/components/knowledge/file-type'
+import { FileTypeBadge } from '@/components/ui/file-type-icon'
 import { readMetadataString } from '@/components/chunk-preview/utils/metadata'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { Link } from '@/i18n/navigation'
@@ -28,6 +31,7 @@ import { documentApi } from '@/lib/api/documents'
 import { formatApiError } from '@/lib/api-errors'
 import { getAuthSessionKey } from '@/lib/auth-storage'
 import { buildChunkPreviewDocumentHref } from '@/lib/chunk-preview-links'
+import { buildDocumentWorkflowHref } from '@/lib/document-workflow-links'
 import { getTagDomainTone, type DomainTone } from '@/lib/dataset-domain-tone'
 import { getUserTagsFromDocument } from '@/lib/document-user-tags'
 import { queryKeys } from '@/lib/query-keys'
@@ -82,12 +86,11 @@ function SelectedInspector({
   const [tab, setTab] = useState<(typeof INSPECTOR_TABS)[number]>('概览')
   const sessionKey = getAuthSessionKey()
   const fileType = getFileTypeMeta(selected)
-  const TypeIcon = fileType.icon
   const rawSourcePath = selected.metadata?.source_path
   const sourcePath = typeof rawSourcePath === 'string' ? rawSourcePath.trim() : undefined
   const parserBackend = selected.metadata?.parser_backend
   const parserId = typeof parserBackend === 'string' ? parserBackend.trim() : undefined
-  const parser = parserId === undefined || parserId.length === 0 ? '未提供' : parserId === 'auto' ? '自动' : parserId
+  const parser = parserId === undefined || parserId.length === 0 ? undefined : parserId === 'auto' ? '自动' : parserId
   const userTags = getUserTagsFromDocument(selected)
   const chunks = useQuery({
     queryKey: [...queryKeys.documents.chunks(selected.id), 'inspector', sessionKey],
@@ -143,9 +146,7 @@ function SelectedInspector({
   return (
     <div className={styles.inspector} data-knowledge-inspector="true">
       <div className={styles.inspectorIdentity}>
-        <span className={cn(styles.inspectorFileBadge, fileType.bg)}>
-          <TypeIcon appearance="color" aria-hidden="true" />
-        </span>
+        <FileTypeBadge filename={selected.filename} type={selected.file_type} className={styles.inspectorFileBadge} />
         <div className={styles.inspectorIdentityCopy}>
           <h3 title={selected.filename}>{selected.filename}</h3>
           <span className={cn(styles.status, styles.inspectorStatus)} data-state={selected.status}>
@@ -240,11 +241,15 @@ function SelectedInspector({
                 生命周期
               </dt>
               <dd>{selected.archived_at ? '已归档' : selected.disabled_at ? '已禁用' : '启用中'}</dd>
-              <dt>
-                <Route />
-                解析器
-              </dt>
-              <dd>{parser}</dd>
+              {parser === undefined ? null : (
+                <>
+                  <dt>
+                    <Route />
+                    解析器
+                  </dt>
+                  <dd>{parser}</dd>
+                </>
+              )}
               <dt>
                 <Hash />
                 文档 ID
@@ -309,12 +314,17 @@ function SelectedInspector({
             {chunks.isLoading ? (
               <p role="status">正在加载分块…</p>
             ) : chunks.error ? (
-              <div role="alert">
-                <p>{formatApiError(chunks.error, '分块加载失败')}</p>
-                <Button variant="ghost" size="sm" onClick={() => detachPromise(chunks.refetch())}>
-                  重试
-                </Button>
-              </div>
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    {formatApiError(chunks.error, '分块加载失败')}
+                  </span>
+                  <Button variant="ghost" size="sm" onClick={() => detachPromise(chunks.refetch())}>
+                    重试
+                  </Button>
+                </AlertDescription>
+              </Alert>
             ) : chunks.data?.items.length === 0 ? (
               <p>暂无分块。</p>
             ) : (
@@ -342,7 +352,10 @@ function SelectedInspector({
             <Button variant="outline" size="sm" onClick={() => onPeek(selected.id)}>
               在阅读器查看全部分块
             </Button>
-            <Link className={styles.inspectorTextLink} href={buildChunkPreviewDocumentHref(selected.id)}>
+            <Link
+              className={styles.inspectorTextLink}
+              href={buildChunkPreviewDocumentHref(selected.id, selected.dataset_id)}
+            >
               切片管理
               <ChevronRight className="size-3.5" />
             </Link>
@@ -350,6 +363,14 @@ function SelectedInspector({
         ) : (
           <div className={styles.managementActions}>
             <p>生命周期与维护</p>
+            <Button asChild variant="outline">
+              <Link href={buildDocumentWorkflowHref('/parsing', selected.dataset_id, selected.id)}>查看解析结果</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href={buildDocumentWorkflowHref('/data-governance', selected.dataset_id, selected.id)}>
+                检查治理状态
+              </Link>
+            </Button>
             {(
               [selected.disabled_at ? 'enable' : 'disable', selected.archived_at ? 'unarchive' : 'archive'] as const
             ).map((action) => (
@@ -366,7 +387,7 @@ function SelectedInspector({
               </Button>
             ))}
             <Button asChild variant="outline">
-              <Link href={buildChunkPreviewDocumentHref(selected.id)}>
+              <Link href={buildChunkPreviewDocumentHref(selected.id, selected.dataset_id)}>
                 <Layers className="size-3.5" />
                 切片管理
               </Link>

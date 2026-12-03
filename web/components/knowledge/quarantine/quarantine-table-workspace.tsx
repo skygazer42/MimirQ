@@ -469,7 +469,7 @@ export function QuarantineTableWorkspace(props: Readonly<Props>) {
                   >
                     <span className={styles.riskDot} aria-hidden="true" />
                     <span>{level}</span>
-                    <strong>{severityCounts[level]}</strong>
+                    {severityCounts[level] > 0 ? <strong>{severityCounts[level]}</strong> : null}
                   </button>
                 )
               })}
@@ -719,28 +719,30 @@ export function QuarantineTableWorkspace(props: Readonly<Props>) {
                     : `已加载 ${documentsCount} 份文档 · ${reviewCounts.unreviewed} 份待复核`
                   : '队列尚未加载'}
             </span>
-            <div className={styles.pagination}>
-              <span className={styles.pageSizeLabel}>每页 {QUARANTINE_PAGE_SIZE} 条</span>
-              <Button
-                variant="ghost"
-                aria-label="上一页"
-                disabled={safePage <= 1}
-                onClick={() => onPageChange(safePage - 1)}
-              >
-                <ChevronLeft aria-hidden="true" />
-              </Button>
-              <span className={styles.pageNumber} aria-label={`第 ${safePage} 页，共 ${totalPages} 页`}>
-                {safePage} / {totalPages}
-              </span>
-              <Button
-                variant="ghost"
-                aria-label="下一页"
-                disabled={safePage >= totalPages}
-                onClick={() => onPageChange(safePage + 1)}
-              >
-                <ChevronRight aria-hidden="true" />
-              </Button>
-            </div>
+            {totalPages > 1 ? (
+              <div className={styles.pagination}>
+                <span className={styles.pageSizeLabel}>每页 {QUARANTINE_PAGE_SIZE} 条</span>
+                <Button
+                  variant="ghost"
+                  aria-label="上一页"
+                  disabled={safePage <= 1}
+                  onClick={() => onPageChange(safePage - 1)}
+                >
+                  <ChevronLeft aria-hidden="true" />
+                </Button>
+                <span className={styles.pageNumber} aria-label={`第 ${safePage} 页，共 ${totalPages} 页`}>
+                  {safePage} / {totalPages}
+                </span>
+                <Button
+                  variant="ghost"
+                  aria-label="下一页"
+                  disabled={safePage >= totalPages}
+                  onClick={() => onPageChange(safePage + 1)}
+                >
+                  <ChevronRight aria-hidden="true" />
+                </Button>
+              </div>
+            ) : null}
           </footer>
         </div>
 

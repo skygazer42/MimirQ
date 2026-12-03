@@ -161,7 +161,15 @@ function remoteDocument(id: string, overrides: Partial<Document> = {}) {
   }
 }
 
-function mount(options: { files?: ParsedFile[]; library?: ParsedFileData[]; loaded?: boolean; strict?: boolean } = {}) {
+function mount(
+  options: {
+    files?: ParsedFile[]
+    library?: ParsedFileData[]
+    loaded?: boolean
+    strict?: boolean
+    requestedDocumentId?: string
+  } = {},
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   const container = document.createElement('div')
   document.body.appendChild(container)
@@ -225,6 +233,7 @@ function mount(options: { files?: ParsedFile[]; library?: ParsedFileData[]; load
       upsertParsedFile,
     })
     const view = useParsingViewState({
+      requestedDocumentId: options.requestedDocumentId,
       ...page,
       activeFolderId,
       files,
@@ -355,8 +364,8 @@ describe('library synchronization ownership', () => {
   it('preserves a remote entry acknowledged after the listing started', async () => {
     const listing = deferred<{ total: 0; items: [] }>()
     ports.parsing.listDocuments.mockReturnValue(listing.promise)
-    const previous = libraryFile()
-    const added = libraryFile({ id: 'new-upload', markdownContent: 'new upload' })
+    const previous = libraryFile({ contentLoaded: true })
+    const added = libraryFile({ id: 'new-upload', markdownContent: 'new upload', contentLoaded: true })
     const view = mount({ loaded: true, library: [previous] })
     await settle()
     act(() => view.current().setLibraryFiles((files) => [...files, added]))
@@ -394,7 +403,12 @@ describe('library synchronization ownership', () => {
   })
 
   it('keeps real local files while removing remote-owned entries absent from complete successful lists', async () => {
-    const local = libraryFile({ id: 'preview-local', source: undefined, markdownContent: '# Local preview' })
+    const local = libraryFile({
+      id: 'preview-local',
+      source: undefined,
+      markdownContent: '# Local preview',
+      contentLoaded: true,
+    })
     const view = mount({
       loaded: true,
       library: [local, libraryFile(), libraryFile({ id: 'knowledge-old', source: 'knowledge_base' })],
@@ -446,6 +460,7 @@ describe('library synchronization ownership', () => {
         libraryFile({
           fileSize: 6,
           markdownContent: 'saved edit',
+          contentLoaded: true,
           governanceReview: review,
           governanceStatus: 'ready',
         }),
@@ -466,7 +481,7 @@ describe('library restoration boundary', () => {
   it('keeps current files when an earlier listing completes after restoration becomes unavailable', async () => {
     const listing = deferred<{ items: []; total: 0 }>()
     ports.parsing.listDocuments.mockReturnValue(listing.promise)
-    const file = libraryFile({ markdownContent: '# Kept local file' })
+    const file = libraryFile({ markdownContent: '# Kept local file', contentLoaded: true })
     const view = mount({ loaded: true, library: [file] })
     await settle()
     expect(ports.parsing.listDocuments).toHaveBeenCalled()
@@ -1050,6 +1065,162 @@ describe('shared parsing helper contracts', () => {
         sourcePath: 'folder/knowledge.pdf',
       }),
     )
+  })
+})
+
+describe('document auto-selection', () => {
+  it('does not replace an unresolved explicit document link with the first available document', async () => {
+    const view = mount({ requestedDocumentId: 'target', files: [queuedFile()], loaded: true })
+    await settle()
+    expect(view.current().page.activeFileId).toBeNull()
+    expect(view.current().page.activeLibraryFileId).toBeNull()
+  })
+
+  const documents = [
+    remoteDocument('pending-a', {
+      dataset_id: 'dataset-a',
+      status: 'pending',
+      updated_at: '2026-11-06T00:00:00Z',
+    }),
+    remoteDocument('parsed-a', { dataset_id: 'dataset-a', updated_at: '2026-11-05T00:00:00Z' }),
+    remoteDocument('parsed-b', { dataset_id: 'dataset-b', updated_at: '2026-11-04T00:00:00Z' }),
+  ]
+
+  beforeEach(() => {
+    ports.documents.list.mockResolvedValue({ total: documents.length, items: documents })
+    ports.documents.get.mockResolvedValue({ status: 'pending', error_message: null })
+    ports.documents.getParsedContent.mockImplementation(async (id: string) => ({
+      available: true,
+      markdown_content: `# ${id}`,
+      original_markdown_content: `# ${id}`,
+    }))
+  })
+
+  it('opens the first parsed document when switching libraries and returning to all sources', async () => {
+    const view = mount({ loaded: true })
+    await settle()
+
+    for (const [datasetId, documentId] of [
+      ['dataset-a', 'parsed-a'],
+      ['dataset-b', 'parsed-b'],
+      [null, 'parsed-a'],
+    ]) {
+      act(() => {
+        view.current().page.setSelectedDatasetId(datasetId)
+        view.current().page.setActiveFileId(null)
+        view.current().page.setActiveLibraryFileId(null)
+        view.current().setActiveFolderId('root')
+      })
+      await settle()
+
+      expect(view.current().page.activeFileId).toBeNull()
+      expect(view.current().page.activeLibraryFileId).toBe(documentId)
+      expect(view.current().view.activeMarkdown).toBe(`# ${documentId}`)
+    }
+  })
+
+  it.each(['queue', 'library'])('clears a stale %s selection when switching to an empty library', async (selection) => {
+    const view = mount({ loaded: true, files: [queuedFile({ datasetId: 'dataset-a' })] })
+    await settle()
+    if (selection === 'library') {
+      act(() => {
+        view.current().page.setActiveFileId(null)
+        view.current().page.setActiveLibraryFileId('parsed-a')
+      })
+    }
+
+    act(() => view.current().page.setSelectedDatasetId('empty-dataset'))
+    await settle()
+
+    expect(view.current().page.activeFileId).toBeNull()
+    expect(view.current().page.activeLibraryFileId).toBeNull()
+    expect(view.current().view.activeFile).toBeNull()
+    expect(view.current().view.activeLibraryFile).toBeNull()
+    expect(view.current().view.activeMarkdown).toBe('')
+    expect(view.current().view.visibleQueueFiles).toEqual([])
+    expect(view.current().view.visibleLibraryOnlyFiles).toEqual([])
+  })
+
+  it('keeps a manually selected pending document while a parsed document is available', async () => {
+    const view = mount({ loaded: true })
+    act(() => view.current().page.setSelectedDatasetId('dataset-a'))
+    await settle()
+    expect(view.current().page.activeLibraryFileId).toBe('parsed-a')
+
+    act(() => view.current().page.setActiveLibraryFileId('pending-a'))
+    await settle()
+    act(() => view.current().setLibraryFiles((files) => [...files]))
+
+    expect(view.current().page.activeLibraryFileId).toBe('pending-a')
+    expect(view.current().view.activeLibraryFile?.status).toBe('pending')
+  })
+
+  it('replaces a library selection that is outside the new dataset scope', async () => {
+    const view = mount({ loaded: true })
+    act(() => view.current().page.setSelectedDatasetId('dataset-a'))
+    await settle()
+
+    act(() => view.current().page.setSelectedDatasetId('dataset-b'))
+    await settle()
+
+    expect(view.current().page.activeLibraryFileId).toBe('parsed-b')
+    expect(view.current().view.activeMarkdown).toBe('# parsed-b')
+  })
+
+  it('waits for the library to load before automatically opening a saved document', async () => {
+    const view = mount({
+      library: [libraryFile({ id: 'parsed-a', source: 'knowledge_base', datasetId: 'dataset-a' })],
+    })
+    act(() => view.current().page.setSelectedDatasetId('dataset-a'))
+    expect(view.current().page.activeLibraryFileId).toBeNull()
+
+    act(() => view.current().setLibraryLoaded(true))
+    await settle()
+
+    expect(view.current().page.activeLibraryFileId).toBe('parsed-a')
+    expect(view.current().view.activeMarkdown).toBe('# parsed-a')
+  })
+
+  it('opens the first document when none in the library have been parsed', async () => {
+    ports.documents.list.mockResolvedValue({ total: 1, items: [documents[0]] })
+    const view = mount({ loaded: true })
+    await settle()
+
+    expect(view.current().page.activeLibraryFileId).toBe('pending-a')
+    expect(view.current().view.activeLibraryFile?.status).toBe('pending')
+  })
+
+  it('prefers the local queue and preserves a visible queue selection', async () => {
+    const view = mount({ loaded: true, files: [queuedFile({ datasetId: 'dataset-a' })] })
+    act(() => view.current().page.setSelectedDatasetId('dataset-a'))
+    await settle()
+    expect(view.current().page.activeFileId).toBe('queue-a')
+
+    act(() =>
+      view
+        .current()
+        .setFiles((files) => [...files, queuedFile({ id: 'newer', datasetId: 'dataset-a', createdAt: 20 })]),
+    )
+
+    expect(view.current().page.activeFileId).toBe('queue-a')
+    expect(view.current().page.activeLibraryFileId).toBeNull()
+  })
+
+  it('keeps the current document while editing and selects within scope after editing ends', async () => {
+    const view = mount({ loaded: true })
+    act(() => view.current().page.setSelectedDatasetId('dataset-a'))
+    await settle()
+    expect(view.current().page.activeLibraryFileId).toBe('parsed-a')
+
+    act(() => {
+      view.current().page.setIsEditing(true)
+      view.current().page.setSelectedDatasetId('dataset-b')
+    })
+    expect(view.current().page.activeLibraryFileId).toBe('parsed-a')
+
+    act(() => view.current().page.setIsEditing(false))
+    await settle()
+    expect(view.current().page.activeLibraryFileId).toBe('parsed-b')
   })
 })
 
@@ -2090,7 +2261,7 @@ describe('parsing editor handoff and feedback', () => {
       governanceStatus: 'submitted',
     })
     expect(view.current().selectedGovernanceFileIds).toEqual(new Set(['another-document']))
-    expect(ports.push).toHaveBeenCalledWith('/data-governance')
+    expect(ports.push).toHaveBeenCalledWith('/data-governance?document_id=library-a')
   })
 
   it('keeps the editor draft and saved body when an in-flight parse rejects saving with 409', async () => {
@@ -2193,7 +2364,7 @@ describe('parsing editor handoff and feedback', () => {
       await request
     })
     expect(view.current().files[0]).toMatchObject({ parserBackend: 'marker', governanceStatus: 'submitted' })
-    expect(ports.push).toHaveBeenCalledWith('/data-governance')
+    expect(ports.push).toHaveBeenCalledWith('/data-governance?document_id=library-a')
     expect(ports.toast.error).not.toHaveBeenCalled()
   })
 
@@ -2463,7 +2634,7 @@ describe('parsing editor handoff and feedback', () => {
       originalMarkdownContent: '',
       governanceStatus: 'submitted',
     })
-    expect(ports.push).toHaveBeenCalledWith('/data-governance')
+    expect(ports.push).toHaveBeenCalledWith('/data-governance?document_id=library-a')
   })
 
   it('transfers a known empty result once for linked queue and library records', async () => {
@@ -2548,7 +2719,7 @@ describe('parsing editor handoff and feedback', () => {
     })
     expect(ports.update.mock.calls.filter(([id]) => id === 'library-a')).toHaveLength(1)
     expect(view.current().selectedGovernanceFileIds.size).toBe(0)
-    expect(ports.push).toHaveBeenCalledWith('/data-governance')
+    expect(ports.push).toHaveBeenCalledWith('/data-governance?document_id=library-b')
   })
 
   it('reads the full saved library body before transferring a library-only selection', async () => {

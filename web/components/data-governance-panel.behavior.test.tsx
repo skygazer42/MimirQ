@@ -63,6 +63,7 @@ vi.mock('@/lib/api/prompts', () => ({ promptTemplateApi: { list: boundary.listPr
 vi.mock('@/lib/auth-storage', () => ({
   AUTH_SCOPE_CHANGED_EVENT: 'mimirq:auth-scope-changed',
   getAuthCacheScope: () => 'tenant-a:user-a',
+  subscribeAuthSession: () => () => {},
 }))
 vi.mock('@/lib/doc-content-cache', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/doc-content-cache')>()),
@@ -292,6 +293,39 @@ afterEach(() => {
 })
 
 describe('parent reset intent', () => {
+  it.each([
+    [{ governanceStatus: 'submitted', chunkStatus: 'ready' }, '治理结果已保存'],
+    [{ status: 'parsing' }, ''],
+  ] satisfies [Partial<ParsedFileData>, string][])(
+    'distinguishes a saved chunk handoff from a parsing handoff: %s',
+    async (overrides, message) => {
+      const view = await mount([localFile('ready', overrides)])
+      await waitForAssertion(() =>
+        expect(view.container.querySelector('footer [role="status"]')?.textContent).toBe(message),
+      )
+    },
+  )
+
+  it('locates the requested document and retains it on the return link', async () => {
+    boundary.search = 'dataset_id=dataset-a&document_id=target'
+    const view = await mount([
+      localFile('first', { datasetId: 'dataset-a' }),
+      localFile('target', { datasetId: 'dataset-a' }),
+    ])
+    await waitForAssertion(() => expect(button(view.container, '选择文档').textContent).toContain('target.md'))
+    await click(view.container, '返回知识库')
+    expect(boundary.router.push).toHaveBeenCalledWith('/knowledge?dataset_id=dataset-a&document_id=target')
+  })
+
+  it('restores and persists the existing tools toggle without adding another toggle', async () => {
+    localStorage.setItem('ragvia.panel-layout:tenant-a:user-a:data-governance', '{"toolsOpen":false}')
+    const view = await mount([localFile('first')])
+    const toggle = view.container.querySelector<HTMLButtonElement>('[aria-label="展开治理工具"]')!
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    await act(async () => toggle.click())
+    expect(localStorage.getItem('ragvia.panel-layout:tenant-a:user-a:data-governance')).toBe('{"toolsOpen":true}')
+  })
+
   it('keeps document selection available when empty and closes the directory after choosing a file', async () => {
     const view = await mount([])
     expect(button(view.container, '选择文档').disabled).toBe(false)
@@ -301,8 +335,7 @@ describe('parent reset intent', () => {
     await act(async () => useParsedFiles.setState({ files: [localFile('first'), localFile('second')] }))
     await click(view.container, 'DataGovernancePanel.a11y.openFile {"filename":"second.md"}')
     expect(view.container.querySelector('[role="dialog"]')).toBeNull()
-    await act(async () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
-    expect(document.activeElement).toBe(button(view.container, '选择文档'))
+    await waitForAssertion(() => expect(document.activeElement).toBe(button(view.container, '选择文档')))
     expect(button(view.container, '选择文档').textContent).toContain('second.md')
     await click(view.container, '上一份文档')
     expect(button(view.container, '选择文档').textContent).toContain('first.md')
@@ -351,7 +384,9 @@ describe('parent reset intent', () => {
     const identity = view.container.querySelector('[aria-label="选择文档"]')!
     const status = view.container.querySelector('footer [role="status"]')!
     expect(identity.textContent).toContain('当前维护记录与操作说明.md')
-    expect(status.textContent).toBe('等待检查文档')
+    expect(status.textContent).toBe('')
+    expect(status.querySelector('svg')).toBeNull()
+    expect(view.container.textContent).not.toContain('等待检查文档')
 
     await markMetadataModified(view.container)
     expect(identity.textContent).toContain('当前维护记录与操作说明.md')
@@ -662,7 +697,7 @@ describe('edit and save workflow', () => {
       await act(async () => pending.resolve(cached))
     }
 
-    await waitForAssertion(() => expect(boundary.router.push).toHaveBeenCalledWith('/chunk-preview'))
+    await waitForAssertion(() => expect(boundary.router.push).toHaveBeenCalledWith('/chunk-preview?document_id=file-a'))
     expect(boundary.updateContent).toHaveBeenCalledWith(
       {
         id: 'file-a',
@@ -824,6 +859,29 @@ describe('edit and save workflow', () => {
     expect(boundary.updateContent).toHaveBeenCalledTimes(2)
   })
 
+  it('groups knowledge documents by their actual dataset and searches dataset names', async () => {
+    boundary.listDatasets.mockResolvedValue([
+      { id: 'purchase', name: '采购合规库' },
+      { id: 'airport', name: '机场运行库' },
+    ])
+    boundary.listKnowledge.mockResolvedValue({
+      total: 2,
+      items: [
+        remoteDocument('contract', { dataset_id: 'purchase' }),
+        remoteDocument('operations', { dataset_id: 'airport' }),
+      ],
+    })
+    const view = await mount([])
+    await waitForAssertion(() => expect(useParsedFiles.getState().files).toHaveLength(2))
+    await click(view.container, '选择文档')
+    expect(view.container.querySelectorAll('[data-document-dataset-group]')).toHaveLength(2)
+    expect(view.container.querySelector('[data-governance-queue]')?.textContent).not.toContain('根目录')
+    await type(view.container.querySelector<HTMLInputElement>('[aria-label="搜索文件名或知识库"]')!, '机场')
+    expect(view.container.querySelectorAll('[data-document-dataset-group]')).toHaveLength(1)
+    expect(view.container.querySelector('[data-governance-file="contract"]')).toBeNull()
+    expect(view.container.querySelector('[data-governance-file="operations"]')?.textContent).toContain('机场运行库')
+  })
+
   it('filters the file list through the visible filename search', async () => {
     const view = await mount([localFile('alpha'), localFile('beta')])
     await click(view.container, '选择文档')
@@ -856,7 +914,7 @@ describe('edit and save workflow', () => {
 
     expect(useParsedFiles.getState().files[0].chunkStatus).toBe('submitted')
     expect(useParsedFiles.getState().files[1].chunkStatus).toBeUndefined()
-    expect(boundary.router.push).toHaveBeenCalledWith('/chunk-preview?dataset_id=dataset%2Fa')
+    expect(boundary.router.push).toHaveBeenCalledWith('/chunk-preview?dataset_id=dataset%2Fa&document_id=file-a')
     expect(boundary.listKnowledge).toHaveBeenCalledWith({ skip: 0, limit: 200 }, { signal: expect.any(AbortSignal) })
   })
 
@@ -876,6 +934,8 @@ describe('edit and save workflow', () => {
       }),
     )
     expect(view.container.querySelector("[aria-label*='outside.md']")).toBeNull()
+    await click(view.container, '选择文档')
+    await click(view.container, 'Child1')
     await click(view.container, 'DataGovernancePanel.a11y.openFile {"filename":"file-b.md"}')
     await click(view.container, 'DataGovernancePanel.canvas.viewModes.edit')
     await type(view.container.querySelector('textarea')!, 'Only file B changed')

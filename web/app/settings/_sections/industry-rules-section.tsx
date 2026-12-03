@@ -4,9 +4,10 @@ import { FeedbackToast } from '@/components/feedback-toast'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { ArrowRight, ExternalLink, Loader2, Plus, Search } from '@/components/icons'
+import { AlertCircle, ArrowRight, ExternalLink, FileCode, Loader2, Plus, Search } from '@/components/icons'
 
 import { Link } from '@/i18n/navigation'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { SearchInput } from '@/components/ui/search-input'
@@ -15,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { settingsLayoutTokens } from '@/components/ui/system-page-tokens'
 import { RuleRowsEditor } from './industry-rule-rows-editor'
+import { IndustryRuleJsonDialog } from './industry-rule-json-dialog'
 import {
   createRuleDraft,
   createRuleRow,
@@ -67,15 +69,6 @@ const actionClass = 'h-11 shrink-0 gap-1.5 px-3 text-[13px] font-medium sm:h-10'
 const secondaryActionClass = cn(actionClass, 'hover:bg-[var(--settings-active)] hover:text-foreground')
 type RemovedRow = { ruleset: string; section: RuleSection; row: RuleRow; index: number }
 
-function rowCount(section: RuleSection, draft: RuleDraft): number | string {
-  if (draft.json === null) return draft.rows.length
-  try {
-    return Object.keys(draftValue(section, draft)).length
-  } catch {
-    return '—'
-  }
-}
-
 export function IndustryRulesSection() {
   const queryClient = useQueryClient()
   const session = useAccessAdminSession()
@@ -89,6 +82,8 @@ export function IndustryRulesSection() {
   const [removed, setRemoved] = useState<RemovedRow | null>(null)
   const [saving, setSaving] = useState(false)
   const [editorError, setEditorError] = useState<string | null>(null)
+  const [jsonEditor, setJsonEditor] = useState<{ section: RuleSection; value: string } | null>(null)
+  const jsonTrigger = useRef<HTMLButtonElement | null>(null)
   const [testQuery, setTestQuery] = useState('485 通信异常怎么排查？')
   const [testing, setTesting] = useState(false)
   const [preview, setPreview] = useState<IndustryRulesRewritePreviewResponse | null>(null)
@@ -109,6 +104,7 @@ export function IndustryRulesSection() {
     testingRef.current = null
     setSaving(false)
     setTesting(false)
+    setJsonEditor(null)
     return () => {
       visitRef.current = null
     }
@@ -166,20 +162,14 @@ export function IndustryRulesSection() {
     setEditorError(null)
   }
 
-  function changeMode() {
+  function openJsonEditor(trigger: HTMLButtonElement) {
     if (!activeDraft) return
     try {
       const value = draftValue(activeSection, activeDraft)
-      updateDraft(activeSection, (draft) =>
-        draft.json === null
-          ? { ...draft, json: JSON.stringify(value, null, 2) }
-          : { ...draft, rows: rowsFromValue(activeSection, value), json: null },
-      )
-      setFilter('')
-      setFocusTarget(null)
-      setRemoved(null)
+      jsonTrigger.current = trigger
+      setJsonEditor({ section: activeSection, value: JSON.stringify(value, null, 2) })
     } catch (error) {
-      setEditorError(formatApiError(error, '无法切换编辑方式。'))
+      setEditorError(formatApiError(error, '请先补全表单，再编辑 JSON。'))
     }
   }
 
@@ -243,10 +233,7 @@ export function IndustryRulesSection() {
               ...previous,
               [name]: {
                 ...previous[name],
-                [section]: {
-                  ...createRuleDraft(section, savedValue),
-                  json: activeDraft.json === null ? null : JSON.stringify(savedValue, null, 2),
-                },
+                [section]: createRuleDraft(section, savedValue),
               },
             },
       )
@@ -297,7 +284,7 @@ export function IndustryRulesSection() {
   const canUndo = removed?.ruleset === rulesetName && removed.section === activeSection
 
   return (
-    <section>
+    <section className={styles.ruleWorkspace}>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="w-full space-y-2 sm:w-80">
           <Label htmlFor="industry-ruleset" className="text-[14px] font-medium">
@@ -365,7 +352,7 @@ export function IndustryRulesSection() {
         </div>
       ) : (
         <div className={styles.integrationLayout}>
-          <div className="min-w-0">
+          <div className={styles.ruleMain}>
             <Tabs
               value={activeSection}
               onValueChange={(value) => {
@@ -376,9 +363,11 @@ export function IndustryRulesSection() {
                 {RULE_SECTIONS.map((section) => (
                   <TabsTrigger key={section} value={section} className={styles.ruleTab} disabled={saving}>
                     <span>{meta[section].title}</span>
-                    <span data-rule-count className="text-[13px] font-normal tabular-nums text-muted-foreground">
-                      {rowCount(section, current[section])}
-                    </span>
+                    {current[section].rows.length > 0 ? (
+                      <span data-rule-count className="text-[13px] font-normal tabular-nums text-muted-foreground">
+                        {current[section].rows.length}
+                      </span>
+                    ) : null}
                     {isRuleDraftDirty(section, current[section]) ? (
                       <span className="size-1 shrink-0 rounded-full bg-current">
                         <span className="sr-only">（未保存）</span>
@@ -393,82 +382,61 @@ export function IndustryRulesSection() {
                   <TabsContent key={section} value={section} className={styles.rulePanel}>
                     <p className="mb-4 text-[13px] leading-6 text-muted-foreground">{meta[section].hint}</p>
                     <fieldset disabled={saving} className="min-w-0">
-                      {draft.json === null ? (
-                        <>
-                          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-                            <SearchInput
-                              aria-label={`搜索${meta[section].title}`}
-                              value={filter}
-                              onValueChange={setFilter}
-                              placeholder={section === 'glossary' ? '搜索术语或扩展词' : '搜索规则'}
-                              containerClassName="min-w-0 flex-1"
-                              inputClassName={inputClass}
-                            />
-                            <Button
-                              id={`industry-add-${section}`}
-                              type="button"
-                              variant="outline"
-                              className={cn(secondaryActionClass, 'self-end sm:self-auto')}
-                              onClick={() => {
-                                const row = createRuleRow(randomBase36Id(10))
-                                updateDraft(section, (previous) => ({ ...previous, rows: [...previous.rows, row] }))
-                                setFilter('')
-                                setFocusTarget({ rowId: row.id })
-                              }}
-                            >
-                              <Plus className="size-4" />
-                              {meta[section].add}
-                            </Button>
-                          </div>
-                          <RuleRowsEditor
-                            section={section}
-                            rows={draft.rows}
-                            filter={filter}
-                            focusTarget={focusTarget}
-                            onChange={(id, patch) =>
-                              updateDraft(section, (previous) => ({
-                                ...previous,
-                                rows: previous.rows.map((row) => (row.id === id ? { ...row, ...patch } : row)),
-                              }))
-                            }
-                            onRemove={(row, index, nextVisibleRowId) =>
-                              removeRule(section, row, index, nextVisibleRowId)
-                            }
-                          />
-                        </>
-                      ) : (
-                        <div>
-                          <Label htmlFor={`industry-${section}-json`} className="mb-2 block text-[13px]">
-                            {meta[section].title} JSON
-                          </Label>
-                          <Textarea
-                            id={`industry-${section}-json`}
-                            value={draft.json}
-                            onChange={(event) =>
-                              updateDraft(section, (previous) => ({ ...previous, json: event.target.value }))
-                            }
-                            spellCheck={false}
-                            aria-invalid={Boolean(editorError)}
-                            aria-describedby={editorError ? 'industry-editor-error' : undefined}
-                            className="min-h-64 rounded-lg border-transparent bg-[var(--settings-value)] font-mono text-base leading-6 focus-visible:border-input sm:text-[13px]"
-                          />
+                      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+                        <SearchInput
+                          aria-label={`搜索${meta[section].title}`}
+                          value={filter}
+                          onValueChange={setFilter}
+                          placeholder={section === 'glossary' ? '搜索术语或扩展词' : '搜索规则'}
+                          containerClassName="min-w-0 flex-1"
+                          inputClassName={inputClass}
+                        />
+                        <div className="flex shrink-0 items-center justify-end gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className={secondaryActionClass}
+                            onClick={(event) => openJsonEditor(event.currentTarget)}
+                          >
+                            <FileCode aria-hidden="true" className="size-4" />
+                            JSON 编辑
+                          </Button>
+                          <Button
+                            id={`industry-add-${section}`}
+                            type="button"
+                            variant="outline"
+                            className={cn(secondaryActionClass, 'self-end sm:self-auto')}
+                            onClick={() => {
+                              const row = createRuleRow(randomBase36Id(10))
+                              updateDraft(section, (previous) => ({ ...previous, rows: [...previous.rows, row] }))
+                              setFilter('')
+                              setFocusTarget({ rowId: row.id })
+                            }}
+                          >
+                            <Plus className="size-4" />
+                            {meta[section].add}
+                          </Button>
                         </div>
-                      )}
+                      </div>
+                      <RuleRowsEditor
+                        section={section}
+                        rows={draft.rows}
+                        filter={filter}
+                        focusTarget={focusTarget}
+                        onChange={(id, patch) =>
+                          updateDraft(section, (previous) => ({
+                            ...previous,
+                            rows: previous.rows.map((row) => (row.id === id ? { ...row, ...patch } : row)),
+                          }))
+                        }
+                        onRemove={(row, index, nextVisibleRowId) => removeRule(section, row, index, nextVisibleRowId)}
+                      />
                     </fieldset>
                   </TabsContent>
                 )
               })}
             </Tabs>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <Button
-                type="button"
-                variant="ghost"
-                className="h-11 px-0 text-[13px] text-muted-foreground hover:bg-transparent hover:text-foreground sm:h-9"
-                disabled={saving}
-                onClick={changeMode}
-              >
-                {activeDraft?.json === null ? 'JSON 编辑' : '返回表单编辑'}
-              </Button>
+            <div className={styles.ruleActions}>
               {canUndo ? (
                 <Button
                   type="button"
@@ -487,9 +455,7 @@ export function IndustryRulesSection() {
                   撤销移除
                 </Button>
               ) : null}
-            </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-              <p role="status" className="text-[13px] text-muted-foreground">
+              <p role="status" className={cn('text-[13px] text-muted-foreground', !saving && 'sr-only')}>
                 {saving ? '正在保存并核对结果…' : dirty ? '有未保存的修改' : '已保存'}
               </p>
               <Button
@@ -503,19 +469,21 @@ export function IndustryRulesSection() {
               </Button>
             </div>
             {editorError ? (
-              <p id="industry-editor-error" role="alert" className="mt-3 text-[13px] leading-6 text-destructive">
-                {editorError}
-              </p>
+              <Alert variant="destructive" id="industry-editor-error" className="mt-3">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="break-words">{editorError}</AlertDescription>
+              </Alert>
             ) : null}
           </div>
 
-          <aside className={styles.integrationAside} aria-labelledby="industry-test-title">
-            <h3 id="industry-test-title" className={styles.integrationTitle}>
-              测试术语展开
-            </h3>
-            <p className="mt-2 text-[13px] leading-6 text-muted-foreground">使用已保存的术语词库。</p>
+          <aside className={styles.ruleTester} aria-labelledby="industry-test-title">
+            <div>
+              <h3 id="industry-test-title" className={styles.integrationTitle}>
+                测试术语展开
+              </h3>
+            </div>
             <form
-              className="mt-5 space-y-3"
+              className={styles.ruleTestForm}
               onSubmit={(event) => {
                 event.preventDefault()
                 detachPromise(testGlossary())
@@ -571,6 +539,26 @@ export function IndustryRulesSection() {
           </aside>
         </div>
       )}
+      {jsonEditor ? (
+        <IndustryRuleJsonDialog
+          section={jsonEditor.section}
+          title={meta[jsonEditor.section].title}
+          initialValue={jsonEditor.value}
+          onClose={() => setJsonEditor(null)}
+          onReturnFocus={() => jsonTrigger.current?.focus()}
+          onApply={(value) => {
+            updateDraft(jsonEditor.section, (draft) => ({
+              ...draft,
+              rows: rowsFromValue(jsonEditor.section, value),
+              json: null,
+            }))
+            setFilter('')
+            setFocusTarget(null)
+            setRemoved(null)
+            setJsonEditor(null)
+          }}
+        />
+      ) : null}
     </section>
   )
 }

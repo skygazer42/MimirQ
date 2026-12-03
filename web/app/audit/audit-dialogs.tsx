@@ -1,6 +1,7 @@
 'use client'
 
-import { Copy, RefreshCw, Trash2 } from '@/components/icons'
+import { AlertCircle, Copy, RefreshCw, Trash2 } from '@/components/icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { LoadingButton } from '@/components/ui/loading-button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -186,9 +187,10 @@ export function AuditDialogs({ audit }: Readonly<{ audit: AuditState }>) {
             </p>
           )}
           {audit.deleteError !== undefined && (
-            <p className={styles.fieldError} role="alert">
-              {audit.deleteError}
-            </p>
+            <Alert variant="destructive" className="mt-3">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="break-words">{audit.deleteError}</AlertDescription>
+            </Alert>
           )}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>{audit.deletionConfirmed ? '关闭' : '取消'}</AlertDialogCancel>

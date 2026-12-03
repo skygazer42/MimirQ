@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { Download, RefreshCw, Trash2 } from '@/components/icons'
+import { AlertCircle, Download, RefreshCw, Trash2 } from '@/components/icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { LoadingButton } from '@/components/ui/loading-button'
 import { Input } from '@/components/ui/input'
@@ -346,9 +347,10 @@ function AuditToolForm({ audit, tool }: Readonly<{ audit: AuditState; tool: Audi
             </>
           )}
           {error !== undefined && (
-            <p role="alert" className={styles.fieldError}>
-              {error}
-            </p>
+            <Alert variant="destructive" className="mt-3">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="break-words">{error}</AlertDescription>
+            </Alert>
           )}
         </div>
         <div className={styles.dialogFooter}>
@@ -399,9 +401,10 @@ function AuditToolForm({ audit, tool }: Readonly<{ audit: AuditState; tool: Audi
             <AuditFilterSnapshot applied={getAuditQueryFilters(confirmation.params)} />
           )}
           {error !== undefined && (
-            <p className={styles.fieldError} role="alert">
-              {error}
-            </p>
+            <Alert variant="destructive" className="mt-3">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="break-words">{error}</AlertDescription>
+            </Alert>
           )}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>{confirmation?.state === 'ready' ? '取消' : '关闭'}</AlertDialogCancel>

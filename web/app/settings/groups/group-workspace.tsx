@@ -110,12 +110,14 @@ function GroupDirectory({ controller: c }: { controller: GroupDirectoryControlle
                 </span>
                 <span className={styles.directoryIdentity}>
                   <strong>{group.name}</strong>
-                  <small>
-                    <span title={group.external_id || undefined}>{group.external_id || '未填写外部 ID'}</span>
-                    {c.selectedId === group.id && c.membersQuery.data !== undefined ? (
-                      <span>{c.members.length} 名成员</span>
-                    ) : null}
-                  </small>
+                  {group.external_id || (c.selectedId === group.id && c.membersQuery.data !== undefined) ? (
+                    <small>
+                      {group.external_id ? <span title={group.external_id}>{group.external_id}</span> : null}
+                      {c.selectedId === group.id && c.membersQuery.data !== undefined ? (
+                        <span>{c.members.length} 名成员</span>
+                      ) : null}
+                    </small>
+                  ) : null}
                 </span>
                 <ChevronRight />
               </button>
@@ -172,9 +174,7 @@ function GroupDetails({ controller: c }: { controller: GroupDirectoryController 
         <h2>
           {c.directoryQuery.isError ? '组目录暂不可用' : c.directoryQuery.isPending ? '正在读取组目录…' : '还没有组'}
         </h2>
-        {!c.directoryQuery.isError && !c.directoryQuery.isPending ? (
-          <p>新建组后添加成员。</p>
-        ) : null}
+        {!c.directoryQuery.isError && !c.directoryQuery.isPending ? <p>新建组后添加成员。</p> : null}
       </section>
     )
   if (missing || (!group && c.groupQuery.isError))
@@ -312,13 +312,15 @@ function GroupDetails({ controller: c }: { controller: GroupDirectoryController 
                 </button>
               </dd>
             </div>
-            <div>
-              <dt>
-                <Link2 aria-hidden="true" />
-                外部组 ID
-              </dt>
-              <dd className={styles.mono}>{group.external_id || <span className={styles.muted}>未填写</span>}</dd>
-            </div>
+            {group.external_id ? (
+              <div>
+                <dt>
+                  <Link2 aria-hidden="true" />
+                  外部组 ID
+                </dt>
+                <dd className={styles.mono}>{group.external_id}</dd>
+              </div>
+            ) : null}
             <div>
               <dt>
                 <Calendar aria-hidden="true" />
@@ -410,6 +412,7 @@ function GroupDetails({ controller: c }: { controller: GroupDirectoryController 
                         <td className={styles.idColumn}>
                           <button
                             className={styles.idCopy}
+                            title={member.user_id}
                             aria-label={`复制成员 ID ${member.user_id}`}
                             onClick={() => {
                               void c.copyId(member.user_id)
@@ -593,27 +596,31 @@ export default function GroupWorkspace() {
                   ))}
                 </SelectContent>
               </Select>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="上一页组"
-                disabled={c.directoryPage.page <= 1}
-                onClick={() => c.updateScope({ page: c.directoryPage.page - 1 })}
-              >
-                <ChevronLeft />
-              </Button>
-              <span>
-                {c.directoryPage.page} / {c.directoryPage.pages}
-              </span>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="下一页组"
-                disabled={c.directoryPage.page >= c.directoryPage.pages}
-                onClick={() => c.updateScope({ page: c.directoryPage.page + 1 })}
-              >
-                <ChevronRight />
-              </Button>
+              {c.directoryPage.pages > 1 ? (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="上一页组"
+                    disabled={c.directoryPage.page <= 1}
+                    onClick={() => c.updateScope({ page: c.directoryPage.page - 1 })}
+                  >
+                    <ChevronLeft />
+                  </Button>
+                  <span>
+                    {c.directoryPage.page} / {c.directoryPage.pages}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="下一页组"
+                    disabled={c.directoryPage.page >= c.directoryPage.pages}
+                    onClick={() => c.updateScope({ page: c.directoryPage.page + 1 })}
+                  >
+                    <ChevronRight />
+                  </Button>
+                </>
+              ) : null}
             </>
           ) : null}
         </footer>

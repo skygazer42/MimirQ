@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import type { ChangeEvent as ReactChangeEvent } from 'react'
 import { toast } from 'sonner'
 
@@ -12,11 +13,17 @@ import { useParsingQueueActions } from '@/components/parsing/use-parsing-queue-a
 import { useParsingRunActions } from '@/components/parsing/use-parsing-run-actions'
 import { useParsingViewState } from '@/components/parsing/use-parsing-view-state'
 import { formatApiError } from '@/lib/api-errors'
+import { writeStoredDatasetScope } from '@/lib/dataset-scope'
+import { buildDocumentWorkflowHref, readDocumentWorkflowContext } from '@/lib/document-workflow-links'
 
 import { ParsingWorkbenchShell } from './parsing-workbench-shell'
 import type { ParsedFile } from './parsing-types'
 
 export default function ParsingPage() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const { datasetId: inboundDatasetId, documentId: inboundDocumentId } = readDocumentWorkflowContext(searchParams)
+  const appliedDocument = useRef<string | null>(null)
   const [files, setFiles] = useState<ParsedFile[]>([])
   const [selectedGovernanceFileIds, setSelectedGovernanceFileIds] = useState<Set<string>>(() => new Set())
   const pageState = useParsingPageState({ files, setFiles })
@@ -35,6 +42,21 @@ export default function ParsingPage() {
   const isLibraryLoaded = useParsedFiles((state) => state.isLoaded)
   const libraryLoadError = useParsedFiles((state) => state.loadError)
   const consumeUploadTargetFolderId = pageState.consumeUploadTargetFolderId
+  const { setSelectedDatasetId, setActiveFileId, setActiveLibraryFileId } = pageState
+  useEffect(() => {
+    setSelectedDatasetId(inboundDatasetId)
+    setActiveFileId(null)
+    setActiveLibraryFileId(null)
+    setActiveFolderId(ROOT_FOLDER_ID)
+    appliedDocument.current = null
+  }, [
+    inboundDatasetId,
+    inboundDocumentId,
+    setSelectedDatasetId,
+    setActiveFileId,
+    setActiveLibraryFileId,
+    setActiveFolderId,
+  ])
 
   const {
     addFiles,
@@ -73,6 +95,7 @@ export default function ParsingPage() {
   })
 
   const viewState = useParsingViewState({
+    requestedDocumentId: inboundDocumentId,
     activeFileId: pageState.activeFileId,
     activeFolderId,
     activeLibraryFileId: pageState.activeLibraryFileId,
@@ -87,6 +110,25 @@ export default function ParsingPage() {
     setParsedFiles,
     updateParsedFile,
   })
+
+  useEffect(() => {
+    if (!inboundDocumentId || appliedDocument.current === inboundDocumentId || !isLibraryLoaded) return
+    const target = libraryFiles.find((file) => file.id === inboundDocumentId)
+    if (!target || (inboundDatasetId && target.datasetId !== inboundDatasetId)) return
+    appliedDocument.current = inboundDocumentId
+    if (target.datasetId) writeStoredDatasetScope(target.datasetId)
+    setActiveFolderId(target.folderId ?? ROOT_FOLDER_ID)
+    setActiveFileId(null)
+    setActiveLibraryFileId(target.id)
+  }, [
+    inboundDatasetId,
+    inboundDocumentId,
+    isLibraryLoaded,
+    libraryFiles,
+    setActiveFileId,
+    setActiveFolderId,
+    setActiveLibraryFileId,
+  ])
 
   const handleFileSelect = useCallback(
     async (event: ReactChangeEvent<HTMLInputElement>) => {
@@ -103,6 +145,16 @@ export default function ParsingPage() {
     },
     [addFiles, consumeUploadTargetFolderId],
   )
+
+  const documentContextError =
+    inboundDocumentId &&
+    isLibraryLoaded &&
+    !viewState.isLibrarySyncing &&
+    !libraryFiles.some(
+      (file) => file.id === inboundDocumentId && (!inboundDatasetId || file.datasetId === inboundDatasetId),
+    )
+      ? new Error('未在当前数据范围找到链接中的文档，请确认数据集与文档访问权限。')
+      : null
 
   const toggleGovernanceFileSelection = useCallback(
     (fileId: string) => {
@@ -203,7 +255,7 @@ export default function ParsingPage() {
       retryLibraryContent={viewState.retryLibraryContent}
       availableDatasets={viewState.availableDatasets}
       datasetsError={viewState.datasetsError}
-      librarySyncError={viewState.librarySyncError}
+      librarySyncError={viewState.librarySyncError ?? documentContextError}
       isLibrarySyncing={viewState.isLibrarySyncing}
       retryLibrarySync={viewState.retryLibrarySync}
       activeElements={viewState.activeElements}
@@ -280,6 +332,8 @@ export default function ParsingPage() {
       onSubmitSelectedToGovernance={editorActions.handleSubmitSelectedToGovernance}
       onToggleGovernanceFileSelection={toggleGovernanceFileSelection}
       onDatasetScopeChange={(datasetId) => {
+        if (datasetId) writeStoredDatasetScope(datasetId)
+        router.replace(buildDocumentWorkflowHref('/parsing', datasetId))
         setSelectedGovernanceFileIds(new Set())
         pageState.setSelectedDatasetId(datasetId)
         pageState.setActiveFileId(null)

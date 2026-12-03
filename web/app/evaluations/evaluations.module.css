@@ -70,32 +70,12 @@
   min-width: 0;
 }
 .tabs {
-  justify-content: flex-start;
-  gap: 24px;
-  padding: 0;
-  height: 51px;
+  --tabs-height: auto;
+  align-self: stretch;
   min-width: 0;
-  border: 0;
-  border-radius: 0;
   flex: none;
   overflow-x: auto;
   scrollbar-width: none;
-  background: transparent;
-}
-.tab {
-  height: 100%;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  padding: 0;
-  font-size: 14px;
-  background: transparent;
-}
-.tab[data-state='active'] {
-  border-bottom-color: hsl(var(--accent));
-  background: transparent;
-  color: hsl(var(--foreground));
-  font-weight: 550;
-  box-shadow: none;
 }
 .panel,
 .scrollPanel {
@@ -380,7 +360,7 @@
 .matrixTable {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed;
+  table-layout: auto;
   text-align: left;
   font-size: 14px;
 }
@@ -388,10 +368,10 @@
   width: 48px;
 }
 .scoreColumn {
-  width: 120px;
+  width: 13%;
 }
 .wideScoreColumn {
-  width: 150px;
+  width: 16%;
 }
 .contextColumn {
   width: 65px;
@@ -684,18 +664,16 @@
   min-width: 40px;
 }
 .readerSection {
-  border-top: 1px solid hsl(var(--border));
-  padding-top: 16px;
-  margin-top: 18px;
+  margin-top: 24px;
 }
 .readerSection h4 {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 14px;
-  line-height: 24px;
+  font-size: 15px;
+  line-height: 25px;
   font-weight: 550;
-  margin: 0 0 9px;
+  margin: 0 0 10px;
 }
 .readerSection h4 > svg {
   width: 14px;
@@ -707,10 +685,12 @@
   font-weight: 450;
 }
 .readerSection p {
-  font-size: 14px;
-  line-height: 26px;
+  font-size: 15px;
+  line-height: 29px;
   white-space: pre-wrap;
-  color: hsl(var(--foreground) / 0.85);
+  color: hsl(var(--foreground) / 0.9);
+  line-break: strict;
+  text-wrap: pretty;
 }
 .readerSection blockquote {
   display: flex;
@@ -1207,9 +1187,9 @@
     order: 1;
   }
   .tabs {
+    --tabs-height: 44px;
     order: 2;
     flex-basis: 100%;
-    height: 44px;
   }
 }
 @media (max-width: 768px) {
@@ -1228,12 +1208,8 @@
     display: none;
   }
   .tabs {
-    gap: 20px;
     flex-basis: calc(100% + 44px);
     margin-left: -44px;
-  }
-  .tab {
-    font-size: 13px;
   }
   .runbar .conversationPicker {
     max-width: 100%;

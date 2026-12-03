@@ -29,7 +29,7 @@ export function IngestionViewSwitch({ className }: Readonly<{ className?: string
   }
 
   return (
-    <nav className={cn('inline-flex self-stretch gap-5', className)} aria-label="入库视图">
+    <nav className={cn('inline-flex self-stretch gap-7', className)} aria-label="入库视图">
       {VIEW_OPTIONS.map((option) => {
         const selected = activeView === option.value
         return (

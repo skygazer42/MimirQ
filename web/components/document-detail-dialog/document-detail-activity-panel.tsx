@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEven
 import { useQuery } from '@tanstack/react-query'
 import type { Virtualizer } from '@tanstack/react-virtual'
 import {
+  AlertCircle,
   Ban,
   Calendar,
   CheckCircle2,
@@ -148,19 +149,22 @@ function ChunkLineageDialog({ chunkId }: Readonly<ChunkLineageButtonProps>) {
         </p>
       )}
       {lineageQuery.isError && !reading && (
-        <div className="space-y-2">
-          <p role="alert" className="text-sm text-destructive">
-            {formatApiError(lineageQuery.error, '加载切片血缘失败')}
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void lineageQuery.refetch({ cancelRefetch: false })}
-          >
-            重新加载
-          </Button>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              {formatApiError(lineageQuery.error, '加载切片血缘失败')}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void lineageQuery.refetch({ cancelRefetch: false })}
+            >
+              重新加载
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
       {lineageQuery.data !== undefined && (
         <pre className="min-h-0 max-h-[520px] overflow-auto whitespace-pre-wrap rounded-lg border border-border/60 bg-muted/20 p-3 text-xs [overflow-wrap:anywhere]">
@@ -339,14 +343,7 @@ export function DocumentDetailActivityPanel({
     }
 
     if (chunksTotal === 0 && !isSearching) {
-      return (
-        <EmptyState
-          icon={FileText}
-          title={documentsT('emptyChunks')}
-          description={t('chunks.emptyDescription')}
-          className="min-h-[320px]"
-        />
-      )
+      return <EmptyState icon={FileText} title={documentsT('emptyChunks')} className="min-h-[320px]" />
     }
 
     if (chunksTotal === 0 && isSearching) {
@@ -655,9 +652,7 @@ export function DocumentDetailActivityPanel({
               className="h-10 pl-9"
             />
           </div>
-        ) : (
-          <div className="flex-1 text-sm text-muted-foreground">{t('timeline.description')}</div>
-        )}
+        ) : null}
 
         {activeView === 'chunks' && versionItems !== undefined && versionItems.length > 0 ? (
           <Select value={viewPipelineHash} onValueChange={onViewPipelineHashChange}>

@@ -250,25 +250,27 @@ export function QualityChecker({
     <>
       <div className={styles.healthStrip}>
         <div className={styles.qualityCard} data-tone={checked ? scoreTone : 'pending'}>
-          <div className={styles.scoreRing} aria-label={checked ? `数据质量评分 ${initialScore} / 100` : '尚未检测'}>
-            <svg viewBox="0 0 100 100" aria-hidden="true">
-              <circle className={styles.ringTrack} cx="50" cy="50" r="41" />
-              {checked && (
-                <circle
-                  className={styles.ringProgress}
-                  cx="50"
-                  cy="50"
-                  r="41"
-                  pathLength="100"
-                  strokeDasharray={`${initialScore} 100`}
-                />
-              )}
-            </svg>
-            <span className={styles.scoreValue}>
-              <strong>{checked ? initialScore : '—'}</strong>
-              <small>/ 100</small>
-            </span>
-          </div>
+          {checked && (
+            <div className={styles.scoreRing} aria-label={`数据质量评分 ${initialScore} / 100`}>
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <circle className={styles.ringTrack} cx="50" cy="50" r="41" />
+                {checked && (
+                  <circle
+                    className={styles.ringProgress}
+                    cx="50"
+                    cy="50"
+                    r="41"
+                    pathLength="100"
+                    strokeDasharray={`${initialScore} 100`}
+                  />
+                )}
+              </svg>
+              <span className={styles.scoreValue}>
+                <strong>{initialScore}</strong>
+                <small>/ 100</small>
+              </span>
+            </div>
+          )}
           <div className={styles.healthCopy}>
             <strong>{checked ? `文档健康度：${initialScore >= 80 ? '良好' : '需关注'}` : '尚未检测'}</strong>
             <p>
@@ -276,29 +278,29 @@ export function QualityChecker({
                 ? initialIssues.length
                   ? `发现 ${initialIssues.length} 项待核对问题，建议处理后入库`
                   : '未发现需要处理的问题，可保存后继续切块'
-                : '运行检测后查看结果'}
+                : '尚未执行质量检测，检测后查看分数与问题'}
             </p>
           </div>
-        </div>
-        <div className={styles.scanActions}>
-          <label className={styles.checkControl}>
-            <input
-              type="checkbox"
-              checked={backendScanEnabled}
+          <div className={styles.scanActions}>
+            <label className={styles.checkControl}>
+              <input
+                type="checkbox"
+                checked={backendScanEnabled}
+                disabled={isScanning || disabled}
+                onChange={(event) => setBackendScanEnabled(event.target.checked)}
+              />
+              完整检测
+            </label>
+            <Button
+              ref={scanButtonRef}
+              variant="outline"
               disabled={isScanning || disabled}
-              onChange={(event) => setBackendScanEnabled(event.target.checked)}
-            />
-            完整检测
-          </label>
-          <Button
-            ref={scanButtonRef}
-            variant="outline"
-            disabled={isScanning || disabled}
-            onClick={() => void handleScan()}
-          >
-            {isScanning ? <Loader2 className={styles.spinner} /> : <ScanLine className="size-4" />}
-            {isScanning ? '正在检测…' : checked ? '重新检测' : '开始检测'}
-          </Button>
+              onClick={() => void handleScan()}
+            >
+              {isScanning ? <Loader2 className={styles.spinner} /> : <ScanLine className="size-4" />}
+              {isScanning ? '正在检测…' : checked ? '重新检测' : '开始检测'}
+            </Button>
+          </div>
         </div>
       </div>
       <FeedbackToast type="error" message={error} id="governance-quality-feedback" />

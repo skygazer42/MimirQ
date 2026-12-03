@@ -9,10 +9,12 @@ import type { DatasetReport } from '@/lib/report-schema'
 import { waitForAssertion } from '@/test/hook-harness'
 
 const api = vi.hoisted(() => ({
+  search: '',
   getDatasetReport: vi.fn<typeof import('@/lib/api/reports').reportApi.getDatasetReport>(),
   listDatasets: vi.fn<typeof import('@/lib/api/datasets').datasetApi.listAll>(),
   listCategories: vi.fn<typeof import('@/lib/api/datasets').datasetCategoryApi.listTree>(),
 }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(api.search) }))
 
 vi.mock('@/lib/api/reports', () => ({ reportApi: { getDatasetReport: api.getDatasetReport } }))
 vi.mock('@/lib/api/datasets', () => ({
@@ -21,6 +23,7 @@ vi.mock('@/lib/api/datasets', () => ({
 }))
 vi.mock('@/lib/auth-storage', () => ({
   getAuthSessionKey: () => 'report-session',
+  getAuthCacheScope: () => 'tenant-a:user-a',
   subscribeAuthSession: () => () => {},
 }))
 vi.mock('@/components/app-frame', () => ({
@@ -34,14 +37,29 @@ vi.mock('./components/reports-control-panel', () => ({
     props: React.ComponentProps<typeof import('./components/reports-control-panel').ReportsControlPanel>,
   ) =>
     React.createElement(
-      'button',
-      {
-        onClick: () => {
-          props.onPipelineHashChange('pipeline-1')
-          props.onConnectorRunsLimitChange(50)
+      React.Fragment,
+      null,
+      React.createElement(
+        'select',
+        {
+          'aria-label': 'Dataset',
+          value: props.datasetId,
+          onChange: (event: React.ChangeEvent<HTMLSelectElement>) => props.onDatasetChange(event.currentTarget.value),
         },
-      },
-      'Apply report scope',
+        props.datasets?.map((dataset) =>
+          React.createElement('option', { key: dataset.id, value: dataset.id }, dataset.name),
+        ),
+      ),
+      React.createElement(
+        'button',
+        {
+          onClick: () => {
+            props.onPipelineHashChange('pipeline-1')
+            props.onConnectorRunsLimitChange(50)
+          },
+        },
+        'Apply report scope',
+      ),
     ),
 }))
 vi.mock('./components/reports-result-section', () => ({
@@ -125,6 +143,8 @@ let queryClient: QueryClient
 beforeEach(() => {
   ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   vi.clearAllMocks()
+  localStorage.clear()
+  api.search = ''
   api.listDatasets.mockResolvedValue([
     { id: 'dataset-1', tenant_id: 'tenant-1', name: 'Report dataset', permission: 'only_me' },
   ])
@@ -146,6 +166,48 @@ afterEach(() => {
 })
 
 describe('reports page real data wiring', () => {
+  it.each([
+    { search: '', stored: null, expected: 'core' },
+    { search: '', stored: 'remembered', expected: 'remembered' },
+    { search: 'dataset_id=empty', stored: 'remembered', expected: 'empty' },
+  ])('initializes the dataset scope: %j', async ({ search, stored, expected }) => {
+    api.search = search
+    if (stored) localStorage.setItem('ragvia.dataset-scope:tenant-a:user-a', JSON.stringify(stored))
+    api.listDatasets.mockResolvedValue(
+      ['empty', 'core', 'remembered'].map((id, index) => ({
+        id,
+        name: id,
+        tenant_id: 'tenant-a',
+        permission: 'only_me',
+        ingestion_summary: {
+          total_documents: [0, 1000, 7][index],
+          total_chunks: 0,
+          total_size: 0,
+          total_characters: 0,
+        },
+      })),
+    )
+    act(() =>
+      root.render(
+        React.createElement(QueryClientProvider, { client: queryClient }, React.createElement(ReportsCenterPage)),
+      ),
+    )
+    await waitForAssertion(() =>
+      expect(api.getDatasetReport).toHaveBeenCalledWith(expected, expect.anything(), expect.anything()),
+    )
+    const select = container.querySelector('select')!
+    act(() => {
+      select.value = 'core'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(localStorage.getItem('ragvia.dataset-scope:tenant-a:user-a')).toBe('"core"')
+    api.listDatasets.mockRejectedValue(new Error('Dataset list offline'))
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ['datasets'] })
+    })
+    expect(select.value).toBe('core')
+  })
+
   it('loads the selected dataset and applies the current report scope', async () => {
     act(() => {
       root.render(

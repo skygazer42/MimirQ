@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment } from 'react'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { SearchInput } from '@/components/ui/search-input'
@@ -18,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import {
+  AlertCircle,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -460,11 +462,7 @@ export function PromptTable({
         <SplitEmptyStudio
           illustration={<PromptStudioIllustration />}
           title="还没有提示词模板"
-          description={
-            controller.canManage
-              ? '同步内置模板或新建自定义模板。'
-              : '等待管理员添加模板。'
-          }
+          description={controller.canManage ? '同步内置模板或新建自定义模板。' : '等待管理员添加模板。'}
           actions={
             controller.canManage ? (
               <>
@@ -609,8 +607,8 @@ export function PromptTable({
                           </td>
                           <td className={styles.nameColumn}>
                             <div className={styles.templateIdentity}>
-                              <span className={cn(styles.objectIcon, styles[scene.tone])} aria-hidden="true">
-                                <Prompts />
+                              <span className={styles.objectIcon} aria-hidden="true">
+                                <Prompts appearance="color" />
                               </span>
                               <div>
                                 <button
@@ -667,20 +665,25 @@ export function PromptTable({
           {!controller.query.isLoading && !controller.pageItems.length ? (
             <section className={styles.empty}>
               {controller.query.isError ? (
-                <>
-                  <h2>提示词加载失败</h2>
-                  <p role="alert">{formatApiError(controller.query.error, '请重试')}</p>
-                  <Button
-                    variant="outline"
-                    disabled={controller.query.isFetching}
-                    onClick={() => {
-                      void controller.query.refetch()
-                    }}
-                  >
-                    <RefreshCw />
-                    重新加载
-                  </Button>
-                </>
+                <Alert variant="destructive">
+                  <AlertCircle className="size-4" />
+                  <AlertTitle>提示词加载失败</AlertTitle>
+                  <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                      {formatApiError(controller.query.error, '请重试')}
+                    </span>
+                    <Button
+                      variant="outline"
+                      disabled={controller.query.isFetching}
+                      onClick={() => {
+                        void controller.query.refetch()
+                      }}
+                    >
+                      <RefreshCw />
+                      重新加载
+                    </Button>
+                  </AlertDescription>
+                </Alert>
               ) : waitingForNetwork ? (
                 <h2>等待网络连接</h2>
               ) : hasFilters ? (

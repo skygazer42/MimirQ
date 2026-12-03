@@ -76,7 +76,7 @@ const commandMessages = {
       },
       slice: {
         label: '打开切块预览',
-        description: '检索切块与诊断召回结果',
+        description: '调整切分策略，预览文档切片',
       },
       resume: {
         label: '恢复文档位置',

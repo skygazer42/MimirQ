@@ -14,8 +14,10 @@ import {
   Settings2,
   ShieldAlert,
   ShieldCheck,
+  AlertCircle,
 } from '@/components/icons'
 import { getFileTypeMeta } from '@/components/knowledge/file-type'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { documentApi } from '@/lib/api'
 import { toApiErrorInfo } from '@/lib/api-errors'
@@ -212,15 +214,18 @@ function SelectedQuarantineReview({
             </p>
           ) : null}
           {sourceError !== null ? (
-            <div className={styles.excerptStatus}>
-              <div>
-                <p role="alert">{sourceError.message}</p>
-                <RequestDiagnostics requestId={sourceError.requestId} />
-              </div>
-              <Button size="sm" variant="ghost" disabled={isFetching} onClick={() => void refetch()}>
-                重新读取
-              </Button>
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  {sourceError.message}
+                  <RequestDiagnostics requestId={sourceError.requestId} />
+                </div>
+                <Button size="sm" variant="ghost" disabled={isFetching} onClick={() => void refetch()}>
+                  重新读取
+                </Button>
+              </AlertDescription>
+            </Alert>
           ) : null}
           {hasExcerpt ? (
             <>

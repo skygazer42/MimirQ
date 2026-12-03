@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, Search } from '@/components/icons'
+import { AlertCircle, Check, ChevronDown, ChevronRight, Search } from '@/components/icons'
 import { usePipelineCapabilities } from '@/contexts/pipeline-capabilities-context'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -105,12 +106,15 @@ export function ParsingParserPicker({
             </p>
           ) : null}
           {error ? (
-            <div role="alert" className={styles.parserFeedback}>
-              <p>无法读取解析器状态，部分选项可能不可用</p>
-              <Button type="button" size="sm" variant="ghost" onClick={() => detachPromise(refresh())}>
-                重试
-              </Button>
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-xs">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">无法读取解析器状态，部分选项可能不可用</span>
+                <Button type="button" size="sm" variant="ghost" onClick={() => detachPromise(refresh())}>
+                  重试
+                </Button>
+              </AlertDescription>
+            </Alert>
           ) : null}
           <div className={styles.parserCards} aria-label="解析器列表">
             {options.map((option) => {

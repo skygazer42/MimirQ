@@ -12,6 +12,7 @@ import { queryKeys } from '@/lib/query-keys'
 import { formatApiError } from '@/lib/api-errors'
 import { getAuthSessionKey, subscribeAuthSession } from '@/lib/auth-storage'
 import { downloadBlob } from '@/lib/download'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { WorkspaceNotice } from '@/components/ui/operational-workspace'
 import { SplitEmptyStudio } from '@/components/ui/split-empty-studio'
@@ -534,12 +535,17 @@ function ConversationEvaluationWorkspace({
                   </Button>
                 </div>
                 {runsQuery.isError && runsQuery.data !== undefined && (
-                  <div className={styles.notice} role="alert">
-                    <span>{formatApiError(runsQuery.error, '刷新失败，继续显示已读取的运行记录')}</span>
-                    <Button variant="ghost" onClick={() => runsQuery.refetch()}>
-                      重试
-                    </Button>
-                  </div>
+                  <Alert variant="destructive">
+                    <AlertCircle className="size-4" />
+                    <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                        {formatApiError(runsQuery.error, '刷新失败，继续显示已读取的运行记录')}
+                      </span>
+                      <Button variant="ghost" onClick={() => runsQuery.refetch()}>
+                        重试
+                      </Button>
+                    </AlertDescription>
+                  </Alert>
                 )}
                 <div className={styles.dialogList}>
                   {runsQuery.isError && runsQuery.data === undefined ? (
@@ -641,20 +647,30 @@ function ConversationEvaluationWorkspace({
             ))}
           </div>
           {readinessQuery.isError && (
-            <div className={styles.notice} role="alert">
-              <span>{formatApiError(readinessQuery.error, '引用状态读取失败')}</span>
-              <Button variant="ghost" onClick={() => readinessQuery.refetch()}>
-                重试
-              </Button>
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  {formatApiError(readinessQuery.error, '引用状态读取失败')}
+                </span>
+                <Button variant="ghost" onClick={() => readinessQuery.refetch()}>
+                  重试
+                </Button>
+              </AlertDescription>
+            </Alert>
           )}
           {conversationsQuery.isError && conversationsQuery.data !== undefined && (
-            <div className={styles.notice} role="alert">
-              <span>{formatApiError(conversationsQuery.error, '刷新失败，继续显示已读取的对话')}</span>
-              <Button variant="ghost" onClick={() => conversationsQuery.refetch()}>
-                重试
-              </Button>
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  {formatApiError(conversationsQuery.error, '刷新失败，继续显示已读取的对话')}
+                </span>
+                <Button variant="ghost" onClick={() => conversationsQuery.refetch()}>
+                  重试
+                </Button>
+              </AlertDescription>
+            </Alert>
           )}
           <div className={styles.dialogList}>
             {conversationsQuery.isError && conversationsQuery.data === undefined ? (

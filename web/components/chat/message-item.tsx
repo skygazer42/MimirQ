@@ -44,6 +44,7 @@ import { EvidenceViewerDialog } from '@/components/evidence/evidence-viewer-dial
 import { CinematicTypewriter } from '@/components/ui/cinematic-typewriter'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { FileTypeIcon } from '@/components/ui/file-type-icon'
 import { feedbackApi } from '@/lib/api/feedback'
 import { formatApiError } from '@/lib/api-errors'
 import { AUTH_SCOPE_CHANGED_EVENT, getAuthSessionRevision } from '@/lib/auth-storage'
@@ -243,15 +244,15 @@ type MessageMarkdownImageProps = Readonly<{ src?: string | Blob; alt?: string }>
 type MessageMarkdownCodeProps = Readonly<{ className?: string; children?: ReactNode }>
 
 function MessageMarkdownParagraph({ children }: MessageMarkdownChildrenProps) {
-  return <p className="mb-3 last:mb-0 leading-relaxed">{children}</p>
+  return <p>{children}</p>
 }
 
 function MessageMarkdownList({ children }: MessageMarkdownChildrenProps) {
-  return <ul className="list-disc pl-5 mb-3 space-y-1.5 marker:text-muted-foreground/60">{children}</ul>
+  return <ul className="list-disc pl-6 marker:text-muted-foreground/60">{children}</ul>
 }
 
 function MessageMarkdownOrderedList({ children }: MessageMarkdownChildrenProps) {
-  return <ol className="list-decimal pl-5 mb-3 space-y-1.5 marker:text-muted-foreground/60">{children}</ol>
+  return <ol className="list-decimal pl-6 marker:text-muted-foreground/60">{children}</ol>
 }
 
 function MessageMarkdownListItem({ children }: MessageMarkdownChildrenProps) {
@@ -309,7 +310,7 @@ function MessageMarkdownImage({ src, alt }: MessageMarkdownImageProps) {
 
 function MessageMarkdownBlockquote({ children }: MessageMarkdownChildrenProps) {
   return (
-    <blockquote className="border-l-4 border-primary/30 pl-4 italic text-muted-foreground my-3 bg-secondary/30 py-2 pr-2 rounded-r-lg">
+    <blockquote className="my-5 border-l-2 border-primary/25 py-1 pl-4 pr-2 not-italic text-muted-foreground">
       {children}
     </blockquote>
   )
@@ -369,6 +370,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   const [feedbackRecord, setFeedbackRecord] = useState<MessageFeedback | null>(null)
   const [expertAction, setExpertAction] = useState<'evidence' | 'regression' | null>(null)
   const [stepsOpen, setStepsOpen] = useState(() => isStreaming)
+  const [expandedSourcesMessageId, setExpandedSourcesMessageId] = useState<string | null>(null)
   const copyTimerRef = useRef<number | null>(null)
   const prefetchedCitationTargetsRef = useRef<Set<string>>(new Set())
   const messageOwnerRef = useRef<{
@@ -478,6 +480,8 @@ export const ChatMessageItem = memo(function ChatMessageItem({
 
   const citationRows = getCitationRows(message.citations)
   const citationPreviewRows = citationRows.slice(0, 2)
+  const sourcesExpanded = expandedSourcesMessageId === message.id
+  const historyCitationRows = sourcesExpanded ? citationRows : citationRows.slice(0, 3)
 
   const handleOpenEvidence = useCallback(
     (reference: ClaimEvidenceReference) => {
@@ -757,7 +761,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
             ? 'min-w-0 flex-1 text-foreground'
             : variant === 'minimal'
               ? isUser
-                ? 'max-w-[78%] px-4 py-3 rounded-2xl rounded-br-md border border-[#BDE0FE] bg-[#A2D2FF] text-black shadow-sm backdrop-blur-sm'
+                ? 'max-w-[78%] px-4 py-3 rounded-2xl rounded-br-md border border-border/80 bg-muted text-foreground shadow-sm backdrop-blur-sm'
                 : 'max-w-[88%] px-4 py-3 flex-1 rounded-2xl rounded-bl-md border border-border/60 bg-background/92 text-foreground shadow-sm backdrop-blur-sm'
               : isUser
                 ? 'min-w-0 max-w-[90%] rounded-xl bg-muted px-4 py-3 text-foreground'
@@ -783,13 +787,14 @@ export const ChatMessageItem = memo(function ChatMessageItem({
         )}
         {!isUser && (
           <div className="flex items-center gap-2 mb-2.5">
-            {variant !== 'minimal' && (
-              isHistory ? (
+            {variant !== 'minimal' &&
+              (isHistory ? (
                 <span className={cn(styles.historyAvatar, styles.assistantAvatar)}>
                   <BrandLogo variant="mark" decorative className="size-4" />
                 </span>
-              ) : <BrandLogo variant="mark" decorative className="size-6" />
-            )}
+              ) : (
+                <BrandLogo variant="mark" decorative className="size-6" />
+              ))}
             <span
               className={
                 variant !== 'minimal'
@@ -1220,8 +1225,11 @@ export const ChatMessageItem = memo(function ChatMessageItem({
                   'max-w-none break-words leading-relaxed [&>*]:text-inherit',
                   isHistory ? 'text-[16px] leading-[1.85] text-foreground' : 'text-inherit',
                 )
-              : 'prose prose-neutral dark:prose-invert max-w-none break-words leading-relaxed prose-p:my-2 prose-p:leading-7 prose-pre:bg-secondary/50 prose-pre:border prose-pre:border-border/50 prose-pre:text-foreground prose-pre:rounded-xl prose-pre:p-4 prose-pre:my-3 prose-code:bg-[hsl(var(--code-background))] prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded-md prose-code:text-sm prose-code:font-mono prose-code:text-primary prose-code:before:content-none prose-code:after:content-none',
-            isHistory && !isUser && 'text-[15.5px] leading-[1.85] prose-p:leading-[1.85]',
+              : cn(
+                  styles.messageProse,
+                  'prose prose-neutral dark:prose-invert max-w-none break-words prose-pre:bg-secondary/50 prose-pre:border prose-pre:border-border/50 prose-pre:text-foreground prose-pre:rounded-xl prose-pre:p-4 prose-pre:my-3 prose-code:bg-[hsl(var(--code-background))] prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded-md prose-code:text-sm prose-code:font-mono prose-code:text-primary prose-code:before:content-none prose-code:after:content-none',
+                ),
+            isHistory && !isUser && styles.historyProse,
           )}
         >
           {renderedContent}
@@ -1245,10 +1253,10 @@ export const ChatMessageItem = memo(function ChatMessageItem({
         )}
 
         {isHistory && !isUser && citationRows.length > 0 && (
-          <section aria-label="引用来源" className="mt-6 border-t border-border pt-4">
+          <section aria-label="引用来源" className="mt-8">
             <h3 className="mb-2 text-xs font-medium text-muted-foreground">引用来源</h3>
             <div className="space-y-1">
-              {citationRows.map(({ citation, key }, idx) => (
+              {historyCitationRows.map(({ citation, key }, idx) => (
                 <button
                   key={key}
                   type="button"
@@ -1256,7 +1264,9 @@ export const ChatMessageItem = memo(function ChatMessageItem({
                   className="flex min-h-8 w-full items-center gap-2 rounded-sm py-1 text-left text-[13px] leading-5 text-foreground transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none max-md:min-h-11"
                 >
                   <span className={styles.citationOrder}>{idx + 1}.</span>
-                  <span className={styles.citationIcon} aria-hidden="true"><FileText className="size-3.5" /></span>
+                  <span className={styles.citationIcon} aria-hidden="true">
+                    <FileTypeIcon filename={citation.document_name} className="size-3.5" />
+                  </span>
                   <span className="min-w-0 break-words">{citation.document_name}</span>
                   {citation.page_number != null && (
                     <span className="shrink-0 text-[11.5px] text-muted-foreground">第 {citation.page_number} 页</span>
@@ -1265,6 +1275,18 @@ export const ChatMessageItem = memo(function ChatMessageItem({
                 </button>
               ))}
             </div>
+            {citationRows.length > 3 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="mt-2 text-xs text-muted-foreground"
+                aria-expanded={sourcesExpanded}
+                onClick={() => setExpandedSourcesMessageId(sourcesExpanded ? null : message.id)}
+              >
+                {sourcesExpanded ? '收起' : `查看全部 ${citationRows.length} 条来源`}
+              </Button>
+            )}
           </section>
         )}
 
@@ -1310,7 +1332,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
                   {citationRows.length ? `${citationRows.length} 条来源` : '暂无引用来源'}
-                  {claimEvidenceCount > 0 ? ` · ${claimEvidenceCount} 条 claim evidence` : ''}
+                  {claimEvidenceCount > 0 ? ` · ${claimEvidenceCount} 条结论证据` : ''}
                 </div>
               </div>
               <span className="text-[11px] text-muted-foreground">展开详情</span>
@@ -1334,7 +1356,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground/80">
-                      Claim Evidence
+                      结论证据
                     </div>
                     <div className="text-[11px] text-muted-foreground">{claimEvidenceCount} 条</div>
                   </div>

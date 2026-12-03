@@ -33,6 +33,13 @@ const governance = () => (
     updateGovernance={() => {}}
   />
 )
+function openRtbf(container: HTMLElement) {
+  const trigger = container.querySelector<HTMLButtonElement>('[aria-label="删除个人数据 (RTBF)"]')!
+  act(() => {
+    trigger.focus()
+    trigger.click()
+  })
+}
 beforeEach(() => {
   vi.resetAllMocks()
   login()
@@ -48,7 +55,8 @@ afterEach(cleanupAdmin)
 describe('RTBF raw member DTO and complete member table cache', () => {
   it('keeps the raw response shape while showing the actual current subject', async () => {
     const view = mountAdmin(() => null, governance())
-    await waitForAssertion(() => expect(view.container.textContent).toContain(adminAccess.account_id))
+    openRtbf(view.container)
+    await waitForAssertion(() => expect(document.body.textContent).toContain(adminAccess.account_id))
     await waitForAssertion(() => expect(view.client.getQueryData(rawKey)).toEqual({ items: members, total: 2 }))
     expect(Array.isArray(view.client.getQueryData(rawKey))).toBe(false)
     expect(api.list).toHaveBeenCalledWith({ limit: 500 }, { signal: expect.any(AbortSignal) })
@@ -70,7 +78,8 @@ describe('RTBF raw member DTO and complete member table cache', () => {
       await waitForAssertion(() => expect(together.result.current?.members).toHaveLength(2))
       await waitForAssertion(() => expect(together.client.getQueryData(rawKey)).toEqual({ items: members, total: 2 }))
       expect(together.client.getQueryData(tableKey)).toEqual(members)
-      await waitForAssertion(() => expect(together.container.textContent).toContain(adminAccess.account_id))
+      openRtbf(together.container)
+      await waitForAssertion(() => expect(document.body.textContent).toContain(adminAccess.account_id))
     },
   )
   it('refreshes the original raw DTO and complete table together after a role write', async () => {

@@ -14,7 +14,7 @@ import { useParams } from 'next/navigation'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { z } from 'zod'
-import { Play } from '@/components/icons'
+import { Database, Play } from '@/components/icons'
 
 import { AppFrame } from '@/components/app-frame'
 import { Badge } from '@/components/ui/badge'
@@ -41,6 +41,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Panel } from '@/components/ui/panel'
 import { Skeleton } from '@/components/ui/skeleton'
+import { SplitEmptyStudio } from '@/components/ui/split-empty-studio'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { useRouter } from '@/i18n/navigation'
@@ -370,6 +371,14 @@ function DatasetDbCatalogWorkspace({ datasetId }: Readonly<{ datasetId: string }
   const syncResult = latestRun?.stats?.result
   const tableCount = isRecord(syncResult) ? syncResult.tables : undefined
   const catalogLastSeenAt = dateTimeSchema.safeParse(catalogStats?.catalog_last_seen_at)
+  const quietEmpty =
+    !catalogTablesQuery.isPending &&
+    !latestRunQuery.isPending &&
+    !loadError &&
+    !latestRunQuery.isError &&
+    items.length === 0 &&
+    latestRun === undefined &&
+    !hasCatalogFilters
 
   return (
     <AppFrame>
@@ -380,16 +389,18 @@ function DatasetDbCatalogWorkspace({ datasetId }: Readonly<{ datasetId: string }
         context={dataset?.name ?? (datasetQuery.isPending ? '正在读取数据集…' : datasetId)}
         back={() => router.push('/datasets')}
         actions={
-          <Button
-            disabled={syncSubmitting}
-            onClick={() => {
-              setSyncError(null)
-              setSyncOpen(true)
-            }}
-          >
-            <Play />
-            新建同步
-          </Button>
+          !quietEmpty && (
+            <Button
+              disabled={syncSubmitting}
+              onClick={() => {
+                setSyncError(null)
+                setSyncOpen(true)
+              }}
+            >
+              <Play />
+              新建同步
+            </Button>
+          )
         }
       >
         {loadError || detailQuery.isError || latestProfileQuery.isError || latestRunQuery.isError ? (
@@ -442,326 +453,367 @@ function DatasetDbCatalogWorkspace({ datasetId }: Readonly<{ datasetId: string }
             ) : null}
           </WorkspaceNoticeStack>
         ) : null}
-        <DirectoryWorkspace
-          pane={pane}
-          onPaneChange={setPane}
-          directoryLabel="表目录"
-          detailLabel="表详情"
-          directory={
-            <Panel variant="seamless" className={cn(dbCatalogPanelClass, 'flex min-h-0 flex-col p-0')}>
-              <div className="shrink-0 border-b border-border/60 bg-card/65 p-3.5 dark:border-border/60 dark:bg-muted/20">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium text-foreground dark:text-foreground">表资产</div>
-                    <div className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
-                      最多显示 {DB_CATALOG_LIST_LIMIT} 张表，可搜索或按引擎筛选。
+        {quietEmpty ? (
+          <SplitEmptyStudio
+            ariaLabel="数据库目录空状态"
+            illustration={<Database />}
+            title="尚未同步数据库目录"
+            description="连接只读数据库，同步表结构。"
+            actions={
+              <Button
+                className="bg-accent text-accent-foreground hover:bg-accent/90"
+                disabled={syncSubmitting}
+                onClick={() => {
+                  setSyncError(null)
+                  setSyncOpen(true)
+                }}
+              >
+                <Play className="size-3.5" aria-hidden="true" />
+                新建同步
+              </Button>
+            }
+            stepsHeading="同步流程"
+            steps={[
+              {
+                index: '01',
+                title: '配置数据库连接',
+                description: '选择 MySQL 或 SQL Server，填写连接地址、库名与只读账号',
+              },
+              {
+                index: '02',
+                title: '同步库表与字段结构',
+                description: '按需筛选 Schema 与表范围，自动提取表结构、注释与索引信息',
+              },
+              {
+                index: '03',
+                title: '查看安全画像与记录',
+                description: '同步完成后可在目录中检索表结构、行数估算及历次同步记录',
+              },
+            ]}
+          />
+        ) : (
+          <DirectoryWorkspace
+            pane={pane}
+            onPaneChange={setPane}
+            directoryLabel="表目录"
+            detailLabel="表详情"
+            directory={
+              <Panel variant="seamless" className={cn(dbCatalogPanelClass, 'flex min-h-0 flex-col p-0')}>
+                <div className="shrink-0 border-b border-border/60 bg-card/65 p-3.5 dark:border-border/60 dark:bg-muted/20">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-foreground dark:text-foreground">表资产</div>
+                      <div className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
+                        最多显示 {DB_CATALOG_LIST_LIMIT} 张表，可搜索或按引擎筛选。
+                      </div>
                     </div>
+                    {catalogTablesQuery.data !== undefined && (
+                      <Badge variant="outline" className="shrink-0 rounded-lg font-mono text-[11px]">
+                        {items.length}/{catalogTablesQuery.data.total}
+                      </Badge>
+                    )}
                   </div>
-                  {catalogTablesQuery.data !== undefined && (
-                    <Badge variant="outline" className="shrink-0 rounded-lg font-mono text-[11px]">
-                      {items.length}/{catalogTablesQuery.data.total}
-                    </Badge>
-                  )}
-                </div>
-                <SearchInput
-                  aria-label="搜索数据库表"
-                  value={query}
-                  onValueChange={setQuery}
-                  placeholder="搜索库、schema 或表名"
-                  containerClassName="mt-3"
-                  inputClassName="h-11 text-base sm:h-9 sm:text-sm"
-                />
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {ENGINE_OPTIONS.map((k) => (
-                    <Button
-                      key={k}
-                      type="button"
-                      variant={engine === k ? 'secondary' : 'outline'}
-                      size="sm"
-                      className={ws.filterButton}
-                      data-selected={engine === k}
-                      aria-pressed={engine === k}
-                      onClick={() => setEngine(k)}
-                    >
-                      {k === 'all' ? '全部' : k === 'sqlserver' ? 'SQL Server' : 'MySQL'}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="min-h-0 flex-1 overflow-y-auto p-3 no-scrollbar">
-                {(() => {
-                  if (catalogTablesQuery.isPending) {
-                    return (
-                      <div className="space-y-2">
-                        <Skeleton className="h-12 w-full rounded-xl" />
-                        <Skeleton className="h-12 w-full rounded-xl" />
-                        <Skeleton className="h-12 w-full rounded-xl" />
-                        <Skeleton className="h-12 w-full rounded-xl" />
-                      </div>
-                    )
-                  }
-                  if (catalogTablesQuery.isError && catalogTablesQuery.data === undefined) return null
-                  if (items.length) {
-                    return (
-                      <div className="space-y-1.5">
-                        {items.map((t) => {
-                          const active = t.id === activeTableId
-                          return (
-                            <button
-                              key={t.id}
-                              type="button"
-                              className={cn(ws.directoryRow, active ? 'bg-muted' : 'hover:bg-muted/40')}
-                              aria-current={active ? 'true' : undefined}
-                              onClick={() => {
-                                setSelectedTableId(t.id)
-                                setPane('detail')
-                              }}
-                            >
-                              <div className="flex items-center justify-between gap-3">
-                                <div className="min-w-0">
-                                  <div className="truncate font-mono text-sm tabular-nums text-foreground dark:text-foreground">
-                                    {formatQualifiedName(t)}
-                                  </div>
-                                  {t.comment ? (
-                                    <div className="mt-1 truncate text-[13px] text-muted-foreground">{t.comment}</div>
-                                  ) : null}
-                                </div>
-                                <Badge variant="outline" className="shrink-0 rounded-lg font-mono text-[13px]">
-                                  {t.engine}
-                                </Badge>
-                              </div>
-                            </button>
-                          )
-                        })}
-                      </div>
-                    )
-                  }
-                  return (
-                    <div className="py-4">
-                      <div className="text-sm font-medium text-foreground">
-                        {hasCatalogFilters ? '没有匹配的表' : '暂无数据库目录'}
-                      </div>
-                      <div className="mt-1 text-xs leading-5 text-muted-foreground">
-                        {hasCatalogFilters ? '调整搜索或引擎筛选后重试。' : '先运行 SQL Server 或 MySQL 目录同步。'}
-                      </div>
-                    </div>
-                  )
-                })()}
-              </div>
-
-              <div className="shrink-0 border-t border-border/60 bg-card/65 p-3 dark:border-border/60 dark:bg-muted/20">
-                {latestRun === undefined ? (
-                  <p className="text-xs text-muted-foreground">
-                    {latestRunQuery.isPending
-                      ? '正在读取同步记录…'
-                      : latestRunQuery.isError
-                        ? '同步记录读取失败。'
-                        : '最近的运行中没有数据库目录同步记录。'}
-                  </p>
-                ) : (
-                  <>
-                    <p className="mb-2 text-[13px] text-muted-foreground">
-                      数据集最近一次目录同步 · {catalogRunStatusLabel(latestRun.status)}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
-                      <Badge variant="outline" className="rounded-lg font-mono text-[13px] text-foreground">
-                        连接器 {latestRun.connector_id}
-                      </Badge>
-                      <Badge variant="soft" className="rounded-lg font-mono text-[13px] text-foreground">
-                        任务 {latestRun.id.slice(0, 8)}
-                      </Badge>
-                      {typeof tableCount === 'number' && Number.isInteger(tableCount) && tableCount >= 0 && (
-                        <Badge variant="soft" className="rounded-lg font-mono text-[13px] text-foreground">
-                          该连接器本次同步 {tableCount} 张表
-                        </Badge>
-                      )}
-                      {catalogLastSeenAt.success && (
-                        <Badge variant="soft" className="rounded-lg text-[13px] text-foreground">
-                          目录更新于 <time dateTime={catalogLastSeenAt.data}>{formatDate(catalogLastSeenAt.data)}</time>
-                        </Badge>
-                      )}
-                    </div>
-                    <CatalogSchemaDiff value={catalogStats?.schema_diff} />
-                  </>
-                )}
-              </div>
-            </Panel>
-          }
-        >
-          <Tabs defaultValue="structure">
-            <TabsList className={ws.tabList}>
-              <TabsTrigger value="structure">字段结构</TabsTrigger>
-              <TabsTrigger value="profile">安全画像</TabsTrigger>
-              <TabsTrigger value="history">同步记录</TabsTrigger>
-            </TabsList>
-            <TabsContent value="structure" className={ws.tabContent}>
-              <Panel variant="seamless" className={cn(dbCatalogPanelClass, 'flex min-h-0 min-w-0 flex-col p-0')}>
-                <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border/60 bg-card/65 px-3.5 py-3 dark:border-border/60 dark:bg-muted/20">
-                  <div className="min-w-0 space-y-1.5">
-                    <div className="text-sm font-medium text-foreground dark:text-foreground">表结构</div>
-                    {selectedSummary}
+                  <SearchInput
+                    aria-label="搜索数据库表"
+                    value={query}
+                    onValueChange={setQuery}
+                    placeholder="搜索库、schema 或表名"
+                    containerClassName="mt-3"
+                    inputClassName="h-11 text-base sm:h-9 sm:text-sm"
+                  />
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {ENGINE_OPTIONS.map((k) => (
+                      <Button
+                        key={k}
+                        type="button"
+                        variant={engine === k ? 'secondary' : 'outline'}
+                        size="sm"
+                        className={ws.filterButton}
+                        data-selected={engine === k}
+                        aria-pressed={engine === k}
+                        onClick={() => setEngine(k)}
+                      >
+                        {k === 'all' ? '全部' : k === 'sqlserver' ? 'SQL Server' : 'MySQL'}
+                      </Button>
+                    ))}
                   </div>
                 </div>
 
                 <div className="min-h-0 flex-1 overflow-y-auto p-3 no-scrollbar">
                   {(() => {
-                    if (activeTableId === null ? catalogTablesQuery.isPending : detailQuery.isPending) {
+                    if (catalogTablesQuery.isPending) {
                       return (
                         <div className="space-y-2">
-                          <Skeleton className="h-8 w-44 rounded-xl" />
-                          <Skeleton className="h-11 w-full rounded-xl" />
-                          <Skeleton className="h-11 w-full rounded-xl" />
-                          <Skeleton className="h-11 w-full rounded-xl" />
+                          <Skeleton className="h-12 w-full rounded-xl" />
+                          <Skeleton className="h-12 w-full rounded-xl" />
+                          <Skeleton className="h-12 w-full rounded-xl" />
+                          <Skeleton className="h-12 w-full rounded-xl" />
                         </div>
                       )
                     }
-                    if (selected) {
+                    if (catalogTablesQuery.isError && catalogTablesQuery.data === undefined) return null
+                    if (items.length) {
                       return (
-                        <div className="overflow-hidden">
-                          <div className="grid grid-cols-12 gap-0 bg-muted/40 text-[13px] font-medium text-muted-foreground dark:bg-muted/30">
-                            <div className="col-span-5 px-3 py-2">字段</div>
-                            <div className="col-span-4 px-3 py-2">类型</div>
-                            <div className="col-span-3 px-3 py-2">允许为空</div>
-                          </div>
-                          {selected.columns.length > 0 ? (
-                            <div className="divide-y divide-border/60 dark:divide-border/60">
-                              {selected.columns.map((c) => (
-                                <div key={c.id} className="grid grid-cols-12 gap-0 text-sm hover:bg-muted/40">
-                                  <div className="col-span-5 truncate px-3 py-2.5 font-mono text-foreground dark:text-foreground">
-                                    {c.name}
+                        <div className="space-y-1.5">
+                          {items.map((t) => {
+                            const active = t.id === activeTableId
+                            return (
+                              <button
+                                key={t.id}
+                                type="button"
+                                className={cn(ws.directoryRow, active ? 'bg-muted' : 'hover:bg-muted/40')}
+                                aria-current={active ? 'true' : undefined}
+                                onClick={() => {
+                                  setSelectedTableId(t.id)
+                                  setPane('detail')
+                                }}
+                              >
+                                <div className="flex items-center justify-between gap-3">
+                                  <div className="min-w-0">
+                                    <div className="truncate font-mono text-sm tabular-nums text-foreground dark:text-foreground">
+                                      {formatQualifiedName(t)}
+                                    </div>
+                                    {t.comment ? (
+                                      <div className="mt-1 truncate text-[13px] text-muted-foreground">{t.comment}</div>
+                                    ) : null}
                                   </div>
-                                  <div className="col-span-4 truncate px-3 py-2.5 font-mono text-foreground">
-                                    {c.data_type || '—'}
-                                  </div>
-                                  <div className="col-span-3 px-3 py-2.5 font-mono text-[13px] text-muted-foreground">
-                                    {(() => {
-                                      if (c.nullable === null || c.nullable === undefined) return '—'
-                                      return c.nullable ? 'true' : 'false'
-                                    })()}
-                                  </div>
+                                  <Badge variant="outline" className="shrink-0 rounded-lg font-mono text-[13px]">
+                                    {t.engine}
+                                  </Badge>
                                 </div>
-                              ))}
-                            </div>
-                          ) : (
-                            <div className="p-5 text-sm text-muted-foreground">暂无列信息，可能尚未完成同步。</div>
-                          )}
+                              </button>
+                            )
+                          })}
                         </div>
                       )
                     }
-                    if (detailQuery.isError || catalogTablesQuery.isError) return null
                     return (
-                      <div className={ws.empty}>
-                        <h2>
-                          {items.length ? '选择数据库表' : hasCatalogFilters ? '没有匹配的表' : '尚未同步数据库目录'}
-                        </h2>
-                        <p>
-                          {items.length
-                            ? '从目录选择一张表，查看字段与安全画像。'
-                            : hasCatalogFilters
-                              ? '调整搜索或引擎筛选后重试。'
-                              : '建立数据库连接后，同步表结构与安全统计。'}
-                        </p>
-                        {items.length === 0 ? (
-                          <Button
-                            variant="outline"
-                            onClick={() => {
-                              if (hasCatalogFilters) {
-                                setQuery('')
-                                setEngine('all')
-                              } else setSyncOpen(true)
-                            }}
-                          >
-                            {hasCatalogFilters ? '清除筛选' : '新建同步'}
-                          </Button>
-                        ) : null}
+                      <div className="py-4">
+                        <div className="text-sm font-medium text-foreground">
+                          {hasCatalogFilters ? '没有匹配的表' : '暂无数据库目录'}
+                        </div>
+                        <div className="mt-1 text-xs leading-5 text-muted-foreground">
+                          {hasCatalogFilters ? '调整搜索或引擎筛选后重试。' : '先运行 SQL Server 或 MySQL 目录同步。'}
+                        </div>
                       </div>
                     )
                   })()}
                 </div>
-              </Panel>
-            </TabsContent>
-            <TabsContent value="profile" className={ws.tabContent}>
-              <section className={ws.section}>
-                <h2 className={ws.sectionTitle}>最新安全画像</h2>
-                {latestProfile ? (
-                  <>
-                    <p className="my-3 text-xs text-muted-foreground">
-                      <time dateTime={latestProfile.created_at} title={latestProfile.created_at}>
-                        {catalogDateTimeFormatter.format(new Date(latestProfile.created_at))}
-                      </time>
+
+                <div className="shrink-0 border-t border-border/60 bg-card/65 p-3 dark:border-border/60 dark:bg-muted/20">
+                  {latestRun === undefined ? (
+                    <p className="text-xs text-muted-foreground">
+                      {latestRunQuery.isPending
+                        ? '正在读取同步记录…'
+                        : latestRunQuery.isError
+                          ? '同步记录读取失败。'
+                          : '最近的运行中没有数据库目录同步记录。'}
                     </p>
-                    <pre className="overflow-auto bg-muted/20 p-3 text-xs leading-6">
-                      {JSON.stringify(latestProfile.profile, null, 2)}
-                    </pre>
-                    <details className="mt-4 text-sm">
-                      <summary>采样信息</summary>
-                      <pre className="overflow-auto py-3 text-xs">
-                        {JSON.stringify(latestProfile.sample_meta, null, 2)}
-                      </pre>
-                    </details>
-                  </>
-                ) : (
-                  <p className="py-4 text-sm text-muted-foreground">
-                    {activeTableId === null
-                      ? '从目录选择一张表，查看安全画像。'
-                      : latestProfileQuery.isPending
-                        ? '正在读取画像…'
-                        : '当前表没有安全画像记录。'}
-                  </p>
-                )}
-              </section>
-            </TabsContent>
-            <TabsContent value="history" className={ws.tabContent}>
-              <section className={ws.section}>
-                <div className={ws.sectionHeading}>
-                  <h2 className={ws.sectionTitle}>数据集同步记录</h2>
-                  <Button
-                    variant="ghost"
-                    disabled={isLoading || latestRunQuery.isFetching}
-                    onClick={() => {
-                      refreshCatalogList()
-                      void latestRunQuery.refetch()
-                    }}
-                  >
-                    重新读取记录
-                  </Button>
+                  ) : (
+                    <>
+                      <p className="mb-2 text-[13px] text-muted-foreground">
+                        数据集最近一次目录同步 · {catalogRunStatusLabel(latestRun.status)}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
+                        <Badge variant="outline" className="rounded-lg font-mono text-[13px] text-foreground">
+                          连接器 {latestRun.connector_id}
+                        </Badge>
+                        <Badge variant="soft" className="rounded-lg font-mono text-[13px] text-foreground">
+                          任务 {latestRun.id.slice(0, 8)}
+                        </Badge>
+                        {typeof tableCount === 'number' && Number.isInteger(tableCount) && tableCount >= 0 && (
+                          <Badge variant="soft" className="rounded-lg font-mono text-[13px] text-foreground">
+                            该连接器本次同步 {tableCount} 张表
+                          </Badge>
+                        )}
+                        {catalogLastSeenAt.success && (
+                          <Badge variant="soft" className="rounded-lg text-[13px] text-foreground">
+                            目录更新于{' '}
+                            <time dateTime={catalogLastSeenAt.data}>{formatDate(catalogLastSeenAt.data)}</time>
+                          </Badge>
+                        )}
+                      </div>
+                      <CatalogSchemaDiff value={catalogStats?.schema_diff} />
+                    </>
+                  )}
                 </div>
-                <p className={ws.muted}>当前数据集各连接器的目录同步运行记录。</p>
-                {latestRunQuery.isPending && <p className={ws.muted}>正在读取同步记录…</p>}
-                {catalogRuns?.length === 0 && <p className={ws.muted}>最近的运行中没有数据库目录同步记录。</p>}
-                {catalogRuns !== undefined && catalogRuns.length > 0 && (
-                  <WorkspaceTableScroll label="数据库目录同步记录表格">
-                    <table className={ws.table} aria-label="数据库目录同步记录">
-                      <thead>
-                        <tr>
-                          <th>运行</th>
-                          <th>连接器</th>
-                          <th>状态</th>
-                          <th>创建时间</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {catalogRuns.map((run) => (
-                          <tr key={run.id}>
-                            <td className="font-mono text-[13px]">{run.id.slice(0, 8)}</td>
-                            <td>{run.connector_id}</td>
-                            <td className="whitespace-nowrap">{catalogRunStatusLabel(run.status)}</td>
-                            <td className="tabular-nums">
-                              <time dateTime={run.created_at} title={run.created_at}>
-                                {catalogDateTimeFormatter.format(new Date(run.created_at))}
-                              </time>
-                            </td>
+              </Panel>
+            }
+          >
+            <Tabs defaultValue="structure">
+              <TabsList className={ws.tabList}>
+                <TabsTrigger value="structure">字段结构</TabsTrigger>
+                <TabsTrigger value="profile">安全画像</TabsTrigger>
+                <TabsTrigger value="history">同步记录</TabsTrigger>
+              </TabsList>
+              <TabsContent value="structure" className={ws.tabContent}>
+                <Panel variant="seamless" className={cn(dbCatalogPanelClass, 'flex min-h-0 min-w-0 flex-col p-0')}>
+                  <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border/60 bg-card/65 px-3.5 py-3 dark:border-border/60 dark:bg-muted/20">
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="text-sm font-medium text-foreground dark:text-foreground">表结构</div>
+                      {selectedSummary}
+                    </div>
+                  </div>
+
+                  <div className="min-h-0 flex-1 overflow-y-auto p-3 no-scrollbar">
+                    {(() => {
+                      if (activeTableId === null ? catalogTablesQuery.isPending : detailQuery.isPending) {
+                        return (
+                          <div className="space-y-2">
+                            <Skeleton className="h-8 w-44 rounded-xl" />
+                            <Skeleton className="h-11 w-full rounded-xl" />
+                            <Skeleton className="h-11 w-full rounded-xl" />
+                            <Skeleton className="h-11 w-full rounded-xl" />
+                          </div>
+                        )
+                      }
+                      if (selected) {
+                        return (
+                          <div className="overflow-hidden">
+                            <div className="grid grid-cols-12 gap-0 bg-muted/40 text-[13px] font-medium text-muted-foreground dark:bg-muted/30">
+                              <div className="col-span-5 px-3 py-2">字段</div>
+                              <div className="col-span-4 px-3 py-2">类型</div>
+                              <div className="col-span-3 px-3 py-2">允许为空</div>
+                            </div>
+                            {selected.columns.length > 0 ? (
+                              <div className="divide-y divide-border/60 dark:divide-border/60">
+                                {selected.columns.map((c) => (
+                                  <div key={c.id} className="grid grid-cols-12 gap-0 text-sm hover:bg-muted/40">
+                                    <div className="col-span-5 truncate px-3 py-2.5 font-mono text-foreground dark:text-foreground">
+                                      {c.name}
+                                    </div>
+                                    <div className="col-span-4 truncate px-3 py-2.5 font-mono text-foreground">
+                                      {c.data_type || '—'}
+                                    </div>
+                                    <div className="col-span-3 px-3 py-2.5 font-mono text-[13px] text-muted-foreground">
+                                      {(() => {
+                                        if (c.nullable === null || c.nullable === undefined) return '—'
+                                        return c.nullable ? 'true' : 'false'
+                                      })()}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="p-5 text-sm text-muted-foreground">暂无列信息，可能尚未完成同步。</div>
+                            )}
+                          </div>
+                        )
+                      }
+                      if (detailQuery.isError || catalogTablesQuery.isError) return null
+                      return (
+                        <div className={ws.empty}>
+                          <h2>
+                            {items.length ? '选择数据库表' : hasCatalogFilters ? '没有匹配的表' : '尚未同步数据库目录'}
+                          </h2>
+                          <p>
+                            {items.length
+                              ? '从目录选择一张表，查看字段与安全画像。'
+                              : hasCatalogFilters
+                                ? '调整搜索或引擎筛选后重试。'
+                                : '建立数据库连接后，同步表结构与安全统计。'}
+                          </p>
+                          {items.length === 0 ? (
+                            <Button
+                              variant="outline"
+                              onClick={() => {
+                                if (hasCatalogFilters) {
+                                  setQuery('')
+                                  setEngine('all')
+                                } else setSyncOpen(true)
+                              }}
+                            >
+                              {hasCatalogFilters ? '清除筛选' : '新建同步'}
+                            </Button>
+                          ) : null}
+                        </div>
+                      )
+                    })()}
+                  </div>
+                </Panel>
+              </TabsContent>
+              <TabsContent value="profile" className={ws.tabContent}>
+                <section className={ws.section}>
+                  <h2 className={ws.sectionTitle}>最新安全画像</h2>
+                  {latestProfile ? (
+                    <>
+                      <p className="my-3 text-xs text-muted-foreground">
+                        <time dateTime={latestProfile.created_at} title={latestProfile.created_at}>
+                          {catalogDateTimeFormatter.format(new Date(latestProfile.created_at))}
+                        </time>
+                      </p>
+                      <pre className="overflow-auto bg-muted/20 p-3 text-xs leading-6">
+                        {JSON.stringify(latestProfile.profile, null, 2)}
+                      </pre>
+                      <details className="mt-4 text-sm">
+                        <summary>采样信息</summary>
+                        <pre className="overflow-auto py-3 text-xs">
+                          {JSON.stringify(latestProfile.sample_meta, null, 2)}
+                        </pre>
+                      </details>
+                    </>
+                  ) : (
+                    <p className="py-4 text-sm text-muted-foreground">
+                      {activeTableId === null
+                        ? '从目录选择一张表，查看安全画像。'
+                        : latestProfileQuery.isPending
+                          ? '正在读取画像…'
+                          : '当前表没有安全画像记录。'}
+                    </p>
+                  )}
+                </section>
+              </TabsContent>
+              <TabsContent value="history" className={ws.tabContent}>
+                <section className={ws.section}>
+                  <div className={ws.sectionHeading}>
+                    <h2 className={ws.sectionTitle}>数据集同步记录</h2>
+                    <Button
+                      variant="ghost"
+                      disabled={isLoading || latestRunQuery.isFetching}
+                      onClick={() => {
+                        refreshCatalogList()
+                        void latestRunQuery.refetch()
+                      }}
+                    >
+                      重新读取记录
+                    </Button>
+                  </div>
+                  <p className={ws.muted}>当前数据集各连接器的目录同步运行记录。</p>
+                  {latestRunQuery.isPending && <p className={ws.muted}>正在读取同步记录…</p>}
+                  {catalogRuns?.length === 0 && <p className={ws.muted}>最近的运行中没有数据库目录同步记录。</p>}
+                  {catalogRuns !== undefined && catalogRuns.length > 0 && (
+                    <WorkspaceTableScroll label="数据库目录同步记录表格">
+                      <table className={ws.table} aria-label="数据库目录同步记录">
+                        <thead>
+                          <tr>
+                            <th>运行</th>
+                            <th>连接器</th>
+                            <th>状态</th>
+                            <th>创建时间</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </WorkspaceTableScroll>
-                )}
-              </section>
-            </TabsContent>
-          </Tabs>
-        </DirectoryWorkspace>
+                        </thead>
+                        <tbody>
+                          {catalogRuns.map((run) => (
+                            <tr key={run.id}>
+                              <td className="font-mono text-[13px]">{run.id.slice(0, 8)}</td>
+                              <td>{run.connector_id}</td>
+                              <td className="whitespace-nowrap">{catalogRunStatusLabel(run.status)}</td>
+                              <td className="tabular-nums">
+                                <time dateTime={run.created_at} title={run.created_at}>
+                                  {catalogDateTimeFormatter.format(new Date(run.created_at))}
+                                </time>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </WorkspaceTableScroll>
+                  )}
+                </section>
+              </TabsContent>
+            </Tabs>
+          </DirectoryWorkspace>
+        )}
         <Dialog
           open={syncOpen}
           onOpenChange={(open) => {

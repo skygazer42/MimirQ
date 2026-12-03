@@ -944,7 +944,7 @@ export function ProfileEditorDrawer({
                       <div className="border-t border-border/45 px-4 pb-4 pt-3">
                         <div className="flex items-center justify-between gap-3">
                           <div className="text-[12px] text-muted-foreground">
-                            修改 JSON 后点击“应用 JSON”解析；解析失败不会覆盖当前配置。
+                            解析失败不会覆盖当前配置。
                           </div>
                           <Button
                             type="button"
@@ -1107,7 +1107,7 @@ export function ProfileEditorDrawer({
                             className="min-h-[180px] font-mono text-[12px]"
                           />
                           <div className="text-[11px] text-muted-foreground">
-                            用真实样例跑一次，可以看到清洗后的 Markdown、命中规则和 diff，不需要靠猜。
+                            使用样例测试当前规则的清洗结果与命中明细。
                           </div>
                         </div>
                       </div>
@@ -1118,7 +1118,7 @@ export function ProfileEditorDrawer({
                         <Panel variant="seamless" padding="lg" className="px-0">
                           <div className="flex items-center gap-2">
                             <FileText className="size-4 text-muted-foreground" />
-                            <div className="font-medium text-foreground">清洗结果（Markdown）</div>
+                            <div className="font-medium text-foreground">清洗结果</div>
                           </div>
                           <Textarea
                             value={testResp.markdown}
@@ -1150,7 +1150,7 @@ export function ProfileEditorDrawer({
                       <Panel variant="seamless" padding="lg" className="px-0">
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
                           <Play className="size-4" />
-                          点击“运行”调用 clean-preview 查看清洗效果与 diff
+                          查看清洗前后对比
                         </div>
                       </Panel>
                     )}

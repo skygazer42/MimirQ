@@ -1,15 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import {
-  CheckCircle2,
-  Layers,
-  Network,
-  ShieldCheck,
-  Sparkles,
-  ChevronDown,
-  type PlatformIcon,
-} from '@/components/icons'
+import { Layers, Network, ShieldCheck, Sparkles, ChevronDown, type PlatformIcon } from '@/components/icons'
 import { toast } from 'sonner'
 import { SettingsSwitch } from '@/components/settings/settings-switch'
 import { Input } from '@/components/ui/input'
@@ -361,7 +353,7 @@ const GOVERNANCE_NUMBERS: NumberOptionItem[] = [
   {
     key: 'governance_drop_duplicate_paragraphs_max_chars',
     label: '段落最大字符',
-    hint: '过长段落不参与去重（0 表示不限制）',
+    hint: '超出该长度的段落不参与去重，设为 0 不限制',
     min: 0,
     max: 200000,
     step: 50,
@@ -415,7 +407,7 @@ const PIPELINE_NUMBERS: NumberOptionItem[] = [
   {
     key: 'chunk_merge_small_min_chars',
     label: '短块合并阈值',
-    hint: '将极短 chunk 与相邻 chunk 合并（0 关闭），可减少过碎片化与噪声',
+    hint: '合并过短切片以减少碎片，设为 0 关闭',
     min: 0,
     max: 10000,
     step: 10,
@@ -528,29 +520,17 @@ export function PipelineOptionsPanel(props: Readonly<PipelineOptionsPanelProps>)
   const presetSelectValue = indexPresetDraft ?? activeIndexPreset
 
   const optionGroups = useMemo<OptionGroup[]>(() => {
-    const groups: OptionGroup[] = [
-      {
-        title: '数据治理',
-        icon: ShieldCheck,
-        items: [
-          {
-            key: 'governance_enabled',
-            label: '启用治理清洗',
-            hint: '标准化 Markdown，清洗噪声',
-          },
-        ],
-      },
-    ]
+    const groups: OptionGroup[] = []
 
     if (showIndexingControls) {
       groups.push(
         {
-          title: '索引策略',
+          title: '索引与向量',
           icon: Layers,
           items: [
             {
               key: 'chunk_vector_enabled',
-              label: '向量索引 (Vector)',
+              label: '向量索引',
               hint: '语义检索核心能力',
             },
             {
@@ -558,16 +538,10 @@ export function PipelineOptionsPanel(props: Readonly<PipelineOptionsPanelProps>)
               label: '全文索引 (BM25)',
               hint: '关键词精准匹配',
             },
-          ],
-        },
-        {
-          title: 'Embedding',
-          icon: Sparkles,
-          items: [
             {
               key: 'embedding_context_prefix_enabled',
-              label: '结构化上下文前缀',
-              hint: '在向量 embedding 前追加 header_path/outline 等轻量上下文（不改变正文与定位）',
+              label: '上下文前缀',
+              hint: '嵌入前追加标题路径，不改正文',
               dependsOn: 'chunk_vector_enabled',
             },
           ],
@@ -597,6 +571,18 @@ export function PipelineOptionsPanel(props: Readonly<PipelineOptionsPanelProps>)
         },
       )
     }
+
+    groups.push({
+      title: '数据治理',
+      icon: ShieldCheck,
+      items: [
+        {
+          key: 'governance_enabled',
+          label: '启用治理清洗',
+          hint: '标准化 Markdown，清洗噪声',
+        },
+      ],
+    })
 
     return groups
   }, [showIndexingControls])
@@ -661,16 +647,7 @@ export function PipelineOptionsPanel(props: Readonly<PipelineOptionsPanelProps>)
     toast.success(`已应用索引模式：${PIPELINE_INDEX_PRESETS[preset].label}`)
   }
 
-  const pipelinePanelClass = cn(
-    formLayout ? 'font-sans' : compact ? 'space-y-4 font-sans' : 'space-y-5 font-sans',
-    formLayout && styles.form,
-    className,
-  )
-  const toggleRowClass = formLayout
-    ? styles.enabledRow
-    : 'flex items-center justify-between gap-3 border-b border-border/75 pb-4'
-  const IndexPresetContainer = formLayout ? 'details' : 'div'
-  const indexPresetClass = 'min-w-0 border-b border-border/75 pb-5'
+  const pipelinePanelClass = cn(formLayout ? styles.form : styles.panel, className)
   const jsonToolbarClass = cn(
     'flex items-center gap-2 border-b border-border/60 pb-3',
     compact ? 'justify-between' : 'justify-end',
@@ -681,127 +658,158 @@ export function PipelineOptionsPanel(props: Readonly<PipelineOptionsPanelProps>)
   const numberFieldLabelTextClass = 'min-w-0 flex-1 text-xs font-medium leading-5 text-muted-foreground'
   const fieldInputClass = 'h-11 bg-background text-[13px] sm:h-8'
 
+  const presetSelect = (
+    <Select
+      value={presetSelectValue}
+      onValueChange={(value) => {
+        const next = coerceOneOf(PIPELINE_INDEX_PRESET_VALUES, value, activeIndexPreset)
+        if (next === 'custom' || next === activeIndexPreset) {
+          setIndexPresetDraft(null)
+          return
+        }
+        setIndexPresetDraft(next)
+      }}
+    >
+      <SelectTrigger
+        aria-label="索引模式"
+        className="h-11 w-full shrink-0 border-border bg-card text-[13px] font-normal shadow-none sm:h-8 sm:w-44"
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="custom">自定义</SelectItem>
+        <SelectItem value="economical">Economical (省成本)</SelectItem>
+        <SelectItem value="high_quality">High-quality (高质量)</SelectItem>
+      </SelectContent>
+    </Select>
+  )
+
+  const pendingPresetBanner = pendingIndexPreset ? (
+    <div className="border-t border-border/70 pt-2.5">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <div className="text-xs font-medium text-foreground">
+            将应用：{PIPELINE_INDEX_PRESETS[pendingIndexPreset].label}
+          </div>
+          <div className="text-xs leading-5 text-muted-foreground">
+            {PIPELINE_INDEX_PRESETS[pendingIndexPreset].description} · 预计修改 {pendingPresetDiff.length} 项
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="h-11 sm:h-8"
+            onClick={() => setIndexPresetDraft(null)}
+          >
+            取消
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            className="h-11 shadow-none sm:h-8"
+            onClick={() => {
+              applyIndexPreset(pendingIndexPreset)
+              setIndexPresetDraft(null)
+            }}
+          >
+            应用
+          </Button>
+        </div>
+      </div>
+
+      <details className="mt-2 group/details">
+        <summary className="flex cursor-pointer select-none items-center justify-between gap-2 rounded-md px-2 py-1 text-xs transition-colors hover:bg-muted/60">
+          <span className="text-muted-foreground">查看变更</span>
+          <ChevronDown className="size-3 text-muted-foreground transition-transform group-open/details:rotate-180" />
+        </summary>
+        <div className="mt-2 grid gap-1.5 px-2">
+          {pendingPresetDiff.map((d) => {
+            const label = PIPELINE_OPTION_LABELS[d.key] ?? d.key
+            return (
+              <div key={d.key} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+                <span className="truncate text-muted-foreground">{label}</span>
+                <span className="shrink-0 font-mono text-foreground/80">
+                  {formatPipelineOptionValue(d.from)} → {formatPipelineOptionValue(d.to)}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+      </details>
+    </div>
+  ) : null
+
   return (
     <div className={pipelinePanelClass}>
-      {!props.hideEnabledToggle && (
-        <div className={toggleRowClass}>
-          <div>
-            <div className={cn('font-semibold tracking-[-0.01em] text-foreground/85', titleClasses)}>自定义管线</div>
-            <p className={cn('mt-0.5 text-muted-foreground', descClasses)}>开启后可配置详细的处理流程</p>
-          </div>
-          <SettingsSwitch
-            aria-label="切换自定义管线"
-            checked={enabled}
-            onCheckedChange={(value) => setEnabled(value === true)}
-          />
-        </div>
-      )}
-
-      {showIndexingControls && (
-        <IndexPresetContainer className={formLayout ? styles.preset : indexPresetClass}>
-          {formLayout && (
-            <summary>
-              索引模式
-              <ChevronDown className="size-3.5" />
-            </summary>
-          )}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <div className={cn('font-medium text-foreground', titleClasses)}>索引模式（成本/质量）</div>
-              <p className={cn('mt-0.5 text-muted-foreground', descClasses)}>先预览改动再应用，也可逐项调整。</p>
-            </div>
-            <Select
-              value={presetSelectValue}
-              onValueChange={(value) => {
-                const next = coerceOneOf(PIPELINE_INDEX_PRESET_VALUES, value, activeIndexPreset)
-                if (next === 'custom') {
-                  setIndexPresetDraft(null)
-                  return
-                }
-                if (next === activeIndexPreset) {
-                  setIndexPresetDraft(null)
-                  return
-                }
-                setIndexPresetDraft(next)
-              }}
-            >
-              <SelectTrigger
-                aria-label="索引模式"
-                className="h-11 w-full shrink-0 border-border bg-card text-[13px] font-normal shadow-none sm:h-9 sm:w-48"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="custom">自定义</SelectItem>
-                <SelectItem value="economical">Economical (省成本)</SelectItem>
-                <SelectItem value="high_quality">High-quality (高质量)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {pendingIndexPreset ? (
-            <div className="mt-4 border-l-2 border-border pl-3">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0">
-                  <div className={cn('font-medium text-foreground/80', compact ? 'text-xs' : 'text-sm')}>
-                    将应用：{PIPELINE_INDEX_PRESETS[pendingIndexPreset].label}
-                  </div>
-                  <div className="text-xs leading-5 text-muted-foreground">
-                    {PIPELINE_INDEX_PRESETS[pendingIndexPreset].description} · 预计修改 {pendingPresetDiff.length} 项
-                  </div>
+      {formLayout ? (
+        <>
+          {!props.hideEnabledToggle && (
+            <div className={styles.enabledRow}>
+              <div>
+                <div className={cn('font-semibold tracking-[-0.01em] text-foreground/85', titleClasses)}>
+                  自定义管线
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    className="h-11 sm:h-8"
-                    onClick={() => setIndexPresetDraft(null)}
-                  >
-                    取消
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="h-11 shadow-none sm:h-8"
-                    onClick={() => {
-                      applyIndexPreset(pendingIndexPreset)
-                      setIndexPresetDraft(null)
-                    }}
-                  >
-                    应用
-                  </Button>
+                <p className={cn('mt-0.5 text-muted-foreground', descClasses)}>开启后可配置详细的处理流程</p>
+              </div>
+              <SettingsSwitch
+                aria-label="切换自定义管线"
+                checked={enabled}
+                onCheckedChange={(value) => setEnabled(value === true)}
+              />
+            </div>
+          )}
+
+          {showIndexingControls && (
+            <details className={styles.preset}>
+              <summary>
+                索引模式
+                <ChevronDown className="size-3.5" />
+              </summary>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <div className={cn('font-medium text-foreground', titleClasses)}>索引模式</div>
+                  <p className={cn('mt-0.5 text-muted-foreground', descClasses)}>先预览改动再应用，也可逐项调整。</p>
+                </div>
+                {presetSelect}
+              </div>
+              {pendingPresetBanner}
+            </details>
+          )}
+        </>
+      ) : !props.hideEnabledToggle || showIndexingControls ? (
+        <div className={styles.masterBar}>
+          <div className={styles.masterRow}>
+            {!props.hideEnabledToggle && (
+              <div className={styles.masterControl}>
+                <SettingsSwitch
+                  aria-label="切换自定义管线"
+                  checked={enabled}
+                  onCheckedChange={(value) => setEnabled(value === true)}
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-[13px] font-semibold leading-5 text-foreground">
+                    <span>自定义管线</span>
+                    {enabled ? <span className="size-1.5 rounded-full bg-success" aria-hidden="true" /> : null}
+                  </div>
+                  <p className="text-[11.5px] leading-4 text-muted-foreground">覆盖默认入库与索引策略</p>
                 </div>
               </div>
-
-              <details className="mt-2 group/details">
-                <summary
-                  className={cn(
-                    'cursor-pointer select-none flex items-center justify-between gap-2 rounded-md px-2 py-1 hover:bg-muted/60 transition-colors',
-                    'text-xs',
-                  )}
-                >
-                  <span className="text-muted-foreground">查看变更</span>
-                  <ChevronDown className="size-3 text-muted-foreground transition-transform group-open/details:rotate-180" />
-                </summary>
-                <div className="mt-2 grid gap-1.5 px-2">
-                  {pendingPresetDiff.map((d) => {
-                    const label = PIPELINE_OPTION_LABELS[d.key] ?? d.key
-                    return (
-                      <div key={d.key} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
-                        <span className="text-muted-foreground truncate">{label}</span>
-                        <span className="font-mono text-foreground/80 shrink-0">
-                          {formatPipelineOptionValue(d.from)} → {formatPipelineOptionValue(d.to)}
-                        </span>
-                      </div>
-                    )
-                  })}
-                </div>
-              </details>
-            </div>
-          ) : null}
-        </IndexPresetContainer>
-      )}
+            )}
+            {!props.hideEnabledToggle && showIndexingControls ? (
+              <span className={styles.masterDivider} aria-hidden="true" />
+            ) : null}
+            {showIndexingControls && (
+              <div className={styles.masterPreset}>
+                <span className={styles.masterPresetLabel}>索引模式</span>
+                {presetSelect}
+              </div>
+            )}
+          </div>
+          {pendingPresetBanner}
+        </div>
+      ) : null}
 
       {showJsonToolbar && (
         <div className={jsonToolbarClass}>
@@ -869,87 +877,120 @@ export function PipelineOptionsPanel(props: Readonly<PipelineOptionsPanelProps>)
         </div>
       )}
 
-      <div className="grid min-w-0 divide-y divide-border/75">
+      <div className={formLayout ? 'grid min-w-0 divide-y divide-border/75' : styles.groups}>
         {optionGroups.map((group) => {
           const Icon = group.icon
+          const isGovernance = group.title === '数据治理'
+          const renderOptionItems = () =>
+            group.items.map((item) => {
+              const dependsOn = item.dependsOn
+              const disabled = !enabled || (dependsOn !== undefined && options[dependsOn] !== true)
+              const checked = options[item.key] === true
+              if (formLayout) {
+                return (
+                  <div key={item.key} className={styles.optionRow}>
+                    <div className="min-w-0 flex-1">
+                      <div className={cn('font-medium text-foreground', titleClasses)}>{item.label}</div>
+                      <p
+                        className={cn(
+                          'mt-0.5 text-muted-foreground',
+                          descClasses,
+                          group.title === '知识图谱' && 'sr-only',
+                        )}
+                      >
+                        {item.hint}
+                      </p>
+                    </div>
+                    <SettingsSwitch
+                      aria-label={`切换${item.label}`}
+                      checked={checked}
+                      onCheckedChange={(value) => handleChecked(item.key, value)}
+                      disabled={disabled}
+                      className="shrink-0"
+                    />
+                  </div>
+                )
+              }
+              return (
+                <div
+                  key={item.key}
+                  className={isGovernance ? styles.governanceHead : styles.optionTile}
+                  data-checked={checked}
+                  data-disabled={disabled}
+                  title={item.hint}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[13px] font-medium leading-[18px] text-foreground">{item.label}</div>
+                    <p className="mt-0.5 truncate text-[11.5px] leading-4 text-muted-foreground">{item.hint}</p>
+                  </div>
+                  <SettingsSwitch
+                    aria-label={`切换${item.label}`}
+                    checked={checked}
+                    onCheckedChange={(value) => handleChecked(item.key, value)}
+                    disabled={disabled}
+                    className="shrink-0"
+                  />
+                </div>
+              )
+            })
+
           return (
             <div
               key={group.title}
               className={cn(
-                formLayout ? styles.group : 'min-w-0 py-4 first:pt-0 last:pb-0',
+                formLayout ? styles.group : styles.panelGroup,
                 !enabled && 'grayscale-[0.5] pointer-events-none',
               )}
             >
-              <div className={formLayout ? styles.groupTitle : 'mb-3 flex items-center gap-2 text-muted-foreground'}>
+              <div className={formLayout ? styles.groupTitle : styles.panelGroupHeader}>
                 <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className={formLayout ? undefined : 'text-xs font-medium leading-5'}>{group.title}</span>
+                <span>{group.title}</span>
               </div>
 
-              <div
-                className={cn(
-                  formLayout ? styles.options : 'space-y-4',
-                  formLayout && group.title === '索引策略' && styles.paired,
-                  formLayout && group.title === '知识图谱' && styles.graph,
-                )}
-              >
-                {group.items.map((item) => {
-                  const dependsOn = item.dependsOn
-                  const disabled = !enabled || (dependsOn !== undefined && options[dependsOn] !== true)
-                  const checked = options[item.key] === true
-                  return (
-                    <div
-                      key={item.key}
-                      className={formLayout ? styles.optionRow : 'flex min-h-9 items-center justify-between gap-4'}
-                    >
-                      <div className="flex-1 min-w-0">
-                        <div className={cn('font-medium text-foreground', titleClasses)}>{item.label}</div>
-                        <p
-                          className={cn(
-                            'mt-0.5 text-muted-foreground',
-                            descClasses,
-                            formLayout && group.title === '知识图谱' && 'sr-only',
-                          )}
-                        >
-                          {item.hint}
-                        </p>
-                      </div>
-                      <SettingsSwitch
-                        aria-label={`切换${item.label}`}
-                        checked={checked}
-                        onCheckedChange={(value) => handleChecked(item.key, value)}
-                        disabled={disabled}
-                        className="shrink-0"
-                      />
-                    </div>
-                  )
-                })}
-              </div>
-
-              {group.title === '数据治理' && (
-                <div className="mt-3">
-                  <details className="group/details">
+              {!isGovernance ? (
+                <div
+                  className={cn(
+                    formLayout ? styles.options : styles.tileGrid,
+                    formLayout && group.title === '索引与向量' && styles.paired,
+                    formLayout && group.title === '知识图谱' && styles.graph,
+                  )}
+                >
+                  {renderOptionItems()}
+                </div>
+              ) : (
+                <div className={formLayout ? styles.options : styles.governanceBox}>
+                  {renderOptionItems()}
+                  <details className={cn(formLayout ? 'mt-1' : styles.governanceDetails, 'group/details')}>
                     <summary
                       className={cn(
-                        'flex min-h-11 cursor-pointer list-none select-none items-center justify-between gap-3 rounded-md font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9 [&::-webkit-details-marker]:hidden',
-                        descClasses,
+                        formLayout
+                          ? 'flex min-h-11 cursor-pointer list-none select-none items-center justify-between gap-3 rounded-md font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9 [&::-webkit-details-marker]:hidden'
+                          : styles.governanceSummary,
+                        'focus-ring',
                       )}
                     >
                       <span>高级治理参数</span>
                       <ChevronDown className="size-3.5 shrink-0 transition-transform group-open/details:rotate-180" />
                     </summary>
-                    <div className="mt-2 space-y-4 border-t border-border/75 pt-4">
-                      <div className="space-y-3">
-                        <div className="text-[13px] font-medium text-foreground">治理清洗</div>
-                        <div className="space-y-3">
+                    <div
+                      className={formLayout ? 'mt-2 space-y-4 border-t border-border/75 pt-4' : styles.governanceBody}
+                    >
+                      <div className="space-y-2.5">
+                        <div className="text-xs font-semibold text-foreground">治理清洗</div>
+                        <div className={styles.subTileGrid}>
                           {GOVERNANCE_TOGGLES.map((item) => {
                             const checked = !!options[item.key]
                             const dependsOn = item.dependsOn
                             const disabled = governanceDisabled || (dependsOn ? !options[dependsOn] : false)
                             return (
-                              <div key={item.key} className="flex items-center justify-between gap-3">
-                                <div className="flex-1 min-w-0">
-                                  <div className={cn('font-medium text-foreground', titleClasses)}>{item.label}</div>
-                                  <p className={cn('text-muted-foreground', descClasses)}>{item.hint}</p>
+                              <div key={item.key} className={styles.subTile} title={item.hint}>
+                                <div className="min-w-0 flex-1">
+                                  <div className="truncate text-xs font-medium leading-4 text-foreground">
+                                    {item.label}
+                                  </div>
+                                  <p className="mt-0.5 truncate text-[11px] leading-4 text-muted-foreground">
+                                    {item.hint}
+                                  </p>
                                 </div>
                                 <SettingsSwitch
                                   aria-label={`切换${item.label}`}
@@ -1162,7 +1203,7 @@ export function PipelineOptionsPanel(props: Readonly<PipelineOptionsPanelProps>)
                         />
                       </div>
 
-                      <div className="grid gap-3 pt-1">
+                      <div className={styles.numberGrid}>
                         {GOVERNANCE_NUMBERS.map((item) => {
                           const value = options[item.key]
                           const dependsOn = item.dependsOn
@@ -1194,16 +1235,20 @@ export function PipelineOptionsPanel(props: Readonly<PipelineOptionsPanelProps>)
                         })}
                       </div>
 
-                      <div className="pt-2 border-t border-border/60 space-y-2">
-                        <div className="text-[13px] font-medium text-foreground">解析与去重</div>
-                        <div className="space-y-3">
+                      <div className="space-y-2.5 border-t border-border/60 pt-3">
+                        <div className="text-xs font-semibold text-foreground">解析与去重</div>
+                        <div className={styles.subTileGrid}>
                           {PIPELINE_TOGGLES.map((item) => {
                             const checked = !!options[item.key]
                             return (
-                              <div key={item.key} className="flex items-center justify-between gap-3">
-                                <div className="flex-1 min-w-0">
-                                  <div className={cn('font-medium text-foreground', titleClasses)}>{item.label}</div>
-                                  <p className={cn('text-muted-foreground', descClasses)}>{item.hint}</p>
+                              <div key={item.key} className={styles.subTile} title={item.hint}>
+                                <div className="min-w-0 flex-1">
+                                  <div className="truncate text-xs font-medium leading-4 text-foreground">
+                                    {item.label}
+                                  </div>
+                                  <p className="mt-0.5 truncate text-[11px] leading-4 text-muted-foreground">
+                                    {item.hint}
+                                  </p>
                                 </div>
                                 <SettingsSwitch
                                   aria-label={`切换${item.label}`}
@@ -1217,7 +1262,7 @@ export function PipelineOptionsPanel(props: Readonly<PipelineOptionsPanelProps>)
                           })}
                         </div>
 
-                        <div className="grid gap-3 pt-1">
+                        <div className={styles.numberGrid}>
                           {PIPELINE_NUMBERS.map((item) => {
                             const value = options[item.key]
                             const dependsOn = item.dependsOn
@@ -1243,8 +1288,8 @@ export function PipelineOptionsPanel(props: Readonly<PipelineOptionsPanelProps>)
                           })}
                         </div>
 
-                        <div className="pt-2 border-t border-border/60 space-y-2">
-                          <div className="text-[13px] font-medium text-foreground">切块策略参数（高级）</div>
+                        <div className="space-y-2 border-t border-border/60 pt-3">
+                          <div className="text-xs font-semibold text-foreground">切块策略参数（高级）</div>
                           <Textarea
                             value={chunkStrategyParamsText}
                             onChange={(e) => {
@@ -1274,7 +1319,7 @@ export function PipelineOptionsPanel(props: Readonly<PipelineOptionsPanelProps>)
               )}
 
               {group.title === '知识图谱' && !kgEnabled && (
-                <div className={cn('mt-3 flex items-center gap-1.5 text-xs leading-5 text-muted-foreground')}>
+                <div className="flex items-center gap-1.5 text-xs leading-5 text-muted-foreground">
                   <Sparkles className="size-3 text-muted-foreground/60" />
                   需先开启 KG 抽取才能配置索引
                 </div>
@@ -1283,13 +1328,6 @@ export function PipelineOptionsPanel(props: Readonly<PipelineOptionsPanelProps>)
           )
         })}
       </div>
-
-      {enabled && (
-        <div className={cn('flex items-center justify-center gap-1.5 text-muted-foreground mt-2', descClasses)}>
-          <CheckCircle2 className="size-3" />
-          <span>自定义配置已生效</span>
-        </div>
-      )}
     </div>
   )
 }

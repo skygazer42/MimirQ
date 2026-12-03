@@ -1,6 +1,6 @@
 'use client'
 
-import { Box, Database, Link2, BarChart3, Layers, Workflow, Braces, Zap } from '@/components/icons'
+import { Box, Database, Link2, BarChart3, RuleSet, Workflow, Braces, Zap } from '@/components/icons'
 import { bindingRoles, objectLinks, type AssetCategory } from './ontology-model'
 import type { OntologyController } from './use-ontology-workspace'
 import styles from './ontology.module.css'
@@ -50,7 +50,7 @@ export function OntologyLineage({ controller: c }: { controller: OntologyControl
     {
       title: '规则层',
       description: '条件与业务约束',
-      icon: Layers,
+      icon: RuleSet,
       category: 'rules',
       nodes: links.rules.map(([id, item]) => ({
         id,
@@ -109,7 +109,7 @@ export function OntologyLineage({ controller: c }: { controller: OntologyControl
                     onClick={() => c.chooseAsset(category, node.id)}
                   >
                     <span className={styles.iconTray} aria-hidden="true">
-                      <Icon />
+                      <Icon appearance="color" />
                     </span>
                     <span className={styles.nodeContent}>
                       {node.label}

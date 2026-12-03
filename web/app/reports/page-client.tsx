@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { AppFrame } from '@/components/app-frame'
 import { Button } from '@/components/ui/button'
@@ -9,6 +10,8 @@ import { reportApi } from '@/lib/api/reports'
 import { getAuthSessionKey, subscribeAuthSession } from '@/lib/auth-storage'
 import { formatApiError } from '@/lib/api-errors'
 import { flattenDatasetCategoryTree } from '@/lib/dataset-categories'
+import { readStoredDatasetScope, resolveInitialDatasetId, writeStoredDatasetScope } from '@/lib/dataset-scope'
+import { readDocumentWorkflowContext } from '@/lib/document-workflow-links'
 import { queryKeys } from '@/lib/query-keys'
 import type { DatasetReport } from '@/lib/report-schema'
 import { ReportsControlPanel } from './components/reports-control-panel'
@@ -31,6 +34,9 @@ export default function ReportsCenterPage() {
 }
 
 function ReportsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>) {
+  const searchParams = useSearchParams()
+  const routeDatasetId = readDocumentWorkflowContext(searchParams).datasetId
+  const observedRouteDatasetId = useRef<string | null>(null)
   const [datasetId, setDatasetId] = useState('')
   const [pipelineHash, setPipelineHash] = useState('')
   const [connectorRunsLimit, setConnectorRunsLimit] = useState(20)
@@ -75,10 +81,26 @@ function ReportsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>) {
       snapshot.params.pipeline_hash !== reportParams.pipeline_hash ||
       snapshot.params.connector_runs_limit !== reportParams.connector_runs_limit)
   const datasets = datasetsQuery.data
-  const firstDataset = datasetsQuery.isSuccess ? datasetsQuery.data[0] : undefined
   useEffect(() => {
-    if (datasetId === '' && firstDataset !== undefined) setDatasetId(firstDataset.id)
-  }, [datasetId, firstDataset])
+    if (!datasetsQuery.isSuccess) return
+    if (observedRouteDatasetId.current !== routeDatasetId) {
+      observedRouteDatasetId.current = routeDatasetId
+      if (routeDatasetId && datasetsQuery.data.some((dataset) => dataset.id === routeDatasetId)) {
+        setDatasetId(routeDatasetId)
+        setPipelineHash('')
+        writeStoredDatasetScope(routeDatasetId)
+        return
+      }
+    }
+    if (datasetId !== '') return
+    setDatasetId(
+      resolveInitialDatasetId({
+        urlDatasetId: routeDatasetId,
+        storedDatasetId: readStoredDatasetScope(),
+        datasets: datasetsQuery.data,
+      }),
+    )
+  }, [datasetId, datasetsQuery.data, datasetsQuery.isSuccess, routeDatasetId])
 
   const categoryTree = categoriesQuery.data?.items
   const categoryBarData = useMemo(() => {
@@ -99,6 +121,7 @@ function ReportsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>) {
       : []
 
   function changeDataset(value: string) {
+    writeStoredDatasetScope(value)
     setDatasetId(value)
     setPipelineHash('')
   }
@@ -107,6 +130,7 @@ function ReportsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>) {
   }
   function restoreDisplayedScope() {
     if (snapshot === undefined) return
+    writeStoredDatasetScope(snapshot.datasetId)
     setDatasetId(snapshot.datasetId)
     setPipelineHash(snapshot.params.pipeline_hash === undefined ? '' : snapshot.params.pipeline_hash)
     setConnectorRunsLimit(snapshot.params.connector_runs_limit)

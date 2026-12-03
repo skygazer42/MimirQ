@@ -1,7 +1,8 @@
 'use client'
 
-import { Plus, RefreshCw, ShieldCheck } from '@/components/icons'
+import { AlertCircle, Plus, RefreshCw, ShieldCheck } from '@/components/icons'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import type { EvidenceSuite } from '@/types'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -157,7 +158,12 @@ export function SuiteListPanel({
         <span className="font-normal tabular-nums">{filteredSuites.length}</span>
       </div>
 
-      {suitesError ? <div className="mt-3 text-xs text-destructive text-pretty">{suitesError}</div> : null}
+      {suitesError ? (
+        <Alert variant="destructive" className="mt-3">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="text-xs text-pretty">{suitesError}</AlertDescription>
+        </Alert>
+      ) : null}
 
       <div className="mt-3" aria-busy={suitesLoading}>
         {suitesContent}

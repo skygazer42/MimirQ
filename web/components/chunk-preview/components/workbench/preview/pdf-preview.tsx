@@ -9,6 +9,8 @@ import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 
 import { useChunkPreview } from '@/components/chunk-preview/context'
+import { AlertCircle } from '@/components/icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { PageLoading } from '@/components/ui/page-loading'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -171,9 +173,12 @@ function PdfPreviewContent({ file, preview }: Readonly<{ file: File; preview: Ch
     )
   } else if (currentPreparation.status === 'failed') {
     feedback = (
-      <p role="alert" className="px-3 py-2 text-xs text-destructive">
-        {t('pdfPreview.errors.preparationFailedTitle')}。{t('pdfPreview.errors.preparationFailedDescription')}
-      </p>
+      <Alert variant="destructive" className="px-3 py-2">
+        <AlertCircle className="size-4" />
+        <AlertDescription className="text-xs">
+          {t('pdfPreview.errors.preparationFailedTitle')}。{t('pdfPreview.errors.preparationFailedDescription')}
+        </AlertDescription>
+      </Alert>
     )
   } else if (currentPreparation.result.positionedBlockCount === 0) {
     feedback = (

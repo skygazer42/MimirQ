@@ -19,8 +19,8 @@ test.use({ colorScheme: 'light' })
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.route('**/api/v1/**', (route) => route.fulfill({ json: { items: [], total: 0 } }))
   await installCommonApiMocks(page, { uploaded: false, parsingDocuments: [] })
+  await page.route('**/api/v1/dataset-categories**', (route) => route.fulfill({ json: { items: [], total: 0 } }))
 })
 
 test('数据集成功返回后展示实际列表', async ({ page }, testInfo) => {
@@ -70,7 +70,7 @@ test('请求失败不显示空数据且允许重试恢复', async ({ page }, tes
   )
   await page.goto('/datasets')
   const error = page
-    .getByRole('row')
+    .getByRole('alert')
     .filter({ has: page.getByRole('heading', { name: '数据集加载失败', exact: true }) })
   await expect(error).toBeVisible({ timeout: 60_000 })
   await expect(page.getByRole('heading', { name: '暂无数据集' })).toHaveCount(0)

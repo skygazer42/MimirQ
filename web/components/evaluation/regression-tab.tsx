@@ -19,7 +19,8 @@ import { Label } from '@/components/ui/label'
 import { WorkspaceNotice, WorkspaceNoticeStack } from '@/components/ui/operational-workspace'
 import { TestCaseManager } from '@/components/test-case-manager'
 import { TestGenerationDialog } from '@/components/test-generation-dialog'
-import { Sparkles, Clock3, ChevronDown, Grid3X3 } from '@/components/icons'
+import { Sparkles, Clock3, ChevronDown, Grid3X3, AlertCircle } from '@/components/icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { formatApiError, toApiErrorInfo } from '@/lib/api-errors'
@@ -983,9 +984,10 @@ function RegressionWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>) {
               <WorkspaceNotice>所选运行不属于当前数据集，请更改数据集范围或重新选择运行。</WorkspaceNotice>
             ) : null}
             {runDetail?.run?.error_message && (
-              <div className="mt-3 text-sm text-destructive p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
-                {runDetail.run.error_message}
-              </div>
+              <Alert variant="destructive" className="mt-3">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="break-words">{runDetail.run.error_message}</AlertDescription>
+              </Alert>
             )}
 
             {summaryResult?.status === 'invalid' ? (

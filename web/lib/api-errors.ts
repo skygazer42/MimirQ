@@ -208,7 +208,11 @@ export function toApiErrorInfo(error: unknown, fallbackMessage: string): ApiErro
 }
 
 export function stripRequestIdFromMessage(message: string): string {
-  return message.replace(REQUEST_ID_SUFFIX_PATTERN, ' ').replace(/\s+/g, ' ').trim()
+  return message
+    .replace(REQUEST_ID_SUFFIX_PATTERN, ' ')
+    .replace(/\s+([,.;:!?，。；：！？、])/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 export function splitApiErrorDisplay(

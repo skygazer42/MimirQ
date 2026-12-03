@@ -1,6 +1,7 @@
 'use client'
 
-import { Box, Network, Plus, Upload, Save, Loader2 } from '@/components/icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Box, Network, Plus, Upload, Save, Loader2, AlertCircle } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -18,6 +19,7 @@ export function OntologyWorkspace({ sessionKey }: { sessionKey: string }) {
   const c = useOntologyWorkspace(sessionKey)
   const loading = c.workspaces.isPending || (c.workspaces.isSuccess && c.workspaces.data.length > 0 && !c.started)
   const empty = c.workspaces.isSuccess && c.workspaces.data.length === 0 && !c.started
+  const showVersionError = c.versions.isError && c.stage !== 'runtime'
   const saveDisabled = Boolean(c.busy) || c.unappliedDefinition || !c.definition.ontology.trim() || !c.objectIds.length
   const publishDisabled = Boolean(c.busy) || c.unappliedDefinition || !c.workspace || c.dirty || c.versions.isFetching
   const published =
@@ -96,7 +98,7 @@ export function OntologyWorkspace({ sessionKey }: { sessionKey: string }) {
                   : '草稿 · 修订 ' + c.workspace.draft_revision
                 : '新草稿'}
           </span>
-          <TabsList className={styles.lifecycleTabs} aria-label="本体生命周期">
+          <TabsList variant="underline" className={styles.lifecycleTabs} aria-label="本体生命周期">
             <TabsTrigger value="model">建模</TabsTrigger>
             <TabsTrigger value="validation">校验</TabsTrigger>
             <TabsTrigger value="runtime">运行应用</TabsTrigger>
@@ -124,26 +126,30 @@ export function OntologyWorkspace({ sessionKey }: { sessionKey: string }) {
             {publishButton()}
           </div>
         )}
-        {(c.issue || c.busy || c.notice || c.unappliedDefinition || c.hasEdo || c.versions.isError) && (
+        {(c.issue || c.busy || c.notice || c.unappliedDefinition || c.hasEdo || showVersionError) && (
           <div className={styles.feedback}>
             {c.issue && (
-              <p role="alert" className={styles.error}>
-                {c.issue}
-              </p>
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="break-words">{c.issue}</AlertDescription>
+              </Alert>
             )}
             {(c.busy || c.notice) && <p role="status">{c.busy || c.notice}</p>}
             {c.unappliedDefinition && (
               <p className={styles.help}>高级定义有未应用的修改。校验并应用后才能保存或发布。</p>
             )}
-            {c.versions.isError && (
-              <div className={styles.actions}>
-                <p role="alert" className={styles.error}>
-                  发布版本读取失败 · {ontologyErrorText(c.versions.error)}
-                </p>
-                <Button variant="outline" onClick={() => void c.versions.refetch()}>
-                  重试读取版本
-                </Button>
-              </div>
+            {showVersionError && (
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    发布版本读取失败 · {ontologyErrorText(c.versions.error)}
+                  </span>
+                  <Button variant="outline" onClick={() => void c.versions.refetch()}>
+                    重试读取版本
+                  </Button>
+                </AlertDescription>
+              </Alert>
             )}
             {c.hasEdo && (
               <label className={styles.edoCredential}>

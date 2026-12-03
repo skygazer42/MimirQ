@@ -11,6 +11,7 @@ import { recordSchema } from '@/lib/response-schema'
 import type { Document, DocumentVersionDiff, DocumentVersionList } from '@/types'
 import { cn, formatDate, formatFileSize } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useDocumentView } from '@/store/document-view'
@@ -264,23 +265,16 @@ function IngestionDetailContent({ open, onOpenChange, documentId }: Readonly<Ing
 
           {isError && !isLoading && (
             <div className="flex-1 overflow-y-auto overscroll-contain p-6 no-scrollbar">
-              <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive relative z-10">
-                <div className="mb-2 flex items-center gap-2">
-                  <AlertCircle className="w-5 h-5 text-destructive" />
-                  <span className="font-bold">{t('errors.loadTitle')}</span>
-                </div>
-                <p>{t('errors.loadDescription')}</p>
-                <div className="mt-4">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="bg-card border-destructive/30 text-destructive hover:bg-destructive/10"
-                    onClick={() => refetch()}
-                  >
+              <Alert variant="destructive" className="relative z-10">
+                <AlertCircle className="size-4" />
+                <AlertTitle className="font-bold">{t('errors.loadTitle')}</AlertTitle>
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{t('errors.loadDescription')}</span>
+                  <Button size="sm" variant="outline" onClick={() => refetch()}>
                     {t('actions.reload')}
                   </Button>
-                </div>
-              </div>
+                </AlertDescription>
+              </Alert>
             </div>
           )}
 
@@ -422,7 +416,12 @@ function IngestionDetailContent({ open, onOpenChange, documentId }: Readonly<Ing
                     </div>
 
                     {versionsError ? (
-                      <div className="mt-3 text-xs text-destructive">{t('errors.loadVersions')}</div>
+                      <div className="mt-3">
+                        <Alert variant="destructive">
+                          <AlertCircle className="size-4" />
+                          <AlertDescription className="text-xs">{t('errors.loadVersions')}</AlertDescription>
+                        </Alert>
+                      </div>
                     ) : null}
 
                     <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
@@ -484,7 +483,14 @@ function IngestionDetailContent({ open, onOpenChange, documentId }: Readonly<Ing
                       </Button>
                     </div>
 
-                    {diffError ? <div className="mt-3 text-xs text-destructive">{diffError}</div> : null}
+                    {diffError ? (
+                      <div className="mt-3">
+                        <Alert variant="destructive">
+                          <AlertCircle className="size-4" />
+                          <AlertDescription className="text-xs break-words">{diffError}</AlertDescription>
+                        </Alert>
+                      </div>
+                    ) : null}
 
                     {diff ? (
                       <div className="mt-4 grid grid-cols-2 md:grid-cols-5 gap-3">

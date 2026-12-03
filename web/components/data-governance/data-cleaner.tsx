@@ -3,9 +3,10 @@ import { FeedbackToast } from '@/components/feedback-toast'
 
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2, Wrench } from '@/components/icons'
+import { AlertCircle, Loader2, Wrench } from '@/components/icons'
 import { useTranslations } from 'next-intl'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { pipelineApi } from '@/lib/api/pipeline'
 import { promptTemplateApi } from '@/lib/api/prompts'
@@ -384,18 +385,23 @@ export function DataCleaner({
             </select>
           )}
           {llmEnabled && promptTemplatesQuery.isError && (
-            <div role="alert" className="flex items-center gap-2 text-xs text-destructive">
-              <span>{formatApiError(promptTemplatesQuery.error, '清洗提示词模板读取失败')}</span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={promptTemplatesQuery.isFetching}
-                onClick={() => void promptTemplatesQuery.refetch()}
-              >
-                重新读取模板
-              </Button>
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-xs">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  {formatApiError(promptTemplatesQuery.error, '清洗提示词模板读取失败')}
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={promptTemplatesQuery.isFetching}
+                  onClick={() => void promptTemplatesQuery.refetch()}
+                >
+                  重新读取模板
+                </Button>
+              </AlertDescription>
+            </Alert>
           )}
         </div>
         {lastPreview && (
@@ -415,7 +421,12 @@ export function DataCleaner({
                 </dl>
               )}
               {lastPreview.dropped ? (
-                <p className="text-xs text-destructive">当前规则会过滤该文档，正文已保留。请调整规则后重试。</p>
+                <Alert variant="destructive">
+                  <AlertCircle className="size-4" />
+                  <AlertDescription className="text-xs break-words">
+                    当前规则会过滤该文档，正文已保留。请调整规则后重试。
+                  </AlertDescription>
+                </Alert>
               ) : (
                 <p className="text-xs text-muted-foreground">清洗结果已放入正文，保存后用于切块。</p>
               )}

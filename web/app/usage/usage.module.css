@@ -443,6 +443,7 @@
 }
 .tabs {
   display: flex;
+  margin-bottom: -1px;
   justify-content: flex-start;
   align-items: center;
   flex: none;
@@ -467,7 +468,7 @@
 }
 .tab[data-state='active'] {
   background: transparent;
-  border-color: hsl(var(--primary));
+  border-color: hsl(var(--accent));
   color: hsl(var(--foreground));
   font-weight: 600;
   box-shadow: none;
@@ -508,7 +509,7 @@
   min-width: 900px;
   border-collapse: separate;
   border-spacing: 0;
-  table-layout: fixed;
+  table-layout: auto;
   text-align: left;
   font-size: 14px;
 }

@@ -54,7 +54,7 @@ export function AppFrame({
   } as CSSProperties
 
   return (
-    <div className={cn('relative h-dvh overflow-hidden bg-background text-foreground', className)}>
+    <div data-app-frame className={cn('relative h-dvh overflow-hidden bg-background text-foreground', className)}>
       <a
         inert={isSidebarOverlayOpen}
         href="#main-content"

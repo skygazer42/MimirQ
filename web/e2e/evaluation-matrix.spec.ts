@@ -2,6 +2,16 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { installCommonApiMocks } from './enterprise-quality-telemetry.helpers'
+import { assertUnderlineGeometry } from './tabs-geometry.helpers'
+
+for (const width of [1920, 390]) {
+  test(`evaluations shares flush underline tabs at ${width}`, async ({ page }) => {
+    await fixture(page)
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 1080 })
+    await page.goto('/evaluations')
+    await assertUnderlineGeometry(page, page.getByRole('tablist', { name: '评测类型', exact: true }))
+  })
+}
 
 const evidence = path.resolve(__dirname, '../../artifacts/rebrand/evaluation-matrix-v1/tests')
 const conversationId = '11111111-1111-4111-8111-111111111111'
@@ -269,6 +279,26 @@ test('parameters survive failed start, and both additional evaluation tabs remai
   await expect(page.getByText('这条对话没有引用上下文', { exact: true })).toBeVisible()
   expect(state.writes).toEqual([])
 })
+test('generation dialog renders catalog copy through source and configuration steps', async ({ page }) => {
+  const state = await fixture(page)
+  await page.goto('/evaluations?tab=regression&dataset_id=dataset-a', { waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: '生成候选', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '生成评测问题', exact: true })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('group', { name: '生成来源类型', exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: '下一步', exact: true }).click()
+  await expect(dialog.getByText('生成数量：10', { exact: true })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: /事实型/ })).toContainText('询问具体信息')
+  await expect(dialog.getByRole('button', { name: /多跳 \/ 推理/ })).toContainText('组合多条信息推理')
+  fs.mkdirSync(evidence, { recursive: true })
+  await page.screenshot({ path: `${evidence}/generation-config.png` })
+  await dialog.getByRole('button', { name: '上一步', exact: true }).click()
+  await dialog.getByRole('button', { name: /从对话生成/ }).click()
+  await expect(dialog.getByText('16 消息', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('当前展示：第 1 页 · 搜索 无关键词', { exact: true })).toBeVisible()
+  expect(state.errors).toEqual([])
+})
+
 test('Golden submits the same cases in both answer modes and identifies the pinned ontology version', async ({
   page,
 }, testInfo) => {

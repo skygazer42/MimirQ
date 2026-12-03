@@ -43,6 +43,18 @@
 .itemStatus {
   width: 160px;
 }
+.itemTable {
+  table-layout: auto;
+}
+.questionColumn {
+  width: 48%;
+}
+.statusColumn {
+  width: 14%;
+}
+.citationsColumn {
+  width: 12%;
+}
 @media (min-width: 641px) {
   .syncButton,
   .suiteMenuTrigger,
@@ -136,7 +148,7 @@
 
   .itemTable {
     min-width: 480px;
-    table-layout: fixed;
+    table-layout: auto;
   }
   .itemTable thead th,
   .itemTable tbody td {

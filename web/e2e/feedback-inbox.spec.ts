@@ -179,6 +179,8 @@ test('feedback inbox preserves filters, persists archive and binds delayed regre
   await page.getByRole('button', { name: '清除筛选', exact: true }).click()
   await page.getByRole('searchbox', { name: '搜索反馈' }).fill('不存在的反馈')
   await expect(page.locator('[data-feedback-item]')).toHaveCount(0)
+  await expect(page.getByText('没有匹配的反馈', { exact: true })).toHaveCount(1)
+  await page.screenshot({ path: path.join(evidence, 'filtered-empty.png') })
   await page.getByRole('button', { name: '清除筛选', exact: true }).first().click()
   state.failArchive = true
   await page.getByRole('button', { name: '归档反馈', exact: true }).click()

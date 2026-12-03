@@ -76,12 +76,12 @@ export function TaskCenter() {
 
   const visibleTasks = canDiscoverTasks ? taskLists : undefined
   const activeTasks = visibleTasks?.active.items ?? []
-  const failedTasks = [...(visibleTasks?.failed.items ?? []), ...(visibleTasks?.quarantined.items ?? [])].sort(
-    (left, right) => Date.parse(right.created_at) - Date.parse(left.created_at),
-  )
+  const failedTasks = visibleTasks?.failed.items ?? []
+  const quarantinedTasks = visibleTasks?.quarantined.items ?? []
   const totalActive = visibleTasks?.active.total ?? 0
-  const totalFailed = (visibleTasks?.failed.total ?? 0) + (visibleTasks?.quarantined.total ?? 0)
-  const totalCount = totalActive + totalFailed
+  const totalFailed = visibleTasks?.failed.total ?? 0
+  const totalQuarantined = visibleTasks?.quarantined.total ?? 0
+  const totalCount = totalActive + totalFailed + totalQuarantined
   const hasTasks = totalCount > 0
 
   useLayoutEffect(() => {
@@ -106,7 +106,11 @@ export function TaskCenter() {
     const resize = new ResizeObserver(positionDock)
     const observeAnchors = () => {
       resize.disconnect()
-      anchors = Array.from(document.querySelectorAll<HTMLElement>('[data-task-center-dock], [data-workspace-notice-stack], footer, #chat-composer'))
+      anchors = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          '[data-task-center-dock], [data-workspace-notice-stack], footer, #chat-composer',
+        ),
+      )
         .filter((element) => !element.closest('[role="dialog"]'))
         .map((element) => (element.id === 'chat-composer' ? element.parentElement! : element))
       for (const anchor of anchors) resize.observe(anchor)
@@ -225,6 +229,11 @@ export function TaskCenter() {
                     {t('failedBadge')} <span className="tabular-nums">{totalFailed}</span>
                   </span>
                 )}
+                {totalQuarantined > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-md border border-warning/20 bg-warning/[0.08] px-2 py-0.5 text-xs font-medium text-warning">
+                    {t('quarantinedBadge')} <span className="tabular-nums">{totalQuarantined}</span>
+                  </span>
+                )}
               </div>
             </div>
             <div className="flex items-center gap-1">
@@ -307,76 +316,82 @@ export function TaskCenter() {
                 </div>
               )}
 
-              {totalFailed > 0 && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between px-1">
-                    <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      {t('sectionFailed')}
-                    </span>
-                    <span className="text-xs tabular-nums text-muted-foreground">{totalFailed}</span>
-                  </div>
-                  <div className="space-y-2">
-                    {failedTasks.map((doc) => {
-                      const isQuarantine = doc.status === 'quarantined'
-                      const containerClass = cn(
-                        'group flex items-start gap-3 rounded-md border px-3 py-3 transition-colors',
-                        isQuarantine
-                          ? 'border-warning/20 bg-warning/[0.06] hover:bg-warning/[0.1]'
-                          : 'border-destructive/20 bg-destructive/[0.06] hover:bg-destructive/[0.1]',
-                      )
-                      const iconClass = cn(
-                        'mt-0.5 flex h-9 w-9 items-center justify-center rounded-md border bg-background',
-                        isQuarantine ? 'border-warning/20 text-warning' : 'border-destructive/20 text-destructive',
-                      )
-                      const titleClass = cn(
-                        'text-sm font-medium truncate leading-snug',
-                        isQuarantine ? 'text-foreground' : 'text-destructive',
-                      )
-                      const messageClass = cn(
-                        'mt-1 text-xs truncate',
-                        isQuarantine ? 'text-muted-foreground' : 'text-destructive/80',
-                      )
-                      const retryClass = cn(
-                        'mt-0.5 h-8 w-8 rounded-lg',
-                        isQuarantine
-                          ? 'text-warning/80 hover:text-warning'
-                          : 'text-destructive/80 hover:text-destructive',
-                      )
+              {[
+                { label: 'sectionFailed', total: totalFailed, items: failedTasks },
+                { label: 'sectionQuarantined', total: totalQuarantined, items: quarantinedTasks },
+              ].map(
+                (group) =>
+                  group.total > 0 && (
+                    <section key={group.label} aria-label={t(group.label)} className="space-y-2">
+                      <div className="flex items-center justify-between px-1">
+                        <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                          {t(group.label)}
+                        </span>
+                        <span className="text-xs tabular-nums text-muted-foreground">{group.total}</span>
+                      </div>
+                      <div className="space-y-2">
+                        {group.items.map((doc) => {
+                          const isQuarantine = doc.status === 'quarantined'
+                          const containerClass = cn(
+                            'group flex items-start gap-3 rounded-md border px-3 py-3 transition-colors',
+                            isQuarantine
+                              ? 'border-warning/20 bg-warning/[0.06] hover:bg-warning/[0.1]'
+                              : 'border-destructive/20 bg-destructive/[0.06] hover:bg-destructive/[0.1]',
+                          )
+                          const iconClass = cn(
+                            'mt-0.5 flex h-9 w-9 items-center justify-center rounded-md border bg-background',
+                            isQuarantine ? 'border-warning/20 text-warning' : 'border-destructive/20 text-destructive',
+                          )
+                          const titleClass = cn(
+                            'text-sm font-medium truncate leading-snug',
+                            isQuarantine ? 'text-foreground' : 'text-destructive',
+                          )
+                          const messageClass = cn(
+                            'mt-1 text-xs truncate',
+                            isQuarantine ? 'text-muted-foreground' : 'text-destructive/80',
+                          )
+                          const retryClass = cn(
+                            'mt-0.5 h-8 w-8 rounded-lg',
+                            isQuarantine
+                              ? 'text-warning/80 hover:text-warning'
+                              : 'text-destructive/80 hover:text-destructive',
+                          )
 
-                      return (
-                        <div key={doc.id} className={containerClass}>
-                          <div className={iconClass}>
-                            <AlertCircle className="h-4 w-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className={titleClass} title={doc.filename}>
-                              {doc.filename}
-                            </p>
-                            <p
-                              className={messageClass}
-                              title={
-                                doc.error_message || (isQuarantine ? t('fallbackQuarantined') : t('fallbackFailed'))
-                              }
-                            >
-                              {doc.error_message || (isQuarantine ? t('fallbackQuarantined') : t('fallbackFailed'))}
-                            </p>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className={retryClass}
-                            disabled={isActing}
-                            onClick={() => handleTaskAction(doc.id, 'retry')}
-                            aria-label={t('retryTask')}
-                            title={commonT('retry')}
-                          >
-                            <RotateCcw className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
+                          return (
+                            <div key={doc.id} className={containerClass}>
+                              <div className={iconClass}>
+                                <AlertCircle className="h-4 w-4" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className={titleClass} title={doc.filename}>
+                                  {doc.filename}
+                                </p>
+                                <p
+                                  className={messageClass}
+                                  title={
+                                    doc.error_message || (isQuarantine ? t('fallbackQuarantined') : t('fallbackFailed'))
+                                  }
+                                >
+                                  {doc.error_message || (isQuarantine ? t('fallbackQuarantined') : t('fallbackFailed'))}
+                                </p>
+                              </div>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className={retryClass}
+                                disabled={isActing}
+                                onClick={() => handleTaskAction(doc.id, 'retry')}
+                                aria-label={t('retryTask')}
+                                title={commonT('retry')}
+                              >
+                                <RotateCcw className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    </section>
+                  ),
               )}
             </div>
           </ScrollArea>
@@ -401,9 +416,11 @@ export function TaskCenter() {
         <span
           className={cn(
             'absolute -right-2 -top-2 inline-flex h-5 min-w-5 items-center justify-center rounded-md border px-1 text-[11px] tabular-nums',
-            totalFailed > 0 && totalActive === 0
+            totalFailed > 0
               ? 'border-destructive/20 bg-destructive text-destructive-foreground'
-              : 'border-primary/20 bg-primary text-primary-foreground',
+              : totalQuarantined > 0
+                ? 'border-warning/20 bg-warning text-warning-foreground'
+                : 'border-primary/20 bg-primary text-primary-foreground',
           )}
         >
           {totalCount}

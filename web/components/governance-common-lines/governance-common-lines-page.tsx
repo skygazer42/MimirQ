@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { z } from 'zod'
-import { Loader2, RefreshCw, Search, Sparkles, Upload } from '@/components/icons'
+import { AlertCircle, Loader2, RefreshCw, Search, Sparkles, Upload } from '@/components/icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 
 import { useRouter } from '@/i18n/navigation'
 import {
@@ -952,10 +953,13 @@ export function GovernanceCommonLinesPage() {
                   正在加载模板库...
                 </div>
               ) : templateLibraryQuery.error ? (
-                <div className="px-4 py-8 text-center text-[13px] text-destructive">
-                  加载模板库失败:
-                  {formatApiError(templateLibraryQuery.error, '未知错误')}
-                </div>
+                <Alert variant="destructive">
+                  <AlertCircle className="size-4" />
+                  <AlertDescription className="text-[13px] break-words">
+                    加载模板库失败:
+                    {formatApiError(templateLibraryQuery.error, '未知错误')}
+                  </AlertDescription>
+                </Alert>
               ) : filteredTemplates.length === 0 ? (
                 <div className="px-4 py-8 text-center text-[13px] text-muted-foreground">
                   {templateSearch ? '没有匹配的模板' : '模板库为空'}

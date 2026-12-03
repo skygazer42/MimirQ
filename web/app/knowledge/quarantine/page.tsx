@@ -20,6 +20,7 @@ import { getAuthSessionRevision } from '@/lib/auth-storage'
 import { captureApiError } from '@/lib/api-error-reporting'
 import { downloadBlob } from '@/lib/download'
 import { useDatasets } from '@/hooks/use-datasets'
+import { usePanelLayoutPreference } from '@/hooks/use-panel-layout-preference'
 import type { Document, DocumentPipelineOptions } from '@/types'
 import { useDocumentView } from '@/store/document-view'
 import { Link, usePathname, useRouter } from '@/i18n/navigation'
@@ -53,15 +54,8 @@ export default function QuarantineQueuePage() {
   const datasetFromQuery = datasetParam === null || datasetParam === '' ? 'all' : datasetParam
   const { openDocument, isOpen: documentViewerOpen } = useDocumentView()
   const [autoRefresh, setAutoRefresh] = useState(true)
-  const [reviewRailOpen, setReviewRailOpen] = useState(true)
+  const [reviewRailOpen, changeReviewRail] = usePanelLayoutPreference('quarantine', 'reviewOpen')
   const [reviewSheetOpen, setReviewSheetOpen] = useState(false)
-  useEffect(() => {
-    setReviewRailOpen(localStorage.getItem('ragvia.quarantine.reviewOpen') !== 'false')
-  }, [])
-  const changeReviewRail = useCallback((open: boolean) => {
-    setReviewRailOpen(open)
-    localStorage.setItem('ragvia.quarantine.reviewOpen', String(open))
-  }, [])
   const [search, setSearch] = useState('')
   const [selectedReason, setSelectedReason] = useState('all')
   const [selectedDataset, setSelectedDataset] = useState(datasetFromQuery)
@@ -686,7 +680,7 @@ export default function QuarantineQueuePage() {
                   onClick={() => setReviewState(view.id)}
                 >
                   {view.label}
-                  {countsReady && <span className={styles.tabCount}>{view.count}</span>}
+                  {countsReady && view.count > 0 ? <span className={styles.tabCount}>{view.count}</span> : null}
                 </button>
               ))}
             </div>

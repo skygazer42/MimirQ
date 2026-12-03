@@ -1106,7 +1106,7 @@
   right: 0;
   bottom: -1px;
   height: 2px;
-  background: hsl(var(--foreground));
+  background: hsl(var(--accent));
 }
 .drawerBody {
   flex: 1;

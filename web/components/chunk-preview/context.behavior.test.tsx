@@ -24,6 +24,7 @@ import { getPresetSeparator } from './utils/separators'
 
 const api = vi.hoisted(() => ({
   documents: {
+    get: vi.fn(),
     list: vi.fn(),
     getParsedContent: vi.fn(),
     chunkPreview: vi.fn(),
@@ -66,7 +67,11 @@ vi.mock('@/store/use-parsed-files-store', () => ({
   useParsedFiles: (select: (state: { files: ParsedFileData[] }) => unknown) => select({ files: api.parsedFiles }),
 }))
 vi.mock('next/navigation', () => ({ useSearchParams: () => api.search }))
-vi.mock('@/i18n/navigation', () => ({ useRouter: () => api.router }))
+vi.mock('@/i18n/navigation', () => ({
+  useRouter: () => api.router,
+  Link: ({ href, children }: { href: string; children: React.ReactNode }) =>
+    React.createElement('a', { href }, children),
+}))
 vi.mock('sonner', () => ({ toast: api.toast }))
 vi.mock('next-intl', () => {
   const translate = (key: string) => key
@@ -405,6 +410,7 @@ beforeEach(() => {
   api.capabilities.parserBackendAvailable.mockReturnValue(undefined)
   api.capabilities.chunkStrategyAvailable.mockReturnValue(undefined)
   api.documents.list.mockReset().mockResolvedValue({ items: [], total: 0 })
+  api.documents.get.mockReset()
   api.documents.getParsedContent.mockReset().mockResolvedValue({ markdown_content: '' })
   api.parsing.listDocuments.mockReset().mockResolvedValue({ items: [], total: 0 })
   api.parsing.getContent.mockReset().mockResolvedValue({ markdown_content: '' })
@@ -950,6 +956,40 @@ describe('preview submission snapshot ownership', () => {
 })
 
 describe('preview file content and source identity', () => {
+  it('opens a deep-linked document outside the loaded page and ignores a previous scope', async () => {
+    api.search = new URLSearchParams('document_id=target&dataset_id=core')
+    localStorage.setItem('mimirq_chunk_preview_dataset_id', 'old-dataset')
+    localStorage.setItem('mimirq_chunk_preview_focus_file_id', 'other')
+    api.documents.get.mockResolvedValue({
+      id: 'target',
+      filename: 'target.md',
+      file_type: 'md',
+      file_size: 15,
+      dataset_id: 'core',
+    })
+    api.documents.getParsedContent.mockResolvedValue({
+      markdown_content: 'Target body',
+      available: true,
+      markdown_truncated: false,
+      original_markdown_truncated: false,
+    })
+    const hook = await mount()
+    await waitForAssertion(() => expect(hook.result.current.currentFileItem?.documentId).toBe('target'))
+    expect(hook.result.current.datasetId).toBe('core')
+    expect(hook.result.current.currentFile?.name).toBe('target.md')
+    expect(api.documents.get).toHaveBeenCalledWith('target')
+    expect(api.documents.list).not.toHaveBeenCalled()
+  })
+
+  it('keeps a failed or out-of-scope document link visible as an error', async () => {
+    api.search = new URLSearchParams('document_id=target&dataset_id=core')
+    api.documents.get.mockResolvedValue({ id: 'target', dataset_id: 'other' })
+    const hook = await mount()
+    await waitForAssertion(() => expect(hook.result.current.scopeSyncError).toContain('不属于当前数据集'))
+    expect(hook.result.current.currentFileItem).toBeNull()
+    expect(api.documents.getParsedContent).not.toHaveBeenCalled()
+  })
+
   function parsedSource(): ParsedFileData {
     return {
       id: 'source-a',
@@ -964,6 +1004,15 @@ describe('preview file content and source identity', () => {
       source: 'parsing_workspace',
     }
   }
+
+  it('restores a local-only document link without treating its local identifier as a server resource', async () => {
+    api.search = new URLSearchParams('document_id=source-a')
+    api.parsedFiles = [{ ...parsedSource(), source: undefined }]
+    const hook = await mount()
+    await waitForAssertion(() => expect(hook.result.current.currentFileItem?.id).toBe('source-a'))
+    expect(hook.result.current.scopeSyncError).toBeNull()
+    expect(api.documents.get).not.toHaveBeenCalled()
+  })
 
   it('keeps an explicitly loaded empty current body and real zero metadata', async () => {
     api.parsedFiles = [{ ...parsedSource(), markdownContent: '', originalMarkdownContent: 'old body', fileSize: 0 }]

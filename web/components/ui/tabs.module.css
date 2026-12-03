@@ -1,0 +1,68 @@
+.underline {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 16px;
+  height: var(--tabs-height, 40px);
+  min-width: 0;
+  padding: 0;
+  color: hsl(var(--muted-foreground));
+}
+.underline::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: hsl(var(--border));
+  pointer-events: none;
+}
+.underline > [role='tab'] {
+  position: relative;
+  flex: none;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: none;
+}
+.underline > [role='tab']:hover {
+  background: hsl(var(--foreground) / 0.04);
+  color: hsl(var(--foreground));
+}
+.underline > [role='tab'][data-state='active'] {
+  background: transparent;
+  color: hsl(var(--foreground));
+  box-shadow: none;
+}
+.underline > [role='tab'][data-state='active']::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: hsl(var(--accent));
+  pointer-events: none;
+}
+.underline > [role='tab']:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -4px;
+  box-shadow: none;
+}
+@media (width < 768px) {
+  .underline {
+    height: var(--tabs-height, 44px);
+  }
+  .underline > [role='tab'] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

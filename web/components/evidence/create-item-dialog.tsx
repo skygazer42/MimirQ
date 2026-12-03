@@ -2,12 +2,13 @@
 
 import { workspaceStyles as ws } from '@/components/ui/operational-workspace'
 import type { ReactNode, RefObject } from 'react'
-import { FileUp, Search } from '@/components/icons'
+import { FileUp, Search, AlertCircle } from '@/components/icons'
 
 import { formatEvidenceScore, type EvidenceCitation } from '@/lib/evidence-citations'
 import type { RankedEvidenceCitation } from '@/lib/evidence-suggestions'
 import { coerceOneOf } from '@/lib/one-of'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { LoadingButton } from '@/components/ui/loading-button'
@@ -242,7 +243,7 @@ export function CreateItemDialog({
                     id="item-expected"
                     value={newExpected}
                     onChange={(event) => onNewExpectedChange(event.target.value)}
-                    placeholder="用于人工对照（可留空）"
+                    placeholder="输入参考答案"
                   />
                 </div>
               </div>
@@ -313,9 +314,10 @@ export function CreateItemDialog({
                   </div>
 
                   {retrieveError !== null ? (
-                    <p role="alert" className="text-sm text-destructive break-words">
-                      {retrieveError}
-                    </p>
+                    <Alert variant="destructive">
+                      <AlertCircle className="size-4" />
+                      <AlertDescription className="break-words">{retrieveError}</AlertDescription>
+                    </Alert>
                   ) : null}
 
                   {expectedNeedles.length ? (
@@ -366,9 +368,10 @@ export function CreateItemDialog({
                   </div>
 
                   {importError !== null ? (
-                    <p role="alert" className="text-sm text-destructive break-words">
-                      {importError}
-                    </p>
+                    <Alert variant="destructive">
+                      <AlertCircle className="size-4" />
+                      <AlertDescription className="break-words">{importError}</AlertDescription>
+                    </Alert>
                   ) : null}
 
                   <Panel className="p-3">
@@ -383,9 +386,10 @@ export function CreateItemDialog({
         </div>
         <DialogFooter className={`${ws.dialogFooter} flex-wrap`}>
           {createItemError !== null ? (
-            <p role="alert" className="w-full min-w-0 break-words text-sm text-destructive">
-              {createItemError}
-            </p>
+            <Alert variant="destructive" className="w-full min-w-0">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="break-words">{createItemError}</AlertDescription>
+            </Alert>
           ) : null}
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             取消

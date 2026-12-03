@@ -115,6 +115,14 @@ describe('command menu explicit execution', () => {
     expect(mocks.setOpen).toHaveBeenCalledExactlyOnceWith(false)
   })
 
+  it('describes document chunking and keeps its route and shortcut', async () => {
+    const option = command('workflow:slice')!
+    expect(option.textContent).toContain('调整切分策略，预览文档切片')
+    expect(option.querySelector('[data-platform-icon="chunking"]')).not.toBeNull()
+    await act(async () => option.click())
+    expect(mocks.push).toHaveBeenCalledExactlyOnceWith('/chunk-preview')
+  })
+
   it('opens the selected command once through its result row', async () => {
     await query('/upload')
     await expectSelectedCommand('slash:upload')

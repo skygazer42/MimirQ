@@ -23,6 +23,7 @@ import {
 } from '@/components/icons'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -1511,22 +1512,25 @@ export function ChunkList({ mobileView }: Readonly<{ mobileView?: 'original' | '
               } else if (error) {
                 return (
                   <div className="h-full flex flex-col items-center justify-center text-muted-foreground gap-3 px-5 py-12">
-                    <div
-                      role="alert"
+                    <Alert
+                      variant="destructive"
                       aria-live="polite"
-                      className="flex w-full max-w-[34rem] flex-col items-center rounded-2xl border border-destructive/20 bg-destructive/8 px-5 py-5 text-center shadow-[inset_0_1px_0_hsl(var(--background)/0.72)]"
+                      className="w-full max-w-[34rem] text-left"
                     >
-                      <span className="grid size-11 place-items-center rounded-2xl bg-destructive/10 text-destructive">
-                        <AlertCircle className="size-5" />
-                      </span>
-                      <p className="mt-3 text-sm font-semibold text-foreground">{t('chunkList.states.error')}</p>
-                      <p className="mt-2 max-w-[30rem] break-words text-[13px] leading-5 text-muted-foreground">
-                        {error}
-                      </p>
-                    </div>
-                    <Button variant="outline" size="sm" className="h-8 px-3 text-[13px]" onClick={() => runPreview()}>
-                      {t('chunkList.states.retry')}
-                    </Button>
+                      <AlertCircle className="size-4" />
+                      <AlertTitle>{t('chunkList.states.error')}</AlertTitle>
+                      <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                        <span className="min-w-0 flex-1 break-words text-[13px]">{error}</span>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 px-3 text-[13px]"
+                          onClick={() => runPreview()}
+                        >
+                          {t('chunkList.states.retry')}
+                        </Button>
+                      </AlertDescription>
+                    </Alert>
                   </div>
                 )
               } else {

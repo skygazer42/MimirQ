@@ -434,7 +434,7 @@
 .table {
   width: 100%;
   min-width: 1152px;
-  table-layout: fixed;
+  table-layout: auto;
   border-collapse: separate;
   border-spacing: 0;
   text-align: left;
@@ -485,7 +485,7 @@
   z-index: 5;
 }
 .table .timeColumn {
-  width: 164px;
+  width: 14%;
   font-size: 13px;
   line-height: 23px;
   white-space: nowrap;
@@ -501,7 +501,7 @@
   color: hsl(var(--muted-foreground));
 }
 .actorColumn {
-  width: 176px;
+  width: 16%;
   font-family: var(--font-mono);
 }
 .actorColumn > span {
@@ -533,7 +533,7 @@
   font-weight: 600;
 }
 .eventColumn {
-  width: 240px;
+  width: 21%;
 }
 .eventTitle {
   --tone: var(--icon-neutral);
@@ -575,7 +575,8 @@
   text-overflow: ellipsis;
 }
 .resourceColumn {
-  width: auto;
+  max-width: 0;
+  width: 25%;
 }
 .resourceColumn > strong {
   display: block;
@@ -602,10 +603,16 @@
   background: hsl(var(--icon-neutral) / 0.06);
 }
 .requestColumn {
-  width: 180px;
+  max-width: 0;
+  width: 16%;
   font-family: var(--font-mono);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
+}
+.table thead .actorColumn,
+.table thead .resourceColumn,
+.table thead .requestColumn {
+  max-width: none;
 }
 .requestColumn > span {
   display: block;
@@ -1174,6 +1181,7 @@
     padding-left: 17px;
   }
   .actorColumn {
+    max-width: 0;
     width: 176px;
   }
   .eventColumn {

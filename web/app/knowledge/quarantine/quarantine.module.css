@@ -424,49 +424,37 @@
   width: 100%;
   min-width: 0;
   border-collapse: collapse;
-  table-layout: fixed;
+  table-layout: auto;
   text-align: left;
 }
 .nameColumn {
-  width: auto;
+  width: 35%;
 }
 .reasonColumn {
-  width: 210px;
+  width: 22%;
 }
 .datasetColumn {
-  width: 148px;
+  width: 16%;
 }
 .sourceColumn {
-  width: 90px;
+  width: 7%;
 }
 .riskColumn {
-  width: 72px;
+  width: 6%;
 }
 .reviewColumn {
-  width: 88px;
+  width: 7%;
 }
 .dateColumn {
-  width: 116px;
-}
-.tablePane[data-review-open='true'] .reasonColumn {
-  width: 176px;
-}
-.tablePane[data-review-open='true'] .datasetColumn {
-  width: 132px;
-}
-.tablePane[data-review-open='true'] .riskColumn {
-  width: 66px;
-}
-.tablePane[data-review-open='true'] .reviewColumn {
-  width: 84px;
+  width: 7%;
 }
 .table th {
   position: sticky;
   top: 0;
   z-index: 1;
-  height: 36px;
+  height: 44px;
   border-bottom: 1px solid hsl(var(--border));
-  padding: 0 10px;
+  padding: 0 16px;
   background: hsl(var(--surface-2));
   color: hsl(var(--muted-foreground));
   font-size: 12px;
@@ -474,9 +462,9 @@
   white-space: nowrap;
 }
 .table td {
-  height: 46px;
+  height: 56px;
   border-bottom: 1px solid hsl(var(--border));
-  padding: 4px 10px;
+  padding: 8px 16px;
   font-size: 13px;
   font-weight: 400;
   line-height: 20px;
@@ -524,6 +512,9 @@
   flex-shrink: 0;
 }
 .fileName {
+  min-width: 0;
+  width: 0;
+  flex: 1;
   overflow: hidden;
   font-size: 13px;
   font-weight: 400;
@@ -541,6 +532,7 @@
 
 .reasonCell,
 .datasetCell {
+  max-width: 0;
   overflow: hidden;
   white-space: nowrap;
 }

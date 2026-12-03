@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 
-import { act } from 'react'
+import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { waitForAssertion } from '@/test/hook-harness'
 import { queryKeys } from '@/lib/query-keys'
 import { setAccessToken } from '@/lib/auth-storage'
 import { adminAccess, cleanupAdmin, deferred, login, member, mountAdmin } from '../access-admin-test-harness'
 import { useMembers } from './use-members'
+import MembersWorkspace from './members-workspace'
 
 const api = vi.hoisted(() => ({ list: vi.fn(), patch: vi.fn(), remove: vi.fn(), success: vi.fn(), error: vi.fn() }))
 vi.mock('@/lib/api/access', () => ({
@@ -14,6 +15,10 @@ vi.mock('@/lib/api/access', () => ({
 }))
 vi.mock('@/hooks/use-tenant-access', () => ({ useTenantAccess: () => ({ data: adminAccess }) }))
 vi.mock('sonner', () => ({ toast: { success: api.success, error: api.error } }))
+vi.mock('@/components/app-frame', () => ({
+  AppFrame: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}))
+vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
 
 const A = 'alpha@example.com',
   B = 'beta@example.com'
@@ -42,6 +47,15 @@ beforeEach(() => {
 afterEach(cleanupAdmin)
 
 describe('member table operation ownership', () => {
+  it('omits empty roles from the distribution and keeps their definitions in help', async () => {
+    const view = mountAdmin(useMembers, <MembersWorkspace />)
+    await waitForAssertion(() => expect(view.container.querySelectorAll('[data-member-role-filter]')).toHaveLength(1))
+    expect(view.container.querySelector('[data-member-role-filter="viewer"]')?.textContent).toContain('2')
+    expect(view.container.querySelector('[data-member-role-filter="admin"]')).toBeNull()
+    act(() => view.container.querySelector<HTMLButtonElement>('[aria-label="角色说明"]')!.click())
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('管理员')
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('数据集运维')
+  })
   it('mutes a member load failure after leaving the table', async () => {
     const pending = deferred<{ items: ReturnType<typeof member>[]; total: number }>()
     api.list.mockReturnValue(pending.promise)

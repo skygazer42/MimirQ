@@ -5,7 +5,18 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import type { Remote } from 'comlink'
 import { useParams } from 'next/navigation'
 import { toast } from 'sonner'
-import { Loader2, Network, RefreshCw, Search, Sparkles, MoreHorizontal } from '@/components/icons'
+import {
+  Activity,
+  FileText,
+  Ingestion,
+  Loader2,
+  MoreHorizontal,
+  Network,
+  RefreshCw,
+  Search,
+  Sparkles,
+  Upload,
+} from '@/components/icons'
 
 import { getGraphLinkEndpointId } from '@/app/graph/graph-page-utils'
 import { AppFrame } from '@/components/app-frame'
@@ -26,6 +37,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Panel } from '@/components/ui/panel'
 import { Skeleton } from '@/components/ui/skeleton'
+import { SplitEmptyStudio } from '@/components/ui/split-empty-studio'
 import { useRouter } from '@/i18n/navigation'
 
 import { datasetApi, documentApi, kgApi } from '@/lib/api'
@@ -664,6 +676,8 @@ function DatasetKGWorkbench({ datasetId }: Readonly<{ datasetId: string }>) {
     }
   }, [effectivePipelineHash, graphMaxDocs, scopedDocIds, searchKind, searchLoading, searchQuery, previewScope])
 
+  const quietEmpty = !docsLoading && !docsQuery.isError && docs.length === 0 && activeDocQuery === ''
+
   return (
     <AppFrame>
       <OperationalWorkspace
@@ -674,10 +688,12 @@ function DatasetKGWorkbench({ datasetId }: Readonly<{ datasetId: string }>) {
         back={() => router.push('/datasets')}
         actions={
           <>
-            <Button variant="outline" onClick={() => setSearchOpen(true)}>
-              <Search />
-              搜索节点
-            </Button>
+            {!quietEmpty ? (
+              <Button variant="outline" onClick={() => setSearchOpen(true)}>
+                <Search />
+                搜索节点
+              </Button>
+            ) : null}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" aria-label="图谱工具">
@@ -704,279 +720,364 @@ function DatasetKGWorkbench({ datasetId }: Readonly<{ datasetId: string }>) {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button
-              variant={hasGraphPreview ? 'default' : 'outline'}
-              className={cn(!hasGraphPreview && scopedDocIds.length > 0 && 'lg:hidden')}
-              onClick={() => setExtractOpen(true)}
-            >
-              <Sparkles />
-              {extractionActionLabel}
-            </Button>
+            {!quietEmpty ? (
+              <Button
+                variant={hasGraphPreview ? 'default' : 'outline'}
+                className={cn(!hasGraphPreview && scopedDocIds.length > 0 && 'lg:hidden')}
+                onClick={() => setExtractOpen(true)}
+              >
+                <Sparkles />
+                {extractionActionLabel}
+              </Button>
+            ) : null}
           </>
         }
       >
-        <DirectoryWorkspace
-          pane={pane}
-          onPaneChange={setPane}
-          directoryLabel="文档范围"
-          detailLabel="图谱预览"
-          directory={
-            <div className="p-4">
-              <Panel variant="seamless" className="space-y-3 border-0 bg-transparent p-0">
-                <div className="space-y-3">
-                  <div className="min-w-0">
+        {quietEmpty ? (
+          <SplitEmptyStudio
+            ariaLabel="数据集图谱空状态"
+            illustration={<Network />}
+            title="当前数据集还没有文档"
+            description="先导入并完成文档解析，再选择文档范围执行图谱抽取与预览。"
+            actions={
+              <>
+                <Button
+                  className="bg-accent text-accent-foreground hover:bg-accent/90"
+                  onClick={() => router.push(`/knowledge/ingestion?datasetId=${datasetId}`)}
+                >
+                  <Upload className="size-3.5" aria-hidden="true" />
+                  去入库操作
+                </Button>
+                <Button variant="outline" onClick={() => router.push(`/knowledge?dataset=${datasetId}`)}>
+                  <FileText className="size-3.5" aria-hidden="true" />
+                  前往文档管理
+                </Button>
+              </>
+            }
+            stepsHeading="图谱构建步骤"
+            steps={[
+              {
+                index: '01',
+                title: '导入并解析文档',
+                description: '在入库管理或文档管理上传文件，等待文档达到就绪状态',
+              },
+              {
+                index: '02',
+                title: '选择范围并抽取',
+                description: '勾选已就绪文档，按需调整抽取配置后提交实体与关系抽取',
+              },
+              {
+                index: '03',
+                title: '预览与检索图谱',
+                description: '在当前数据集范围预览局部图谱、搜索节点或打开全图探索',
+              },
+            ]}
+            shortcutsHeading="常用入口"
+            shortcuts={[
+              {
+                key: 'ingestion-policy',
+                icon: <Ingestion />,
+                title: '入库策略',
+                description: '查看并配置当前数据集的解析、清洗与图谱抽取规则',
+                href: `/datasets/${datasetId}/ingestion`,
+              },
+              {
+                key: 'graph-diagnostics',
+                icon: <Activity />,
+                title: '图谱诊断',
+                description: '检查知识图谱的节点健康度、孤立实体与抽取统计',
+                href: `/graph/diagnostics?dataset_id=${encodeURIComponent(datasetId)}`,
+              },
+            ]}
+          />
+        ) : (
+          <DirectoryWorkspace
+            pane={pane}
+            onPaneChange={setPane}
+            directoryLabel="文档范围"
+            detailLabel="图谱预览"
+            directory={
+              <div className="p-4">
+                <Panel variant="seamless" className="space-y-3 border-0 bg-transparent p-0">
+                  <div className="flex items-center justify-between gap-2">
                     <div className={ws.sectionTitle}>文档范围</div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={selectAllLoaded} disabled={docs.length === 0}>
-                      全选已加载
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={clearSelection} disabled={selectedDocIds.size === 0}>
-                      清空
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <div className="flex-1">
-                    <Label className="text-xs text-muted-foreground">文档搜索</Label>
-                    <Input
-                      aria-label="文档搜索"
-                      value={docQuery}
-                      onChange={(e) => setDocQuery(e.target.value)}
-                      placeholder="按文件名搜索"
-                      className="h-11 sm:h-9"
-                    />
-                  </div>
-                  <div className="pt-5">
-                    <Button
-                      variant="outline"
-                      className="gap-2"
-                      onClick={() => setActiveDocQuery(docQuery.trim())}
-                      disabled={docsLoading}
-                    >
-                      {docsLoading ? (
-                        <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
-                      ) : (
-                        <Search className="w-4 h-4" />
-                      )}
-                      搜索
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="max-h-[420px] overflow-y-auto overscroll-contain pr-1 space-y-1">
-                  {docsLoading ? (
-                    <DocsLoadingSkeleton />
-                  ) : docsQuery.isError ? (
-                    <WorkspaceNotice
-                      placement="floating"
-                      tone="warning"
-                      title="文档目录读取失败"
-                      error={docsQuery.error}
-                      fallbackMessage="文档目录读取失败"
-                      retry={() => {
-                        void docsQuery.refetch()
-                      }}
-                    />
-                  ) : docs.length === 0 ? (
-                    <div className="space-y-3 py-5 text-sm text-muted-foreground">
-                      <p>{activeDocQuery ? '没有匹配的文档' : '当前数据集还没有文档'}</p>
+                    <div className="flex items-center gap-1">
                       <Button
-                        variant="outline"
-                        onClick={() => {
-                          if (activeDocQuery) {
-                            setDocQuery('')
-                            setActiveDocQuery('')
-                          } else router.push(`/knowledge/ingestion?datasetId=${datasetId}`)
-                        }}
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 rounded-md px-2 text-xs text-muted-foreground hover:text-foreground"
+                        onClick={selectAllLoaded}
+                        disabled={docs.length === 0}
                       >
-                        {activeDocQuery ? '清除搜索' : '去入库操作'}
+                        全选已加载
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 rounded-md px-2 text-xs text-muted-foreground hover:text-foreground"
+                        onClick={clearSelection}
+                        disabled={selectedDocIds.size === 0}
+                      >
+                        清空
                       </Button>
                     </div>
-                  ) : (
-                    docs.map((doc) => {
-                      const { id, status } = doc
-                      const filename = doc.filename === '' ? id : doc.filename
-                      const checked = selectedDocIds.has(id)
-                      const isExtracting = singleExtractingDocId === id
+                  </div>
 
-                      return (
-                        <div
-                          key={id}
-                          className={cn(
-                            'flex flex-col gap-1 border-b border-border/60 px-2 py-3 transition-colors',
-                            checked ? 'bg-muted' : 'hover:bg-muted/40',
-                          )}
-                        >
-                          <label className="flex min-w-0 cursor-pointer items-center gap-2">
-                            <Checkbox
-                              aria-label={`选择文档 ${filename}`}
-                              checked={checked}
-                              onCheckedChange={(value) => toggleDoc(id, value === true)}
-                            />
-                            <span className="min-w-0 flex-1 truncate text-sm" title={filename}>
-                              {filename}
-                            </span>
-                          </label>
-                          <div className="ml-6 flex min-w-0 items-center justify-between gap-2">
-                            <span className="text-xs text-muted-foreground">{DOCUMENT_STATUS_LABELS[status]}</span>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-11 px-2 gap-1 text-sm sm:h-9 sm:text-xs"
-                              disabled={extractionBusy}
-                              onClick={() => detachPromise(extractOneDoc(id))}
-                            >
-                              {isExtracting ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" />
-                              ) : (
-                                <Sparkles className="w-3.5 h-3.5" />
-                              )}
-                              抽取
-                            </Button>
-                          </div>
-                        </div>
-                      )
-                    })
-                  )}
-                </div>
-              </Panel>
-            </div>
-          }
-        >
-          <div className="flex min-h-full flex-col">
-            <div className={ws.sectionHeading}>
-              <h2 className={ws.sectionTitle}>图谱预览</h2>
-              <div className="flex gap-2">
-                {hasGraphPreview ? (
-                  <Button
-                    variant="outline"
-                    disabled={graphLoading}
-                    onClick={() => {
-                      void loadGraphPreview()
+                  <form
+                    className="flex items-center gap-1.5"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      setActiveDocQuery(docQuery.trim())
                     }}
                   >
-                    {graphLoading ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <RefreshCw />}
-                    加载图谱
-                  </Button>
-                ) : null}
-                <Button variant="ghost" disabled={!scopedDocIds.length} onClick={() => router.push(scopedGraphUrl)}>
-                  打开全图
-                </Button>
-              </div>
-            </div>
-            {statsError ? (
-              <p role="status" className={ws.muted}>
-                {statsError}
-              </p>
-            ) : null}
-            {selectedNodeDetail ? (
-              <Panel variant="seamless" className={ws.section}>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="font-semibold">选中节点</div>
-                  {selectedNodeDetail.cluster !== undefined && (
-                    <Badge variant="secondary" className="font-mono text-xs">
-                      cluster={selectedNodeDetail.cluster}
-                    </Badge>
-                  )}
-                </div>
-                <div className="grid gap-1 text-xs text-muted-foreground md:grid-cols-2">
-                  <div className="truncate">
-                    label=<span className="font-medium text-foreground">{selectedNodeDetail.label}</span>
-                  </div>
-                  <div className="font-mono truncate">id={selectedNodeDetail.id}</div>
-                  <div className="font-mono truncate">type={selectedNodeDetail.type}</div>
-                  <div className="font-mono truncate">kind={selectedNodeDetail.kind}</div>
-                  <div className="font-mono truncate">degree={selectedNodeDetail.degree}</div>
-                </div>
-              </Panel>
-            ) : null}
-            <Panel
-              padding="none"
-              variant="seamless"
-              className="relative min-h-[360px] flex-1 overflow-hidden border-0 bg-transparent"
-            >
-              {graphData && graphPreviewData && graphData.nodes.length > 0 ? (
-                <GraphViewer
-                  ref={graphRef}
-                  data={graphPreviewData}
-                  onNodeClick={(node) => {
-                    const nodeId = node.id.trim()
-                    if (!nodeId) return
-                    setSelectedGraphNodeId(nodeId)
-                  }}
-                  selectedNodeId={selectedGraphNodeId}
-                  onBackgroundClick={() => setSelectedGraphNodeId(null)}
-                />
-              ) : graphLoading ? null : (
-                <div className="flex min-h-[360px] flex-col items-center justify-center px-5 py-10 text-center text-sm">
-                  <div className="flex w-full max-w-md flex-col items-center gap-3">
-                    {scopedDocIds.length > 0 ? (
-                      <p className="text-[13px] text-muted-foreground">当前范围 · {scopedDocIds.length} 份文档</p>
-                    ) : null}
-                    {graphError ? (
-                      <>
-                        <h3 className="text-base">图谱读取失败</h3>
-                        <div className="w-full text-left">
-                          <WorkspaceNotice>{graphError}</WorkspaceNotice>
-                        </div>
-                      </>
-                    ) : graphData ? (
-                      <>
-                        <h3 className="text-base">当前范围暂无图谱数据</h3>
-                        <p className="max-w-sm text-[13px] leading-6 text-muted-foreground">
-                          文档就绪后，执行图谱抽取，再重新加载图谱。
-                        </p>
-                      </>
-                    ) : (
-                      <p className="leading-6 text-muted-foreground">
-                        {docsQuery.isError
-                          ? '文档读取失败，请先重试。'
-                          : !docsQuery.isLoading && !docs.length
-                            ? activeDocQuery
-                              ? '当前筛选下没有文档。'
-                              : '当前数据集暂无可预览文档。'
-                            : scopedDocIds.length
-                              ? '当前文档范围尚未加载图谱。'
-                              : '先从目录选择文档，再加载图谱。'}
-                      </p>
-                    )}
-                    {scopedDocIds.length > 0 ? (
-                      <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-                        {graphData ? (
-                          <Button onClick={() => setExtractOpen(true)}>
-                            <Sparkles />
-                            {extractRunning ? extractionActionLabel : '执行图谱抽取'}
-                          </Button>
-                        ) : null}
+                    <div className="relative min-w-0 flex-1">
+                      <Search
+                        className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <Input
+                        aria-label="文档搜索"
+                        value={docQuery}
+                        onChange={(e) => setDocQuery(e.target.value)}
+                        placeholder="按文件名搜索"
+                        className="h-9 rounded-md pl-8 pr-2 text-xs sm:h-8"
+                      />
+                    </div>
+                    <Button
+                      type="submit"
+                      variant="outline"
+                      size="sm"
+                      className="h-9 shrink-0 rounded-md px-2.5 text-xs sm:h-8"
+                      disabled={docsLoading}
+                    >
+                      {docsLoading ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" /> : '搜索'}
+                    </Button>
+                  </form>
+
+                  <div className="max-h-[420px] overflow-y-auto overscroll-contain pr-1 space-y-1">
+                    {docsLoading ? (
+                      <DocsLoadingSkeleton />
+                    ) : docsQuery.isError ? (
+                      <WorkspaceNotice
+                        placement="floating"
+                        tone="warning"
+                        title="文档目录读取失败"
+                        error={docsQuery.error}
+                        fallbackMessage="文档目录读取失败"
+                        retry={() => {
+                          void docsQuery.refetch()
+                        }}
+                      />
+                    ) : docs.length === 0 ? (
+                      <div className="space-y-3 py-5 text-sm text-muted-foreground">
+                        <p>没有匹配的文档</p>
                         <Button
-                          variant={graphData ? 'outline' : 'default'}
+                          variant="outline"
+                          size="sm"
+                          className="h-8 rounded-md text-xs"
                           onClick={() => {
-                            void loadGraphPreview()
+                            setDocQuery('')
+                            setActiveDocQuery('')
                           }}
                         >
-                          <RefreshCw />
-                          {graphError ? '重试加载图谱' : graphData ? '重新加载图谱' : '加载图谱'}
+                          清除搜索
                         </Button>
-                        {!graphData ? (
-                          <Button variant="ghost" onClick={() => setExtractOpen(true)}>
-                            {extractionActionLabel}
-                          </Button>
-                        ) : null}
                       </div>
-                    ) : null}
+                    ) : (
+                      docs.map((doc) => {
+                        const { id, status } = doc
+                        const filename = doc.filename === '' ? id : doc.filename
+                        const checked = selectedDocIds.has(id)
+                        const isExtracting = singleExtractingDocId === id
+
+                        return (
+                          <div
+                            key={id}
+                            className={cn(
+                              'flex flex-col gap-1 border-b border-border/60 px-2 py-2.5 transition-colors',
+                              checked ? 'bg-muted' : 'hover:bg-muted/40',
+                            )}
+                          >
+                            <label className="flex min-w-0 cursor-pointer items-center gap-2">
+                              <Checkbox
+                                aria-label={`选择文档 ${filename}`}
+                                checked={checked}
+                                onCheckedChange={(value) => toggleDoc(id, value === true)}
+                              />
+                              <span className="min-w-0 flex-1 truncate text-sm" title={filename}>
+                                {filename}
+                              </span>
+                            </label>
+                            <div className="ml-6 flex min-w-0 items-center justify-between gap-2">
+                              <span className="text-xs text-muted-foreground">{DOCUMENT_STATUS_LABELS[status]}</span>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-11 rounded-md px-2 gap-1 text-sm sm:h-7 sm:text-xs"
+                                disabled={extractionBusy}
+                                onClick={() => detachPromise(extractOneDoc(id))}
+                              >
+                                {isExtracting ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" />
+                                ) : (
+                                  <Sparkles className="w-3.5 h-3.5" />
+                                )}
+                                抽取
+                              </Button>
+                            </div>
+                          </div>
+                        )
+                      })
+                    )}
                   </div>
+                </Panel>
+              </div>
+            }
+          >
+            <div className="flex min-h-full flex-col">
+              <div className={ws.sectionHeading}>
+                <h2 className={ws.sectionTitle}>图谱预览</h2>
+                <div className="flex gap-2">
+                  {hasGraphPreview ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 rounded-md text-xs"
+                      disabled={graphLoading}
+                      onClick={() => {
+                        void loadGraphPreview()
+                      }}
+                    >
+                      {graphLoading ? (
+                        <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+                      ) : (
+                        <RefreshCw className="size-3.5" />
+                      )}
+                      加载图谱
+                    </Button>
+                  ) : null}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 rounded-md text-xs"
+                    disabled={!scopedDocIds.length}
+                    onClick={() => router.push(scopedGraphUrl)}
+                  >
+                    打开全图
+                  </Button>
                 </div>
-              )}
-              {graphLoading ? (
-                <div className="absolute inset-0 z-10 bg-background/80 backdrop-blur-sm">
-                  <GraphPreviewSkeleton />
-                </div>
+              </div>
+              {statsError ? (
+                <p role="status" className={ws.muted}>
+                  {statsError}
+                </p>
               ) : null}
-            </Panel>
-          </div>
-        </DirectoryWorkspace>
+              {selectedNodeDetail ? (
+                <Panel variant="seamless" className={ws.section}>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="font-semibold">选中节点</div>
+                    {selectedNodeDetail.cluster !== undefined && (
+                      <Badge variant="secondary" className="font-mono text-xs">
+                        cluster={selectedNodeDetail.cluster}
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="grid gap-1 text-xs text-muted-foreground md:grid-cols-2">
+                    <div className="truncate">
+                      label=<span className="font-medium text-foreground">{selectedNodeDetail.label}</span>
+                    </div>
+                    <div className="font-mono truncate">id={selectedNodeDetail.id}</div>
+                    <div className="font-mono truncate">type={selectedNodeDetail.type}</div>
+                    <div className="font-mono truncate">kind={selectedNodeDetail.kind}</div>
+                    <div className="font-mono truncate">degree={selectedNodeDetail.degree}</div>
+                  </div>
+                </Panel>
+              ) : null}
+              <Panel
+                padding="none"
+                variant="seamless"
+                className="relative min-h-[360px] flex-1 overflow-hidden border-0 bg-transparent"
+              >
+                {graphData && graphPreviewData && graphData.nodes.length > 0 ? (
+                  <GraphViewer
+                    ref={graphRef}
+                    data={graphPreviewData}
+                    onNodeClick={(node) => {
+                      const nodeId = node.id.trim()
+                      if (!nodeId) return
+                      setSelectedGraphNodeId(nodeId)
+                    }}
+                    selectedNodeId={selectedGraphNodeId}
+                    onBackgroundClick={() => setSelectedGraphNodeId(null)}
+                  />
+                ) : graphLoading ? null : (
+                  <div className="flex min-h-[360px] flex-col items-center justify-center px-5 py-10 text-center text-sm">
+                    <div className="flex w-full max-w-md flex-col items-center gap-3">
+                      {scopedDocIds.length > 0 ? (
+                        <p className="text-[13px] text-muted-foreground">当前范围 · {scopedDocIds.length} 份文档</p>
+                      ) : null}
+                      {graphError ? (
+                        <>
+                          <h3 className="text-base">图谱读取失败</h3>
+                          <div className="w-full text-left">
+                            <WorkspaceNotice>{graphError}</WorkspaceNotice>
+                          </div>
+                        </>
+                      ) : graphData ? (
+                        <>
+                          <h3 className="text-base">当前范围暂无图谱数据</h3>
+                          <p className="max-w-sm text-[13px] leading-6 text-muted-foreground">
+                            文档就绪后，执行图谱抽取，再重新加载图谱。
+                          </p>
+                        </>
+                      ) : (
+                        <p className="leading-6 text-muted-foreground">
+                          {docsQuery.isError
+                            ? '文档读取失败，请先重试。'
+                            : !docsQuery.isLoading && !docs.length
+                              ? '当前筛选下没有文档。'
+                              : scopedDocIds.length
+                                ? '当前文档范围尚未加载图谱。'
+                                : '先从目录选择文档，再加载图谱。'}
+                        </p>
+                      )}
+                      {scopedDocIds.length > 0 ? (
+                        <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                          {graphData ? (
+                            <Button className="h-9 rounded-md" onClick={() => setExtractOpen(true)}>
+                              <Sparkles className="size-3.5" />
+                              {extractRunning ? extractionActionLabel : '执行图谱抽取'}
+                            </Button>
+                          ) : null}
+                          <Button
+                            variant={graphData ? 'outline' : 'default'}
+                            className="h-9 rounded-md"
+                            onClick={() => {
+                              void loadGraphPreview()
+                            }}
+                          >
+                            <RefreshCw className="size-3.5" />
+                            {graphError ? '重试加载图谱' : graphData ? '重新加载图谱' : '加载图谱'}
+                          </Button>
+                          {!graphData ? (
+                            <Button variant="ghost" className="h-9 rounded-md" onClick={() => setExtractOpen(true)}>
+                              {extractionActionLabel}
+                            </Button>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                )}
+                {graphLoading ? (
+                  <div className="absolute inset-0 z-10 bg-background/80 backdrop-blur-sm">
+                    <GraphPreviewSkeleton />
+                  </div>
+                ) : null}
+              </Panel>
+            </div>
+          </DirectoryWorkspace>
+        )}
         <Dialog open={extractOpen} onOpenChange={setExtractOpen}>
           <DialogContent className={ws.dialog}>
             <DialogHeader className={ws.dialogHeader}>
@@ -1096,7 +1197,7 @@ function DatasetKGWorkbench({ datasetId }: Readonly<{ datasetId: string }>) {
                   <div className="min-w-0">
                     <div className="font-semibold">图谱预览参数</div>
                     <div className="text-xs text-muted-foreground">
-                      预览当前 Scope 的 KG 图（自动限制文档数，避免一次拉太多）。
+                      预览当前范围的知识图谱，按文档上限抽样展示。
                     </div>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">

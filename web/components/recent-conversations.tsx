@@ -5,7 +5,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
-import { Conversation, ChevronDown, ChevronRight } from '@/components/icons'
+import { AlertCircle, Conversation, ChevronDown, ChevronRight } from '@/components/icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Link, usePathname } from '@/i18n/navigation'
@@ -53,7 +54,7 @@ export function RecentConversations({ enabled, onNavigate }: Readonly<{ enabled:
         >
           <button
             type="button"
-            className="flex min-h-9 w-full items-center justify-between gap-2 text-left focus-ring"
+            className="flex min-h-9 max-md:min-h-11 w-full items-center justify-between gap-2 text-left focus-ring"
             aria-expanded={isOpen}
             aria-controls="recent-conversations-list"
             onClick={() => setIsOpen(!isOpen)}
@@ -88,19 +89,22 @@ export function RecentConversations({ enabled, onNavigate }: Readonly<{ enabled:
             </div>
           )}
           {conversationsQuery.isError && (
-            <div role="alert" className="px-3 py-2 text-xs text-muted-foreground">
-              <p>{conversations?.length ? t('recent.refreshFailed') : t('recent.failed')}</p>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="mt-1 px-0"
-                disabled={conversationsQuery.isFetching}
-                onClick={() => void conversationsQuery.refetch()}
-              >
-                {t('recent.retry')}
-              </Button>
-            </div>
+            <Alert variant="destructive" className="mx-3 my-2">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="text-xs">
+                <p>{conversations?.length ? t('recent.refreshFailed') : t('recent.failed')}</p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="mt-1 px-0"
+                  disabled={conversationsQuery.isFetching}
+                  onClick={() => void conversationsQuery.refetch()}
+                >
+                  {t('recent.retry')}
+                </Button>
+              </AlertDescription>
+            </Alert>
           )}
           {conversations?.map((conversation) => {
             const title = conversation.title

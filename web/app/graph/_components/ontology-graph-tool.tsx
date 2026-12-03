@@ -2,7 +2,9 @@
 
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { AlertCircle } from '@/components/icons'
 import {
   Dialog,
   DialogContent,
@@ -216,9 +218,10 @@ function OntologyGraphDocuments({
         )}
       </div>
       {documents.isError && (
-        <p role="alert" className="text-sm text-destructive">
-          {formatApiError(documents.error, '读取文档失败')}
-        </p>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="break-words">{formatApiError(documents.error, '读取文档失败')}</AlertDescription>
+        </Alert>
       )}
       {options.length === 0 && documents.isSuccess && <p className="text-sm text-muted-foreground">没有匹配的文档。</p>}
       {graph.isFetching && !dirty && (
@@ -227,16 +230,20 @@ function OntologyGraphDocuments({
         </p>
       )}
       {graph.isError && (
-        <p role="alert" className="text-sm text-destructive">
-          {extractHttpStatus(graph.error) === 404
-            ? '这份文档暂无可编辑的本体证据。请检查版本应用里的文档准备状态。'
-            : formatApiError(graph.error, '读取本体图谱失败')}
-        </p>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="break-words">
+            {extractHttpStatus(graph.error) === 404
+              ? '这份文档暂无可编辑的本体证据。请检查版本应用里的文档准备状态。'
+              : formatApiError(graph.error, '读取本体图谱失败')}
+          </AlertDescription>
+        </Alert>
       )}
       {versionChanged && (
-        <p role="alert" className="text-sm text-destructive">
-          本体版本已切换，请重新加载图谱。
-        </p>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="break-words">本体版本已切换，请重新加载图谱。</AlertDescription>
+        </Alert>
       )}
       {message && (
         <p role="status" className="text-sm text-muted-foreground">

@@ -985,7 +985,7 @@
 .qualityTable {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed;
+  table-layout: auto;
   text-align: left;
   font-size: 13px;
   line-height: 24px;
@@ -1252,7 +1252,7 @@
   min-width: 800px;
   border-collapse: separate;
   border-spacing: 0;
-  table-layout: fixed;
+  table-layout: auto;
   text-align: left;
   font-size: 13px;
 }

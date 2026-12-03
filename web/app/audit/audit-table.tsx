@@ -152,6 +152,7 @@ function AuditRow({ row, audit }: Readonly<{ row: AuditLogItem; audit: AuditStat
   const menuRef = useRef<HTMLButtonElement>(null)
   const time = formatAuditTimestamp(row.created_at)
   const resource = getAuditResourceLabel(row)
+  const actionLabel = getAuditActionLabel(row.action)
   const selected = audit.selectedSet.has(row.id)
   return (
     <tr className={cn(selected && styles.selectedRow)} aria-selected={audit.canManage ? selected : undefined}>
@@ -183,11 +184,13 @@ function AuditRow({ row, audit }: Readonly<{ row: AuditLogItem; audit: AuditStat
       <td className={styles.eventColumn}>
         <div className={cn(styles.eventTitle, styles[getAuditActionTone(row.action)])}>
           <i aria-hidden="true" />
-          <strong title={row.action}>{getAuditActionLabel(row.action)}</strong>
+          <strong title={row.action}>{actionLabel}</strong>
         </div>
-        <small className={styles.eventCode} title={row.action}>
-          {row.action}
-        </small>
+        {actionLabel !== row.action ? (
+          <small className={styles.eventCode} title={row.action}>
+            {row.action}
+          </small>
+        ) : null}
       </td>
       <td className={styles.resourceColumn}>
         <strong title={resource.name}>{resource.name}</strong>

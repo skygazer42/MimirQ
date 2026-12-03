@@ -1,7 +1,7 @@
 'use client'
 
 import { useDeferredValue, useMemo, type Ref } from 'react'
-import { ChevronDown, GitBranch, Loader2 } from '@/components/icons'
+import { ChevronDown, Loader2 } from '@/components/icons'
 import { SearchInput } from '@/components/ui/search-input'
 import { Button } from '@/components/ui/button'
 import type { GraphNode } from '@/lib/graph-types'
@@ -101,10 +101,6 @@ export function GraphNodeDirectory({
             </details>
           ))
         )}
-      </div>
-      <div className={styles.directoryFooter}>
-        <GitBranch />
-        <span>名称右侧为已加载的直接关联数</span>
       </div>
     </aside>
   )

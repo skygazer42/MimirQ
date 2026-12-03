@@ -63,20 +63,22 @@
 .title {
   margin: 0;
   color: hsl(var(--foreground));
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 500;
-  line-height: 26px;
+  line-height: 30px;
   letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 .description {
-  margin: 8px 0 0;
-  max-width: 380px;
+  margin: 10px 0 0;
+  max-width: 420px;
   color: hsl(var(--muted-foreground));
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
-  line-height: 21px;
+  line-height: 24px;
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .actions {
@@ -119,9 +121,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-left: 1px solid hsl(var(--border));
   padding: clamp(28px, 4vw, 44px) clamp(20px, 3.5vw, 44px);
-  background: hsl(var(--surface-2));
+  background: hsl(var(--surface-2) / 0.72);
 }
 
 .guideInner {
@@ -139,9 +140,9 @@
 }
 
 .groupHeading {
-  margin: 0 0 10px;
+  margin: 0 0 18px;
   color: hsl(var(--foreground));
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 20px;
 }
@@ -155,29 +156,24 @@
 .stepRow {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
-  border-bottom: 1px solid hsl(var(--border));
-  padding: 13px 0;
+  gap: 12px;
 }
 
-.stepRow:first-child {
-  padding-top: 8px;
+.stepRow + .stepRow {
+  margin-top: 20px;
 }
 
 .stepIndex {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   flex-shrink: 0;
   width: 24px;
-  height: 24px;
-  border: 1px solid hsl(var(--icon-knowledge) / 0.14);
-  border-radius: 6px;
-  background: color-mix(in srgb, hsl(var(--icon-knowledge)) 8%, hsl(var(--card)));
+  height: 22px;
   color: hsl(var(--icon-knowledge));
+  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 500;
-  line-height: 20px;
+  line-height: 22px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -191,21 +187,23 @@
 
 .stepTitle {
   color: hsl(var(--foreground));
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 20px;
+  line-height: 22px;
 }
 
 .stepDescription {
   color: hsl(var(--muted-foreground));
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
-  line-height: 19px;
+  line-height: 21px;
+  text-wrap: pretty;
 }
 
 .shortcutList {
   display: flex;
   flex-direction: column;
+  gap: 4px;
 }
 
 .shortcutRow {
@@ -214,9 +212,8 @@
   align-items: center;
   gap: 12px;
   border: 0;
-  border-bottom: 1px solid hsl(var(--border));
-  border-radius: 0;
-  padding: 12px 4px;
+  border-radius: 6px;
+  padding: 10px 8px;
   background: transparent;
   color: hsl(var(--foreground));
   text-align: left;
@@ -254,16 +251,17 @@
 
 .shortcutTitle {
   color: hsl(var(--foreground));
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 20px;
+  line-height: 22px;
 }
 
 .shortcutDescription {
   color: hsl(var(--muted-foreground));
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
-  line-height: 18px;
+  line-height: 20px;
+  text-wrap: pretty;
 }
 
 .shortcutChevron {
@@ -311,19 +309,18 @@
   }
 
   .guidePane {
-    border-top: 1px solid hsl(var(--border));
-    border-left: 0;
-    padding: 24px 20px 32px;
+    padding: 20px 24px 40px;
+    background: transparent;
   }
 
   .guideInner {
     max-width: none;
-    gap: 24px;
+    gap: 28px;
   }
 
   .actions button,
   .actions a {
-    min-height: 40px;
+    min-height: 44px;
   }
 
   .shortcutRow {

@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Pencil, RefreshCw, Search, X } from '@/components/icons'
+import { ChevronRight, Loader2, Search, X } from '@/components/icons'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
@@ -73,7 +73,6 @@ export function DatasetCategoryMultiSelect({
   const assigned = assignedCategoriesQuery.data?.category_ids
   const canEdit = categoryTreeQuery.data !== undefined && assigned !== undefined
   const loading = categoryTreeQuery.isLoading || assignedCategoriesQuery.isLoading
-  const refreshing = categoryTreeQuery.isFetching || assignedCategoriesQuery.isFetching
   const saving = saveCategoriesMutation.isPending
   const flat = useMemo(() => flattenDatasetCategoryTree(categoryTreeQuery.data?.items ?? []), [categoryTreeQuery.data])
   const nameById = useMemo(() => new Map(flat.map(({ id, name }) => [id, name])), [flat])
@@ -116,119 +115,101 @@ export function DatasetCategoryMultiSelect({
 
   return (
     <section className={className} aria-label="数据集分类">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <h3 className="text-[13px] font-medium text-foreground">分类</h3>
-          {loading ? (
-            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-              加载中…
-            </span>
-          ) : assigned !== undefined && visibleCategories.length === 0 ? (
-            <span className="text-xs text-muted-foreground">未设置</span>
-          ) : null}
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-11 text-muted-foreground sm:size-8"
-            onClick={() => {
-              void Promise.all([categoryTreeQuery.refetch(), assignedCategoriesQuery.refetch()])
-            }}
-            disabled={refreshing}
-            aria-label="刷新分类"
+      <Dialog open={open} onOpenChange={changeOpen}>
+        <DialogTrigger asChild>
+          <button
+            type="button"
+            disabled={!canEdit}
+            aria-label="编辑分类"
+            className="focus-ring flex min-h-8 max-md:min-h-11 w-full items-center justify-between gap-2 rounded-md py-1 text-left text-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {refreshing ? (
-              <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
-            ) : (
-              <RefreshCw className="h-4 w-4" />
-            )}
-            <span className="sr-only">刷新</span>
-          </Button>
-          <Dialog open={open} onOpenChange={changeOpen}>
-            <DialogTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-11 gap-1.5 px-2 text-xs text-accent hover:bg-accent/10 hover:text-accent sm:h-8"
-                disabled={!canEdit}
-              >
-                <Pencil className="h-4 w-4" />
-                编辑
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-xl">
-              <DialogHeader>
-                <DialogTitle>编辑分类</DialogTitle>
-                <DialogDescription>选择此数据集所属的分类。</DialogDescription>
-              </DialogHeader>
+            <span className="flex min-w-0 items-baseline gap-2">
+              <span className="text-[13px] font-medium text-foreground">分类</span>
+              {loading ? (
+                <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+                  加载中…
+                </span>
+              ) : null}
+            </span>
+            <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </button>
+        </DialogTrigger>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>编辑分类</DialogTitle>
+            <DialogDescription>选择此数据集所属的分类。</DialogDescription>
+          </DialogHeader>
 
-              <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      placeholder="搜索分类…"
-                      className="pl-9"
-                    />
-                    {query.trim() ? (
-                      <button
-                        type="button"
-                        aria-label="清除搜索"
-                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-muted/40 focus-ring"
-                        onClick={() => setQuery('')}
-                      >
-                        <X className="h-4 w-4 text-muted-foreground" />
-                      </button>
-                    ) : null}
-                  </div>
-                  <Button variant="secondary" size="sm" className="h-9" onClick={() => setDraft([])} disabled={saving}>
-                    清空
-                  </Button>
-                </div>
-
-                <div className="max-h-[360px] overflow-auto rounded-xl border border-border/60">
-                  {filteredFlat.length ? (
-                    <div className="divide-y divide-border/60">
-                      {filteredFlat.map((category) => (
-                        <label
-                          key={category.id}
-                          className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/20"
-                        >
-                          <Checkbox
-                            checked={draft.includes(category.id)}
-                            disabled={saving}
-                            onCheckedChange={() => setDraft((previous) => toggleCategoryId(previous, category.id))}
-                          />
-                          <span className="truncate" style={{ paddingLeft: category.depth * 12 }}>
-                            {category.name}
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="p-6 text-sm text-muted-foreground text-center">暂无分类</div>
-                  )}
-                </div>
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="搜索分类…"
+                  className="pl-9"
+                />
+                {query.trim() ? (
+                  <button
+                    type="button"
+                    aria-label="清除搜索"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-muted/40 focus-ring"
+                    onClick={() => setQuery('')}
+                  >
+                    <X className="h-4 w-4 text-muted-foreground" />
+                  </button>
+                ) : null}
               </div>
+              <Button variant="secondary" size="sm" className="h-9" onClick={() => setDraft([])} disabled={saving}>
+                清空
+              </Button>
+            </div>
 
-              <DialogFooter>
-                <Button variant="ghost" onClick={() => setOpenedSessionKey(null)} disabled={saving}>
-                  取消
-                </Button>
-                <Button onClick={() => void save()} disabled={!canEdit || saving}>
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none mr-2" /> : null}
-                  保存
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </div>
-      </div>
+            <div className="max-h-[360px] overflow-auto rounded-xl border border-border/60">
+              {filteredFlat.length ? (
+                <div className="divide-y divide-border/60">
+                  {filteredFlat.map((category) => (
+                    <label
+                      key={category.id}
+                      className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/20"
+                    >
+                      <Checkbox
+                        checked={draft.includes(category.id)}
+                        disabled={saving}
+                        onCheckedChange={() => setDraft((previous) => toggleCategoryId(previous, category.id))}
+                      />
+                      <span className="truncate" style={{ paddingLeft: category.depth * 12 }}>
+                        {category.name}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <div className="px-6 py-8 text-center">
+                  <p className="text-sm font-medium text-foreground">
+                    {query.trim() ? '没有找到匹配的分类' : '暂无分类'}
+                  </p>
+                  <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                    {query.trim() ? '试试其他关键词，或清除搜索后查看全部。' : '当前还没有可选择的分类。'}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setOpenedSessionKey(null)} disabled={saving}>
+              取消
+            </Button>
+            <Button onClick={() => void save()} disabled={!canEdit || saving}>
+              {saving ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none mr-2" /> : null}
+              保存
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {!loading && visibleCategories.length > 0 ? (
         <div className="mt-2 flex flex-wrap gap-1.5">

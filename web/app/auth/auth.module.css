@@ -23,6 +23,31 @@
   scrollbar-gutter: stable both-edges;
 }
 
+:global(html.dark) .frame {
+  color-scheme: dark;
+  --background: 28 14% 10.5%;
+  --foreground: 36 16% 91%;
+  --card: 28 11% 15.2%;
+  --muted-foreground: 30 10% 68%;
+  --primary: 18 68% 64%;
+  --primary-foreground: 28 20% 10%;
+  --border: 28 10% 30%;
+  --input: 28 10% 42%;
+  --destructive: 0 74% 72%;
+  --auth-backdrop-tint: 28 14% 10.5%;
+}
+
+:global(html.dark) .backdrop picture {
+  mix-blend-mode: screen;
+  opacity: 0.14;
+  filter: grayscale(0.75) sepia(0.18);
+}
+
+:global(html.dark) .backdrop::before {
+  mix-blend-mode: normal;
+  opacity: 0.35;
+}
+
 .shell {
   position: relative;
   isolation: isolate;
@@ -352,6 +377,54 @@
 
 .helpLink:hover {
   text-decoration: underline;
+}
+
+.callbackContent {
+  margin-top: 24px;
+  text-align: center;
+}
+
+.callbackIcon {
+  width: 28px;
+  height: 28px;
+  margin: 0 auto 16px;
+  color: hsl(var(--foreground));
+}
+
+.callbackIcon[data-tone='error'] {
+  color: hsl(var(--destructive));
+}
+
+.callbackMessage {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+
+.callbackDetails {
+  margin-top: 20px;
+  padding: 12px 14px;
+  border: 1px solid hsl(var(--border) / 0.9);
+  border-radius: 8px;
+  background: hsl(var(--background));
+  color: hsl(var(--muted-foreground));
+  font-size: 13px;
+  line-height: 22px;
+  text-align: left;
+}
+
+.callbackSummary {
+  cursor: pointer;
+  color: hsl(var(--foreground));
+  font-weight: 500;
+}
+
+.callbackDetail {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.callbackAction {
+  margin-top: 24px;
 }
 
 @keyframes auth-entrance {

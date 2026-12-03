@@ -1,11 +1,12 @@
 'use client'
 
 import { z } from 'zod'
-import { Download, RefreshCw, Search } from '@/components/icons'
+import { AlertCircle, Download, RefreshCw, Search } from '@/components/icons'
 import type { EvidenceItem } from '@/types'
 import { formatEvidenceScore, type EvidenceCitation } from '@/lib/evidence-citations'
 import type { WhyMissedReport } from '@/lib/evidence-why-missed'
 import { cn } from '@/lib/utils'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -259,14 +260,16 @@ export function WhyMissedDialog({
               </div>
             </div>
             {whyMissedError !== null ? (
-              <p role="alert" className="text-sm text-destructive break-words">
-                {whyMissedError}
-              </p>
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="break-words">{whyMissedError}</AlertDescription>
+              </Alert>
             ) : null}
             {whyMissedDriftError !== null ? (
-              <p role="alert" className="text-sm text-destructive break-words">
-                {whyMissedDriftError}
-              </p>
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="break-words">{whyMissedDriftError}</AlertDescription>
+              </Alert>
             ) : null}
             {whyMissedReport === null ? (
               <p className={ws.muted}>先运行检索，再查看引用对照。</p>
@@ -315,7 +318,7 @@ export function WhyMissedDialog({
                     {whyMissedRetrieving && !whyMissedRanRetrieve ? (
                       <Skeleton className="h-24 w-full" role="status" aria-label="正在检索引用" />
                     ) : !whyMissedRanRetrieve ? (
-                      <p className={ws.muted}>先点击“运行检索”。</p>
+                      <p className={ws.muted}>暂无检索结果</p>
                     ) : whyMissedCitations.length === 0 ? (
                       <p className={ws.muted}>本次未返回引用。</p>
                     ) : (

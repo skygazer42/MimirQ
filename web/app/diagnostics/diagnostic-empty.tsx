@@ -49,21 +49,21 @@ export function DiagnosticEmpty({
   return (
     <SplitEmptyStudio
       className={styles.emptyStudio}
-      illustration={<Icon />}
+      illustration={<Icon appearance="color" />}
       {...guides[kind]}
       shortcuts={
         kind === 'retrieval'
           ? [
               {
                 key: 'drift',
-                icon: <BarChart3 />,
+                icon: <BarChart3 appearance="color" />,
                 title: '向量漂移检查',
                 description: '比较向量样本与距离阈值',
                 onClick: () => c.setTab('drift'),
               },
               {
                 key: 'performance',
-                icon: <ShieldCheck />,
+                icon: <ShieldCheck appearance="color" />,
                 title: '性能门禁压测',
                 description: '核对全局接口耗时与基线',
                 onClick: () => c.setTab('performance'),

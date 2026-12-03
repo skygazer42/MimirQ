@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { skipToken, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { AlertCircle, Check, ChevronDown, FileText, Loader2, Play, RefreshCw } from '@/components/icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { FeedbackToast } from '@/components/feedback-toast'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -98,20 +99,25 @@ function DocumentPicker({
             </p>
           )}
           {list.isError && (
-            <div className={styles.sourceError} role="alert">
-              <p>{formatApiError(list.error, '文档列表读取失败')}</p>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={list.isFetching}
-                onClick={() => {
-                  if (list.isFetchNextPageError) void list.fetchNextPage({ cancelRefetch: false })
-                  else void list.refetch()
-                }}
-              >
-                重试文档列表
-              </Button>
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  {formatApiError(list.error, '文档列表读取失败')}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={list.isFetching}
+                  onClick={() => {
+                    if (list.isFetchNextPageError) void list.fetchNextPage({ cancelRefetch: false })
+                    else void list.refetch()
+                  }}
+                >
+                  重试文档列表
+                </Button>
+              </AlertDescription>
+            </Alert>
           )}
           {filtered.map((document) => (
             <button
@@ -392,16 +398,18 @@ export function CleaningPreview({ payload, source, onSourceChange, inModal = fal
         </p>
       )}
       {document && content.isError && (
-        <div className={styles.sourceError} role="alert">
-          <AlertCircle />
-          <p>
-            {formatApiError(content.error, '文档内容读取失败')}
-            {content.data !== undefined && '。仍显示上次取得的文档内容。'}
-          </p>
-          <Button variant="outline" onClick={() => void content.refetch()}>
-            重试读取文档
-          </Button>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              {formatApiError(content.error, '文档内容读取失败')}
+              {content.data !== undefined && '。仍显示上次取得的文档内容。'}
+            </span>
+            <Button variant="outline" onClick={() => void content.refetch()}>
+              重试读取文档
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
       {document && content.data && !loading && !input.trim() && (
         <p className={styles.note} role="status">

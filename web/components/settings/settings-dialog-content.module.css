@@ -1,0 +1,102 @@
+.dialog {
+  display: flex;
+  width: calc(100% - 32px);
+  max-width: 680px;
+  max-height: calc(100dvh - 32px);
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+}
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  padding: 28px 64px 24px 32px;
+}
+.dialog > button:last-child {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  top: 12px;
+  right: 12px;
+}
+.icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  border-radius: 10px;
+  background: hsl(var(--accent) / 0.1);
+  color: hsl(var(--accent));
+}
+.icon[data-destructive='true'] {
+  background: hsl(var(--destructive) / 0.08);
+  color: hsl(var(--destructive));
+}
+.title {
+  font-size: 20px;
+  line-height: 28px;
+}
+.description {
+  margin-top: 5px;
+  font-size: 13px;
+  line-height: 20px;
+}
+.body {
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 32px 28px;
+}
+.footer {
+  flex: none;
+  gap: 8px;
+  margin: 0 32px;
+  padding: 20px 0;
+  border-top: 1px solid hsl(var(--border));
+}
+.footer button {
+  min-width: 96px;
+  min-height: 40px;
+}
+@media (max-width: 639px) {
+  .header {
+    gap: 12px;
+    padding: 24px 56px 20px 20px;
+  }
+  .title {
+    font-size: 17px;
+    line-height: 24px;
+  }
+  .body {
+    padding: 0 20px 20px;
+  }
+  .body input,
+  .body textarea,
+  .body select,
+  .body button[role='combobox'] {
+    font-size: 16px;
+  }
+  .body input,
+  .body select,
+  .body button[role='combobox'] {
+    min-height: 44px;
+  }
+  .footer {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-inline: 20px;
+    padding-block: 16px;
+  }
+  .footer button {
+    min-height: 44px;
+  }
+}

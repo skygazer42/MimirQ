@@ -2,10 +2,12 @@
 
 import { useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import { AlertCircle } from '@/components/icons'
 import { enterpriseOntologyApi } from '@/lib/api/enterprise-ontology'
 import { extractHttpStatus, formatApiError } from '@/lib/api-errors'
 import type { GraphData } from '@/lib/graph-types'
@@ -338,9 +340,10 @@ export function OntologyChunkEditor({
         </Tabs>
       </div>
       {issue && (
-        <p role="alert" className="break-words text-sm text-destructive">
-          {issue.message}
-        </p>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="break-words">{issue.message}</AlertDescription>
+        </Alert>
       )}
       {view.can_edit && (
         <div className="flex flex-wrap items-center gap-2 border-t pt-3">
@@ -541,9 +544,10 @@ function EntityForm({
         })}
       </details>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="break-words">{error}</AlertDescription>
+        </Alert>
       )}
       {!disabled && (
         <div className="flex flex-wrap gap-2">
@@ -654,9 +658,10 @@ function RelationForm({
         <Textarea rows={2} value={quote} onChange={(event) => setQuote(event.target.value)} />
       </label>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription className="break-words">{error}</AlertDescription>
+        </Alert>
       )}
       {!disabled && (
         <div className="flex flex-wrap gap-2">

@@ -1,6 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -24,7 +25,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Copy, Loader2 } from '@/components/icons'
+import { AlertCircle, Copy, Loader2 } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { promptDate, promptScenario } from './prompt-model'
 import { PromptStatus, PromptVariables } from './prompt-table'
@@ -154,9 +155,10 @@ export function PromptDialogs({ controller }: { controller: PromptsController })
                 </div>
               </fieldset>
               {controller.formError ? (
-                <p className={styles.formError} role="alert">
-                  {controller.formError}
-                </p>
+                <Alert variant="destructive" className="mt-3">
+                  <AlertCircle className="size-4" />
+                  <AlertDescription className="break-words">{controller.formError}</AlertDescription>
+                </Alert>
               ) : null}
             </div>
             <DialogFooter className={styles.dialogFooter}>
@@ -304,9 +306,10 @@ export function PromptDialogs({ controller }: { controller: PromptsController })
             </AlertDialogDescription>
           </AlertDialogHeader>
           {controller.actionError ? (
-            <p className={styles.formError} role="alert">
-              {controller.actionError}
-            </p>
+            <Alert variant="destructive" className="mt-3">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="break-words">{controller.actionError}</AlertDescription>
+            </Alert>
           ) : null}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={Boolean(controller.busy)}>取消</AlertDialogCancel>

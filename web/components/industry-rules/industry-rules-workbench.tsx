@@ -462,7 +462,7 @@ function IndustryRulesWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
                       <th>术语</th>
                       <th>别名</th>
                       <th>来源</th>
-                      <th>操作</th>
+                      <th className="w-px whitespace-nowrap">操作</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -501,7 +501,7 @@ function IndustryRulesWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
                       <th>触发词</th>
                       <th>澄清话术</th>
                       <th>状态</th>
-                      <th>操作</th>
+                      <th className="w-px whitespace-nowrap">操作</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -542,7 +542,7 @@ function IndustryRulesWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
                       <th>意图名称</th>
                       <th>关键词</th>
                       <th>检索路由</th>
-                      <th>操作</th>
+                      <th className="w-px whitespace-nowrap">操作</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -779,7 +779,7 @@ function IndustryRulesWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
                           <th>术语</th>
                           <th>命中次数</th>
                           <th>来源</th>
-                          <th>操作</th>
+                          <th className="w-px whitespace-nowrap">操作</th>
                         </tr>
                       </thead>
                       <tbody>

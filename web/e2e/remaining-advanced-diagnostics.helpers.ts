@@ -71,7 +71,12 @@ export async function diagnosticsFixture(page: Page, theme: 'light' | 'dark' = '
   await remainingFixture(page, theme)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.addInitScript(() => localStorage.removeItem('mimirq.themeColor'))
-  const state = { fail: true, gate: null as Promise<void> | null, requests: [] as Record<string, unknown>[] }
+  const state = {
+    fail: true,
+    gate: null as Promise<void> | null,
+    qualityGate: null as Promise<void> | null,
+    requests: [] as Record<string, unknown>[],
+  }
   await page.route('**/api/v1/**', async (route) => {
     const url = new URL(route.request().url()),
       p = url.pathname.replace(/\/$/, '')
@@ -91,6 +96,7 @@ export async function diagnosticsFixture(page: Page, theme: 'light' | 'dark' = '
       if (state.gate) await state.gate
       return route.fulfill({
         status: state.fail ? 503 : 200,
+        headers: state.fail ? { 'x-request-id': 'req-kg-diagnostics-e2e' } : undefined,
         json: state.fail
           ? { detail: '诊断服务暂不可用' }
           : diagnosticReport(
@@ -101,7 +107,8 @@ export async function diagnosticsFixture(page: Page, theme: 'light' | 'dark' = '
       })
     }
     if (p === '/api/v1/evaluations/kg/search/diagnostics/runs') return route.fulfill({ json: { total: 0, items: [] } })
-    if (p === '/api/v1/evaluations/kg/quality/report')
+    if (p === '/api/v1/evaluations/kg/quality/report') {
+      if (state.qualityGate) await state.qualityGate
       return route.fulfill({
         json: {
           summary: {
@@ -126,6 +133,7 @@ export async function diagnosticsFixture(page: Page, theme: 'light' | 'dark' = '
           scope: { dataset_id: url.searchParams.get('dataset_id'), documents_sampled: 2, documents_allowed: 2 },
         },
       })
+    }
     return route.fallback()
   })
   return state

@@ -1,10 +1,11 @@
 'use client'
 
-import { FileText, Loader2 } from '@/components/icons'
+import { AlertCircle, FileText, Loader2 } from '@/components/icons'
 import type { ReactNode } from 'react'
 
 import type { DocumentParsedContentResponse } from '@/types/backend'
 import type { ChunkPreviewItem, Citation } from '@/types/processing'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { OriginalPreviewMonaco } from '@/components/chunk-preview/components/workbench/preview/original-preview-monaco'
 import { cn } from '@/lib/utils'
@@ -288,13 +289,13 @@ export function TextTabPanel({
           </div>
 
           {retrieveError !== null ? (
-            <div
-              role="alert"
-              className="rounded-lg border border-destructive/25 bg-destructive/10 px-2 py-1 text-[11px] text-destructive"
-            >
-              <p>失败查询：{retrieveFailedQuery}</p>
-              <p>{retrieveError}</p>
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="text-[11px]">
+                <p className="break-words">失败查询：{retrieveFailedQuery}</p>
+                <p className="break-words">{retrieveError}</p>
+              </AlertDescription>
+            </Alert>
           ) : null}
 
           {retrieveResultsPanel}
@@ -310,21 +311,20 @@ export function TextTabPanel({
           {parsedContent !== null &&
           (textMode === 'original' ? parsedContent.original_markdown_truncated : parsedContent.markdown_truncated) ? (
             <div className="text-[11px] text-muted-foreground">
-              文本已截断显示（max_chars={parsedContent.max_chars}）。如需完整内容，请提高
-              persist_parsed_content_max_chars 或缩小文件。
+              文本已按上限（{parsedContent.max_chars} 字符）截断显示。
             </div>
           ) : null}
 
           {parsedContentError !== null ? (
-            <div
-              role="alert"
-              className="flex items-center justify-between gap-3 rounded-lg border border-destructive/25 bg-destructive/10 px-2 py-1 text-[11px] text-destructive"
-            >
-              <p className="min-w-0 break-words">{parsedContentError}</p>
-              <Button size="sm" variant="ghost" disabled={parsedContentLoading} onClick={onRetryParsedContent}>
-                重试读取文本
-              </Button>
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-[11px]">
+                <span className="min-w-0 flex-1 break-words">{parsedContentError}</span>
+                <Button size="sm" variant="ghost" disabled={parsedContentLoading} onClick={onRetryParsedContent}>
+                  重试读取文本
+                </Button>
+              </AlertDescription>
+            </Alert>
           ) : null}
         </div>
       </div>

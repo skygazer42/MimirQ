@@ -16,7 +16,7 @@
   --tray-ink: var(--icon-knowledge);
 }
 .citationIcon {
-  --tray-ink: var(--icon-source);
+  --tray-ink: var(--icon-neutral);
   border-radius: 6px;
 }
 .citationOrder {
@@ -33,6 +33,63 @@
   font-family: var(--font-mono);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+}
+
+.messageProse {
+  color: hsl(var(--foreground) / 0.94);
+  font-size: 15px;
+  line-height: 1.8;
+  letter-spacing: 0.006em;
+  line-break: strict;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+.historyProse {
+  font-size: 16px;
+  line-height: 1.85;
+}
+.messageProse :global(p) {
+  margin: 0 0 0.95em;
+  line-height: inherit;
+}
+.messageProse :global(:is(h1, h2, h3, h4)) {
+  margin: 1.45em 0 0.65em;
+  color: hsl(var(--foreground));
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+.messageProse :global(:is(h1, h2, h3, h4):first-child) {
+  margin-top: 0;
+}
+.messageProse :global(h1) {
+  font-size: 1.45em;
+  line-height: 1.4;
+}
+.messageProse :global(h2) {
+  font-size: 1.3em;
+  line-height: 1.45;
+}
+.messageProse :global(h3) {
+  font-size: 1.14em;
+  line-height: 1.5;
+}
+.messageProse :global(h4) {
+  font-size: 1em;
+  line-height: 1.55;
+}
+.messageProse :global(:is(ul, ol)) {
+  margin: 0.15em 0 1.05em;
+  line-height: inherit;
+}
+.messageProse :global(li + li) {
+  margin-top: 0.38em;
+}
+.messageProse :global(li > p) {
+  margin: 0;
+}
+.messageProse :global(:is(p, ul, ol, blockquote):last-child) {
+  margin-bottom: 0;
 }
 
 .studioMessages :global([data-chat-message-variant='default'].justify-end) > :first-child {

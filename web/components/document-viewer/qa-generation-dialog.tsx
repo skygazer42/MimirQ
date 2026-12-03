@@ -46,14 +46,14 @@ export function QAGenerationDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
         <DialogHeader>
-          <DialogTitle>Generate Q&A chunks</DialogTitle>
+          <DialogTitle>生成问答切片</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div className="space-y-2">
               <label htmlFor="viewer-qa-pairs" className="text-sm font-medium text-foreground/80">
-                Num pairs
+                问答数量
               </label>
               <Input
                 id="viewer-qa-pairs"
@@ -65,7 +65,7 @@ export function QAGenerationDialog({
             </div>
             <div className="space-y-2">
               <label htmlFor="viewer-qa-chars" className="text-sm font-medium text-foreground/80">
-                Max source chars
+                原文字符上限
               </label>
               <Input
                 id="viewer-qa-chars"
@@ -78,7 +78,7 @@ export function QAGenerationDialog({
           </div>
 
           <label className="flex cursor-pointer select-none items-center justify-between gap-3 rounded-md border border-border bg-muted/20 px-3 py-2 text-sm">
-            <span className="text-muted-foreground">Replace existing QA chunks</span>
+            <span className="text-muted-foreground">替换已有问答切片</span>
             <input
               type="checkbox"
               checked={qaReplaceExisting}
@@ -89,7 +89,7 @@ export function QAGenerationDialog({
           </label>
 
           <label className="flex cursor-pointer select-none items-center justify-between gap-3 rounded-md border border-border bg-muted/20 px-3 py-2 text-sm">
-            <span className="text-muted-foreground">Prefer LLM (if configured)</span>
+            <span className="text-muted-foreground">优先使用已配置的语言模型</span>
             <input
               type="checkbox"
               checked={qaPreferLlm}
@@ -100,22 +100,22 @@ export function QAGenerationDialog({
           </label>
 
           <div className="text-[11px] text-muted-foreground">
-            Generated chunks are tagged with <span className="font-mono">file_type=qa</span> in metadata. You can
-            include/exclude them via <span className="font-mono">metadata_filter</span>.
+            生成的切片带有 <span className="font-mono">file_type=qa</span> 元数据，可通过{' '}
+            <span className="font-mono">metadata_filter</span> 筛选。
           </div>
 
           {qaLastResult?.preview?.length ? (
             <div className="rounded-xl border border-border bg-background/60 p-3">
-              <div className="mb-2 text-xs font-semibold text-foreground">Preview</div>
+              <div className="mb-2 text-xs font-semibold text-foreground">预览</div>
               <div className="max-h-[220px] space-y-2 overflow-auto">
                 {qaLastResult.preview.slice(0, 10).map((preview) => (
                   <div
                     key={`${preview.question}-${preview.answer}`}
                     className="rounded-lg border border-border/60 bg-muted/10 p-2"
                   >
-                    <div className="text-[11px] text-muted-foreground">Q</div>
+                    <div className="text-[11px] text-muted-foreground">问题</div>
                     <div className="whitespace-pre-wrap text-xs text-foreground">{preview.question}</div>
-                    <div className="mt-2 text-[11px] text-muted-foreground">A</div>
+                    <div className="mt-2 text-[11px] text-muted-foreground">回答</div>
                     <div className="whitespace-pre-wrap text-xs text-foreground">{preview.answer}</div>
                   </div>
                 ))}
@@ -126,7 +126,7 @@ export function QAGenerationDialog({
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={qaSubmitting}>
-            Close
+            关闭
           </Button>
           <Button
             type="button"
@@ -139,7 +139,7 @@ export function QAGenerationDialog({
             ) : (
               <Sparkles className="size-4" />
             )}
-            Generate
+            生成
           </Button>
         </DialogFooter>
       </DialogContent>

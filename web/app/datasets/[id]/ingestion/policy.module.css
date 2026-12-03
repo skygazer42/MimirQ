@@ -120,7 +120,7 @@
 .spacer {
   flex: 1;
 }
-button.primaryAction {
+button.primaryAction:not(:disabled) {
   border-color: transparent;
   background: hsl(var(--accent));
   color: hsl(var(--accent-foreground));
@@ -185,7 +185,7 @@ button.primaryAction:hover:not(:disabled) {
 }
 .table {
   width: 100%;
-  table-layout: fixed;
+  table-layout: auto;
   border-collapse: separate;
   border-spacing: 0;
   text-align: left;
@@ -480,7 +480,7 @@ button.primaryAction:hover:not(:disabled) {
   gap: 20px;
   padding: 0 20px;
   border-radius: 0;
-  border-bottom: 1px solid hsl(var(--border));
+  box-shadow: inset 0 -1px 0 hsl(var(--border));
   background: hsl(var(--surface-2));
 }
 .tabsList button {

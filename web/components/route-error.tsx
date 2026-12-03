@@ -5,8 +5,8 @@ import { ConnectionLost } from '@/components/icons'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 
-import { FullScreenFrame } from '@/components/full-screen-frame'
-import { PageStatus, pageStatusActionClass } from '@/components/ui/page-status'
+import { BrandStateShell } from '@/components/brand-state-shell'
+import { PageStatus, pageStatusStandaloneActionClass } from '@/components/ui/page-status'
 import { extractRequestIdFromError } from '@/lib/api-errors'
 import { captureApiError } from '@/lib/api-error-reporting'
 import { reloadOnceForStaleChunk } from '@/lib/stale-chunk-recovery'
@@ -19,10 +19,9 @@ type RouteErrorProps = Readonly<{
   message?: string
   href?: string
   hrefLabel?: string
-  fullScreen?: boolean
 }>
 
-export function RouteError({ error, title, message, href = '/', hrefLabel, fullScreen }: RouteErrorProps) {
+export function RouteError({ error, title, message, href = '/', hrefLabel }: RouteErrorProps) {
   const t = useTranslations('RouteBoundaries')
   const requestId = extractRequestIdFromError(error)
   const resolvedTitle = title ?? t('error.title')
@@ -35,17 +34,17 @@ export function RouteError({ error, title, message, href = '/', hrefLabel, fullS
 
   const status = (
     <PageStatus
+      variant="standalone"
+      tone="error"
       title={resolvedTitle}
       description={message}
       icon={<ConnectionLost />}
-      showBrand
-      className="min-h-dvh"
       actions={
         <>
-          <Button className={pageStatusActionClass} onClick={() => window.location.reload()}>
+          <Button className={pageStatusStandaloneActionClass} onClick={() => window.location.reload()}>
             {t('error.retry')}
           </Button>
-          <Button variant="outline" className={pageStatusActionClass} asChild>
+          <Button variant="outline" className={pageStatusStandaloneActionClass} asChild>
             <Link href={href}>{resolvedHrefLabel}</Link>
           </Button>
         </>
@@ -61,9 +60,5 @@ export function RouteError({ error, title, message, href = '/', hrefLabel, fullS
     />
   )
 
-  if (fullScreen) {
-    return <FullScreenFrame mainClassName="p-0">{status}</FullScreenFrame>
-  }
-
-  return <div className="flex min-h-dvh w-full flex-1 items-stretch justify-center bg-background">{status}</div>
+  return <BrandStateShell>{status}</BrandStateShell>
 }
