@@ -1,5 +1,6 @@
 /* Generated from scripts/platform-icon-colors.mjs. */
 :root {
+  --icon-ink: 218 18% 15%;
   --icon-source: 176 31% 34%;
   --icon-knowledge: 13.5 52% 42%;
   --icon-process: 211 35% 43%;
@@ -14,6 +15,7 @@
   --icon-neutral: 217 12% 42%;
 }
 .dark, [data-theme="dark"] {
+  --icon-ink: 36 16% 91%;
   --icon-source: 176 36% 66%;
   --icon-knowledge: 17 70% 72%;
   --icon-process: 209 42% 72%;
@@ -27,6 +29,7 @@
   --icon-media: 269 40% 75%;
   --icon-neutral: 215 14% 68%;
 }
+svg[data-icon-appearance="color"][data-icon-tone="ink"], .icon-ink-ink { color: hsl(var(--icon-ink)); }
 svg[data-icon-appearance="color"][data-icon-tone="source"], .icon-ink-source { color: hsl(var(--icon-source)); }
 svg[data-icon-appearance="color"][data-icon-tone="knowledge"], .icon-ink-knowledge { color: hsl(var(--icon-knowledge)); }
 svg[data-icon-appearance="color"][data-icon-tone="process"], .icon-ink-process { color: hsl(var(--icon-process)); }
@@ -39,6 +42,21 @@ svg[data-icon-appearance="color"][data-icon-tone="slides"], .icon-ink-slides { c
 svg[data-icon-appearance="color"][data-icon-tone="code"], .icon-ink-code { color: hsl(var(--icon-code)); }
 svg[data-icon-appearance="color"][data-icon-tone="media"], .icon-ink-media { color: hsl(var(--icon-media)); }
 svg[data-icon-appearance="color"][data-icon-tone="neutral"], .icon-ink-neutral { color: hsl(var(--icon-neutral)); }
+svg[data-icon-appearance="color"][data-icon-style="swiss"], svg[data-icon-appearance="color"][data-icon-style="swiss"] [data-icon-body="true"] { color: hsl(var(--icon-ink)); }
+svg[data-icon-appearance="color"][data-icon-style="swiss"][data-icon-tone="ink"] [data-icon-accent="true"] { color: hsl(var(--icon-ink)); }
+svg[data-icon-appearance="color"][data-icon-style="swiss"][data-icon-tone="source"] [data-icon-accent="true"] { color: hsl(var(--icon-source)); }
+svg[data-icon-appearance="color"][data-icon-style="swiss"][data-icon-tone="knowledge"] [data-icon-accent="true"] { color: hsl(var(--icon-knowledge)); }
+svg[data-icon-appearance="color"][data-icon-style="swiss"][data-icon-tone="process"] [data-icon-accent="true"] { color: hsl(var(--icon-process)); }
+svg[data-icon-appearance="color"][data-icon-style="swiss"][data-icon-tone="analysis"] [data-icon-accent="true"] { color: hsl(var(--icon-analysis)); }
+svg[data-icon-appearance="color"][data-icon-style="swiss"][data-icon-tone="governance"] [data-icon-accent="true"] { color: hsl(var(--icon-governance)); }
+svg[data-icon-appearance="color"][data-icon-style="swiss"][data-icon-tone="pdf"] [data-icon-accent="true"] { color: hsl(var(--icon-pdf)); }
+svg[data-icon-appearance="color"][data-icon-style="swiss"][data-icon-tone="word"] [data-icon-accent="true"] { color: hsl(var(--icon-word)); }
+svg[data-icon-appearance="color"][data-icon-style="swiss"][data-icon-tone="sheet"] [data-icon-accent="true"] { color: hsl(var(--icon-sheet)); }
+svg[data-icon-appearance="color"][data-icon-style="swiss"][data-icon-tone="slides"] [data-icon-accent="true"] { color: hsl(var(--icon-slides)); }
+svg[data-icon-appearance="color"][data-icon-style="swiss"][data-icon-tone="code"] [data-icon-accent="true"] { color: hsl(var(--icon-code)); }
+svg[data-icon-appearance="color"][data-icon-style="swiss"][data-icon-tone="media"] [data-icon-accent="true"] { color: hsl(var(--icon-media)); }
+svg[data-icon-appearance="color"][data-icon-style="swiss"][data-icon-tone="neutral"] [data-icon-accent="true"] { color: hsl(var(--icon-neutral)); }
+.icon-surface-ink { background-color: hsl(var(--icon-ink) / 0.08); border-color: hsl(var(--icon-ink) / 0.18); }
 .icon-surface-source { background-color: hsl(var(--icon-source) / 0.08); border-color: hsl(var(--icon-source) / 0.18); }
 .icon-surface-knowledge { background-color: hsl(var(--icon-knowledge) / 0.08); border-color: hsl(var(--icon-knowledge) / 0.18); }
 .icon-surface-process { background-color: hsl(var(--icon-process) / 0.08); border-color: hsl(var(--icon-process) / 0.18); }
@@ -51,6 +69,7 @@ svg[data-icon-appearance="color"][data-icon-tone="neutral"], .icon-ink-neutral {
 .icon-surface-code { background-color: hsl(var(--icon-code) / 0.08); border-color: hsl(var(--icon-code) / 0.18); }
 .icon-surface-media { background-color: hsl(var(--icon-media) / 0.08); border-color: hsl(var(--icon-media) / 0.18); }
 .icon-surface-neutral { background-color: hsl(var(--icon-neutral) / 0.08); border-color: hsl(var(--icon-neutral) / 0.18); }
+.icon-border-ink { border-color: hsl(var(--icon-ink) / 0.18); }
 .icon-border-source { border-color: hsl(var(--icon-source) / 0.18); }
 .icon-border-knowledge { border-color: hsl(var(--icon-knowledge) / 0.18); }
 .icon-border-process { border-color: hsl(var(--icon-process) / 0.18); }

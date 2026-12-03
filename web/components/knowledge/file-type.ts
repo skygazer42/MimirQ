@@ -6,7 +6,6 @@ import {
   FileCode,
   FileJson,
   FileSpreadsheet,
-  FileText,
   FileType,
   FileImage,
   FileArchive,
@@ -50,9 +49,9 @@ export function getFileTypeMeta({
       return fileMeta(FileSpreadsheet, ext.toUpperCase(), 'sheet')
     case 'markdown':
     case 'md':
-      return fileMeta(FileMarkdown, 'MD', 'neutral')
+      return fileMeta(FileMarkdown, 'MD', 'process')
     case 'txt':
-      return fileMeta(FileText, 'TXT', 'neutral')
+      return fileMeta(File, 'TXT', 'neutral')
     case 'json':
       return fileMeta(FileJson, 'JSON', 'code')
     case 'html':

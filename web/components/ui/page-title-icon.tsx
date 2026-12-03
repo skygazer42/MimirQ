@@ -17,7 +17,7 @@ export function PageTitleIcon({ name, compact = true, className }: Readonly<Page
       appearance="color"
       aria-hidden="true"
       data-page-title-icon={name}
-      className={cn('pointer-events-none select-none text-current', compact ? 'size-8' : 'size-10', className)}
+      className={cn('pointer-events-none select-none', compact ? 'size-8' : 'size-10', className)}
     />
   )
 }

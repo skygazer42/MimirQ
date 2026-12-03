@@ -1,0 +1,27 @@
+.badge {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, currentColor 18%, hsl(var(--border)));
+  border-radius: 7px;
+  background: hsl(var(--card));
+  box-shadow:
+    0 1px 2px hsl(var(--foreground) / 0.06),
+    inset 0 1px 0 hsl(var(--card));
+}
+.badge::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: currentColor;
+  opacity: 0.03;
+  content: '';
+}
+.badge > svg {
+  width: 68%;
+  height: 68%;
+}

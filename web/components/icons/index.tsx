@@ -2,1946 +2,267 @@
 import { createPlatformIcon } from './create-platform-icon'
 export type { PlatformIcon, PlatformIconProps } from './create-platform-icon'
 
-export const Dataset = /* @__PURE__ */ createPlatformIcon(
-  'dataset',
-  <>
-    <rect x="5" y="3.5" width="14" height="5" rx="1" />
-    <path d="M3.5 11v4h17v-4M3.5 18v3h17v-3" />
-  </>,
-  {
-    tone: 'source',
-    fill: (
-      <>
-        <rect x="5" y="3.5" width="14" height="5" rx="1" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
+export const Dataset = /* @__PURE__ */ createPlatformIcon('dataset', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M5.5 2.5h9.3a3.8 3.8 0 0 0 5.1 3.2l.6.7H16l-1.5 1.3h-5L8 6.4H2.5Z" /><path d="M2.5 8.2h4.8l1.4 1.3h6.6l1.4-1.3h4.8v2.2q0 1.4-1.5 1.4H4q-1.5 0-1.5-1.4Z" /><path d="M2.5 13.6h4.8l1.4 1.3h6.6l1.4-1.3h4.8v2.2q0 1.4-1.5 1.4H4q-1.5 0-1.5-1.4Z" /><path d="M2.5 19h4.8l1.4 1.3h6.6l1.4-1.3h4.8v1q0 1.5-1.5 1.5H4q-1.5 0-1.5-1.5Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="18.5" cy="2.9" r="1.9" /></g></>, { tone: 'knowledge', style: 'swiss' })
 export { Dataset as Layers, Dataset as Layers3 }
-export const KnowledgeBase = /* @__PURE__ */ createPlatformIcon(
-  'knowledge-base',
-  <>
-    <path d="M12 5.5C9 3.5 6 3.5 3 4v15c3-.5 6-.5 9 1.5 3-2 6-2 9-1.5V4c-3-.5-6-.5-9 1.5Zm0 0v15" />
-    <path d="M6.5 8h2M6.5 11h2m7-3h2m-2 3h2" />
-  </>,
-  {
-    tone: 'knowledge',
-    fill: (
-      <>
-        <path
-          d="M12 5.5C9 3.5 6 3.5 3 4v15c3-.5 6-.5 9 1.5 3-2 6-2 9-1.5V4c-3-.5-6-.5-9 1.5Z"
-          fill="currentColor"
-          stroke="none"
-        />
-      </>
-    ),
-  },
-)
+export const KnowledgeBase = /* @__PURE__ */ createPlatformIcon('knowledge-base', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M5.5 4c2-1.2 4-1.1 5.6.5v13c-1.8-.8-3.6-.9-5.6-.3Z M12.9 4.5c1-.9 2.1-1.3 3.3-1.5v6l2.8-1.6 2.5 1.6v8.2c-3.2-1-6-1-8.6.3Z M2.5 5.5h1.3v13.4c3.2-1.4 6-1.1 8.2.9 2.6-2.1 5.7-2.4 9.5-.7v1.7c-3.7-1.1-6.6-.9-8.6.4-.6.4-1.2.4-1.8 0-2-1.3-4.9-1.5-8.6-.4Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><path d="M17.8 2.5h3.7v4.9l-1.85-1-1.85 1Z" /></g></>, { tone: 'source', style: 'swiss' })
 export { KnowledgeBase as BookOpen, KnowledgeBase as BookOpenText }
-export const Parsing = /* @__PURE__ */ createPlatformIcon(
-  'parsing',
-  <>
-    <path d="M12.5 3.5H4v17h8.5M8 8h3M8 12h3M8 16h3M15 7h5m-5 5h5m-5 5h5" />
-    <path d="m17 5 3 2-3 2" />
-  </>,
-  { tone: 'process', fill: <></> },
-)
-export const Chunking = /* @__PURE__ */ createPlatformIcon(
-  'chunking',
-  <>
-    <rect x="3.5" y="4" width="17" height="6" rx="1" />
-    <rect x="3.5" y="14" width="17" height="6" rx="1" />
-    <path d="M8 7h8M8 17h8" />
-    <path d="M2 12h20" strokeDasharray="1 3" data-chunk-boundary="true" />
-  </>,
-  {
-    tone: 'process',
-    fill: (
-      <>
-        <rect x="3.5" y="4" width="17" height="6" rx="1" fill="currentColor" stroke="none" />
-        <rect x="3.5" y="14" width="17" height="6" rx="1" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
+export const Parsing = /* @__PURE__ */ createPlatformIcon('parsing', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M6.2 2.5h7.3v6.8h6v10.5q0 1.7-1.7 1.7H6.2q-1.7 0-1.7-1.7V4.2q0-1.7 1.7-1.7Z M6.5 10h10v1.8h-10Z M6.5 14h5.8v1.8H6.5Z M6.5 18h10v1.8h-10Z" fillRule="evenodd" /><path d="M15.3 2.8 19.5 7.5h-4.2Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="16.2" cy="14.9" r="1.6" /></g></>, { tone: 'source', style: 'swiss' })
+export const Chunking = /* @__PURE__ */ createPlatformIcon('chunking', <><g data-icon-body="true" fill="currentColor" stroke="none"><rect x="2.5" y="2.5" width="8.6" height="8.6" rx="1.5" /><rect x="12.9" y="2.5" width="8.6" height="8.6" rx="1.5" /><rect x="2.5" y="12.9" width="8.6" height="8.6" rx="1.5" /><rect x="12.9" y="12.9" width="8.6" height="8.6" rx="1.5" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="17" y="17" width="3.2" height="3.2" rx="0" /></g></>, { tone: 'knowledge', style: 'swiss' })
 export { Chunking as Scissors }
-export const KnowledgeGraph = /* @__PURE__ */ createPlatformIcon(
-  'knowledge-graph',
-  <>
-    <path d="m7.3 6.3 8 4.4m-8 7 8-4.4M5 7.5v9" />
-    <circle cx="5" cy="5" r="2.5" />
-    <circle cx="18" cy="12" r="3" />
-    <circle cx="5" cy="19" r="2.5" />
-  </>,
-  {
-    tone: 'analysis',
-    fill: (
-      <>
-        <circle cx="5" cy="5" r="2.5" fill="currentColor" stroke="none" />
-        <circle cx="18" cy="12" r="3" fill="currentColor" stroke="none" />
-        <circle cx="5" cy="19" r="2.5" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
+export const KnowledgeGraph = /* @__PURE__ */ createPlatformIcon('knowledge-graph', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M5.5 7.8 15 5.9l.4 1.7L5.9 9.5Z M5.5 8.5l7.1 5.5-1.1 1.4-7.1-5.5Z M5.2 20.2l-1.4-1.1L15 8.7l1.3 1.2Z M11.2 15.4l.6-1.7 8.1 3.5-.6 1.7Z M18.7 9.2l1.8-.2 1 9-1.8.2Z" /><circle cx="4.8" cy="8.5" r="2.3" /><circle cx="12" cy="14.5" r="2.4" /><circle cx="5.5" cy="19.2" r="2.3" /><circle cx="19.2" cy="19.2" r="2.3" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="19.1" cy="4.9" r="2.4" /></g></>, { tone: 'source', style: 'swiss' })
 export { KnowledgeGraph as Network, KnowledgeGraph as Share2, KnowledgeGraph as Waypoints }
-export const Retrieval = /* @__PURE__ */ createPlatformIcon(
-  'retrieval',
-  <>
-    <path d="M12 3.5H4v17h7M7.5 7.5H11m-3.5 4H10" />
-    <circle cx="16" cy="13" r="4" />
-    <path d="m19 16 3 4" />
-  </>,
-  {
-    tone: 'knowledge',
-    fill: (
-      <>
-        <circle cx="16" cy="13" r="4" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
+export const Retrieval = /* @__PURE__ */ createPlatformIcon('retrieval', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M2.5 3h19v2l-7.2 7v3h-4.6v-3L2.5 5Z M7.7 16.8h2L7.3 21.5H5Z M14.3 16.8h2L19 21.5h-2.3Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><path d="M11.1 16.8h1.8v4.7h-1.8Z" /></g></>, { tone: 'source', style: 'swiss' })
 export { Retrieval as FileSearch }
-export const DataGovernance = /* @__PURE__ */ createPlatformIcon(
-  'data-governance',
-  <>
-    <path d="M12 3 20 6v6c0 4-3.5 7-8 9-4.5-2-8-5-8-9V6Z" />
-    <path d="M8 9h8M8 12h5M8 15h5" />
-  </>,
-  {
-    tone: 'governance',
-    fill: (
-      <>
-        <path d="M12 3 20 6v6c0 4-3.5 7-8 9-4.5-2-8-5-8-9V6Z" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const RuleSet = /* @__PURE__ */ createPlatformIcon(
-  'rule-set',
-  <>
-    <path d="M8 3.5H5v7l-2 1.5 2 1.5v7h3m8-17h3v7l2 1.5-2 1.5v7h-3M10 8h4m-4 4h4m-4 4h4" />
-  </>,
-  { tone: 'governance', fill: <></> },
-)
-export const Ingestion = /* @__PURE__ */ createPlatformIcon(
-  'ingestion',
-  <>
-    <path d="M4 14v6h16v-6M8 16h8M12 3v10m-4-4 4 4 4-4" />
-    <path d="M4 5H2.5v6H4m16-6h1.5v6H20" />
-  </>,
-  { tone: 'process', fill: <></> },
-)
-export const IngestionMonitor = /* @__PURE__ */ createPlatformIcon(
-  'ingestion-monitor',
-  <>
-    <path d="M3.5 4v16h17M7 15v-4m5 4V6m5 9v-6" />
-    <circle cx="20" cy="5" r="1" fill="currentColor" stroke="none" />
-  </>,
-  { tone: 'process', fill: <></> },
-)
-export const Quarantine = /* @__PURE__ */ createPlatformIcon(
-  'quarantine',
-  <>
-    <rect x="3" y="3.5" width="18" height="4" rx="0.5" />
-    <path d="M5 7.5v13h14v-13M12 11v4" />
-    <circle cx="12" cy="18" r="1" fill="currentColor" stroke="none" />
-  </>,
-  {
-    tone: 'slides',
-    fill: (
-      <>
-        <rect x="3" y="3.5" width="18" height="4" rx="0.5" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const Prompts = /* @__PURE__ */ createPlatformIcon(
-  'prompts',
-  <>
-    <rect x="3.5" y="4" width="17" height="16" rx="1" />
-    <path d="m7 9 3 3-3 3m6 0h4" />
-  </>,
-  {
-    tone: 'knowledge',
-    fill: (
-      <>
-        <rect x="3.5" y="4" width="17" height="16" rx="1" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
+export const DataGovernance = /* @__PURE__ */ createPlatformIcon('data-governance', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M12 2.5c3 1.8 5.8 2.5 8.5 3v6c0 5-3.3 8.2-8.5 10-5.2-1.8-8.5-5-8.5-10v-6c2.7-.5 5.5-1.2 8.5-3Z M7 11.6l1.5-1.5 3 3 5.2-5.4 1.5 1.5-6.7 6.9Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="17.5" cy="18.7" r="1.7" /></g></>, { tone: 'governance', style: 'swiss' })
+export const RuleSet = /* @__PURE__ */ createPlatformIcon('rule-set', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M5 2.5h14v19H5Z M8 6h8v1.8H8Z M8 10.2h8V12H8Z M8 14.4h4v1.8H8Z M2.5 6H5v1.8H2.5Z M2.5 11H5v1.8H2.5Z M2.5 16H5v1.8H2.5Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="14" y="16.8" width="4" height="3" rx="0" /></g></>, { tone: 'governance', style: 'swiss' })
+export const Ingestion = /* @__PURE__ */ createPlatformIcon('ingestion', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M2.5 10.5h19v1.7L14.2 19v2.5H9.8V19l-7.3-6.8Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><path d="m12 2.5 4 4h-2.5v2.3h-3V6.5H8Z" /></g></>, { tone: 'source', style: 'swiss' })
+export const IngestionMonitor = /* @__PURE__ */ createPlatformIcon('ingestion-monitor', <><g data-icon-body="true" fill="currentColor" stroke="none"><rect x="2.5" y="18.7" width="19" height="2.3" rx="0" /><rect x="4" y="10" width="3.5" height="7" rx="0" /><rect x="9.8" y="5.5" width="3.5" height="11.5" rx="0" /><rect x="15.6" y="9" width="3.5" height="8" rx="0" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="19" cy="4.5" r="2" /></g></>, { tone: 'process', style: 'swiss' })
+export const Quarantine = /* @__PURE__ */ createPlatformIcon('quarantine', <><g data-icon-body="true" fill="currentColor" stroke="none"><rect x="2.5" y="2.5" width="19" height="3.5" rx="1.25" /><path d="M4 7.8h16v12.2q0 1.5-1.5 1.5h-13Q4 21.5 4 20Z M11 10h2v5h-2Z M10.3 16.5h3.4v3.4h-3.4Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="12" cy="18.2" r="1.7" /></g></>, { tone: 'slides', style: 'swiss' })
+export const Prompts = /* @__PURE__ */ createPlatformIcon('prompts', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M4 3.5h16q1.5 0 1.5 1.5v14q0 1.5-1.5 1.5H4q-1.5 0-1.5-1.5V5q0-1.5 1.5-1.5Z M6 7l5 5-5 5-1.3-1.3L8.4 12 4.7 8.3Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="13" y="14.5" width="5.5" height="2" rx="0" /></g></>, { tone: 'knowledge', style: 'swiss' })
 export { Prompts as Terminal }
-export const Conversation = /* @__PURE__ */ createPlatformIcon(
-  'conversation',
-  <>
-    <path d="M4 4.5h16v12H9l-5 4Z" />
-    <path d="M8 9h8m-8 3.5h5" />
-  </>,
-  {
-    tone: 'knowledge',
-    fill: (
-      <>
-        <path d="M4 4.5h16v12H9l-5 4Z" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
+export const Conversation = /* @__PURE__ */ createPlatformIcon('conversation', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M4 3h16q1.5 0 1.5 1.5V16q0 1.5-1.5 1.5H9L2.5 21.5V4.5Q2.5 3 4 3Z M6 7h12v1.8H6Z M6 11h7v1.8H6Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="17.2" cy="12" r="1.8" /></g></>, { tone: 'knowledge', style: 'swiss' })
 export { Conversation as MessageSquare, Conversation as MessageSquareText }
-export const ConversationAdd = /* @__PURE__ */ createPlatformIcon(
-  'conversation-add',
-  <>
-    <path d="M4 4.5h16v12H9l-5 4Z" />
-    <path d="M12 8v5m-2.5-2.5h5" />
-  </>,
-  {
-    tone: 'knowledge',
-    fill: (
-      <>
-        <path d="M4 4.5h16v12H9l-5 4Z" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
+export const ConversationAdd = /* @__PURE__ */ createPlatformIcon('conversation-add', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M4 3h16q1.5 0 1.5 1.5V16q0 1.5-1.5 1.5H9L2.5 21.5V4.5Q2.5 3 4 3Z M8 9.1h3.1V6h1.8v3.1H16v1.8h-3.1V14h-1.8v-3.1H8Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="18.8" cy="19.5" r="2" /></g></>, { tone: 'knowledge', style: 'swiss' })
 export { ConversationAdd as MessageSquarePlus }
-export const ConversationHistory = /* @__PURE__ */ createPlatformIcon(
-  'conversation-history',
-  <>
-    <path d="M4 5h16v14H8l-4 3Z" />
-    <circle cx="12" cy="11.5" r="4" />
-    <path d="M12 9v3h2" />
-  </>,
-  {
-    tone: 'knowledge',
-    fill: (
-      <>
-        <path d="M4 5h16v14H8l-4 3Z" fill="currentColor" stroke="none" />
-        <circle cx="12" cy="11.5" r="4" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const Feedback = /* @__PURE__ */ createPlatformIcon(
-  'feedback',
-  <>
-    <path d="M4 4.5h16v12H9l-5 4Z" />
-    <path d="m8 10 2.5 2.5L16 7" />
-  </>,
-  {
-    tone: 'governance',
-    fill: (
-      <>
-        <path d="M4 4.5h16v12H9l-5 4Z" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const Evaluation = /* @__PURE__ */ createPlatformIcon(
-  'evaluation',
-  <>
-    <path d="M4 3.5h10l6 6v11H4Zm10 0v6h6M8 16l2 2 4-5" />
-    <path d="M8 8h2" />
-  </>,
-  {
-    tone: 'analysis',
-    fill: (
-      <>
-        <path d="M4 3.5h10l6 6v11H4Z" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const GraphEvaluation = /* @__PURE__ */ createPlatformIcon(
-  'graph-evaluation',
-  <>
-    <circle cx="6" cy="6" r="2.5" />
-    <circle cx="18" cy="6" r="2.5" />
-    <circle cx="6" cy="18" r="2.5" />
-    <path d="M8.5 6h7m-9.5 2.5v7m7-1.5 3 3 5-6" />
-  </>,
-  {
-    tone: 'analysis',
-    fill: (
-      <>
-        <circle cx="6" cy="6" r="2.5" fill="currentColor" stroke="none" />
-        <circle cx="18" cy="6" r="2.5" fill="currentColor" stroke="none" />
-        <circle cx="6" cy="18" r="2.5" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const GraphSnapshot = /* @__PURE__ */ createPlatformIcon(
-  'graph-snapshot',
-  <>
-    <rect x="3" y="5.5" width="18" height="15" rx="1" />
-    <path d="M8 2.5h8M8.2 14.2l3.1-3.5m1.4 0 3.1 3.5M9 15h6" />
-    <circle cx="7.5" cy="15" r="1.5" />
-    <circle cx="12" cy="9.5" r="1.5" />
-    <circle cx="16.5" cy="15" r="1.5" />
-  </>,
-  {
-    tone: 'analysis',
-    fill: (
-      <>
-        <rect x="3" y="5.5" width="18" height="15" rx="1" fill="currentColor" stroke="none" />
-        <circle cx="7.5" cy="15" r="1.5" fill="currentColor" stroke="none" />
-        <circle cx="12" cy="9.5" r="1.5" fill="currentColor" stroke="none" />
-        <circle cx="16.5" cy="15" r="1.5" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const RetrievalAblation = /* @__PURE__ */ createPlatformIcon(
-  'retrieval-ablation',
-  <>
-    <path d="M3.5 4H10v16H3.5ZM14 4h6.5v16H14ZM6 8h1.5m-1.5 4h1.5m-1.5 4h1.5M16.5 8H18m-1.5 8H18" />
-  </>,
-  {
-    tone: 'analysis',
-    fill: (
-      <>
-        <path d="M3.5 4H10v16H3.5Z" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const RagVisualization = /* @__PURE__ */ createPlatformIcon(
-  'rag-visualization',
-  <>
-    <rect x="3" y="4" width="6" height="5" rx="1" />
-    <rect x="15" y="15" width="6" height="5" rx="1" />
-    <path d="M9 6.5h9V11m-2-2 2 2 2-2M3 13v7h7" />
-    <circle cx="6" cy="16.5" r="1.5" />
-  </>,
-  {
-    tone: 'analysis',
-    fill: (
-      <>
-        <rect x="3" y="4" width="6" height="5" rx="1" fill="currentColor" stroke="none" />
-        <rect x="15" y="15" width="6" height="5" rx="1" fill="currentColor" stroke="none" />
-        <circle cx="6" cy="16.5" r="1.5" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const Reports = /* @__PURE__ */ createPlatformIcon(
-  'reports',
-  <>
-    <path d="M5 3.5h9l5 5v12H5Z M14 3.5v5h5" />
-    <path d="M8 16v-3m4 3V10m4 6v-4M8 7h2" />
-  </>,
-  {
-    tone: 'analysis',
-    fill: (
-      <>
-        <path d="M5 3.5h9l5 5v12H5Z" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const Usage = /* @__PURE__ */ createPlatformIcon(
-  'usage',
-  <>
-    <path d="M4 20V4h16v16ZM8 16v-3m4 3V9m4 7V6" />
-  </>,
-  {
-    tone: 'analysis',
-    fill: (
-      <>
-        <path d="M4 20V4h16v16Z" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
+export const ConversationHistory = /* @__PURE__ */ createPlatformIcon('conversation-history', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M4 3h16q1.5 0 1.5 1.5V16q0 1.5-1.5 1.5H9L2.5 21.5V4.5Q2.5 3 4 3Z M11.1 5.5h1.8v5h3V12h-4.8Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="18.7" cy="19.5" r="2" /></g></>, { tone: 'knowledge', style: 'swiss' })
+export const Feedback = /* @__PURE__ */ createPlatformIcon('feedback', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M4 3h16q1.5 0 1.5 1.5V16q0 1.5-1.5 1.5H9L2.5 21.5V4.5Q2.5 3 4 3Z M6.5 9.5 8 8l3 3 5-5 1.5 1.5-6.5 6.5Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="18.7" cy="19.5" r="2" /></g></>, { tone: 'governance', style: 'swiss' })
+export const Evaluation = /* @__PURE__ */ createPlatformIcon('evaluation', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M6.2 2.5h7.3v6.8h6v10.5q0 1.7-1.7 1.7H6.2q-1.7 0-1.7-1.7V4.2q0-1.7 1.7-1.7Z M6.5 14l1.5-1.5 3 3 4.5-4.5L17 12.5l-6 6Z" fillRule="evenodd" /><path d="M15.3 2.8 19.5 7.5h-4.2Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="6.5" y="6" width="4.5" height="2" rx="0" /></g></>, { tone: 'analysis', style: 'swiss' })
+export const GraphEvaluation = /* @__PURE__ */ createPlatformIcon('graph-evaluation', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M5 5h13v1.8H6.8v11.5H5Z" /><circle cx="5.9" cy="5.9" r="3.2" /><circle cx="18.1" cy="5.9" r="3.2" /><circle cx="5.9" cy="18.1" r="3.2" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><path d="m11 16 1.5-1.5 3 3 4.5-6 1.6 1.2-5.8 7.8Z" /></g></>, { tone: 'analysis', style: 'swiss' })
+export const GraphSnapshot = /* @__PURE__ */ createPlatformIcon('graph-snapshot', <><g data-icon-body="true" fill="currentColor" stroke="none"><rect x="7" y="2.5" width="10" height="2" rx="0" /><path d="M4 6.3h16q1.5 0 1.5 1.5V20q0 1.5-1.5 1.5H4q-1.5 0-1.5-1.5V7.8q0-1.5 1.5-1.5Z M12 9l6 8H6Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="12" cy="13.5" r="1.8" /></g></>, { tone: 'analysis', style: 'swiss' })
+export const RetrievalAblation = /* @__PURE__ */ createPlatformIcon('retrieval-ablation', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M2.5 3.5H11v17H2.5Z M13 3.5h8.5v17H13Z M5 7h3.5v1.8H5Z M5 11h3.5v1.8H5Z M5 15h3.5v1.8H5Z M15.5 7H19v1.8h-3.5Z M15.5 11H19v1.8h-3.5Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="15.5" y="15" width="3.5" height="1.8" rx="0" /></g></>, { tone: 'analysis', style: 'swiss' })
+export const RagVisualization = /* @__PURE__ */ createPlatformIcon('rag-visualization', <><g data-icon-body="true" fill="currentColor" stroke="none"><rect x="2.5" y="2.5" width="7" height="6" rx="1.25" /><rect x="14.5" y="15.5" width="7" height="6" rx="1.25" /><path d="M11.3 4.6h7.8v6.7h2.4l-3.3 3.3-3.3-3.3h2.4V6.4h-6Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="2.5" y="15.5" width="7" height="6" rx="1.25" /></g></>, { tone: 'analysis', style: 'swiss' })
+export const Reports = /* @__PURE__ */ createPlatformIcon('reports', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M6.2 2.5h7.3v6.8h6v10.5q0 1.7-1.7 1.7H6.2q-1.7 0-1.7-1.7V4.2q0-1.7 1.7-1.7Z M6.5 13h2v5h-2Z M10.5 11h2v7h-2Z M14.5 13h2v5h-2Z" fillRule="evenodd" /><path d="M15.3 2.8 19.5 7.5h-4.2Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="6.5" y="6" width="4.5" height="2" rx="0" /></g></>, { tone: 'analysis', style: 'swiss' })
+export const Usage = /* @__PURE__ */ createPlatformIcon('usage', <><g data-icon-body="true" fill="currentColor" stroke="none"><rect x="2.5" y="19.5" width="19" height="2" rx="0" /><rect x="4" y="13" width="3.5" height="4.7" rx="0" /><rect x="9.8" y="8" width="3.5" height="9.7" rx="0" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="15.6" y="2.5" width="3.5" height="15.2" rx="0" /></g></>, { tone: 'analysis', style: 'swiss' })
 export { Usage as Coins }
-export const Diagnostics = /* @__PURE__ */ createPlatformIcon(
-  'diagnostics',
-  <>
-    <rect x="3.5" y="4" width="17" height="16" rx="1" />
-    <path d="M3.5 12H8l2-4 4 8 2-4h4.5" />
-  </>,
-  {
-    tone: 'process',
-    fill: (
-      <>
-        <rect x="3.5" y="4" width="17" height="16" rx="1" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const AuditLog = /* @__PURE__ */ createPlatformIcon(
-  'audit-log',
-  <>
-    <path d="M6 3.5h13v17H6M3 7h5M3 12h5M3 17h5m4-10h3m-3 5h3m-3 5h3" />
-  </>,
-  { tone: 'neutral', fill: <></> },
-)
+export const Diagnostics = /* @__PURE__ */ createPlatformIcon('diagnostics', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M4 3.5h16q1.5 0 1.5 1.5v14q0 1.5-1.5 1.5H4q-1.5 0-1.5-1.5V5q0-1.5 1.5-1.5Z M2.5 11h4.7l2.7-5 4.3 10 1.5-3H21.5v1.8h-4.7l-2.9 5.6-4.2-10-1.4 2.4H2.5Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="17.8" cy="7.2" r="1.8" /></g></>, { tone: 'process', style: 'swiss' })
+export const AuditLog = /* @__PURE__ */ createPlatformIcon('audit-log', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M5 2.5h14v19H5Z M8 6h8v1.8H8Z M8 10.2h8V12H8Z M8 14.4h4v1.8H8Z M2.5 6H5v1.8H2.5Z M2.5 11H5v1.8H2.5Z M2.5 16H5v1.8H2.5Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="14" y="16.8" width="4" height="3" rx="0" /></g></>, { tone: 'neutral', style: 'swiss' })
 export { AuditLog as ScrollText }
-export const AccessReview = /* @__PURE__ */ createPlatformIcon(
-  'access-review',
-  <>
-    <path d="M12 3 20 6v6c0 4-3.5 7-8 9-4.5-2-8-5-8-9V6Z" />
-    <circle cx="12" cy="10" r="2.25" />
-    <path d="M8.5 16c0-3 7-3 7 0" />
-  </>,
-  {
-    tone: 'governance',
-    fill: (
-      <>
-        <path d="M12 3 20 6v6c0 4-3.5 7-8 9-4.5-2-8-5-8-9V6Z" fill="currentColor" stroke="none" />
-        <circle cx="12" cy="10" r="2.25" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const Members = /* @__PURE__ */ createPlatformIcon(
-  'members',
-  <>
-    <circle cx="9" cy="7" r="3" />
-    <path d="M3 20v-3c0-5 12-5 12 0v3M17 7l2 2 3-4M18 14v6m-2-3h4" />
-  </>,
-  {
-    tone: 'process',
-    fill: (
-      <>
-        <circle cx="9" cy="7" r="3" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
+export const AccessReview = /* @__PURE__ */ createPlatformIcon('access-review', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M12 2.5c3 1.8 5.8 2.5 8.5 3v6c0 5-3.3 8.2-8.5 10-5.2-1.8-8.5-5-8.5-10v-6c2.7-.5 5.5-1.2 8.5-3Z M14.2 9a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 1 1 4.4 0Z M7.8 17a4.2 4.2 0 0 1 8.4 0Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="18" cy="18.5" r="1.8" /></g></>, { tone: 'governance', style: 'swiss' })
+export const Members = /* @__PURE__ */ createPlatformIcon('members', <><g data-icon-body="true" fill="currentColor" stroke="none"><circle cx="9" cy="6.5" r="3.5" /><path d="M2.5 21.5v-3a6.5 6.5 0 0 1 13 0v3Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><path d="m15.5 7 1.5-1.5L19 7.5l2-3L22.5 6l-3.2 4Z" /></g></>, { tone: 'process', style: 'swiss' })
 export { Members as UserCog }
-export const Groups = /* @__PURE__ */ createPlatformIcon(
-  'groups',
-  <>
-    <circle cx="8" cy="7" r="2.5" />
-    <circle cx="17" cy="9" r="2.5" />
-    <path d="M2.5 20v-2.5c0-5 11-5 11 0V20m3-5c3 0 5 1 5 3.5V20" />
-  </>,
-  {
-    tone: 'process',
-    fill: (
-      <>
-        <circle cx="8" cy="7" r="2.5" fill="currentColor" stroke="none" />
-        <circle cx="17" cy="9" r="2.5" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
+export const Groups = /* @__PURE__ */ createPlatformIcon('groups', <><g data-icon-body="true" fill="currentColor" stroke="none"><circle cx="7.5" cy="6.5" r="3.5" /><path d="M2.5 21.5v-3a5.5 5.5 0 0 1 11 0v3Z M15.3 15.1c3.5-.8 6.2 1.5 6.2 4.4v2h-6.2Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="18" cy="8.5" r="3" /></g></>, { tone: 'process', style: 'swiss' })
 export { Groups as Users, Groups as UsersRound }
-export const ProfileDiscovery = /* @__PURE__ */ createPlatformIcon(
-  'profile-discovery',
-  <>
-    <path d="M3.5 4h9m-9 4h7m-7 4H8m-4.5 4H7" />
-    <circle cx="15" cy="13" r="4.5" />
-    <path d="m18.5 16.5 3 4" />
-  </>,
-  {
-    tone: 'governance',
-    fill: (
-      <>
-        <circle cx="15" cy="13" r="4.5" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const Settings = /* @__PURE__ */ createPlatformIcon(
-  'settings',
-  <>
-    <path d="m9 3-.5 3-2 1L4 6l-2 4 2.5 2v2L2 16l2 4 2.5-1 2 1 .5 2h6l.5-2 2-1 2.5 1 2-4-2.5-2v-2L22 10l-2-4-2.5 1-2-1L15 3Z" />
-    <circle cx="12" cy="12.5" r="3" />
-  </>,
-  {
-    tone: 'neutral',
-    fill: (
-      <>
-        <path
-          d="m9 3-.5 3-2 1L4 6l-2 4 2.5 2v2L2 16l2 4 2.5-1 2 1 .5 2h6l.5-2 2-1 2.5 1 2-4-2.5-2v-2L22 10l-2-4-2.5 1-2-1L15 3Z"
-          fill="currentColor"
-          stroke="none"
-        />
-        <circle cx="12" cy="12.5" r="3" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const Automation = /* @__PURE__ */ createPlatformIcon(
-  'automation',
-  <>
-    <rect x="3.5" y="3.5" width="5" height="5" rx="1" />
-    <rect x="3.5" y="15.5" width="5" height="5" rx="1" />
-    <rect x="15.5" y="9.5" width="5" height="5" rx="1" />
-    <path d="M8.5 6H12v12H8.5m3.5-6h3.5" />
-  </>,
-  {
-    tone: 'process',
-    fill: (
-      <>
-        <rect x="3.5" y="3.5" width="5" height="5" rx="1" fill="currentColor" stroke="none" />
-        <rect x="3.5" y="15.5" width="5" height="5" rx="1" fill="currentColor" stroke="none" />
-        <rect x="15.5" y="9.5" width="5" height="5" rx="1" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
+export const ProfileDiscovery = /* @__PURE__ */ createPlatformIcon('profile-discovery', <><g data-icon-body="true" fill="currentColor" stroke="none"><rect x="2.5" y="3" width="10" height="2.2" rx="0" /><rect x="2.5" y="8" width="6.5" height="2.2" rx="0" /><rect x="2.5" y="13" width="4" height="2.2" rx="0" /><path d="M20.5 13a6 6 0 1 1-12 0 6 6 0 1 1 12 0Z M18.5 13a4 4 0 1 0-8 0 4 4 0 1 0 8 0Z" fillRule="evenodd" /><path d="m18.5 17 3 2.9-1.5 1.6-3-2.9Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="14.5" cy="13" r="1.8" /></g></>, { tone: 'governance', style: 'swiss' })
+export const Settings = /* @__PURE__ */ createPlatformIcon('settings', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M9.5 2.5h5l.5 2.7 2.3 1.3 2.4-.9 1.8 3.5-2.2 2v1.8l2.2 2-1.8 3.5-2.4-.9-2.3 1.3-.5 2.7h-5L9 18.8 6.7 17.5l-2.4.9-1.8-3.5 2.2-2v-1.8l-2.2-2 1.8-3.5 2.4.9L9 5.2Z M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="2.7" /></g></>, { tone: 'neutral', style: 'swiss' })
+export const Automation = /* @__PURE__ */ createPlatformIcon('automation', <><g data-icon-body="true" fill="currentColor" stroke="none"><rect x="2.5" y="2.5" width="6" height="6" rx="1.25" /><rect x="2.5" y="15.5" width="6" height="6" rx="1.25" /><path d="M10.3 4.6H13v13.8h-2.7v-1.8h.9v-10h-.9Z M13 11.1h2.5v1.8H13Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="15.5" y="9" width="6" height="6" rx="1.25" /></g></>, { tone: 'process', style: 'swiss' })
 export { Automation as Sparkles, Automation as Wand2, Automation as WandSparkles, Automation as Zap }
-export const Processor = /* @__PURE__ */ createPlatformIcon(
-  'processor',
-  <>
-    <rect x="5.5" y="5.5" width="13" height="13" rx="1.5" />
-    <rect x="9" y="9" width="6" height="6" rx="0.5" />
-    <path d="M9 2.5v3m6-3v3m-6 13v3m6-3v3m3-12h3m-3 6h3m-19-6h3m-3 6h3" />
-  </>,
-  {
-    tone: 'process',
-    fill: (
-      <>
-        <rect x="5.5" y="5.5" width="13" height="13" rx="1.5" fill="currentColor" stroke="none" />
-        <rect x="9" y="9" width="6" height="6" rx="0.5" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
+export const Processor = /* @__PURE__ */ createPlatformIcon('processor', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M5 5h14v14H5Z M8 8h8v8H8Z M8 2.5h2v2.5H8Z M14 2.5h2v2.5h-2Z M8 19h2v2.5H8Z M14 19h2v2.5h-2Z M2.5 8H5v2H2.5Z M2.5 14H5v2H2.5Z M19 8h2.5v2H19Z M19 14h2.5v2H19Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="9.8" y="9.8" width="4.4" height="4.4" rx="0" /></g></>, { tone: 'process', style: 'swiss' })
 export { Processor as Cpu, Processor as Bot }
-export const LocalModel = /* @__PURE__ */ createPlatformIcon(
-  'local-model',
-  <>
-    <rect x="3.5" y="4" width="17" height="16" rx="1" />
-    <path d="M3.5 15h17M8 18h8" />
-    <rect x="9" y="7" width="6" height="5" rx="0.5" />
-  </>,
-  {
-    tone: 'process',
-    fill: (
-      <>
-        <rect x="3.5" y="4" width="17" height="16" rx="1" fill="currentColor" stroke="none" />
-        <rect x="9" y="7" width="6" height="5" rx="0.5" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const Reranker = /* @__PURE__ */ createPlatformIcon(
-  'reranker',
-  <>
-    <path d="M4 5h10M4 12h7m-7 7h10M18 4v16m-3-3 3 3 3-3" />
-    <circle cx="2" cy="5" r="1" fill="currentColor" stroke="none" />
-    <circle cx="2" cy="12" r="1" fill="currentColor" stroke="none" />
-    <circle cx="2" cy="19" r="1" fill="currentColor" stroke="none" />
-  </>,
-  { tone: 'analysis', fill: <></> },
-)
-export const Model = /* @__PURE__ */ createPlatformIcon(
-  'model',
-  <>
-    <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9v9M4 7.5l8 4.5 8-4.5" />
-    <circle cx="12" cy="7.5" r="1.5" />
-  </>,
-  {
-    tone: 'process',
-    fill: (
-      <>
-        <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z" fill="currentColor" stroke="none" />
-        <circle cx="12" cy="7.5" r="1.5" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const Document = /* @__PURE__ */ createPlatformIcon(
-  'document',
-  <>
-    <path d="M5 3.5h9l5 5v12H5Z M14 3.5v5h5" />
-    <path d="M8 12h8m-8 4h6" />
-  </>,
-  {
-    tone: 'neutral',
-    fill: (
-      <>
-        <path d="M5 3.5h9l5 5v12H5Z" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
+export const LocalModel = /* @__PURE__ */ createPlatformIcon('local-model', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M4 3.5h16q1.5 0 1.5 1.5v14q0 1.5-1.5 1.5H4q-1.5 0-1.5-1.5V5q0-1.5 1.5-1.5Z M5 6h14v9H5Z M8 17.5h8v1.8H8Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="9" y="8" width="6" height="5" rx="1.25" /></g></>, { tone: 'process', style: 'swiss' })
+export const Reranker = /* @__PURE__ */ createPlatformIcon('reranker', <><g data-icon-body="true" fill="currentColor" stroke="none"><rect x="2.5" y="3.5" width="11" height="2.5" rx="0" /><rect x="2.5" y="10.7" width="8" height="2.5" rx="0" /><rect x="2.5" y="18" width="11" height="2.5" rx="0" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><path d="M17 3h2v13h3l-4 5-4-5h3Z" /></g></>, { tone: 'analysis', style: 'swiss' })
+export const Model = /* @__PURE__ */ createPlatformIcon('model', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="m2.5 7.5 8.6 4.8v9.2l-8.6-4.8Z M12.9 12.3l8.6-4.8v9.2l-8.6 4.8Z M4.5 5.8 12 2.5l7.5 3.3L12 10Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="12" cy="5.7" r="1.8" /></g></>, { tone: 'process', style: 'swiss' })
+export const Document = /* @__PURE__ */ createPlatformIcon('document', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M6.2 2.5h7.3v6.8h6v10.5q0 1.7-1.7 1.7H6.2q-1.7 0-1.7-1.7V4.2q0-1.7 1.7-1.7Z" /><path d="M15.3 2.8 19.5 7.5h-4.2Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="14" y="16" width="3.5" height="3.5" rx="0" /></g></>, { tone: 'knowledge', style: 'swiss' })
 export { Document as FileText }
-export const File = /* @__PURE__ */ createPlatformIcon(
-  'file',
-  <>
-    <path d="M5 3.5h9l5 5v12H5Z M14 3.5v5h5" />
-  </>,
-  {
-    tone: 'neutral',
-    fill: (
-      <>
-        <path d="M5 3.5h9l5 5v12H5Z" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const FilePdf = /* @__PURE__ */ createPlatformIcon(
-  'file-pdf',
-  <>
-    <path d="M5 3.5h9l5 5v12H5Z M14 3.5v5h5" />
-    <path d="m8 17 3-7 1.5 5 3.5 2H8Z" />
-  </>,
-  {
-    tone: 'pdf',
-    fill: (
-      <>
-        <path d="M5 3.5h9l5 5v12H5Z" fill="currentColor" stroke="none" />
-        <path d="m8 17 3-7 1.5 5 3.5 2H8Z" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
+export const Precheck = /* @__PURE__ */ createPlatformIcon('precheck', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M4 2.5h16q2 0 1 2l-3 4H6l-3-4q-1-2 1-2Z" /><path d="M6 10.3h12l3.5 5H2.5Z M7.3 11.9 6 13.7h12l-1.3-1.8Z" fillRule="evenodd" /><path d="M2.5 17.1h19V20q0 1.5-1.5 1.5H4q-1.5 0-1.5-1.5Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="18.2" cy="19.3" r="1.4" /></g></>, { tone: 'knowledge', style: 'swiss' })
+export const DatasetProfile = /* @__PURE__ */ createPlatformIcon('dataset-profile', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M2.5 19.5h8.1a6.5 6.5 0 0 0 .8 2H2.5Z M3.5 12h3.5v5.7H3.5Z M8.8 7h3.5v6.5a6.5 6.5 0 0 0-1.8 4.2H8.8Z M14.1 2.5h5.1v9a6.5 6.5 0 0 0-5.1 1.6Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><path d="M21.5 18a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0Z M18.3 16.5a1.3 1.3 0 1 1-2.6 0 1.3 1.3 0 1 1 2.6 0Z M14.3 21.2a2.7 1.9 0 0 1 5.4 0Z" fillRule="evenodd" /></g></>, { tone: 'source', style: 'swiss' })
+export const Ontology = /* @__PURE__ */ createPlatformIcon('ontology', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z M19.2 12a7.2 7.2 0 1 0-14.4 0 7.2 7.2 0 1 0 14.4 0Z M17.2 12a5.2 5.2 0 1 1-10.4 0 5.2 5.2 0 1 1 10.4 0Z M15.4 12a3.4 3.4 0 1 0-6.8 0 3.4 3.4 0 1 0 6.8 0Z" fillRule="evenodd" /><path d="M11.1 4h1.8v4h-1.8Z M11.1 16h1.8v4h-1.8Z M4 11.1h4v1.8H4Z M16 11.1h4v1.8h-4Z" /><circle cx="12" cy="4.3" r="1.8" /><circle cx="19.7" cy="12" r="1.8" /><circle cx="12" cy="19.7" r="1.8" /><circle cx="4.3" cy="12" r="1.8" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="1.8" /></g></>, { tone: 'knowledge', style: 'swiss' })
+export const File = /* @__PURE__ */ createPlatformIcon('file', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M5 2.5h9V9h6.5v11q0 1.5-1.5 1.5H5q-1.5 0-1.5-1.5V4q0-1.5 1.5-1.5Z" /><path d="M15.8 2.7 20.3 7.2h-4.5Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="6" y="17.5" width="7" height="1.8" rx="0" /></g></>, { tone: 'neutral', style: 'swiss' })
+export const FilePdf = /* @__PURE__ */ createPlatformIcon('file-pdf', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M5 2.5h9V9h6.5v11q0 1.5-1.5 1.5H5q-1.5 0-1.5-1.5V4q0-1.5 1.5-1.5Z M11 7.5c-2.8 0-2.7 3.1-1 6-1.6 2.9-4.8 4.4-4.1 6 .9 2 4.5-1.5 5.5-4.7 2.6-.4 5.9 1.9 6.3-.1.4-2-3.3-2.2-5.6-1.5-1.6-2.8-2.3-4.2-1.1-4.2.8 0 .6 1.5.1 2.6l.9 1.5c1.9-3.4 1.4-5.6-1-5.6Z M7.5 18c.4-.8 1.1-1.3 1.7-1.8-.7 1.2-1.1 1.6-1.7 1.8Z M13.7 13.9c.8-.1 1.6.1 2.2.4-.8.1-1.5-.1-2.2-.4Z M20.1 18a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 1 1 6.4 0Z" fillRule="evenodd" /><path d="M15.8 2.7 20.3 7.2h-4.5Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="16.9" cy="18" r="1.7" /></g></>, { tone: 'pdf', style: 'swiss' })
 export { FilePdf as FileSignature }
-export const FileMarkdown = /* @__PURE__ */ createPlatformIcon(
-  'file-markdown',
-  <>
-    <rect x="3" y="5" width="18" height="14" rx="1" />
-    <path d="M6.5 15V9l3 3 3-3v6M17 9v6m-2-2 2 2 2-2" />
-  </>,
-  {
-    tone: 'neutral',
-    fill: (
-      <>
-        <rect x="3" y="5" width="18" height="14" rx="1" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const FileSpreadsheet = /* @__PURE__ */ createPlatformIcon(
-  'file-spreadsheet',
-  <>
-    <path d="M5 3.5h9l5 5v12H5Z M14 3.5v5h5" />
-    <path d="M5 11h14m-14 4.5h14M11 11v9.5" />
-  </>,
-  {
-    tone: 'sheet',
-    fill: (
-      <>
-        <path d="M5 3.5h9l5 5v12H5Z" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const FileCode = /* @__PURE__ */ createPlatformIcon(
-  'file-code',
-  <>
-    <path d="M5 3.5h9l5 5v12H5Z M14 3.5v5h5" />
-    <path d="m9.5 11-2 2.5 2 2.5m5-5 2 2.5-2 2.5" />
-  </>,
-  {
-    tone: 'code',
-    fill: (
-      <>
-        <path d="M5 3.5h9l5 5v12H5Z" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
+export const FileMarkdown = /* @__PURE__ */ createPlatformIcon('file-markdown', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M5 2.5h9V9h6.5v11q0 1.5-1.5 1.5H5q-1.5 0-1.5-1.5V4q0-1.5 1.5-1.5Z M6.1 10.1l5.9 5.8 5.9-5.8-1.5-1.5-4.4 4.4-4.4-4.4Z M20.1 18a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 1 1 6.4 0Z" fillRule="evenodd" /><path d="M15.8 2.7 20.3 7.2h-4.5Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="16.9" cy="18" r="1.7" /></g></>, { tone: 'process', style: 'swiss' })
+export const FileSpreadsheet = /* @__PURE__ */ createPlatformIcon('file-spreadsheet', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M5 2.5h9V9h6.5v11q0 1.5-1.5 1.5H5q-1.5 0-1.5-1.5V4q0-1.5 1.5-1.5Z M6 10.5h5.1v3.6H6Z M12.9 10.5H18v3.6h-5.1Z M6 15.9h5.1v3.6H6Z M12.9 15.9H18v3.6h-5.1Z" fillRule="evenodd" /><path d="M15.8 2.7 20.3 7.2h-4.5Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="6" y="10.5" width="5.1" height="3.6" rx="0" /></g></>, { tone: 'sheet', style: 'swiss' })
+export const FileCode = /* @__PURE__ */ createPlatformIcon('file-code', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M5 2.5h9V9h6.5v11q0 1.5-1.5 1.5H5q-1.5 0-1.5-1.5V4q0-1.5 1.5-1.5Z M8.2 10.7l-3.5 4.2 3.5 4.2 1.5-1.4-2.4-2.8 2.4-2.8Z M15.8 10.7l-1.5 1.4 2.4 2.8-2.4 2.8 1.5 1.4 3.5-4.2Z M12.4 9.7h3l-3.8 10h-3Z" fillRule="evenodd" /><path d="M15.8 2.7 20.3 7.2h-4.5Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><path d="M12.8 10.2h1.8l-3.4 9H9.4Z" /></g></>, { tone: 'code', style: 'swiss' })
 export { FileCode as FileCode2 }
-export const FileJson = /* @__PURE__ */ createPlatformIcon(
-  'file-json',
-  <>
-    <path d="M5 3.5h9l5 5v12H5Z M14 3.5v5h5" />
-    <path d="M10 11H8.5v2l-1 1 1 1v2H10m4-6h1.5v2l1 1-1 1v2H14" />
-  </>,
-  {
-    tone: 'code',
-    fill: (
-      <>
-        <path d="M5 3.5h9l5 5v12H5Z" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const FileType = /* @__PURE__ */ createPlatformIcon(
-  'file-type',
-  <>
-    <path d="M5 3.5h9l5 5v12H5Z M14 3.5v5h5" />
-    <path d="M8 11h8m-4 0v6m-2 0h4" />
-  </>,
-  {
-    tone: 'word',
-    fill: (
-      <>
-        <path d="M5 3.5h9l5 5v12H5Z" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const FileImage = /* @__PURE__ */ createPlatformIcon(
-  'file-image',
-  <>
-    <path d="M5 3.5h9l5 5v12H5Z M14 3.5v5h5" />
-    <path d="m5 18 4-5 3 3 3-2 4 4" />
-    <circle cx="9" cy="9.5" r="1" />
-  </>,
-  {
-    tone: 'media',
-    fill: (
-      <>
-        <path d="M5 3.5h9l5 5v12H5Z" fill="currentColor" stroke="none" />
-        <circle cx="9" cy="9.5" r="1" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const FileArchive = /* @__PURE__ */ createPlatformIcon(
-  'file-archive',
-  <>
-    <path d="M5 3.5h9l5 5v12H5Z M14 3.5v5h5" />
-    <path d="M11 4v3m2 0v3m-2 0v3m2 0v3" />
-    <rect x="10" y="17" width="4" height="2" rx="0.5" />
-  </>,
-  {
-    tone: 'code',
-    fill: (
-      <>
-        <path d="M5 3.5h9l5 5v12H5Z" fill="currentColor" stroke="none" />
-        <rect x="10" y="17" width="4" height="2" rx="0.5" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
-export const FileCheck = /* @__PURE__ */ createPlatformIcon(
-  'file-check',
-  <>
-    <path d="M5 3.5h9l5 5v12H5Z M14 3.5v5h5" />
-    <path d="m8 14 3 3 5-6" />
-  </>,
-)
+export const FileJson = /* @__PURE__ */ createPlatformIcon('file-json', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M5 2.5h9V9h6.5v11q0 1.5-1.5 1.5H5q-1.5 0-1.5-1.5V4q0-1.5 1.5-1.5Z M9.4 9.6H8.2q-1.9 0-1.9 2v1.3q0 1-1.2 1v2q1.2 0 1.2 1v1.3q0 2 1.9 2h1.2v-1.8h-.6q-.7 0-.7-.7v-1.1q0-1.1-1-1.7 1-.6 1-1.7v-1.1q0-.7.7-.7h.6Z M14.6 9.6h1.2q1.9 0 1.9 2v1.3q0 1 1.2 1v2q-1.2 0-1.2 1v1.3q0 2-1.9 2h-1.2v-1.8h.6q.7 0 .7-.7v-1.1q0-1.1 1-1.7-1-.6-1-1.7v-1.1q0-.7-.7-.7h-.6Z M15 14.9a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z" fillRule="evenodd" /><path d="M15.8 2.7 20.3 7.2h-4.5Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="12" cy="14.9" r="1.5" /></g></>, { tone: 'code', style: 'swiss' })
+export const FileType = /* @__PURE__ */ createPlatformIcon('file-type', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M5 2.5h9V9h6.5v11q0 1.5-1.5 1.5H5q-1.5 0-1.5-1.5V4q0-1.5 1.5-1.5Z M6 9.5h12v2H6Z M6 13h12v1.5H6Z M6 16h12v1.5H6Z M6 19h12v1.5H6Z" fillRule="evenodd" /><path d="M15.8 2.7 20.3 7.2h-4.5Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="6" y="9.5" width="12" height="2" rx="0" /></g></>, { tone: 'word', style: 'swiss' })
+export const FileImage = /* @__PURE__ */ createPlatformIcon('file-image', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M5 2.5h9V9h6.5v11q0 1.5-1.5 1.5H5q-1.5 0-1.5-1.5V4q0-1.5 1.5-1.5Z M5.7 18.8l5-6 3.2 3.7 1.8-2.1 3.1 4.4Z" fillRule="evenodd" /><path d="M15.8 2.7 20.3 7.2h-4.5Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="16.4" cy="11.3" r="1.6" /></g></>, { tone: 'media', style: 'swiss' })
+export const FileArchive = /* @__PURE__ */ createPlatformIcon('file-archive', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M5 2.5h9V9h6.5v11q0 1.5-1.5 1.5H5q-1.5 0-1.5-1.5V4q0-1.5 1.5-1.5Z M9 3.5h1.8v1.8H9Z M10.8 5.3h1.8v1.8h-1.8Z M9 7.1h1.8v1.8H9Z M10.8 8.9h1.8v1.8h-1.8Z M9 10.7h1.8v1.8H9Z M10.8 12.5h1.8v1.8h-1.8Z M9 14.3h1.8v2.5H9Z M7.5 16.8h7v4h-7Z" fillRule="evenodd" /><path d="M15.8 2.7 20.3 7.2h-4.5Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><path d="M9 16.8h3.7q1 0 1 1v2.7q0 1-1 1H9q-1 0-1-1v-2.7q0-1 1-1Z M9.5 18.3h2.7V20H9.5Z" fillRule="evenodd" /></g></>, { tone: 'code', style: 'swiss' })
+export const FileCheck = /* @__PURE__ */ createPlatformIcon('file-check', <><path d="M5 3.5h9l5 5v12H5Z M14 3.5v5h5" /><path d="m8 14 3 3 5-6" /></>)
 export { FileCheck as FileCheck2 }
-export const FileClock = /* @__PURE__ */ createPlatformIcon(
-  'file-clock',
-  <>
-    <path d="M13 3.5H5v17h6M13 3.5v5h6v2.5" />
-    <circle cx="17" cy="17" r="4" />
-    <path d="M17 15v2h2" />
-  </>,
-)
-export const FileDigit = /* @__PURE__ */ createPlatformIcon(
-  'file-digit',
-  <>
-    <path d="M5 3.5h9l5 5v12H5Z M14 3.5v5h5" />
-    <path d="m9 12 2-1v6m3-6h2v6h-2Z" />
-  </>,
-)
-export const FileUp = /* @__PURE__ */ createPlatformIcon(
-  'file-up',
-  <>
-    <path d="M5 3.5h9l5 5v12H5Z M14 3.5v5h5" />
-    <path d="M12 17v-6m-3 3 3-3 3 3" />
-  </>,
-)
-export const FileDown = /* @__PURE__ */ createPlatformIcon(
-  'file-down',
-  <>
-    <path d="M5 3.5h9l5 5v12H5Z M14 3.5v5h5" />
-    <path d="M12 11v6m-3-3 3 3 3-3" />
-  </>,
-)
-export const FileStack = /* @__PURE__ */ createPlatformIcon(
-  'file-stack',
-  <>
-    <path d="M3 8V3h13m-9 4h14v14H7ZM3 11v6" />
-    <path d="M11 11h6m-6 4h6m-6 3h4" />
-  </>,
-)
-export const Folder = /* @__PURE__ */ createPlatformIcon(
-  'folder',
-  <>
-    <path d="M3.5 6h6l2 2h9v12h-17Z" />
-  </>,
-)
-export const FolderOpen = /* @__PURE__ */ createPlatformIcon(
-  'folder-open',
-  <>
-    <path d="M3 18V5h6l2 2h9v3M3 20l3-10h16l-3 10Z" />
-  </>,
-)
-export const FolderPlus = /* @__PURE__ */ createPlatformIcon(
-  'folder-plus',
-  <>
-    <path d="M3.5 6h6l2 2h9v12h-17Z" />
-    <path d="M12 11v6m-3-3h6" />
-  </>,
-)
-export const FolderUp = /* @__PURE__ */ createPlatformIcon(
-  'folder-up',
-  <>
-    <path d="M3.5 6h6l2 2h9v12h-17Z" />
-    <path d="M12 17v-6m-3 3 3-3 3 3" />
-  </>,
-)
-export const FolderInput = /* @__PURE__ */ createPlatformIcon(
-  'folder-input',
-  <>
-    <path d="M3.5 6h6l2 2h9v12h-17Z" />
-    <path d="M2 14h12m-3-3 3 3-3 3" />
-  </>,
-)
-export const FolderTree = /* @__PURE__ */ createPlatformIcon(
-  'folder-tree',
-  <>
-    <rect x="13" y="3.5" width="8" height="6" rx="1" />
-    <rect x="13" y="14.5" width="8" height="6" rx="1" />
-    <path d="M4 3v14.5h9M4 6.5h9" />
-  </>,
-)
-export const Archive = /* @__PURE__ */ createPlatformIcon(
-  'archive',
-  <>
-    <rect x="3" y="3.5" width="18" height="5" rx="1" />
-    <path d="M5 8.5v12h14v-12M9 12h6" />
-  </>,
-)
-export const Image = /* @__PURE__ */ createPlatformIcon(
-  'image',
-  <>
-    <rect x="3.5" y="3.5" width="17" height="17" rx="1" />
-    <path d="m3.5 18 5-6 4 4 3-3 5 5" />
-    <circle cx="15" cy="8" r="1.5" />
-  </>,
-  {
-    tone: 'media',
-    fill: (
-      <>
-        <rect x="3.5" y="3.5" width="17" height="17" rx="1" fill="currentColor" stroke="none" />
-        <circle cx="15" cy="8" r="1.5" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-)
+export const FileClock = /* @__PURE__ */ createPlatformIcon('file-clock', <><path d="M13 3.5H5v17h6M13 3.5v5h6v2.5" /><circle cx="17" cy="17" r="4" /><path d="M17 15v2h2" /></>)
+export const FileDigit = /* @__PURE__ */ createPlatformIcon('file-digit', <><path d="M5 3.5h9l5 5v12H5Z M14 3.5v5h5" /><path d="m9 12 2-1v6m3-6h2v6h-2Z" /></>)
+export const FileUp = /* @__PURE__ */ createPlatformIcon('file-up', <><path d="M5 3.5h9l5 5v12H5Z M14 3.5v5h5" /><path d="M12 17v-6m-3 3 3-3 3 3" /></>)
+export const FileDown = /* @__PURE__ */ createPlatformIcon('file-down', <><path d="M5 3.5h9l5 5v12H5Z M14 3.5v5h5" /><path d="M12 11v6m-3-3 3 3 3-3" /></>)
+export const FileStack = /* @__PURE__ */ createPlatformIcon('file-stack', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M2.5 8.5H4v10q0 1 1 1h10v2H4q-1.5 0-1.5-1.5Z M5.5 5.5H7v10q0 1 1 1h10v1.5H7q-1.5 0-1.5-1.5Z M10 2.5h5v6.2h6.5v5.8q0 1.5-1.5 1.5H10q-1.5 0-1.5-1.5V4q0-1.5 1.5-1.5Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><path d="M16.8 2.7 21.3 7.2h-4.5Z" /></g></>, { tone: 'source', style: 'swiss' })
+export const Folder = /* @__PURE__ */ createPlatformIcon('folder', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M4 3.5h5l2.5 2.5H20q1.5 0 1.5 1.5V20q0 1.5-1.5 1.5H4q-1.5 0-1.5-1.5V5q0-1.5 1.5-1.5Z M2.5 8h19v1.8h-19Z M21.5 18a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 1 1 6.4 0Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="18.3" cy="18" r="1.7" /></g></>, { tone: 'source', style: 'swiss' })
+export const FolderOpen = /* @__PURE__ */ createPlatformIcon('folder-open', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M2.5 8V5q0-1.5 1.5-1.5h5l2.5 2.5H19q1.5 0 1.5 1.5V8Z M2.5 9.8h19l-1.4 6.3a3.4 3.4 0 0 0-5.6 3.8l.3 1.6H4.2q-1.7 0-1.7-1.7Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="17.3" cy="18" r="1.7" /></g></>, { tone: 'source', style: 'swiss' })
+export const FolderPlus = /* @__PURE__ */ createPlatformIcon('folder-plus', <><path d="M3.5 6h6l2 2h9v12h-17Z" /><path d="M12 11v6m-3-3h6" /></>)
+export const FolderUp = /* @__PURE__ */ createPlatformIcon('folder-up', <><path d="M3.5 6h6l2 2h9v12h-17Z" /><path d="M12 17v-6m-3 3 3-3 3 3" /></>)
+export const FolderInput = /* @__PURE__ */ createPlatformIcon('folder-input', <><path d="M3.5 6h6l2 2h9v12h-17Z" /><path d="M2 14h12m-3-3 3 3-3 3" /></>)
+export const FolderTree = /* @__PURE__ */ createPlatformIcon('folder-tree', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M2.5 3h2v3h5V5h4l1.5 1.5h6.5v5h-12V8h-5v10h5v-3h4l1.5 1.5h6.5v5h-12V20h-7Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="16.5" y="18" width="3.5" height="2" rx="0" /></g></>, { tone: 'source', style: 'swiss' })
+export const Archive = /* @__PURE__ */ createPlatformIcon('archive', <><g data-icon-body="true" fill="currentColor" stroke="none"><rect x="2.5" y="3" width="19" height="3.5" rx="1.3" /><path d="M3.5 8.3h17v11.5q0 1.7-1.7 1.7H5.2q-1.7 0-1.7-1.7Z M9 10.5h6a1.1 1.1 0 0 1 0 2.2H9a1.1 1.1 0 0 1 0-2.2Z M20.5 18.2a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 1 1 6.4 0Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="17.3" cy="18.2" r="1.7" /></g></>, { tone: 'knowledge', style: 'swiss' })
+export const Image = /* @__PURE__ */ createPlatformIcon('image', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M4 2.5h16q1.5 0 1.5 1.5v16q0 1.5-1.5 1.5H4q-1.5 0-1.5-1.5V4q0-1.5 1.5-1.5Z M4.5 18.5l5.3-7 4.2 5 2.3-2.7 3.2 4.7Z M20 7.5a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 1 1 6.6 0Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="16.7" cy="7.5" r="1.8" /></g></>, { tone: 'media', style: 'swiss' })
 export { Image as ImageIcon }
-export const Presentation = /* @__PURE__ */ createPlatformIcon(
-  'presentation',
-  <>
-    <path d="M2 4h20M4 4v12h16V4M12 16v6m-4 0 4-4 4 4M8 12V8m4 4v-2m4 2V7" />
-  </>,
-  { tone: 'slides', fill: <></> },
-)
-export const Paperclip = /* @__PURE__ */ createPlatformIcon(
-  'paperclip',
-  <>
-    <path d="m8 14 7-7a2 2 0 0 1 3 3l-8 8a4 4 0 0 1-6-6l8-8a5.5 5.5 0 0 1 8 8l-7 7" />
-  </>,
-)
-export const Tag = /* @__PURE__ */ createPlatformIcon(
-  'tag',
-  <>
-    <path d="M3.5 4h8l9 9-8 8-9-9Z" />
-    <circle cx="8" cy="8.5" r="1" />
-  </>,
-)
-export const Tags = /* @__PURE__ */ createPlatformIcon(
-  'tags',
-  <>
-    <path d="M3 6h7l8 8-7 7-8-8ZM7 2h6l9 9-2 2" />
-    <circle cx="7" cy="10" r="1" fill="currentColor" stroke="none" />
-  </>,
-)
-export const ArrowRight = /* @__PURE__ */ createPlatformIcon(
-  'arrow-right',
-  <>
-    <path d="M4 12h15m-6-6 6 6-6 6" />
-  </>,
-)
-export const ArrowLeft = /* @__PURE__ */ createPlatformIcon(
-  'arrow-left',
-  <>
-    <path d="M20 12H5m6-6-6 6 6 6" />
-  </>,
-)
-export const ArrowUp = /* @__PURE__ */ createPlatformIcon(
-  'arrow-up',
-  <>
-    <path d="M12 20V5m-6 6 6-6 6 6" />
-  </>,
-)
-export const ArrowDown = /* @__PURE__ */ createPlatformIcon(
-  'arrow-down',
-  <>
-    <path d="M12 4v15m-6-6 6 6 6-6" />
-  </>,
-)
-export const ArrowUpRight = /* @__PURE__ */ createPlatformIcon(
-  'arrow-up-right',
-  <>
-    <path d="M5 19 19 5M6 5h13v13" />
-  </>,
-)
-export const ArrowRightLeft = /* @__PURE__ */ createPlatformIcon(
-  'arrow-right-left',
-  <>
-    <path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4" />
-  </>,
-)
-export const ChevronDown = /* @__PURE__ */ createPlatformIcon(
-  'chevron-down',
-  <>
-    <path d="m6 9 6 6 6-6" />
-  </>,
-)
-export const ChevronUp = /* @__PURE__ */ createPlatformIcon(
-  'chevron-up',
-  <>
-    <path d="m6 15 6-6 6 6" />
-  </>,
-)
-export const ChevronLeft = /* @__PURE__ */ createPlatformIcon(
-  'chevron-left',
-  <>
-    <path d="m15 6-6 6 6 6" />
-  </>,
-)
-export const ChevronRight = /* @__PURE__ */ createPlatformIcon(
-  'chevron-right',
-  <>
-    <path d="m9 6 6 6-6 6" />
-  </>,
-)
-export const ChevronsLeft = /* @__PURE__ */ createPlatformIcon(
-  'chevrons-left',
-  <>
-    <path d="m11 6-6 6 6 6m8-12-6 6 6 6" />
-  </>,
-)
-export const ChevronsUpDown = /* @__PURE__ */ createPlatformIcon(
-  'chevrons-up-down',
-  <>
-    <path d="m7 8 5-5 5 5M7 16l5 5 5-5" />
-  </>,
-)
-export const CornerDownLeft = /* @__PURE__ */ createPlatformIcon(
-  'corner-down-left',
-  <>
-    <path d="M20 4v10H4m5-5-5 5 5 5" />
-  </>,
-)
-export const CornerUpLeft = /* @__PURE__ */ createPlatformIcon(
-  'corner-up-left',
-  <>
-    <path d="M20 20V10H4m5-5-5 5 5 5" />
-  </>,
-)
-export const Plus = /* @__PURE__ */ createPlatformIcon(
-  'plus',
-  <>
-    <path d="M12 4v16M4 12h16" />
-  </>,
-)
-export const Minus = /* @__PURE__ */ createPlatformIcon(
-  'minus',
-  <>
-    <path d="M4 12h16" />
-  </>,
-)
-export const X = /* @__PURE__ */ createPlatformIcon(
-  'x',
-  <>
-    <path d="m6 6 12 12M6 18 18 6" />
-  </>,
-)
-export const Check = /* @__PURE__ */ createPlatformIcon(
-  'check',
-  <>
-    <path d="m4 12 5 5L20 6" />
-  </>,
-)
-export const CheckCheck = /* @__PURE__ */ createPlatformIcon(
-  'check-check',
-  <>
-    <path d="m2 12 5 5L18 6m-5 11L22 8" />
-  </>,
-)
-export const CheckSquare = /* @__PURE__ */ createPlatformIcon(
-  'check-square',
-  <>
-    <rect x="3.5" y="3.5" width="17" height="17" rx="1" />
-    <path d="m7 12 3 3 7-7" />
-  </>,
-)
-export const Square = /* @__PURE__ */ createPlatformIcon(
-  'square',
-  <>
-    <rect x="3.5" y="3.5" width="17" height="17" rx="1" />
-  </>,
-)
-export const Circle = /* @__PURE__ */ createPlatformIcon(
-  'circle',
-  <>
-    <circle cx="12" cy="12" r="8" />
-  </>,
-)
-export const CircleDot = /* @__PURE__ */ createPlatformIcon(
-  'circle-dot',
-  <>
-    <circle cx="12" cy="12" r="8" />
-    <circle cx="12" cy="12" r="2.5" />
-  </>,
-)
-export const Search = /* @__PURE__ */ createPlatformIcon(
-  'search',
-  <>
-    <circle cx="10.5" cy="10.5" r="6.5" />
-    <path d="m15.25 15.25 5 5" />
-  </>,
-)
-export const SearchX = /* @__PURE__ */ createPlatformIcon(
-  'search-x',
-  <>
-    <circle cx="10.5" cy="10.5" r="6.5" />
-    <path d="m15.25 15.25 5 5" />
-    <path d="m8 8 5 5m-5 0 5-5" />
-  </>,
-)
-export const SearchCheck = /* @__PURE__ */ createPlatformIcon(
-  'search-check',
-  <>
-    <circle cx="10.5" cy="10.5" r="6.5" />
-    <path d="m15.25 15.25 5 5" />
-    <path d="m7 10 2.5 2.5 4.5-5" />
-  </>,
-)
-export const SearchCode = /* @__PURE__ */ createPlatformIcon(
-  'search-code',
-  <>
-    <circle cx="10.5" cy="10.5" r="6.5" />
-    <path d="m15.25 15.25 5 5" />
-    <path d="m8.5 8-2 2.5 2 2.5m4-5 2 2.5-2 2.5" />
-  </>,
-)
-export const Filter = /* @__PURE__ */ createPlatformIcon(
-  'filter',
-  <>
-    <path d="M3.5 4h17l-6.5 8v7l-4 2v-9Z" />
-  </>,
-)
-export const FilterX = /* @__PURE__ */ createPlatformIcon(
-  'filter-x',
-  <>
-    <path d="M3.5 4h17l-6.5 8v4M10 21v-9L3.5 4m12 13 6 6m-6 0 6-6" />
-  </>,
-)
-export const Settings2 = /* @__PURE__ */ createPlatformIcon(
-  'settings2',
-  <>
-    <path d="M3 6h6m5 0h7M3 18h12m4 0h2M3 12h2m4 0h12" />
-    <circle cx="11.5" cy="6" r="2.5" />
-    <circle cx="7" cy="12" r="2" />
-    <circle cx="17" cy="18" r="2" />
-  </>,
-)
+export const Presentation = /* @__PURE__ */ createPlatformIcon('presentation', <><g data-icon-body="true" fill="currentColor" stroke="none"><rect x="2.5" y="2.5" width="19" height="2" rx="1" /><path d="M3.5 6.3h17v11q0 1.2-1.2 1.2h-6.4v.7l3.6 2.3h-3l-1.5-1-1.5 1h-3l3.6-2.3v-.7H4.7q-1.2 0-1.2-1.2Z M6.3 13h2.6v3.5H6.3Z M10.7 10.5h2.6v6h-2.6Z M15.1 8h2.6v8.5h-2.6Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="15.1" y="8" width="2.6" height="8.5" rx="0" /></g></>, { tone: 'slides', style: 'swiss' })
+export const Paperclip = /* @__PURE__ */ createPlatformIcon('paperclip', <><path d="m8 14 7-7a2 2 0 0 1 3 3l-8 8a4 4 0 0 1-6-6l8-8a5.5 5.5 0 0 1 8 8l-7 7" /></>)
+export const Tag = /* @__PURE__ */ createPlatformIcon('tag', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M5 2.5h5.5q1.2 0 2 .8l9 9-9.2 9.2-9-9.1q-.8-.8-.8-2V5Q2.5 2.5 5 2.5Z M9 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><path d="m21.5 14.8-6.7 6.7H18q.8 0 1.4-.6l1.5-1.5q.6-.6.6-1.4Z" /></g></>, { tone: 'source', style: 'swiss' })
+export const Tags = /* @__PURE__ */ createPlatformIcon('tags', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M3.8 5.5h5.3l9.4 9.4-6.6 6.6-9.4-9.4V6.8q0-1.3 1.3-1.3Z M8 9a1.6 1.6 0 1 1-3.2 0A1.6 1.6 0 1 1 8 9Z M6.5 2.5h6l9 9-1.3 1.3-8.5-8.5H6.5Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><path d="m20 16.1-5.4 5.4h2.8q.6 0 1.1-.5l1-1q.5-.5.5-1.1Z" /></g></>, { tone: 'source', style: 'swiss' })
+export const ArrowRight = /* @__PURE__ */ createPlatformIcon('arrow-right', <><path d="M4 12h15m-6-6 6 6-6 6" /></>)
+export const ArrowLeft = /* @__PURE__ */ createPlatformIcon('arrow-left', <><path d="M20 12H5m6-6-6 6 6 6" /></>)
+export const ArrowUp = /* @__PURE__ */ createPlatformIcon('arrow-up', <><path d="M12 20V5m-6 6 6-6 6 6" /></>)
+export const ArrowDown = /* @__PURE__ */ createPlatformIcon('arrow-down', <><path d="M12 4v15m-6-6 6 6 6-6" /></>)
+export const ArrowUpRight = /* @__PURE__ */ createPlatformIcon('arrow-up-right', <><path d="M5 19 19 5M6 5h13v13" /></>)
+export const ArrowRightLeft = /* @__PURE__ */ createPlatformIcon('arrow-right-left', <><path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4" /></>)
+export const ChevronDown = /* @__PURE__ */ createPlatformIcon('chevron-down', <><path d="m6 9 6 6 6-6" /></>)
+export const ChevronUp = /* @__PURE__ */ createPlatformIcon('chevron-up', <><path d="m6 15 6-6 6 6" /></>)
+export const ChevronLeft = /* @__PURE__ */ createPlatformIcon('chevron-left', <><path d="m15 6-6 6 6 6" /></>)
+export const ChevronRight = /* @__PURE__ */ createPlatformIcon('chevron-right', <><path d="m9 6 6 6-6 6" /></>)
+export const ChevronsLeft = /* @__PURE__ */ createPlatformIcon('chevrons-left', <><path d="m11 6-6 6 6 6m8-12-6 6 6 6" /></>)
+export const ChevronsUpDown = /* @__PURE__ */ createPlatformIcon('chevrons-up-down', <><path d="m7 8 5-5 5 5M7 16l5 5 5-5" /></>)
+export const CornerDownLeft = /* @__PURE__ */ createPlatformIcon('corner-down-left', <><path d="M20 4v10H4m5-5-5 5 5 5" /></>)
+export const CornerUpLeft = /* @__PURE__ */ createPlatformIcon('corner-up-left', <><path d="M20 20V10H4m5-5-5 5 5 5" /></>)
+export const Plus = /* @__PURE__ */ createPlatformIcon('plus', <><path d="M12 4v16M4 12h16" /></>)
+export const Minus = /* @__PURE__ */ createPlatformIcon('minus', <><path d="M4 12h16" /></>)
+export const X = /* @__PURE__ */ createPlatformIcon('x', <><path d="m6 6 12 12M6 18 18 6" /></>)
+export const Check = /* @__PURE__ */ createPlatformIcon('check', <><path d="m4 12 5 5L20 6" /></>)
+export const CheckCheck = /* @__PURE__ */ createPlatformIcon('check-check', <><path d="m2 12 5 5L18 6m-5 11L22 8" /></>)
+export const CheckSquare = /* @__PURE__ */ createPlatformIcon('check-square', <><rect x="3.5" y="3.5" width="17" height="17" rx="1" /><path d="m7 12 3 3 7-7" /></>)
+export const Square = /* @__PURE__ */ createPlatformIcon('square', <><rect x="3.5" y="3.5" width="17" height="17" rx="1" /></>)
+export const Circle = /* @__PURE__ */ createPlatformIcon('circle', <><circle cx="12" cy="12" r="8" /></>)
+export const CircleDot = /* @__PURE__ */ createPlatformIcon('circle-dot', <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="2.5" /></>)
+export const Search = /* @__PURE__ */ createPlatformIcon('search', <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.25 15.25 5 5" /></>)
+export const SearchX = /* @__PURE__ */ createPlatformIcon('search-x', <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.25 15.25 5 5" /><path d="m8 8 5 5m-5 0 5-5" /></>)
+export const SearchCheck = /* @__PURE__ */ createPlatformIcon('search-check', <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.25 15.25 5 5" /><path d="m7 10 2.5 2.5 4.5-5" /></>)
+export const SearchCode = /* @__PURE__ */ createPlatformIcon('search-code', <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.25 15.25 5 5" /><path d="m8.5 8-2 2.5 2 2.5m4-5 2 2.5-2 2.5" /></>)
+export const Filter = /* @__PURE__ */ createPlatformIcon('filter', <><path d="M3.5 4h17l-6.5 8v7l-4 2v-9Z" /></>)
+export const FilterX = /* @__PURE__ */ createPlatformIcon('filter-x', <><path d="M3.5 4h17l-6.5 8v4M10 21v-9L3.5 4m12 13 6 6m-6 0 6-6" /></>)
+export const Settings2 = /* @__PURE__ */ createPlatformIcon('settings2', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M2.5 4.1h10.8v1.8H2.5Z M20.7 4.1h.8v1.8h-.8Z M2.5 11.1h5.8v1.8H2.5Z M15.7 11.1h5.8v1.8h-5.8Z M2.5 18.1h1.8v1.8H2.5Z M11.7 18.1h9.8v1.8h-9.8Z" /><circle cx="17" cy="5" r="2.2" /><circle cx="8" cy="19" r="2.2" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="2.2" /></g></>, { tone: 'source', style: 'swiss' })
 export { Settings2 as SlidersHorizontal, Settings2 as Sliders }
-export const Copy = /* @__PURE__ */ createPlatformIcon(
-  'copy',
-  <>
-    <rect x="8" y="8" width="12.5" height="12.5" rx="1" />
-    <path d="M16 4H3.5v12" />
-  </>,
-)
-export const Pencil = /* @__PURE__ */ createPlatformIcon(
-  'pencil',
-  <>
-    <path d="m4 15 11-11 5 5L9 20l-6 1 1-6ZM12 7l5 5M4 15l5 5" />
-  </>,
-)
+export const Copy = /* @__PURE__ */ createPlatformIcon('copy', <><rect x="8" y="8" width="12.5" height="12.5" rx="1" /><path d="M16 4H3.5v12" /></>)
+export const Pencil = /* @__PURE__ */ createPlatformIcon('pencil', <><path d="m4 15 11-11 5 5L9 20l-6 1 1-6ZM12 7l5 5M4 15l5 5" /></>)
 export { Pencil as Edit, Pencil as Edit3 }
-export const Trash2 = /* @__PURE__ */ createPlatformIcon(
-  'trash2',
-  <>
-    <path d="M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7m4-7v7" />
-  </>,
-)
-export const Save = /* @__PURE__ */ createPlatformIcon(
-  'save',
-  <>
-    <path d="M4 3.5h13l3.5 3.5v13.5h-17V3.5ZM8 3.5V9h8V3.5M8 20.5v-7h8v7" />
-  </>,
-)
-export const Upload = /* @__PURE__ */ createPlatformIcon(
-  'upload',
-  <>
-    <path d="M4 16v4h16v-4M12 16V3M7 8l5-5 5 5" />
-  </>,
-)
-export const Download = /* @__PURE__ */ createPlatformIcon(
-  'download',
-  <>
-    <path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5" />
-  </>,
-)
-export const ExternalLink = /* @__PURE__ */ createPlatformIcon(
-  'external-link',
-  <>
-    <path d="M10 4H4v16h16v-6M13 3h8v8M10 14 21 3" />
-  </>,
-)
-export const RefreshCw = /* @__PURE__ */ createPlatformIcon(
-  'refresh-cw',
-  <>
-    <path d="M20 9a8 8 0 0 0-14-3L3 9m0-6v6h6m-5 6a8 8 0 0 0 14 3l3-3m-6 0h6v6" />
-  </>,
-)
-export const RotateCcw = /* @__PURE__ */ createPlatformIcon(
-  'rotate-ccw',
-  <>
-    <path d="M4 9a8 8 0 1 1 .5 7M3 3v6h6" />
-  </>,
-)
+export const Trash2 = /* @__PURE__ */ createPlatformIcon('trash2', <><path d="M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7m4-7v7" /></>)
+export const Save = /* @__PURE__ */ createPlatformIcon('save', <><path d="M4 3.5h13l3.5 3.5v13.5h-17V3.5ZM8 3.5V9h8V3.5M8 20.5v-7h8v7" /></>)
+export const Upload = /* @__PURE__ */ createPlatformIcon('upload', <><path d="M4 16v4h16v-4M12 16V3M7 8l5-5 5 5" /></>)
+export const Download = /* @__PURE__ */ createPlatformIcon('download', <><path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5" /></>)
+export const ExternalLink = /* @__PURE__ */ createPlatformIcon('external-link', <><path d="M10 4H4v16h16v-6M13 3h8v8M10 14 21 3" /></>)
+export const RefreshCw = /* @__PURE__ */ createPlatformIcon('refresh-cw', <><path d="M20 9a8 8 0 0 0-14-3L3 9m0-6v6h6m-5 6a8 8 0 0 0 14 3l3-3m-6 0h6v6" /></>)
+export const RotateCcw = /* @__PURE__ */ createPlatformIcon('rotate-ccw', <><path d="M4 9a8 8 0 1 1 .5 7M3 3v6h6" /></>)
 export { RotateCcw as RefreshCcw, RotateCcw as Undo }
-export const Loader2 = /* @__PURE__ */ createPlatformIcon(
-  'loader2',
-  <>
-    <path d="M12 3a9 9 0 1 1-9 9" />
-  </>,
-)
-export const Play = /* @__PURE__ */ createPlatformIcon(
-  'play',
-  <>
-    <path d="m7 3.5 14 8.5L7 20.5Z" />
-  </>,
-)
-export const PlayCircle = /* @__PURE__ */ createPlatformIcon(
-  'play-circle',
-  <>
-    <circle cx="12" cy="12" r="9" />
-    <path d="m10 7 7 5-7 5Z" />
-  </>,
-)
-export const StopCircle = /* @__PURE__ */ createPlatformIcon(
-  'stop-circle',
-  <>
-    <circle cx="12" cy="12" r="9" />
-    <rect x="9" y="9" width="6" height="6" rx="0.5" />
-  </>,
-)
-export const Send = /* @__PURE__ */ createPlatformIcon(
-  'send',
-  <>
-    <path d="M3 3.5 21 12 3 20.5 7 12 3 3.5ZM7 12h14" />
-  </>,
-)
-export const MoreHorizontal = /* @__PURE__ */ createPlatformIcon(
-  'more-horizontal',
-  <>
-    <circle cx="5" cy="12" r="1" fill="currentColor" stroke="none" />
-    <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
-    <circle cx="19" cy="12" r="1" fill="currentColor" stroke="none" />
-  </>,
-)
-export const MoreVertical = /* @__PURE__ */ createPlatformIcon(
-  'more-vertical',
-  <>
-    <circle cx="12" cy="5" r="1" fill="currentColor" stroke="none" />
-    <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
-    <circle cx="12" cy="19" r="1" fill="currentColor" stroke="none" />
-  </>,
-)
-export const Eye = /* @__PURE__ */ createPlatformIcon(
-  'eye',
-  <>
-    <path d="M2 12S6 5 12 5s10 7 10 7-4 7-10 7S2 12 2 12Z" />
-    <circle cx="12" cy="12" r="3" />
-  </>,
-)
-export const EyeOff = /* @__PURE__ */ createPlatformIcon(
-  'eye-off',
-  <>
-    <path d="M3 3 21 21M9 5.5c5-2 10 3 13 6.5l-3 3M15 18.5C10 21 5 16 2 12l3-4m5 2a3 3 0 0 0 4 4" />
-  </>,
-)
-export const Pin = /* @__PURE__ */ createPlatformIcon(
-  'pin',
-  <>
-    <path d="M8 3h8l-1 8 4 4H5l4-4-1-8ZM12 15v7" />
-  </>,
-)
-export const PinOff = /* @__PURE__ */ createPlatformIcon(
-  'pin-off',
-  <>
-    <path d="M3 3 21 21M11 3h5l-1 6M7 10l-2 5h10m-3 0v7" />
-  </>,
-)
-export const Bookmark = /* @__PURE__ */ createPlatformIcon(
-  'bookmark',
-  <>
-    <path d="M5 3.5h14v18L12 17l-7 4.5Z" />
-  </>,
-)
-export const GripHorizontal = /* @__PURE__ */ createPlatformIcon(
-  'grip-horizontal',
-  <>
-    <circle cx="5" cy="9" r="1" fill="currentColor" stroke="none" />
-    <circle cx="12" cy="9" r="1" fill="currentColor" stroke="none" />
-    <circle cx="19" cy="9" r="1" fill="currentColor" stroke="none" />
-    <circle cx="5" cy="15" r="1" fill="currentColor" stroke="none" />
-    <circle cx="12" cy="15" r="1" fill="currentColor" stroke="none" />
-    <circle cx="19" cy="15" r="1" fill="currentColor" stroke="none" />
-  </>,
-)
-export const Maximize = /* @__PURE__ */ createPlatformIcon(
-  'maximize',
-  <>
-    <path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6" />
-  </>,
-)
-export const Maximize2 = /* @__PURE__ */ createPlatformIcon(
-  'maximize2',
-  <>
-    <path d="M14 3h7v7m-7 0 7-7M10 21H3v-7m7 0-7 7" />
-  </>,
-)
-export const Minimize2 = /* @__PURE__ */ createPlatformIcon(
-  'minimize2',
-  <>
-    <path d="M21 3l-7 7m0-7v7h7M3 21l7-7m-7 0h7v7" />
-  </>,
-)
-export const ZoomIn = /* @__PURE__ */ createPlatformIcon(
-  'zoom-in',
-  <>
-    <circle cx="10.5" cy="10.5" r="6.5" />
-    <path d="m15.25 15.25 5 5" />
-    <path d="M7 10.5h7m-3.5-3.5v7" />
-  </>,
-)
-export const ZoomOut = /* @__PURE__ */ createPlatformIcon(
-  'zoom-out',
-  <>
-    <circle cx="10.5" cy="10.5" r="6.5" />
-    <path d="m15.25 15.25 5 5" />
-    <path d="M7 10.5h7" />
-  </>,
-)
-export const PanelLeftClose = /* @__PURE__ */ createPlatformIcon(
-  'panel-left-close',
-  <>
-    <rect x="3" y="4" width="18" height="16" rx="1" />
-    <path d="M9 4v16m8-12-4 4 4 4" />
-  </>,
-)
-export const PanelLeftOpen = /* @__PURE__ */ createPlatformIcon(
-  'panel-left-open',
-  <>
-    <rect x="3" y="4" width="18" height="16" rx="1" />
-    <path d="M9 4v16m4-12 4 4-4 4" />
-  </>,
-)
-export const PanelRightClose = /* @__PURE__ */ createPlatformIcon(
-  'panel-right-close',
-  <>
-    <rect x="3" y="4" width="18" height="16" rx="1" />
-    <path d="M15 4v16M7 8l4 4-4 4" />
-  </>,
-)
-export const PanelRightOpen = /* @__PURE__ */ createPlatformIcon(
-  'panel-right-open',
-  <>
-    <rect x="3" y="4" width="18" height="16" rx="1" />
-    <path d="M15 4v16m-4-12-4 4 4 4" />
-  </>,
-)
-export const LayoutGrid = /* @__PURE__ */ createPlatformIcon(
-  'layout-grid',
-  <>
-    <rect x="3.5" y="3.5" width="6" height="6" rx="0.5" />
-    <rect x="14.5" y="3.5" width="6" height="6" rx="0.5" />
-    <rect x="3.5" y="14.5" width="6" height="6" rx="0.5" />
-    <rect x="14.5" y="14.5" width="6" height="6" rx="0.5" />
-  </>,
-)
-export const Grid3X3 = /* @__PURE__ */ createPlatformIcon(
-  'grid3-x3',
-  <>
-    <rect x="3" y="3" width="18" height="18" rx="0.5" />
-    <path d="M9 3v18m6-18v18M3 9h18M3 15h18" />
-  </>,
-)
-export const LayoutList = /* @__PURE__ */ createPlatformIcon(
-  'layout-list',
-  <>
-    <rect x="3" y="4" width="5" height="5" rx="0.5" />
-    <rect x="3" y="15" width="5" height="5" rx="0.5" />
-    <path d="M12 6.5h9M12 17.5h9" />
-  </>,
-)
-export const Layout = /* @__PURE__ */ createPlatformIcon(
-  'layout',
-  <>
-    <rect x="3" y="3.5" width="18" height="17" rx="1" />
-    <path d="M3 9h18m-12 0v11.5" />
-  </>,
-)
-export const Rows3 = /* @__PURE__ */ createPlatformIcon(
-  'rows3',
-  <>
-    <rect x="3" y="3.5" width="18" height="17" rx="1" />
-    <path d="M3 9h18M3 15h18" />
-  </>,
-)
-export const BoxSelect = /* @__PURE__ */ createPlatformIcon(
-  'box-select',
-  <>
-    <path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M3 12h.01M12 3v.01M21 12h.01M12 21v.01" />
-  </>,
-)
-export const MousePointer2 = /* @__PURE__ */ createPlatformIcon(
-  'mouse-pointer2',
-  <>
-    <path d="m4 3 16 10-7 1-3 7Z" />
-  </>,
-)
-export const Keyboard = /* @__PURE__ */ createPlatformIcon(
-  'keyboard',
-  <>
-    <rect x="2.5" y="5" width="19" height="14" rx="1" />
-    <path d="M8 15h8" />
-    <circle cx="6" cy="9" r="1" fill="currentColor" stroke="none" />
-    <circle cx="10" cy="9" r="1" fill="currentColor" stroke="none" />
-    <circle cx="14" cy="9" r="1" fill="currentColor" stroke="none" />
-    <circle cx="18" cy="9" r="1" fill="currentColor" stroke="none" />
-    <circle cx="6" cy="12" r="1" fill="currentColor" stroke="none" />
-    <circle cx="10" cy="12" r="1" fill="currentColor" stroke="none" />
-    <circle cx="14" cy="12" r="1" fill="currentColor" stroke="none" />
-    <circle cx="18" cy="12" r="1" fill="currentColor" stroke="none" />
-  </>,
-)
-export const TextCursorInput = /* @__PURE__ */ createPlatformIcon(
-  'text-cursor-input',
-  <>
-    <path d="M8 3h8m-4 0v18m-4 0h8M8 6H3v12h5m8-12h5v12h-5" />
-  </>,
-)
-export const Eraser = /* @__PURE__ */ createPlatformIcon(
-  'eraser',
-  <>
-    <path d="m3 14 10-11 8 8-9 10H9l-6-7Zm5-5 8 8m-4 4h10" />
-  </>,
-)
-export const Highlighter = /* @__PURE__ */ createPlatformIcon(
-  'highlighter',
-  <>
-    <path d="m9 3 12 8-7 9-9-6 4-11ZM5 14l-2 5h6M2 22h13" />
-  </>,
-)
-export const CheckCircle = /* @__PURE__ */ createPlatformIcon(
-  'check-circle',
-  <>
-    <circle cx="12" cy="12" r="9" />
-    <path d="m7.5 12 3 3 6-6" />
-  </>,
-)
+export const Loader2 = /* @__PURE__ */ createPlatformIcon('loader2', <><path d="M12 3a9 9 0 1 1-9 9" /></>)
+export const Play = /* @__PURE__ */ createPlatformIcon('play', <><path d="m7 3.5 14 8.5L7 20.5Z" /></>)
+export const PlayCircle = /* @__PURE__ */ createPlatformIcon('play-circle', <><circle cx="12" cy="12" r="9" /><path d="m10 7 7 5-7 5Z" /></>)
+export const StopCircle = /* @__PURE__ */ createPlatformIcon('stop-circle', <><circle cx="12" cy="12" r="9" /><rect x="9" y="9" width="6" height="6" rx="0.5" /></>)
+export const Send = /* @__PURE__ */ createPlatformIcon('send', <><path d="M3 3.5 21 12 3 20.5 7 12 3 3.5ZM7 12h14" /></>)
+export const MoreHorizontal = /* @__PURE__ */ createPlatformIcon('more-horizontal', <><circle cx="5" cy="12" r="1" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1" fill="currentColor" stroke="none" /></>)
+export const MoreVertical = /* @__PURE__ */ createPlatformIcon('more-vertical', <><circle cx="12" cy="5" r="1" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" /><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none" /></>)
+export const Eye = /* @__PURE__ */ createPlatformIcon('eye', <><path d="M2 12S6 5 12 5s10 7 10 7-4 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>)
+export const EyeOff = /* @__PURE__ */ createPlatformIcon('eye-off', <><path d="M3 3 21 21M9 5.5c5-2 10 3 13 6.5l-3 3M15 18.5C10 21 5 16 2 12l3-4m5 2a3 3 0 0 0 4 4" /></>)
+export const Pin = /* @__PURE__ */ createPlatformIcon('pin', <><path d="M8 3h8l-1 8 4 4H5l4-4-1-8ZM12 15v7" /></>)
+export const PinOff = /* @__PURE__ */ createPlatformIcon('pin-off', <><path d="M3 3 21 21M11 3h5l-1 6M7 10l-2 5h10m-3 0v7" /></>)
+export const Bookmark = /* @__PURE__ */ createPlatformIcon('bookmark', <><path d="M5 3.5h14v18L12 17l-7 4.5Z" /></>)
+export const GripHorizontal = /* @__PURE__ */ createPlatformIcon('grip-horizontal', <><circle cx="5" cy="9" r="1" fill="currentColor" stroke="none" /><circle cx="12" cy="9" r="1" fill="currentColor" stroke="none" /><circle cx="19" cy="9" r="1" fill="currentColor" stroke="none" /><circle cx="5" cy="15" r="1" fill="currentColor" stroke="none" /><circle cx="12" cy="15" r="1" fill="currentColor" stroke="none" /><circle cx="19" cy="15" r="1" fill="currentColor" stroke="none" /></>)
+export const Maximize = /* @__PURE__ */ createPlatformIcon('maximize', <><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6" /></>)
+export const Maximize2 = /* @__PURE__ */ createPlatformIcon('maximize2', <><path d="M14 3h7v7m-7 0 7-7M10 21H3v-7m7 0-7 7" /></>)
+export const Minimize2 = /* @__PURE__ */ createPlatformIcon('minimize2', <><path d="M21 3l-7 7m0-7v7h7M3 21l7-7m-7 0h7v7" /></>)
+export const ZoomIn = /* @__PURE__ */ createPlatformIcon('zoom-in', <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.25 15.25 5 5" /><path d="M7 10.5h7m-3.5-3.5v7" /></>)
+export const ZoomOut = /* @__PURE__ */ createPlatformIcon('zoom-out', <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.25 15.25 5 5" /><path d="M7 10.5h7" /></>)
+export const PanelLeftClose = /* @__PURE__ */ createPlatformIcon('panel-left-close', <><rect x="3" y="4" width="18" height="16" rx="1" /><path d="M9 4v16m8-12-4 4 4 4" /></>)
+export const PanelLeftOpen = /* @__PURE__ */ createPlatformIcon('panel-left-open', <><rect x="3" y="4" width="18" height="16" rx="1" /><path d="M9 4v16m4-12 4 4-4 4" /></>)
+export const PanelRightClose = /* @__PURE__ */ createPlatformIcon('panel-right-close', <><rect x="3" y="4" width="18" height="16" rx="1" /><path d="M15 4v16M7 8l4 4-4 4" /></>)
+export const PanelRightOpen = /* @__PURE__ */ createPlatformIcon('panel-right-open', <><rect x="3" y="4" width="18" height="16" rx="1" /><path d="M15 4v16m-4-12-4 4 4 4" /></>)
+export const LayoutGrid = /* @__PURE__ */ createPlatformIcon('layout-grid', <><rect x="3.5" y="3.5" width="6" height="6" rx="0.5" /><rect x="14.5" y="3.5" width="6" height="6" rx="0.5" /><rect x="3.5" y="14.5" width="6" height="6" rx="0.5" /><rect x="14.5" y="14.5" width="6" height="6" rx="0.5" /></>)
+export const Grid3X3 = /* @__PURE__ */ createPlatformIcon('grid3-x3', <><rect x="3" y="3" width="18" height="18" rx="0.5" /><path d="M9 3v18m6-18v18M3 9h18M3 15h18" /></>)
+export const LayoutList = /* @__PURE__ */ createPlatformIcon('layout-list', <><rect x="3" y="4" width="5" height="5" rx="0.5" /><rect x="3" y="15" width="5" height="5" rx="0.5" /><path d="M12 6.5h9M12 17.5h9" /></>)
+export const Layout = /* @__PURE__ */ createPlatformIcon('layout', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M4 3.5h16q1.5 0 1.5 1.5v14q0 1.5-1.5 1.5H4q-1.5 0-1.5-1.5V5q0-1.5 1.5-1.5Z M11 5.3h8.7v13.4H11Z M4.5 6.5h4.7v1.8H4.5Z M4.5 11.1h4.7v1.8H4.5Z M4.5 15.7h4.7v1.8H4.5Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="4.5" y="11.1" width="4.7" height="1.8" rx="0" /></g></>, { tone: 'knowledge', style: 'swiss' })
+export const Rows3 = /* @__PURE__ */ createPlatformIcon('rows3', <><rect x="3" y="3.5" width="18" height="17" rx="1" /><path d="M3 9h18M3 15h18" /></>)
+export const BoxSelect = /* @__PURE__ */ createPlatformIcon('box-select', <><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M3 12h.01M12 3v.01M21 12h.01M12 21v.01" /></>)
+export const MousePointer2 = /* @__PURE__ */ createPlatformIcon('mouse-pointer2', <><path d="m4 3 16 10-7 1-3 7Z" /></>)
+export const Keyboard = /* @__PURE__ */ createPlatformIcon('keyboard', <><rect x="2.5" y="5" width="19" height="14" rx="1" /><path d="M8 15h8" /><circle cx="6" cy="9" r="1" fill="currentColor" stroke="none" /><circle cx="10" cy="9" r="1" fill="currentColor" stroke="none" /><circle cx="14" cy="9" r="1" fill="currentColor" stroke="none" /><circle cx="18" cy="9" r="1" fill="currentColor" stroke="none" /><circle cx="6" cy="12" r="1" fill="currentColor" stroke="none" /><circle cx="10" cy="12" r="1" fill="currentColor" stroke="none" /><circle cx="14" cy="12" r="1" fill="currentColor" stroke="none" /><circle cx="18" cy="12" r="1" fill="currentColor" stroke="none" /></>)
+export const TextCursorInput = /* @__PURE__ */ createPlatformIcon('text-cursor-input', <><path d="M8 3h8m-4 0v18m-4 0h8M8 6H3v12h5m8-12h5v12h-5" /></>)
+export const Eraser = /* @__PURE__ */ createPlatformIcon('eraser', <><path d="m3 14 10-11 8 8-9 10H9l-6-7Zm5-5 8 8m-4 4h10" /></>)
+export const Highlighter = /* @__PURE__ */ createPlatformIcon('highlighter', <><path d="m9 3 12 8-7 9-9-6 4-11ZM5 14l-2 5h6M2 22h13" /></>)
+export const CheckCircle = /* @__PURE__ */ createPlatformIcon('check-circle', <><circle cx="12" cy="12" r="9" /><path d="m7.5 12 3 3 6-6" /></>)
 export { CheckCircle as CheckCircle2 }
-export const XCircle = /* @__PURE__ */ createPlatformIcon(
-  'xcircle',
-  <>
-    <circle cx="12" cy="12" r="9" />
-    <path d="m8.5 8.5 7 7m-7 0 7-7" />
-  </>,
-)
-export const AlertCircle = /* @__PURE__ */ createPlatformIcon(
-  'alert-circle',
-  <>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 7v6" />
-    <circle cx="12" cy="17" r="1" fill="currentColor" stroke="none" />
-  </>,
-)
+export const XCircle = /* @__PURE__ */ createPlatformIcon('xcircle', <><circle cx="12" cy="12" r="9" /><path d="m8.5 8.5 7 7m-7 0 7-7" /></>)
+export const AlertCircle = /* @__PURE__ */ createPlatformIcon('alert-circle', <><circle cx="12" cy="12" r="9" /><path d="M12 7v6" /><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none" /></>)
 export { AlertCircle as CircleAlert }
-export const AlertTriangle = /* @__PURE__ */ createPlatformIcon(
-  'alert-triangle',
-  <>
-    <path d="m12 3 10 18H2Zm0 5v6" />
-    <circle cx="12" cy="18" r="1" fill="currentColor" stroke="none" />
-  </>,
-)
+export const AlertTriangle = /* @__PURE__ */ createPlatformIcon('alert-triangle', <><path d="m12 3 10 18H2Zm0 5v6" /><circle cx="12" cy="18" r="1" fill="currentColor" stroke="none" /></>)
 export { AlertTriangle as TriangleAlert }
-export const Info = /* @__PURE__ */ createPlatformIcon(
-  'info',
-  <>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M10 11h2v6h2" />
-    <circle cx="12" cy="7" r="1" fill="currentColor" stroke="none" />
-  </>,
-)
-export const HelpCircle = /* @__PURE__ */ createPlatformIcon(
-  'help-circle',
-  <>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M9 8c0-3 6-3 6 0 0 2-3 2-3 5" />
-    <circle cx="12" cy="17" r="1" fill="currentColor" stroke="none" />
-  </>,
-)
+export const Info = /* @__PURE__ */ createPlatformIcon('info', <><circle cx="12" cy="12" r="9" /><path d="M10 11h2v6h2" /><circle cx="12" cy="7" r="1" fill="currentColor" stroke="none" /></>)
+export const HelpCircle = /* @__PURE__ */ createPlatformIcon('help-circle', <><circle cx="12" cy="12" r="9" /><path d="M9 8c0-3 6-3 6 0 0 2-3 2-3 5" /><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none" /></>)
 export { HelpCircle as CircleHelp }
-export const CircleDashed = /* @__PURE__ */ createPlatformIcon(
-  'circle-dashed',
-  <>
-    <circle cx="12" cy="12" r="9" strokeDasharray="3 4" />
-  </>,
-)
-export const Ban = /* @__PURE__ */ createPlatformIcon(
-  'ban',
-  <>
-    <circle cx="12" cy="12" r="9" />
-    <path d="m5.5 5.5 13 13" />
-  </>,
-)
-export const Shield = /* @__PURE__ */ createPlatformIcon(
-  'shield',
-  <>
-    <path d="M12 3 20 6v6c0 4-3.5 7-8 9-4.5-2-8-5-8-9V6Z" />
-  </>,
-)
-export const ShieldCheck = /* @__PURE__ */ createPlatformIcon(
-  'shield-check',
-  <>
-    <path d="M12 3 20 6v6c0 4-3.5 7-8 9-4.5-2-8-5-8-9V6Z" />
-    <path d="m8 12 3 3 5-6" />
-  </>,
-)
-export const ShieldAlert = /* @__PURE__ */ createPlatformIcon(
-  'shield-alert',
-  <>
-    <path d="M12 3 20 6v6c0 4-3.5 7-8 9-4.5-2-8-5-8-9V6Z" />
-    <path d="M12 7v6" />
-    <circle cx="12" cy="17" r="1" fill="currentColor" stroke="none" />
-  </>,
-)
-export const Clock = /* @__PURE__ */ createPlatformIcon(
-  'clock',
-  <>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 6v6l4 3" />
-  </>,
-)
+export const CircleDashed = /* @__PURE__ */ createPlatformIcon('circle-dashed', <><circle cx="12" cy="12" r="9" strokeDasharray="3 4" /></>)
+export const Ban = /* @__PURE__ */ createPlatformIcon('ban', <><circle cx="12" cy="12" r="9" /><path d="m5.5 5.5 13 13" /></>)
+export const Shield = /* @__PURE__ */ createPlatformIcon('shield', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M12 2.5c3 1.8 5.8 2.5 8.5 3v6q0 1.8-.4 3.3a4.6 4.6 0 0 0-6.4 6l-1.7.7c-5.2-1.8-8.5-5-8.5-10v-6c2.7-.5 5.5-1.2 8.5-3Z M12 5.3v12.9c.1-1.6 1-3.4 2.3-4.6a7 7 0 0 0 3.5-5.9A27 27 0 0 1 12 5.3Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="17.8" cy="18.8" r="2.7" /></g></>, { tone: 'source', style: 'swiss' })
+export const ShieldCheck = /* @__PURE__ */ createPlatformIcon('shield-check', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M12 2.5c3 1.8 5.8 2.5 8.5 3v6q0 1.8-.4 3.3a4.6 4.6 0 0 0-6.4 6l-1.7.7c-5.2-1.8-8.5-5-8.5-10v-6c2.7-.5 5.5-1.2 8.5-3Z M6.5 10.5 8 9l3 3 4.5-4.5L17 9l-6 6Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="17.8" cy="18.8" r="2.7" /></g></>, { tone: 'source', style: 'swiss' })
+export const ShieldAlert = /* @__PURE__ */ createPlatformIcon('shield-alert', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M12 2.5c3 1.8 5.8 2.5 8.5 3v6q0 1.8-.4 3.3a4.6 4.6 0 0 0-6.4 6l-1.7.7c-5.2-1.8-8.5-5-8.5-10v-6c2.7-.5 5.5-1.2 8.5-3Z M11 6h2v6h-2Z M10.8 13.8h2.4v2.4h-2.4Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="17.8" cy="18.8" r="2.7" /></g></>, { tone: 'source', style: 'swiss' })
+export const Clock = /* @__PURE__ */ createPlatformIcon('clock', <><circle cx="12" cy="12" r="9" /><path d="M12 6v6l4 3" /></>)
 export { Clock as Clock3 }
-export const History = /* @__PURE__ */ createPlatformIcon(
-  'history',
-  <>
-    <path d="M3 9h6M3 3v6a9 9 0 1 1 .5 7" />
-    <path d="M12 6v6l4 2" />
-  </>,
-)
-export const Timer = /* @__PURE__ */ createPlatformIcon(
-  'timer',
-  <>
-    <circle cx="12" cy="14" r="7.5" />
-    <path d="M9 2h6m-3 0v4.5m0 4.5v4l3 2M18 5l2 2" />
-  </>,
-)
-export const Star = /* @__PURE__ */ createPlatformIcon(
-  'star',
-  <>
-    <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z" />
-  </>,
-)
-export const Heart = /* @__PURE__ */ createPlatformIcon(
-  'heart',
-  <>
-    <path d="M12 6C5-2-5 10 12 21 29 10 19-2 12 6Z" />
-  </>,
-)
-export const ThumbsUp = /* @__PURE__ */ createPlatformIcon(
-  'thumbs-up',
-  <>
-    <path d="M3 10h4v11H3Zm4 0 5-7c1.5-2 4 0 2 6h7l-2 12H7" />
-  </>,
-)
-export const ThumbsDown = /* @__PURE__ */ createPlatformIcon(
-  'thumbs-down',
-  <>
-    <path d="M3 3h4v11H3Zm4 11 5 7c1.5 2 4 0 2-6h7L19 3H7" />
-  </>,
-)
-export const Lightbulb = /* @__PURE__ */ createPlatformIcon(
-  'lightbulb',
-  <>
-    <path d="M8 16c0-3-3-3-3-7a7 7 0 0 1 14 0c0 4-3 4-3 7ZM9 20h6m-5 3h4" />
-  </>,
-)
-export const User = /* @__PURE__ */ createPlatformIcon(
-  'user',
-  <>
-    <circle cx="12" cy="7.5" r="3" />
-    <path d="M5 20v-2.5a7 5.5 0 0 1 14 0V20" />
-  </>,
-)
+export const History = /* @__PURE__ */ createPlatformIcon('history', <><path d="M3 9h6M3 3v6a9 9 0 1 1 .5 7" /><path d="M12 6v6l4 2" /></>)
+export const Timer = /* @__PURE__ */ createPlatformIcon('timer', <><circle cx="12" cy="14" r="7.5" /><path d="M9 2h6m-3 0v4.5m0 4.5v4l3 2M18 5l2 2" /></>)
+export const Star = /* @__PURE__ */ createPlatformIcon('star', <><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z" /></>)
+export const Heart = /* @__PURE__ */ createPlatformIcon('heart', <><path d="M12 6C5-2-5 10 12 21 29 10 19-2 12 6Z" /></>)
+export const ThumbsUp = /* @__PURE__ */ createPlatformIcon('thumbs-up', <><path d="M3 10h4v11H3Zm4 0 5-7c1.5-2 4 0 2 6h7l-2 12H7" /></>)
+export const ThumbsDown = /* @__PURE__ */ createPlatformIcon('thumbs-down', <><path d="M3 3h4v11H3Zm4 11 5 7c1.5 2 4 0 2-6h7L19 3H7" /></>)
+export const Lightbulb = /* @__PURE__ */ createPlatformIcon('lightbulb', <><path d="M8 16c0-3-3-3-3-7a7 7 0 0 1 14 0c0 4-3 4-3 7ZM9 20h6m-5 3h4" /></>)
+export const User = /* @__PURE__ */ createPlatformIcon('user', <><circle cx="12" cy="7.5" r="3" /><path d="M5 20v-2.5a7 5.5 0 0 1 14 0V20" /></>)
 export { User as UserRound }
-export const UserPlus = /* @__PURE__ */ createPlatformIcon(
-  'user-plus',
-  <>
-    <circle cx="9" cy="7" r="3" />
-    <path d="M3 20v-3c0-5 12-5 12 0v3M19 7v6m-3-3h6" />
-  </>,
-)
-export const Mail = /* @__PURE__ */ createPlatformIcon(
-  'mail',
-  <>
-    <rect x="3" y="5" width="18" height="14" rx="1" />
-    <path d="m3 6 9 7 9-7" />
-  </>,
-)
-export const Lock = /* @__PURE__ */ createPlatformIcon(
-  'lock',
-  <>
-    <rect x="5" y="10" width="14" height="11" rx="1" />
-    <path d="M8 10V6a4 4 0 0 1 8 0v4" />
-  </>,
-)
-export const LockKeyhole = /* @__PURE__ */ createPlatformIcon(
-  'lock-keyhole',
-  <>
-    <rect x="5" y="10" width="14" height="11" rx="1" />
-    <path d="M8 10V6a4 4 0 0 1 8 0v4M12 16v2" />
-    <circle cx="12" cy="14.5" r="1" />
-  </>,
-)
-export const KeyRound = /* @__PURE__ */ createPlatformIcon(
-  'key-round',
-  <>
-    <circle cx="8" cy="8" r="5" />
-    <path d="m11.5 11.5 9 9h2v-4h-4v-4h-3.5" />
-  </>,
-)
-export const LogIn = /* @__PURE__ */ createPlatformIcon(
-  'log-in',
-  <>
-    <path d="M12 3h9v18h-9M2 12h13m-4-4 4 4-4 4" />
-  </>,
-)
-export const LogOut = /* @__PURE__ */ createPlatformIcon(
-  'log-out',
-  <>
-    <path d="M12 3H3v18h9m-2-9h12m-4-4 4 4-4 4" />
-  </>,
-)
-export const Sun = /* @__PURE__ */ createPlatformIcon(
-  'sun',
-  <>
-    <circle cx="12" cy="12" r="4.5" />
-    <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" />
-  </>,
-)
-export const Moon = /* @__PURE__ */ createPlatformIcon(
-  'moon',
-  <>
-    <path d="M20 15a9 9 0 0 1-11-12A9 9 0 1 0 20 15Z" />
-  </>,
-)
-export const Monitor = /* @__PURE__ */ createPlatformIcon(
-  'monitor',
-  <>
-    <rect x="3" y="4" width="18" height="13" rx="1" />
-    <path d="M8 21h8m-4-4v4" />
-  </>,
-)
-export const Laptop = /* @__PURE__ */ createPlatformIcon(
-  'laptop',
-  <>
-    <path d="M5 3.5h14v13H5Zm-3 17 3-4h14l3 4Z" />
-  </>,
-)
-export const Palette = /* @__PURE__ */ createPlatformIcon(
-  'palette',
-  <>
-    <path d="M12 3a9 9 0 0 0 0 18h2c3 0 3-4 0-4h-1c-3 0-3-4 0-4h5c6 0 4-10-6-10Z" />
-    <circle cx="7" cy="9" r="1" fill="currentColor" stroke="none" />
-    <circle cx="12" cy="6" r="1" fill="currentColor" stroke="none" />
-    <circle cx="17" cy="8" r="1" fill="currentColor" stroke="none" />
-    <circle cx="6" cy="14" r="1" fill="currentColor" stroke="none" />
-  </>,
-)
-export const Home = /* @__PURE__ */ createPlatformIcon(
-  'home',
-  <>
-    <path d="m2 11 10-9 10 9M5 9v12h14V9M9 21v-8h6v8" />
-  </>,
-)
-export const Cloud = /* @__PURE__ */ createPlatformIcon(
-  'cloud',
-  <>
-    <path d="M6.5 19h11a4.5 4.5 0 0 0 .5-9 6 6 0 0 0-11.7-1.5 5.25 5.25 0 0 0 .2 10.5Z" />
-  </>,
-)
-export const ConnectionLost = /* @__PURE__ */ createPlatformIcon(
-  'connection-lost',
-  <>
-    <path d="M3 3 21 21M7 19H6a5 5 0 0 1-3-9m6-4a6.5 6.5 0 0 1 10 2 5.5 5.5 0 0 1 2 8M10 19h5" />
-  </>,
-)
-export const UploadCloud = /* @__PURE__ */ createPlatformIcon(
-  'upload-cloud',
-  <>
-    <path d="M5 18a4.5 4.5 0 0 1 1.3-8.5A6 6 0 0 1 18 10a4.5 4.5 0 0 1 1 8M12 22V12m-4 4 4-4 4 4" />
-  </>,
-)
-export const CloudCog = /* @__PURE__ */ createPlatformIcon(
-  'cloud-cog',
-  <>
-    <path d="M4 17A5 5 0 0 1 6 8a6.5 6.5 0 0 1 12.5 0A5 5 0 0 1 21 15" />
-    <circle cx="13" cy="16" r="3" />
-    <path d="M13 11v2m0 6v2m-5-5h2m6 0h2m-8.5-3.5 1 1m4 4 1 1m-6 0 1-1m4-4 1-1" />
-  </>,
-)
-export const Server = /* @__PURE__ */ createPlatformIcon(
-  'server',
-  <>
-    <rect x="3" y="3" width="18" height="7" rx="1" />
-    <rect x="3" y="14" width="18" height="7" rx="1" />
-    <circle cx="17" cy="6.5" r="1" fill="currentColor" stroke="none" />
-    <circle cx="17" cy="17.5" r="1" fill="currentColor" stroke="none" />
-    <path d="M6 6.5h5M6 17.5h5" />
-  </>,
-)
-export const Database = /* @__PURE__ */ createPlatformIcon(
-  'database',
-  <>
-    <path d="M4 6c0-4 16-4 16 0v12c0 4-16 4-16 0ZM4 6c0 4 16 4 16 0M4 12c0 4 16 4 16 0" />
-  </>,
-)
-export const HardDrive = /* @__PURE__ */ createPlatformIcon(
-  'hard-drive',
-  <>
-    <path d="m6 4-3 11v6h18v-6L18 4ZM3 15h18M6 18h5" />
-    <circle cx="17.5" cy="18" r="1" fill="currentColor" stroke="none" />
-  </>,
-)
-export const PlugZap = /* @__PURE__ */ createPlatformIcon(
-  'plug-zap',
-  <>
-    <path d="M8 2v5m8-5v5M5 7h14v4c0 9-14 9-14 0V7ZM12 18v4" />
-  </>,
-)
-export const Globe = /* @__PURE__ */ createPlatformIcon(
-  'globe',
-  <>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M3 12h18M12 3c-6 5-6 13 0 18 6-5 6-13 0-18Z" />
-  </>,
-)
-export const Languages = /* @__PURE__ */ createPlatformIcon(
-  'languages',
-  <>
-    <path d="M2 5h13M8 2v3M4 9c1 5 4 7 8 9M12 5c0 7-3 11-10 14M14 21l4-11 4 11m-6-4h4" />
-  </>,
-)
-export const Calendar = /* @__PURE__ */ createPlatformIcon(
-  'calendar',
-  <>
-    <rect x="3.5" y="5" width="17" height="16" rx="1" />
-    <path d="M3.5 10h17M8 2v6m8-6v6M8 14h3m3 0h2M8 17h3" />
-  </>,
-)
-export const CalendarClock = /* @__PURE__ */ createPlatformIcon(
-  'calendar-clock',
-  <>
-    <path d="M11 21H3.5V5h17v6M3.5 10h17M8 2v6m8-6v6" />
-    <circle cx="17" cy="17" r="5" />
-    <path d="M17 14v3h3" />
-  </>,
-)
-export const Mic = /* @__PURE__ */ createPlatformIcon(
-  'mic',
-  <>
-    <rect x="9" y="2" width="6" height="13" rx="3" />
-    <path d="M5 11v2a7 7 0 0 0 14 0v-2M12 20v3m-4 0h8" />
-  </>,
-)
-export const MicOff = /* @__PURE__ */ createPlatformIcon(
-  'mic-off',
-  <>
-    <path d="M3 3 21 21M9 9v3a3 3 0 0 0 5 2M9 5V4a3 3 0 0 1 6 0v6M5 11v2a7 7 0 0 0 11 6m3-6v-2M12 20v3m-4 0h8" />
-  </>,
-)
-export const Activity = /* @__PURE__ */ createPlatformIcon(
-  'activity',
-  <>
-    <path d="M2 13h5l3-9 4 16 3-7h5" />
-  </>,
-)
-export const BarChart = /* @__PURE__ */ createPlatformIcon(
-  'bar-chart',
-  <>
-    <path d="M3 3v18h18M7 17v-6m5 6V5m5 12V8" />
-  </>,
-)
+export const UserPlus = /* @__PURE__ */ createPlatformIcon('user-plus', <><circle cx="9" cy="7" r="3" /><path d="M3 20v-3c0-5 12-5 12 0v3M19 7v6m-3-3h6" /></>)
+export const Mail = /* @__PURE__ */ createPlatformIcon('mail', <><rect x="3" y="5" width="18" height="14" rx="1" /><path d="m3 6 9 7 9-7" /></>)
+export const Lock = /* @__PURE__ */ createPlatformIcon('lock', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M6.5 9V8a5.5 5.5 0 0 1 11 0v1h1q1.5 0 1.5 1.5V20q0 1.5-1.5 1.5H5q-1.5 0-1.5-1.5v-9.5Q3.5 9 5 9Z M8.5 9h7V8a3.5 3.5 0 0 0-7 0Z M16.2 15.5a4.2 4.2 0 1 1-8.4 0 4.2 4.2 0 1 1 8.4 0Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="12" cy="15.5" r="2.3" /></g></>, { tone: 'knowledge', style: 'swiss' })
+export const LockKeyhole = /* @__PURE__ */ createPlatformIcon('lock-keyhole', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M6.5 9V8a5.5 5.5 0 0 1 11 0v1h1q1.5 0 1.5 1.5V20q0 1.5-1.5 1.5H5q-1.5 0-1.5-1.5v-9.5Q3.5 9 5 9Z M8.5 9h7V8a3.5 3.5 0 0 0-7 0Z M15.5 14.5a3.5 3.5 0 1 0-5 3.2v1.8h3v-1.8a3.5 3.5 0 0 0 2-3.2Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="12" cy="14.5" r="1.7" /></g></>, { tone: 'knowledge', style: 'swiss' })
+export const KeyRound = /* @__PURE__ */ createPlatformIcon('key-round', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M15.5 12a6.5 6.5 0 1 1-.4-2h6.4v3H19v3h-2.5v-3h-1.1Z M12.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><path d="M10.5 11.3a1.5 1.5 0 1 0-2.4 1.2l-.6 2h3l-.6-2a1.5 1.5 0 0 0 .6-1.2Z" /></g></>, { tone: 'knowledge', style: 'swiss' })
+export const LogIn = /* @__PURE__ */ createPlatformIcon('log-in', <><path d="M12 3h9v18h-9M2 12h13m-4-4 4 4-4 4" /></>)
+export const LogOut = /* @__PURE__ */ createPlatformIcon('log-out', <><path d="M12 3H3v18h9m-2-9h12m-4-4 4 4-4 4" /></>)
+export const Sun = /* @__PURE__ */ createPlatformIcon('sun', <><circle cx="12" cy="12" r="4.5" /><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" /></>)
+export const Moon = /* @__PURE__ */ createPlatformIcon('moon', <><path d="M20 15a9 9 0 0 1-11-12A9 9 0 1 0 20 15Z" /></>)
+export const Monitor = /* @__PURE__ */ createPlatformIcon('monitor', <><rect x="3" y="4" width="18" height="13" rx="1" /><path d="M8 21h8m-4-4v4" /></>)
+export const Laptop = /* @__PURE__ */ createPlatformIcon('laptop', <><path d="M5 3.5h14v13H5Zm-3 17 3-4h14l3 4Z" /></>)
+export const Palette = /* @__PURE__ */ createPlatformIcon('palette', <><path d="M12 3a9 9 0 0 0 0 18h2c3 0 3-4 0-4h-1c-3 0-3-4 0-4h5c6 0 4-10-6-10Z" /><circle cx="7" cy="9" r="1" fill="currentColor" stroke="none" /><circle cx="12" cy="6" r="1" fill="currentColor" stroke="none" /><circle cx="17" cy="8" r="1" fill="currentColor" stroke="none" /><circle cx="6" cy="14" r="1" fill="currentColor" stroke="none" /></>)
+export const Home = /* @__PURE__ */ createPlatformIcon('home', <><path d="m2 11 10-9 10 9M5 9v12h14V9M9 21v-8h6v8" /></>)
+export const Cloud = /* @__PURE__ */ createPlatformIcon('cloud', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M7 20.5C1.2 20.5 1.2 12.5 6.5 11.5C5.5 5 13 2.5 17 7.5c-1.5 3 0 4.5 2 5.3 4 1.8 2.5 7.7-1.5 7.7Z M10.8 20.5V16H8.5l3.5-4 3.5 4h-2.3v4.5Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="19.5" cy="8.8" r="2" /></g></>, { tone: 'source', style: 'swiss' })
+export const ConnectionLost = /* @__PURE__ */ createPlatformIcon('connection-lost', <><path d="M3 3 21 21M7 19H6a5 5 0 0 1-3-9m6-4a6.5 6.5 0 0 1 10 2 5.5 5.5 0 0 1 2 8M10 19h5" /></>)
+export const UploadCloud = /* @__PURE__ */ createPlatformIcon('upload-cloud', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M7 20.5C1.2 20.5 1.2 12.5 6.5 11.5C5.5 5 13 2.5 17 7.5c-1.5 3 0 4.5 2 5.3 4 1.8 2.5 7.7-1.5 7.7Z M10.8 20.5V16H8.5l3.5-4 3.5 4h-2.3v4.5Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="19.5" cy="8.8" r="2" /></g></>, { tone: 'source', style: 'swiss' })
+export const CloudCog = /* @__PURE__ */ createPlatformIcon('cloud-cog', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M7 20.5C1.2 20.5 1.2 12.5 6.5 11.5C5.5 5 13 2.5 17 7.5c-1.5 3 0 4.5 2 5.3 4 1.8 2.5 7.7-1.5 7.7Z M15.5 13.6a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0Z M11 9h2v1.5h-2Z M11 16.7h2v1.5h-2Z M7.4 12.6h1.5v2H7.4Z M15.1 12.6h1.5v2h-1.5Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="12" cy="13.6" r="1.8" /></g></>, { tone: 'source', style: 'swiss' })
+export const Server = /* @__PURE__ */ createPlatformIcon('server', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M4 2.5h16q1.5 0 1.5 1.5v2.5Q21.5 8 20 8H4q-1.5 0-1.5-1.5V4q0-1.5 1.5-1.5Z M5 4.4h7v1.7H5Z M18.9 5.25a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z M4 9.8h16q1.5 0 1.5 1.5v2.4q0 1.5-1.5 1.5H4q-1.5 0-1.5-1.5v-2.4q0-1.5 1.5-1.5Z M5 11.6h7v1.7H5Z M18.9 12.5a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z M4 17h10.9a3.2 3.2 0 0 0 5.5 3.2l.6.3q-.4 1-1 1H4q-1.5 0-1.5-1.5v-1.5Q2.5 17 4 17Z M5 18.7h7v1.7H5Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="18.1" cy="18.9" r="1.7" /></g></>, { tone: 'knowledge', style: 'swiss' })
+export const Database = /* @__PURE__ */ createPlatformIcon('database', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M3.5 5c0-3.3 17-3.3 17 0s-17 3.3-17 0Z M3.5 8.5c3.8 2 13.2 2 17 0v3.7c-3.8 2-13.2 2-17 0Z M3.5 15c3.8 2 13.2 2 17 0v4c0 3.3-17 3.3-17 0Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="17.8" cy="18.6" r="1.5" /></g></>, { tone: 'source', style: 'swiss' })
+export const HardDrive = /* @__PURE__ */ createPlatformIcon('hard-drive', <><path d="m6 4-3 11v6h18v-6L18 4ZM3 15h18M6 18h5" /><circle cx="17.5" cy="18" r="1" fill="currentColor" stroke="none" /></>)
+export const PlugZap = /* @__PURE__ */ createPlatformIcon('plug-zap', <><path d="M8 2v5m8-5v5M5 7h14v4c0 9-14 9-14 0V7ZM12 18v4" /></>)
+export const Globe = /* @__PURE__ */ createPlatformIcon('globe', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0Z M11.1 4.8c-1.3 1.4-2 3.7-2.2 6.3h2.2Z M12.9 4.8v6.3h2.2c-.2-2.6-.9-4.9-2.2-6.3Z M7.1 11.1c.1-2.2.6-4.3 1.5-6a7.7 7.7 0 0 0-4.3 6Z M19.7 11.1a7.7 7.7 0 0 0-4.3-6c.9 1.7 1.4 3.8 1.5 6Z M4.3 12.9a7.7 7.7 0 0 0 4.3 6c-.9-1.7-1.4-3.8-1.5-6Z M11.1 19.2v-6.3H8.9c.2 2.6.9 4.9 2.2 6.3Z M12.9 19.2c1.3-1.4 2-3.7 2.2-6.3h-2.2Z M16.9 12.9c-.1 2.2-.6 4.3-1.5 6a7.7 7.7 0 0 0 4.3-6Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="19.5" cy="12" r="2" /></g></>, { tone: 'source', style: 'swiss' })
+export const Languages = /* @__PURE__ */ createPlatformIcon('languages', <><path d="M2 5h13M8 2v3M4 9c1 5 4 7 8 9M12 5c0 7-3 11-10 14M14 21l4-11 4 11m-6-4h4" /></>)
+export const Calendar = /* @__PURE__ */ createPlatformIcon('calendar', <><rect x="3.5" y="5" width="17" height="16" rx="1" /><path d="M3.5 10h17M8 2v6m8-6v6M8 14h3m3 0h2M8 17h3" /></>)
+export const CalendarClock = /* @__PURE__ */ createPlatformIcon('calendar-clock', <><path d="M11 21H3.5V5h17v6M3.5 10h17M8 2v6m8-6v6" /><circle cx="17" cy="17" r="5" /><path d="M17 14v3h3" /></>)
+export const Mic = /* @__PURE__ */ createPlatformIcon('mic', <><rect x="9" y="2" width="6" height="13" rx="3" /><path d="M5 11v2a7 7 0 0 0 14 0v-2M12 20v3m-4 0h8" /></>)
+export const MicOff = /* @__PURE__ */ createPlatformIcon('mic-off', <><path d="M3 3 21 21M9 9v3a3 3 0 0 0 5 2M9 5V4a3 3 0 0 1 6 0v6M5 11v2a7 7 0 0 0 11 6m3-6v-2M12 20v3m-4 0h8" /></>)
+export const ExternalBridge = /* @__PURE__ */ createPlatformIcon('external-bridge', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M8 7h8q1 0 1 1v8q0 1-1 1H8q-1 0-1-1V8q0-1 1-1Z M15.3 12a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 1 1 6.6 0Z" fillRule="evenodd" /><path d="M4.3 5.2H6v2.3h2v1.8H4.3Z M18 5.2h1.7v4.1H16V7.5h2Z M4.3 14.7H8v1.8H6v2.3H4.3Z M16 14.7h3.7v4.1H18v-2.3h-2Z" /><circle cx="4.3" cy="4.3" r="1.8" /><circle cx="19.7" cy="4.3" r="1.8" /><circle cx="4.3" cy="19.7" r="1.8" /><circle cx="19.7" cy="19.7" r="1.8" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="1.8" /></g></>, { tone: 'knowledge', style: 'swiss' })
+export const Activity = /* @__PURE__ */ createPlatformIcon('activity', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M4 4.5h12.4a3.5 3.5 0 0 0 5.1 3.1v8.2q0 1.7-1.7 1.7H4q-1.5 0-1.5-1.5V6q0-1.5 1.5-1.5Z M5 10.8h2.1l1.5-3.2 3.3 6 1.7-4.4 2.1 2.6H19v1.8h-4.2l-.7-.9-1.9 5-3.5-6.3-.6 1.2H5Z M8 19.3h8v2.2H8Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="19.6" cy="4.4" r="1.9" /></g></>, { tone: 'knowledge', style: 'swiss' })
+export const BarChart = /* @__PURE__ */ createPlatformIcon('bar-chart', <><g data-icon-body="true" fill="currentColor" stroke="none"><rect x="2.5" y="19.5" width="19" height="2" rx="0" /><rect x="3.5" y="13" width="4.2" height="4.7" rx="0" /><rect x="9.9" y="8.5" width="4.2" height="9.2" rx="0" /><rect x="16.3" y="6.3" width="4.2" height="11.4" rx="0" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="16.3" y="2.5" width="4.2" height="2" rx="0" /></g></>, { tone: 'source', style: 'swiss' })
 export { BarChart as BarChart3 }
-export const LineChart = /* @__PURE__ */ createPlatformIcon(
-  'line-chart',
-  <>
-    <path d="M3 3v18h18M6 15l5-6 4 3 6-7" />
-  </>,
-)
+export const LineChart = /* @__PURE__ */ createPlatformIcon('line-chart', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M2.5 3.5h1.8v16.2h17.2v1.8h-19Z M6.1 16.4c5.6-.7 7.4-3 11.4-9.4l1.5 1c-3.8 6.7-6.7 9.3-12.9 10.4Z M6.1 19.7v-.1c6.8-1.1 10.8-5.1 13.6-10.5l1.8.4v10.2Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="19.3" cy="4.7" r="2.2" /></g></>, { tone: 'knowledge', style: 'swiss' })
 export { LineChart as ChartLine }
-export const TrendingUp = /* @__PURE__ */ createPlatformIcon(
-  'trending-up',
-  <>
-    <path d="m3 18 7-8 4 4 7-10m-7 0h7v7" />
-  </>,
-)
-export const Gauge = /* @__PURE__ */ createPlatformIcon(
-  'gauge',
-  <>
-    <path d="M5 20a10 10 0 1 1 14 0ZM12 13l5-6M4 14h2M6 6l2 2m4-6v3m6 9h2" />
-    <circle cx="12" cy="14" r="1.5" />
-  </>,
-)
-export const Table2 = /* @__PURE__ */ createPlatformIcon(
-  'table2',
-  <>
-    <rect x="3" y="3.5" width="18" height="17" rx="1" />
-    <path d="M3 9h18m-18 6h18M10 9v11.5" />
-  </>,
-)
-export const TableProperties = /* @__PURE__ */ createPlatformIcon(
-  'table-properties',
-  <>
-    <rect x="3" y="3.5" width="18" height="17" rx="1" />
-    <path d="M9 3.5v17M3 9h18M3 15h18M12 6h6m-6 6h6m-6 6h6" />
-  </>,
-)
-export const GitBranch = /* @__PURE__ */ createPlatformIcon(
-  'git-branch',
-  <>
-    <circle cx="6" cy="4.5" r="2.5" />
-    <circle cx="6" cy="19.5" r="2.5" />
-    <circle cx="18" cy="5" r="2.5" />
-    <path d="M6 7v10m0-5h6c4 0 6-1 6-4.5" />
-  </>,
-)
-export const GitCompare = /* @__PURE__ */ createPlatformIcon(
-  'git-compare',
-  <>
-    <path d="M5 7v14M19 17V3M3 19l2 2 2-2M17 5l2-2 2 2M9 6h4M11 4l2 2-2 2M15 18h-4m2-2-2 2 2 2" />
-    <circle cx="5" cy="4" r="2" />
-    <circle cx="19" cy="20" r="2" />
-  </>,
-)
+export const TrendingUp = /* @__PURE__ */ createPlatformIcon('trending-up', <><path d="m3 18 7-8 4 4 7-10m-7 0h7v7" /></>)
+export const Gauge = /* @__PURE__ */ createPlatformIcon('gauge', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M2.5 17v-3a9.5 9.5 0 0 1 2.18-6.05l2.3 1.95A6.5 6.5 0 0 0 5.5 14v3Z M6.02 6.62a9.5 9.5 0 0 1 5.08-2.08v3.02a6.5 6.5 0 0 0-3.18 1.3Z M12.9 4.54a9.5 9.5 0 0 1 5.08 2.08l-1.9 2.24a6.5 6.5 0 0 0-3.18-1.3Z M19.32 7.95A9.5 9.5 0 0 1 21.5 14v3h-3v-3a6.5 6.5 0 0 0-1.48-4.1Z M14.4 12.9l4.1-4.2-2.2 5.5Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="12" cy="16.8" r="2.5" /></g></>, { tone: 'source', style: 'swiss' })
+export const Table2 = /* @__PURE__ */ createPlatformIcon('table2', <><g data-icon-body="true" fill="currentColor" stroke="none"><rect x="2.5" y="3.5" width="19" height="4" rx="1.25" /><rect x="2.5" y="9.3" width="6.5" height="4.2" rx="0" /><rect x="2.5" y="15.3" width="6.5" height="5.2" rx="0" /><rect x="10.8" y="9.3" width="10.7" height="4.2" rx="0" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><rect x="10.8" y="15.3" width="10.7" height="5.2" rx="0" /></g></>, { tone: 'source', style: 'swiss' })
+export const TableProperties = /* @__PURE__ */ createPlatformIcon('table-properties', <><rect x="3" y="3.5" width="18" height="17" rx="1" /><path d="M9 3.5v17M3 9h18M3 15h18M12 6h6m-6 6h6m-6 6h6" /></>)
+export const GitBranch = /* @__PURE__ */ createPlatformIcon('git-branch', <><g data-icon-body="true" fill="currentColor" stroke="none"><rect x="2.5" y="9" width="5" height="6" rx="1" /><path d="M9.3 11.1h1.2l4-4.4q1.4-1.5 3.1-1.5h.9v1.8h-.9q-.9 0-1.7.9L12.2 12l3.7 4.1q.8.9 1.7.9h.9v1.8h-.9q-1.7 0-3.1-1.5l-4-4.4H9.3Z" /><circle cx="19" cy="18.2" r="2.5" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="19" cy="5" r="2.5" /></g></>, { tone: 'source', style: 'swiss' })
+export const GitCompare = /* @__PURE__ */ createPlatformIcon('git-compare', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M4 5h6.9v14H4q-1.5 0-1.5-1.5v-11Q2.5 5 4 5Z M13.1 5h3.8a3.4 3.4 0 0 0 4.6 4.6v7.9q0 1.5-1.5 1.5h-6.9Z M4.2 9.8h2.5V8.2l3.2 3-3.2 3v-1.6H4.2Z M19.8 14.2h-2.5v1.6l-3.2-3 3.2-3v1.6h2.5Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="19.6" cy="5.8" r="1.9" /></g></>, { tone: 'knowledge', style: 'swiss' })
 export { GitCompare as GitCompareArrows }
-export const GitCommitHorizontal = /* @__PURE__ */ createPlatformIcon(
-  'git-commit-horizontal',
-  <>
-    <circle cx="12" cy="12" r="4" />
-    <path d="M2 12h6m8 0h6" />
-  </>,
-)
-export const GitCommitVertical = /* @__PURE__ */ createPlatformIcon(
-  'git-commit-vertical',
-  <>
-    <circle cx="12" cy="12" r="4" />
-    <path d="M12 2v6m0 8v6" />
-  </>,
-)
-export const Route = /* @__PURE__ */ createPlatformIcon(
-  'route',
-  <>
-    <circle cx="5" cy="5" r="2" />
-    <circle cx="19" cy="19" r="2" />
-    <path d="M7 5h10a4 4 0 0 1 0 8H7a3 3 0 0 0 0 6h10" />
-  </>,
-)
-export const Workflow = /* @__PURE__ */ createPlatformIcon(
-  'workflow',
-  <>
-    <rect x="3" y="3" width="6" height="6" rx="1" />
-    <rect x="15" y="15" width="6" height="6" rx="1" />
-    <path d="M9 6h9v9M3 15h6v6H3Zm6 3h6M6 9v6" />
-  </>,
-)
-export const Braces = /* @__PURE__ */ createPlatformIcon(
-  'braces',
-  <>
-    <path d="M8 3H6v7l-3 2 3 2v7h2m8-18h2v7l3 2-3 2v7h-2" />
-  </>,
-)
-export const Code = /* @__PURE__ */ createPlatformIcon(
-  'code',
-  <>
-    <path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18" />
-  </>,
-)
+export const GitCommitHorizontal = /* @__PURE__ */ createPlatformIcon('git-commit-horizontal', <><circle cx="12" cy="12" r="4" /><path d="M2 12h6m8 0h6" /></>)
+export const GitCommitVertical = /* @__PURE__ */ createPlatformIcon('git-commit-vertical', <><circle cx="12" cy="12" r="4" /><path d="M12 2v6m0 8v6" /></>)
+export const Route = /* @__PURE__ */ createPlatformIcon('route', <><g data-icon-body="true" fill="currentColor" stroke="none"><circle cx="5" cy="4.8" r="2.3" /><path d="M9.1 3.3h6.9a5.5 5.5 0 0 1 0 11H7.7a2 2 0 0 0 0 4h6.6v3H7.7a5 5 0 0 1 0-10h8.3a2.5 2.5 0 0 0 0-5H9.1Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="19" cy="19" r="2.5" /></g></>, { tone: 'knowledge', style: 'swiss' })
+export const Workflow = /* @__PURE__ */ createPlatformIcon('workflow', <><g data-icon-body="true" fill="currentColor" stroke="none"><rect x="2.5" y="3.5" width="5.5" height="5.5" rx="1" /><path d="M9.8 5.4h2.6v1.8H9.8Z M16.3 3.5l4 4-4 4-4-4Z M15.4 13.3h1.8v4.8h.5v1.8h-2.3Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="19" cy="19" r="2.5" /></g></>, { tone: 'knowledge', style: 'swiss' })
+export const Braces = /* @__PURE__ */ createPlatformIcon('braces', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M6 4h12q3.5 0 3.5 3.5v9q0 3.5-3.5 3.5H6q-3.5 0-3.5-3.5v-9Q2.5 4 6 4Z M9.3 7h-1q-1.8 0-1.8 2v1.2q0 1-1.3 1v1.6q1.3 0 1.3 1V15q0 2 1.8 2h1v-1.7h-.5q-.6 0-.6-.7v-.9q0-1.1-1-1.7 1-.6 1-1.7v-.9q0-.7.6-.7h.5Z M14.7 7h1q1.8 0 1.8 2v1.2q0 1 1.3 1v1.6q-1.3 0-1.3 1V15q0 2-1.8 2h-1v-1.7h.5q.6 0 .6-.7v-.9q0-1.1 1-1.7-1-.6-1-1.7v-.9q0-.7-.6-.7h-.5Z M14.8 12a2.8 2.8 0 1 1-5.6 0 2.8 2.8 0 1 1 5.6 0Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="1.3" /></g></>, { tone: 'source', style: 'swiss' })
+export const Code = /* @__PURE__ */ createPlatformIcon('code', <><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18" /></>)
 export { Code as Code2 }
-export const Hash = /* @__PURE__ */ createPlatformIcon(
-  'hash',
-  <>
-    <path d="M9 3 6 21M18 3l-3 18M3 8h18M2 16h18" />
-  </>,
-)
-export const Sigma = /* @__PURE__ */ createPlatformIcon(
-  'sigma',
-  <>
-    <path d="M20 4H5l8 8-8 8h15" />
-  </>,
-)
-export const List = /* @__PURE__ */ createPlatformIcon(
-  'list',
-  <>
-    <path d="M8 5h13M8 12h13M8 19h13" />
-    <circle cx="3" cy="5" r="1" fill="currentColor" stroke="none" />
-    <circle cx="3" cy="12" r="1" fill="currentColor" stroke="none" />
-    <circle cx="3" cy="19" r="1" fill="currentColor" stroke="none" />
-  </>,
-)
+export const Hash = /* @__PURE__ */ createPlatformIcon('hash', <><path d="M9 3 6 21M18 3l-3 18M3 8h18M2 16h18" /></>)
+export const Sigma = /* @__PURE__ */ createPlatformIcon('sigma', <><path d="M20 4H5l8 8-8 8h15" /></>)
+export const List = /* @__PURE__ */ createPlatformIcon('list', <><path d="M8 5h13M8 12h13M8 19h13" /><circle cx="3" cy="5" r="1" fill="currentColor" stroke="none" /><circle cx="3" cy="12" r="1" fill="currentColor" stroke="none" /><circle cx="3" cy="19" r="1" fill="currentColor" stroke="none" /></>)
 export { List as ListIcon }
-export const ListChecks = /* @__PURE__ */ createPlatformIcon(
-  'list-checks',
-  <>
-    <path d="m2 5 2 2 3-4m-5 9 2 2 3-4m-5 9 2 2 3-4M11 5h10M11 12h10M11 19h10" />
-  </>,
-)
-export const ClipboardList = /* @__PURE__ */ createPlatformIcon(
-  'clipboard-list',
-  <>
-    <path d="M8 4H4v17h16V4h-4" />
-    <rect x="8" y="2" width="8" height="4" rx="0.5" />
-    <path d="M9 10h7M9 14h7M9 18h7" />
-  </>,
-)
-export const ScanLine = /* @__PURE__ */ createPlatformIcon(
-  'scan-line',
-  <>
-    <path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M1 12h22" />
-  </>,
-)
+export const ListChecks = /* @__PURE__ */ createPlatformIcon('list-checks', <><path d="m2 5 2 2 3-4m-5 9 2 2 3-4m-5 9 2 2 3-4M11 5h10M11 12h10M11 19h10" /></>)
+export const ClipboardList = /* @__PURE__ */ createPlatformIcon('clipboard-list', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M5.5 4.3h2v2.5h9V4.3h2Q20 4.3 20 6v14q0 1.5-1.5 1.5h-13Q4 21.5 4 20V6q0-1.7 1.5-1.7Z M6.5 9h2v2h-2Z M10.3 9h7.2v2h-7.2Z M6.5 12.8h2v2h-2Z M10.3 12.8h7.2v2h-7.2Z M6.5 16.6h2v2h-2Z M10.3 16.6h7.2v2h-7.2Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><path d="M9.3 4.2h1a1.7 1.7 0 0 1 3.4 0h1v.7H9.3Z" /></g></>, { tone: 'source', style: 'swiss' })
+export const ScanLine = /* @__PURE__ */ createPlatformIcon('scan-line', <><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M1 12h22" /></>)
 export { ScanLine as Scan }
-export const ScanText = /* @__PURE__ */ createPlatformIcon(
-  'scan-text',
-  <>
-    <path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M8 8h8m-8 4h8m-8 4h5" />
-  </>,
-)
-export const AlignLeft = /* @__PURE__ */ createPlatformIcon(
-  'align-left',
-  <>
-    <path d="M3 4h18M3 9h12M3 14h18M3 19h12" />
-  </>,
-)
-export const AlignJustify = /* @__PURE__ */ createPlatformIcon(
-  'align-justify',
-  <>
-    <path d="M3 4h18M3 9h18M3 14h18M3 19h18" />
-  </>,
-)
-export const Type = /* @__PURE__ */ createPlatformIcon(
-  'type',
-  <>
-    <path d="M3 7V3h18v4M12 3v18m-4 0h8" />
-  </>,
-)
-export const Heading1 = /* @__PURE__ */ createPlatformIcon(
-  'heading1',
-  <>
-    <path d="M3 4v16M13 4v16M3 12h10m4-4 3-2v14" />
-  </>,
-)
-export const Link = /* @__PURE__ */ createPlatformIcon(
-  'link',
-  <>
-    <path d="m8 14-3 3a4 4 0 0 1-2-7l5-5a4 4 0 0 1 6 1m-4 4 4-4m0 4 3-3a4 4 0 0 1 2 7l-5 5a4 4 0 0 1-6-1" />
-  </>,
-)
+export const ScanText = /* @__PURE__ */ createPlatformIcon('scan-text', <><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M8 8h8m-8 4h8m-8 4h5" /></>)
+export const AlignLeft = /* @__PURE__ */ createPlatformIcon('align-left', <><path d="M3 4h18M3 9h12M3 14h18M3 19h12" /></>)
+export const AlignJustify = /* @__PURE__ */ createPlatformIcon('align-justify', <><path d="M3 4h18M3 9h18M3 14h18M3 19h18" /></>)
+export const Type = /* @__PURE__ */ createPlatformIcon('type', <><path d="M3 7V3h18v4M12 3v18m-4 0h8" /></>)
+export const Heading1 = /* @__PURE__ */ createPlatformIcon('heading1', <><path d="M3 4v16M13 4v16M3 12h10m4-4 3-2v14" /></>)
+export const Link = /* @__PURE__ */ createPlatformIcon('link', <><g data-icon-body="true" fill="currentColor" stroke="none"><g transform="translate(0.12 0.12) scale(0.99)"><path d="M10 3.8a4.5 4.5 0 0 1 6.4 0l3.8 3.8a4.5 4.5 0 0 1 0 6.4l-1.9 1.9-2.1-2.1 1.9-1.9a1.5 1.5 0 0 0 0-2.2L14.3 6a1.5 1.5 0 0 0-2.2 0l-1.9 1.9-2.1-2.1Z M5.7 8.1l2.1 2.1-1.9 1.9a1.5 1.5 0 0 0 0 2.2l3.8 3.8a1.5 1.5 0 0 0 2.2 0l1.9-1.9 2.1 2.1-1.9 1.9a4.5 4.5 0 0 1-6.4 0L3.8 16.4a4.5 4.5 0 0 1 0-6.4Z" fillRule="evenodd" /></g></g><g data-icon-accent="true" fill="currentColor" stroke="none"><path d="m8.2 13.7 5.5-5.5 2.1 2.1-5.5 5.5Z" transform="translate(0.12 0.12) scale(0.99)" /></g></>, { tone: 'knowledge', style: 'swiss' })
 export { Link as Link2 }
-export const Quote = /* @__PURE__ */ createPlatformIcon(
-  'quote',
-  <>
-    <path d="M4 5h6v8H7c0 3-1 5-4 6m11-14h6v8h-3c0 3-1 5-4 6" />
-  </>,
-)
-export const Box = /* @__PURE__ */ createPlatformIcon(
-  'box',
-  <>
-    <path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10v10M3 7l9 5 9-5M7.5 4.5l9 5V14" />
-  </>,
-)
-export const Blocks = /* @__PURE__ */ createPlatformIcon(
-  'blocks',
-  <>
-    <rect x="3" y="3" width="7" height="7" rx="1" />
-    <rect x="3" y="14" width="7" height="7" rx="1" />
-    <rect x="14" y="14" width="7" height="7" rx="1" />
-    <path d="m17.5 2 4 4-4 4-4-4Z" />
-  </>,
-)
-export const Shapes = /* @__PURE__ */ createPlatformIcon(
-  'shapes',
-  <>
-    <path d="m7 3 4 7H3Z" />
-    <rect x="3" y="15" width="7" height="7" rx="1" />
-    <circle cx="17" cy="6.5" r="3.5" />
-    <circle cx="17" cy="18.5" r="3.5" />
-  </>,
-)
-export const Target = /* @__PURE__ */ createPlatformIcon(
-  'target',
-  <>
-    <circle cx="12" cy="12" r="9" />
-    <circle cx="12" cy="12" r="5" />
-    <circle cx="12" cy="12" r="1" />
-  </>,
-)
-export const Radar = /* @__PURE__ */ createPlatformIcon(
-  'radar',
-  <>
-    <circle cx="12" cy="12" r="9" />
-    <circle cx="12" cy="12" r="5" />
-    <path d="M12 12 19 5M12 3v2M3 12h2m14 0h2M12 19v2" />
-    <circle cx="8" cy="8" r="1" fill="currentColor" stroke="none" />
-  </>,
-)
-export const Compass = /* @__PURE__ */ createPlatformIcon(
-  'compass',
-  <>
-    <circle cx="12" cy="12" r="9" />
-    <path d="m16 8-2.5 5.5L8 16l2.5-5.5Z" />
-  </>,
-)
-export const FlaskConical = /* @__PURE__ */ createPlatformIcon(
-  'flask-conical',
-  <>
-    <path d="M8 2h8m-6 0v7L3 21h18L14 9V2M6 16h12" />
-  </>,
-)
+export const Quote = /* @__PURE__ */ createPlatformIcon('quote', <><path d="M4 5h6v8H7c0 3-1 5-4 6m11-14h6v8h-3c0 3-1 5-4 6" /></>)
+export const Box = /* @__PURE__ */ createPlatformIcon('box', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M2.5 8.5l8.6 4.8v8.2l-8.6-4.8Z M12.9 13.3l8.6-4.8v8.2l-8.6 4.8Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><path d="M3.1 6.6 12 2.5l8.9 4.1L12 11.5Z" /></g></>, { tone: 'knowledge', style: 'swiss' })
+export const Blocks = /* @__PURE__ */ createPlatformIcon('blocks', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="m2.5 10 4.2-2.4v3.1l3.8 2.2v4.6l-8-4.6Z M2.5 14.7l8 4.6 2.7-1.6 5.5 3.2-5.5.6L2.5 15.3Z M12.3 12.9l4.4-2.5 4.8 2.8v6.1l-2.7 1.6-6.5-3.8Z" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><path d="m8.5 5.3 6.6-2.8 6.4 3.7-6.7 3.9v3.2l-3.1-1.8V8.4L8.5 6.6Z" /></g></>, { tone: 'source', style: 'swiss' })
+export const Shapes = /* @__PURE__ */ createPlatformIcon('shapes', <><path d="m7 3 4 7H3Z" /><rect x="3" y="15" width="7" height="7" rx="1" /><circle cx="17" cy="6.5" r="3.5" /><circle cx="17" cy="18.5" r="3.5" /></>)
+export const Target = /* @__PURE__ */ createPlatformIcon('target', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0Z M19.5 12a7.5 7.5 0 1 0-15 0 7.5 7.5 0 1 0 15 0Z M17.7 12a5.7 5.7 0 1 1-11.4 0 5.7 5.7 0 1 1 11.4 0Z M15.7 12a3.7 3.7 0 1 0-7.4 0 3.7 3.7 0 1 0 7.4 0Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="2.2" /></g></>, { tone: 'knowledge', style: 'swiss' })
+export const Radar = /* @__PURE__ */ createPlatformIcon('radar', <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><path d="M12 12 19 5M12 3v2M3 12h2m14 0h2M12 19v2" /><circle cx="8" cy="8" r="1" fill="currentColor" stroke="none" /></>)
+export const Compass = /* @__PURE__ */ createPlatformIcon('compass', <><circle cx="12" cy="12" r="9" /><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z" /></>)
+export const FlaskConical = /* @__PURE__ */ createPlatformIcon('flask-conical', <><g data-icon-body="true" fill="currentColor" stroke="none"><path d="M8 2.5h8v2h-1v4l6.1 10.4q1 2.6-1.5 2.6H4.4q-2.5 0-1.5-2.6L9 8.5v-4H8Z M7.5 13.6q2-1.6 4.5 0 2.5 1.6 4.5 0l1 1.7q-2.7 1.7-5.5 0-2.8-1.7-5.5 0Z M9 18.7a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z M19.2 18.3a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z" fillRule="evenodd" /></g><g data-icon-accent="true" fill="currentColor" stroke="none"><circle cx="16.2" cy="18.3" r="1.5" /></g></>, { tone: 'source', style: 'swiss' })
 export { FlaskConical as TestTube2 }
-export const Scale = /* @__PURE__ */ createPlatformIcon(
-  'scale',
-  <>
-    <path d="M12 2v20m-4 0h8M3 6h18M6 6l-4 9h8L6 6Zm12 0-4 9h8l-4-9Z" />
-  </>,
-)
-export const Trophy = /* @__PURE__ */ createPlatformIcon(
-  'trophy',
-  <>
-    <path d="M7 3h10v7a5 5 0 0 1-10 0ZM7 5H3v3c0 3 2 4 4 4m10-7h4v3c0 3-2 4-4 4m-5 3v6m-4 0h8" />
-  </>,
-)
-export const PackageCheck = /* @__PURE__ */ createPlatformIcon(
-  'package-check',
-  <>
-    <path d="m12 2 9 5v6M12 22l-9-5V7l9-5ZM12 12v10M3 7l9 5 9-5m-7 11 3 3 5-6" />
-  </>,
-)
-export const Wrench = /* @__PURE__ */ createPlatformIcon(
-  'wrench',
-  <>
-    <path d="M20 3a6 6 0 0 0-8 8l-9 9 2 2 9-9a6 6 0 0 0 8-8l-5 4-2-2 5-4Z" />
-  </>,
-)
-export const Brain = /* @__PURE__ */ createPlatformIcon(
-  'brain',
-  <>
-    <path d="M12 5C7 0 2 5 5 10c-6 4-1 11 4 9 1 4 3 3 3 1V5Zm0 0c5-5 10 0 7 5 6 4 1 11-4 9-1 4-3 3-3 1M5 10l3 2m11-2-3 2M9 5v3m6-3v3" />
-  </>,
-)
-export const Bug = /* @__PURE__ */ createPlatformIcon(
-  'bug',
-  <>
-    <rect x="7" y="7" width="10" height="14" rx="5" />
-    <path d="M9 7V4h6v3M3 6l4 4M3 14h4m-4 8 4-4M21 6l-4 4m4 4h-4m4 8-4-4M12 10v8" />
-  </>,
-)
-export const Fingerprint = /* @__PURE__ */ createPlatformIcon(
-  'fingerprint',
-  <>
-    <path d="M3 10a9 9 0 0 1 18 0m-15 2v2c0 4-1 6-2 7M6 9a6 6 0 0 1 12 1v4c0 4-1 6-2 8M9 11v4c0 3-1 5-2 7m2-14a3 3 0 0 1 6 3v4c0 3-1 5-2 7M12 11v6m9-3c0 3-1 5-2 7" />
-  </>,
-)
+export const Scale = /* @__PURE__ */ createPlatformIcon('scale', <><path d="M12 2v20m-4 0h8M3 6h18M6 6l-4 9h8L6 6Zm12 0-4 9h8l-4-9Z" /></>)
+export const Trophy = /* @__PURE__ */ createPlatformIcon('trophy', <><path d="M7 3h10v7a5 5 0 0 1-10 0ZM7 5H3v3c0 3 2 4 4 4m10-7h4v3c0 3-2 4-4 4m-5 3v6m-4 0h8" /></>)
+export const PackageCheck = /* @__PURE__ */ createPlatformIcon('package-check', <><path d="m12 2 9 5v6M12 22l-9-5V7l9-5ZM12 12v10M3 7l9 5 9-5m-7 11 3 3 5-6" /></>)
+export const Wrench = /* @__PURE__ */ createPlatformIcon('wrench', <><path d="M20 3a6 6 0 0 0-8 8l-9 9 2 2 9-9a6 6 0 0 0 8-8l-5 4-2-2 5-4Z" /></>)
+export const Brain = /* @__PURE__ */ createPlatformIcon('brain', <><path d="M12 5C7 0 2 5 5 10c-6 4-1 11 4 9 1 4 3 3 3 1V5Zm0 0c5-5 10 0 7 5 6 4 1 11-4 9-1 4-3 3-3 1M5 10l3 2m11-2-3 2M9 5v3m6-3v3" /></>)
+export const Bug = /* @__PURE__ */ createPlatformIcon('bug', <><rect x="7" y="7" width="10" height="14" rx="5" /><path d="M9 7V4h6v3M3 6l4 4M3 14h4m-4 8 4-4M21 6l-4 4m4 4h-4m4 8-4-4M12 10v8" /></>)
+export const Fingerprint = /* @__PURE__ */ createPlatformIcon('fingerprint', <><path d="M3 10a9 9 0 0 1 18 0m-15 2v2c0 4-1 6-2 7M6 9a6 6 0 0 1 12 1v4c0 4-1 6-2 8M9 11v4c0 3-1 5-2 7m2-14a3 3 0 0 1 6 3v4c0 3-1 5-2 7M12 11v6m9-3c0 3-1 5-2 7" /></>)

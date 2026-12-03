@@ -14,7 +14,7 @@ export type PlatformIcon = ReturnType<typeof createPlatformIcon>
 export function createPlatformIcon(
   name: string,
   geometry: React.ReactNode,
-  colored?: { tone: string; fill: React.ReactNode },
+  colored?: { tone: string; fill?: React.ReactNode; style?: 'swiss' },
 ) {
   const Icon = forwardRef<SVGSVGElement, PlatformIconProps>(function PlatformGlyph(
     {
@@ -53,12 +53,13 @@ export function createPlatformIcon(
         role={hasAccessibleName ? 'img' : undefined}
         aria-hidden={hasAccessibleName ? undefined : true}
         data-platform-icon={name}
-        data-icon-appearance={coloredIcon === undefined ? undefined : 'color'}
-        data-icon-tone={coloredIcon?.tone}
+        data-icon-style={colored?.style}
+        data-icon-appearance={colored?.style === 'swiss' ? appearance : coloredIcon === undefined ? undefined : 'color'}
+        data-icon-tone={colored?.style === 'swiss' ? colored.tone : coloredIcon?.tone}
         className={cn('shrink-0', className)}
         {...props}
       >
-        {coloredIcon !== undefined && (
+        {coloredIcon?.fill !== undefined && (
           <g data-icon-fill="true" opacity="0.12" stroke="none">
             {coloredIcon.fill}
           </g>
