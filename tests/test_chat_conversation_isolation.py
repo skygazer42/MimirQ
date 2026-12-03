@@ -1,3 +1,5 @@
+from copy import copy
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
@@ -38,8 +40,18 @@ def _matches(row: object, expr) -> bool:  # noqa: ANN001
         return True
     if operator == "eq":
         return getattr(row, key, None) == _criterion_value(expr)
+    if operator == "ne":
+        value = getattr(row, key, None)
+        return value is not None and value != _criterion_value(expr)
+    if operator == "in_op":
+        return getattr(row, key, None) in _criterion_value(expr)
+    if operator == "not_in_op":
+        value = getattr(row, key, None)
+        return value is not None and value not in _criterion_value(expr)
     if operator == "is_":
         return getattr(row, key, None) is None
+    if operator == "is_not":
+        return getattr(row, key, None) is not None
     return True
 
 
@@ -49,21 +61,36 @@ class _FakeQuery:
         self._filters = []
         self._offset = 0
         self._limit: int | None = None
+        self._entities = ()
+        self._distinct = False
 
     def filter(self, *criteria):  # noqa: ANN001
-        self._filters.extend(criteria)
-        return self
+        query = copy(self)
+        query._filters = [*self._filters, *criteria]
+        return query
+
+    def with_entities(self, *entities):  # noqa: ANN001
+        query = copy(self)
+        query._entities = entities
+        return query
+
+    def distinct(self):
+        query = copy(self)
+        query._distinct = True
+        return query
 
     def order_by(self, *_args, **_kwargs):  # noqa: ANN001
         return self
 
     def offset(self, value: int):
-        self._offset = int(value)
-        return self
+        query = copy(self)
+        query._offset = int(value)
+        return query
 
     def limit(self, value: int):
-        self._limit = int(value)
-        return self
+        query = copy(self)
+        query._limit = int(value)
+        return query
 
     def join(self, *_args, **_kwargs):  # noqa: ANN001
         return self
@@ -95,6 +122,10 @@ class _FakeQuery:
 
     def all(self) -> list[object]:
         rows = self._filtered()
+        if self._entities:
+            rows = [tuple(getattr(row, entity.key) for entity in self._entities) for row in rows]
+        if self._distinct:
+            rows = list(dict.fromkeys(rows))
         if self._offset:
             rows = rows[self._offset :]
         if self._limit is not None:
@@ -651,6 +682,97 @@ def test_list_conversations_keeps_unmigrated_legacy_row_fail_closed(
     assert response["total"] == 0
     assert response["items"] == []
     assert legacy.owner_account_id is None
+
+
+def test_list_conversations_only_materializes_the_requested_page(monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.api.v1.conversations.history as conversations_api
+
+    tenant_id = uuid4()
+    rows = [
+        Conversation(
+            id=uuid4(), tenant_id=tenant_id, owner_account_id="acct-1", document_ids=[], message_count=0,
+            created_at=datetime(2026, 1, 1, tzinfo=UTC),
+        )
+        for _ in range(501)
+    ]
+    monkeypatch.setattr(conversations_api.dataset_service, "ensure_member", lambda *_a, **_k: None)
+    loaded = []
+    query_all = _FakeQuery.all
+
+    def record_all(query):  # noqa: ANN001
+        result = query_all(query)
+        loaded.extend(row for row in result if isinstance(row, Conversation))
+        return result
+
+    monkeypatch.setattr(_FakeQuery, "all", record_all)
+    response = conversations_api.list_conversations(
+        skip=20, limit=20, tenant_id=tenant_id, account_id="acct-1", db=_FakeDB(conversations=rows)
+    )
+
+    assert response["total"] == 501
+    assert response["has_more"] is True
+    assert response["next_skip"] == 40
+    assert [item["id"] for item in response["items"]] == [row.id for row in rows[20:40]]
+    assert len(loaded) == 20
+
+
+def test_list_conversations_document_acl_and_missing_scope_pagination(monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.api.v1.conversations.history as conversations_api
+
+    tenant_id = uuid4()
+    allowed_id, denied_id, missing_id = uuid4(), uuid4(), uuid4()
+    scopes = [[denied_id], [missing_id], [missing_id, denied_id], [allowed_id, denied_id], [], None]
+    rows = [
+        Conversation(
+            id=uuid4(), tenant_id=tenant_id, owner_account_id="acct-1", document_ids=scope, message_count=0,
+            created_at=datetime(2026, 1, 1, tzinfo=UTC),
+        )
+        for scope in scopes
+    ]
+    rows.append(Conversation(id=uuid4(), tenant_id=uuid4(), owner_account_id="acct-1", document_ids=[]))
+    monkeypatch.setattr(conversations_api.dataset_service, "ensure_member", lambda *_a, **_k: None)
+    monkeypatch.setattr(
+        conversations_api, "get_allowed_document_id_sets", lambda *_a, **_k: ({allowed_id}, {missing_id})
+    )
+    db = _FakeDB(conversations=rows)
+    first = conversations_api.list_conversations(limit=2, tenant_id=tenant_id, account_id="acct-1", db=db)
+    second = conversations_api.list_conversations(skip=2, limit=2, tenant_id=tenant_id, account_id="acct-1", db=db)
+    past_end = conversations_api.list_conversations(skip=10, tenant_id=tenant_id, account_id="acct-1", db=db)
+
+    assert first["total"] == second["total"] == past_end["total"] == 4
+    assert [item["id"] for item in first["items"]] == [rows[1].id, rows[3].id]
+    assert first["next_skip"] == 2
+    assert [item["id"] for item in second["items"]] == [rows[4].id, rows[5].id]
+    assert second["has_more"] is False
+    assert past_end["items"] == []
+
+
+@pytest.mark.parametrize("status_code", [403, 404, 500])
+def test_list_conversations_dataset_failures(monkeypatch: pytest.MonkeyPatch, status_code: int) -> None:
+    import app.api.v1.conversations.history as conversations_api
+
+    tenant_id = uuid4()
+    dataset_id = uuid4()
+    rows = [
+        Conversation(id=uuid4(), tenant_id=tenant_id, owner_account_id="acct-1", dataset_id=dataset_id, document_ids=[]),
+        Conversation(id=uuid4(), tenant_id=tenant_id, owner_account_id="acct-1", document_ids=[]),
+    ]
+    monkeypatch.setattr(conversations_api.dataset_service, "ensure_member", lambda *_a, **_k: None)
+
+    def deny(*_a, **_k):  # noqa: ANN001
+        raise HTTPException(status_code=status_code, detail="dataset unavailable")
+
+    monkeypatch.setattr(conversations_api.dataset_service, "get_dataset", deny)
+    if status_code == 500:
+        with pytest.raises(HTTPException) as exc_info:
+            conversations_api.list_conversations(tenant_id=tenant_id, account_id="acct-1", db=_FakeDB(conversations=rows))
+        assert exc_info.value.status_code == 500
+    else:
+        response = conversations_api.list_conversations(
+            tenant_id=tenant_id, account_id="acct-1", db=_FakeDB(conversations=rows)
+        )
+        assert response["total"] == 1
+        assert [item["id"] for item in response["items"]] == [rows[1].id]
 
 
 def test_resolve_chat_conversation_scope_sets_owner_for_new_conversation() -> None:

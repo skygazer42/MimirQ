@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 import app.services.datasets.management as dataset_service
 from app.api.schemas.datasets import DatasetCategoryNode, DatasetCategoryTreeResponse
 from app.infrastructure.security.roles import UserRoles
-from app.models.datasets.records import DatasetCategory, DatasetCategoryMembership
+from app.models.datasets.records import Dataset, DatasetCategory, DatasetCategoryMembership
+from app.services.documents.read_scope import build_dataset_read_filter
 
 _EDIT_ROLES = UserRoles.EDIT_ROLES
 
@@ -115,7 +116,31 @@ def list_tree(db: Session, *, tenant_id: UUID, account_id: str) -> DatasetCatego
         .order_by(DatasetCategory.sort_order.asc(), DatasetCategory.name.asc())
         .all()
     )
-    return DatasetCategoryTreeResponse(total=len(rows), items=build_category_tree_nodes(rows))
+    dataset_ids_by_category: dict[UUID, set[UUID]] = defaultdict(set)
+    memberships = (
+        db.query(DatasetCategoryMembership.category_id, DatasetCategoryMembership.dataset_id)
+        .join(Dataset, Dataset.id == DatasetCategoryMembership.dataset_id)
+        .filter(
+            DatasetCategoryMembership.tenant_id == tenant_id,
+            Dataset.tenant_id == tenant_id,
+            build_dataset_read_filter(tenant_id=tenant_id, account_id=account_id),
+        )
+        .all()
+    )
+    for category_id, dataset_id in memberships:
+        dataset_ids_by_category[category_id].add(dataset_id)
+
+    def set_counts(nodes: list[DatasetCategoryNode]) -> set[UUID]:
+        subtree_ids: set[UUID] = set()
+        for node in nodes:
+            dataset_ids = dataset_ids_by_category[node.id] | set_counts(node.children)
+            node.datasets = len(dataset_ids)
+            subtree_ids.update(dataset_ids)
+        return subtree_ids
+
+    items = build_category_tree_nodes(rows)
+    set_counts(items)
+    return DatasetCategoryTreeResponse(total=len(rows), items=items)
 
 
 def create_category(

@@ -28,7 +28,7 @@ from app.api.utils import DEFAULT_HTTP_EXCEPTION_RESPONSES, file_response_header
 from app.infrastructure.config import settings
 from app.infrastructure.database.connection import get_db
 from app.models.conversations.chat import Conversation, Message
-from app.services.chat.conversation_access import ensure_conversation_access, ensure_conversation_dataset_access
+from app.services.chat.conversation_access import ensure_conversation_access
 from app.services.chat.conversation_titles import (
     CONVERSATION_TITLE_SOURCE_AUTO,
     CONVERSATION_TITLE_SOURCE_MANUAL,
@@ -123,33 +123,6 @@ def _apply_conversation_search(
     )
 
 
-def _dataset_scope_accessible(
-    db: Session,
-    *,
-    tenant_id: UUID,
-    account_id: str,
-    conv: Conversation,
-    dataset_access: dict[UUID, bool],
-) -> bool:
-    dataset_id = conv.dataset_id
-    if dataset_id is None:
-        return True
-    if dataset_id not in dataset_access:
-        try:
-            ensure_conversation_dataset_access(
-                db,
-                tenant_id=tenant_id,
-                account_id=account_id,
-                conv=conv,
-            )
-            dataset_access[dataset_id] = True
-        except HTTPException as exc:
-            if exc.status_code not in {403, 404}:
-                raise
-            dataset_access[dataset_id] = False
-    return dataset_access[dataset_id]
-
-
 def _build_conversation_list_item(
     conv: Conversation,
     *,
@@ -180,22 +153,33 @@ def _collect_accessible_conversations(
     skip: int,
     limit: int,
 ) -> tuple[int, list[Conversation]]:
-    batch_size = max(50, limit)
-    query_offset = 0
-    accessible_total = 0
-    conversations: list[Conversation] = []
-    dataset_access: dict[UUID, bool] = {}
+    dataset_ids = (
+        ordered_query.order_by(None).with_entities(Conversation.dataset_id)
+        .filter(Conversation.dataset_id.isnot(None))
+        .distinct()
+        .all()
+    )
+    denied_dataset_ids: list[UUID] = []
+    for (dataset_id,) in dataset_ids:
+        try:
+            dataset = dataset_service.get_dataset(db, tenant_id, dataset_id)
+            dataset_service.assert_dataset_readable(db, dataset, account_id)
+        except HTTPException as exc:
+            if exc.status_code not in {403, 404}:
+                raise
+            denied_dataset_ids.append(dataset_id)
+    if denied_dataset_ids:
+        ordered_query = ordered_query.filter(
+            or_(Conversation.dataset_id.is_(None), Conversation.dataset_id.notin_(denied_dataset_ids))
+        )
 
-    while True:
-        batch = ordered_query.offset(query_offset).limit(batch_size).all()
-        if not batch:
-            break
-        query_offset += len(batch)
-
-        doc_ids_by_conversation_id = {conv.id: list(conv.document_ids or []) for conv in batch}
-        all_doc_ids: set[UUID] = set()
-        for doc_ids in doc_ids_by_conversation_id.values():
-            all_doc_ids.update(doc_ids)
+    scoped_conversations = (
+        ordered_query.order_by(None).with_entities(Conversation.id, Conversation.document_ids)
+        .filter(Conversation.document_ids != [])
+        .all()
+    )
+    if scoped_conversations:
+        all_doc_ids = {doc_id for _, doc_ids in scoped_conversations for doc_id in doc_ids}
         allowed_doc_ids, missing_doc_ids = get_allowed_document_id_sets(
             db,
             tenant_id,
@@ -204,28 +188,16 @@ def _collect_accessible_conversations(
             check_member=False,
         )
 
-        for conv in batch:
-            if not _dataset_scope_accessible(
-                db,
-                tenant_id=tenant_id,
-                account_id=account_id,
-                conv=conv,
-                dataset_access=dataset_access,
-            ):
-                continue
-            remaining_doc_ids = set(doc_ids_by_conversation_id[conv.id]) - missing_doc_ids
-            if remaining_doc_ids and not remaining_doc_ids.intersection(allowed_doc_ids):
-                continue
-            accessible_total += 1
-            if accessible_total <= skip:
-                continue
-            if len(conversations) < limit:
-                conversations.append(conv)
+        denied_conversation_ids = [
+            conversation_id
+            for conversation_id, doc_ids in scoped_conversations
+            if (remaining_doc_ids := set(doc_ids) - missing_doc_ids)
+            and not remaining_doc_ids.intersection(allowed_doc_ids)
+        ]
+        if denied_conversation_ids:
+            ordered_query = ordered_query.filter(Conversation.id.notin_(denied_conversation_ids))
 
-        if len(batch) < batch_size:
-            break
-
-    return accessible_total, conversations
+    return ordered_query.order_by(None).count(), ordered_query.offset(skip).limit(limit).all()
 
 
 @router.post(
