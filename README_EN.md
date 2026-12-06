@@ -15,10 +15,11 @@
   <a href="#quick-start"><b>Quick Start</b></a> ·
   <a href="#dify-integration"><b>Dify Integration</b></a> ·
   <a href="#real-world-validation"><b>800-question benchmark</b></a> ·
-  <a href="./docs/releases/v1.0.1.md"><b>v1.0.1 Release Notes</b></a>
+  <a href="./docs/releases/v2.0.0.md"><b>v2.0.0 Release Notes</b></a>
 </p>
 
 <p>
+  <a href="./docs/releases/v2.0.0.md"><img src="https://img.shields.io/badge/release-v2.0.0-D95829.svg" alt="Release v2.0.0"/></a>
   <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache 2.0"/></a>
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.11+-blue.svg" alt="Python 3.11+"/></a>
   <img src="https://img.shields.io/badge/Dify-External_Knowledge_%2B_HTTP-1C64F2" alt="Dify External Knowledge and HTTP integration"/>
@@ -34,7 +35,7 @@
 
 </div>
 
-The product is **Ragvia**. Ongoing development uses [`feat/ragvia-ui`](https://github.com/skygazer42/MimirQ/tree/feat/ragvia-ui); `main` remains the historical baseline. The GitHub repository address is still `skygazer42/MimirQ`.
+**Ragvia v2.0.0** is now the stable release on [`main`](https://github.com/skygazer42/MimirQ/tree/main) (the GitHub repository address remains `skygazer42/MimirQ`). See [v2.0.0 Release Notes](./docs/releases/v2.0.0.md) and the [Release Index](./docs/releases/README.md).
 
 ---
 
@@ -60,58 +61,56 @@ Ragvia does not try to replace every platform:
 
 The repository currently covers 30 parsing backends, 86 chunking strategies, 13 reranker families, and a fixed 800-question evaluation trail. Those counts show breadth; the product goal is to inspect every stage, trace citations and versions, and protect releases with Golden sets. See the [enterprise knowledge-pipeline design principles](./docs/guides/rag_platform_design_principles.md).
 
-> Historical release baseline: v1.0.1. See the [release notes](./docs/releases/v1.0.1.md) and [release index](./docs/releases/README.md). The current Ragvia development version is on `feat/ragvia-ui`.
+> Latest stable release: **v2.0.0** on `main`. See the [v2.0.0 release notes](./docs/releases/v2.0.0.md) and [release index](./docs/releases/README.md).
 
 ---
 
 ## Product Screenshots
 
-These screenshots show the MimirQ baseline before the rename. The current branch uses the approved Ragvia interface and branding; updated screenshots are pending.
-
-These screens use the public government-service plugin samples included in the repository. No production knowledge-base data is shown.
+Captured directly from **Ragvia v2.0.0** using public industrial maintenance & compliance sample data (no production data shown).
 
 <table>
   <tr>
     <td colspan="2" align="center">
-      <img src="./docs/images/screenshots/knowledge-graph.png" alt="Ragvia knowledge graph interface" width="100%"/>
-      <br/><strong>Knowledge Graph</strong>
-      <br/><sub>Search and analyze entities, events, and relations on one canvas.</sub>
+      <img src="./docs/images/screenshots/dataset-management.png" alt="Ragvia dataset management interface" width="100%"/>
+      <br/><strong>Dataset &amp; Knowledge Base Management</strong>
+      <br/><sub>Track datasets, documents, chunks, permissions, and extension tools in one workspace.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="./docs/images/screenshots/dataset-management.png" alt="Ragvia dataset management interface" width="100%"/>
-      <br/><strong>Dataset Management</strong>
-      <br/><sub>Track datasets, documents, chunks, and ingestion status in one place.</sub>
+      <img src="./docs/images/screenshots/data-governance.png" alt="Ragvia data governance workspace" width="100%"/>
+      <br/><strong>Data Governance Workbench</strong>
+      <br/><sub>Preview documents and run health scoring, rule cleaning, and annotation in one place.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./docs/images/screenshots/knowledge-graph.png" alt="Ragvia knowledge graph interface" width="100%"/>
+      <br/><strong>Knowledge Graph &amp; Snapshots</strong>
+      <br/><sub>Explore entities, events, and relations with path discovery and cross-version snapshot diffs.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./docs/images/screenshots/ragvia-ontology-modeling.png" alt="Ragvia enterprise ontology studio" width="100%"/>
+      <br/><strong>Enterprise Ontology Studio</strong>
+      <br/><sub>Model 11 ontology asset types, bind Table Store / MySQL / EDO sources, publish immutable versions, and export Question Skill packages.</sub>
     </td>
     <td width="50%" align="center">
       <img src="./docs/images/screenshots/rag-evaluation.png" alt="Ragvia Golden regression evaluation interface" width="100%"/>
       <br/><strong>Golden Regression Evaluation</strong>
-      <br/><sub>Inspect golden cases, run history, Recall, MRR, and related metrics together.</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <img src="./docs/images/screenshots/settings.png" alt="Ragvia system settings interface" width="100%"/>
-      <br/><strong>System Settings</strong>
-      <br/><sub>Review dependency health, parsing capabilities, and model-service integrations.</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="./docs/images/screenshots/chat-history.png" alt="Ragvia conversation history and evidence review interface" width="100%"/>
-      <br/><strong>Conversation History and Evidence</strong>
-      <br/><sub>Search previous sessions and review complete answers, sources, and feedback controls.</sub>
+      <br/><sub>Inspect golden cases, Faithfulness / Recall / MRR metrics, evidence hit rates, and run diffs together.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <img src="./docs/images/screenshots/ingestion-monitor.png" alt="Ragvia ingestion execution monitor" width="100%"/>
       <br/><strong>Ingestion Execution Monitor</strong>
-      <br/><sub>Track parsing, chunking, governance, export, and retry status per dataset.</sub>
+      <br/><sub>Track parsing, chunking, quarantine, connector syncs, and retry status per dataset.</sub>
     </td>
     <td width="50%" align="center">
-      <img src="./docs/images/screenshots/data-governance.png" alt="Ragvia data governance workspace" width="100%"/>
-      <br/><strong>Data Governance</strong>
-      <br/><sub>Preview documents and run quality checks, cleaning, and annotation in one workspace.</sub>
+      <img src="./docs/images/screenshots/settings.png" alt="Ragvia system settings interface" width="100%"/>
+      <br/><strong>System Settings &amp; Integrations</strong>
+      <br/><sub>Configure 13 LLM providers, Embedding / Reranker endpoints, 10 parser engines, and RBAC navigation toggles.</sub>
     </td>
   </tr>
 </table>
@@ -130,7 +129,7 @@ These screens use the public government-service plugin samples included in the r
 ### Initialize
 
 ```bash
-git clone --depth 1 --single-branch --branch feat/ragvia-ui https://github.com/skygazer42/MimirQ.git
+git clone --depth 1 --single-branch --branch main https://github.com/skygazer42/MimirQ.git
 cd MimirQ
 make init
 ```

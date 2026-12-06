@@ -2,35 +2,38 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./web/public/brand/ragvia/logo-inverse.svg"/>
-  <img src="./web/public/brand/ragvia/logo.svg" alt="Ragvia" width="230"/>
+  <img src="./web/public/brand/ragvia/logo.svg" alt="Ragvia" width="236"/>
 </picture>
 
 <h1>Ragvia</h1>
 
-<p><strong>可观察、可替换、可回归的企业 RAG 基础设施</strong><br/><sub>中文优先 · 从文档解析到证据引用，每一步都能检查输入、输出与版本</sub></p>
+<p><strong>可观察、可替换、可回归的企业级 RAG 与语义知识基础设施</strong><br/><sub>中文优先 · 从文档解析、清洗治理、企业本体到混合检索与回归门禁，每一步都可检查输入、输出与版本</sub></p>
 
 <p>
   <a href="#为什么做-ragvia">项目定位</a> ·
   <a href="#产品界面">产品界面</a> ·
+  <a href="#核心能力">核心能力</a> ·
   <a href="#快速开始">快速开始</a> ·
-  <a href="#与-difyragflowfastgptanythingllm-和-langchain-的功能对比">平台对比</a> ·
+  <a href="#与主流平台的功能对比">平台对比</a> ·
   <a href="#真实场景验证">800 题实测</a> ·
-  <a href="./docs/user_guide.md">完整文档</a>
+  <a href="./docs/releases/v2.0.0.md">v2.0.0 发布说明</a>
 </p>
 
 <p>
-  <a href="https://github.com/skygazer42/MimirQ/actions/workflows/ci.yml"><img src="https://github.com/skygazer42/MimirQ/actions/workflows/ci.yml/badge.svg?branch=feat%2Fragvia-ui" alt="CI status"/></a>
-  <a href="https://github.com/skygazer42/MimirQ/actions/workflows/security.yml"><img src="https://github.com/skygazer42/MimirQ/actions/workflows/security.yml/badge.svg?branch=feat%2Fragvia-ui" alt="Security status"/></a>
-  <a href="./docs/releases/v1.0.1.md"><img src="https://img.shields.io/badge/release-v1.0.1-2563EB.svg" alt="Release v1.0.1"/></a>
-  <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache 2.0"/></a>
-  <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.11+-blue.svg" alt="Python 3.11+"/></a>
+  <a href="https://github.com/skygazer42/MimirQ/actions/workflows/ci.yml"><img src="https://github.com/skygazer42/MimirQ/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"/></a>
+  <a href="https://github.com/skygazer42/MimirQ/actions/workflows/security.yml"><img src="https://github.com/skygazer42/MimirQ/actions/workflows/security.yml/badge.svg?branch=main" alt="Security status"/></a>
+  <a href="./docs/releases/v2.0.0.md"><img src="https://img.shields.io/badge/release-v2.0.0-D95829.svg" alt="Release v2.0.0"/></a>
+  <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://img.shields.io/badge/License-Apache_2.0-475569.svg" alt="License: Apache 2.0"/></a>
+  <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.11+-475569.svg" alt="Python 3.11+"/></a>
 </p>
 
 <sub><a href="./README.md">简体中文</a> · <a href="./README_EN.md">English</a> · <a href="./README_JA.md">日本語</a> · <a href="./README_KO.md">한국어</a></sub>
 
 </div>
 
-当前产品名为 **Ragvia**，统一开发分支为 [`feat/ragvia-ui`](https://github.com/skygazer42/MimirQ/tree/feat/ragvia-ui)。`main` 保留为历史基线；GitHub 仓库地址仍为 `skygazer42/MimirQ`。
+---
+
+> **v2.0.0 正式发布（主分支 `main`）**：Ragvia 品牌与暖纸感企业工作台、企业本体（建模 / 固定版本运行 / 问数与生成 Skill 包）、知识库 ↔ 本体双向绑定闭环已全部合入 `main`（GitHub 仓库仍为 `skygazer42/MimirQ`）。详见 [v2.0.0 发布说明](./docs/releases/v2.0.0.md) 与 [发布索引](./docs/releases/README.md)。
 
 ## 为什么做 Ragvia
 
@@ -38,69 +41,83 @@
 
 | 可检查 | 可替换 | 可回归 |
 |:---|:---|:---|
-| 查看解析、Chunk、召回、重排与引用证据 | 按文档和场景切换解析器、索引、检索与模型 | 用 Golden 题集、质量门禁和 Trace 守住版本质量 |
+| 查看解析、治理、切块、召回、重排与逐句引用证据 | 按文档与业务场景切换解析器、切块策略、索引、本体与模型 | 用 Golden 评测集、消融对比、Trace 与质量门禁守住版本质量 |
 
-Ragvia 起源于真实的政务知识库交付。回答出错时，团队需要快速判断问题究竟来自解析、治理、切块、召回、重排，还是生成偏离引用。把整条链路藏在一个“上传并开始问答”的按钮后面，原型很快，长期交付却难以估算、验收和治理。
+Ragvia 起源于真实的政务与工业知识库交付。回答出错时，团队必须能迅速定位问题究竟出在解析丢表、治理漏规则、切块断语义、召回漏证据、重排错序，还是生成偏离原文。把整条链路藏在一个“上传并开始问答”的按钮后面，原型很快，长期交付却难以估算、验收和治理。
 
 > **一条可控的企业知识流水线**
 >
-> `数据评估` → `场景化解析` → `清洗治理` → `业务切块`<br/>→ `向量 / 全文索引` → `混合召回` → `重排与引用` → `Golden 回归`
+> `预检摸底` → `场景化解析` → `清洗治理` → `业务切块` → `向量 / 全文 / 图谱与本体索引`<br/>→ `多通道混合召回` → `重排与逐句引用` → `反馈反哺与 Golden 回归`
 
 真实项目应先抽样评估数据，再按材料选择解析器：复杂版式或扫描件可比较 [MinerU](https://opendatalab.github.io/MinerU/) / [DeepDoc](https://github.com/infiniflow/ragflow/tree/main/deepdoc)，公式、表格与版面结构密集的资料可评估 [Docling](https://docling-project.github.io/docling/)，数字原生 Office 或纯文本可从 [MarkItDown](https://github.com/microsoft/markitdown) 等轻量路径开始。高风险资料仍需人工校验。
 
-解析结果经脚本、规则 DSL 或插件治理后，再按标题、章节、业务记录或父子关系切块，而不是统一套用固定长度和重叠窗口。索引层可使用 Milvus 等向量库，并组合 BM25、向量检索与重排；上层应用可以是 Dify、LangGraph、PydanticAI 或一个简单 API 服务。
-
 | 你的目标 | 更合适的选择 |
 |:---|:---|
-| 业务简单、流程稳定、低代码优先 | Dify、FastGPT 等应用平台通常更快 |
+| 业务简单、流程稳定、低代码应用编排优先 | Dify、FastGPT 等应用平台通常更快 |
 | 一体化使用 DeepDoc 与 GraphRAG | RAGFlow 是成熟选择 |
-| 知识链路需要按业务替换、审计和回归 | 使用 Ragvia，或把它作为 Dify 的外部知识层 |
+| 知识链路需要可替换、可审计、语义本体治理与回归验收 | 使用 Ragvia，或将其作为 Dify 的外部可治理知识层 |
 
-当前仓库覆盖 30 个解析后端、86 种切块策略、13 类重排器，并保留固定 800 题的实测证据。数字只是实现广度，核心是每一步都能检查输入输出、追溯引用与版本，并用 Golden 题集守住发布质量。完整方法见[企业知识流水线设计准则](./docs/guides/rag_platform_design_principles.md)。
-
-> 历史发布基线：v1.0.1。见 [发布说明](./docs/releases/v1.0.1.md) 与 [发布索引](./docs/releases/README.md)；当前 Ragvia 开发版以 `feat/ragvia-ui` 为准。
+当前仓库覆盖 **30 个解析后端、86 种切块策略、13 类重排器、11 类企业本体资产**，并保留固定 800 题的公开复测证据。完整方法见 [企业知识流水线设计准则](./docs/guides/rag_platform_design_principles.md)。
 
 ## 产品界面
 
-以下界面使用仓库内公开的政务插件演示样例生成，不含生产知识库数据。
-
-这些截图来自改名前的 MimirQ 基线，用于展示功能；当前分支采用已确认的 Ragvia 界面与品牌，截图尚未更新。
+以下截图全部采集自 **Ragvia v2.0.0** 真实界面（使用公开工业运维与合规演示样例，不含生产数据）。
 
 <table>
   <tr>
     <td colspan="2" align="center">
-      <img src="./docs/images/screenshots/knowledge-graph.png" alt="Ragvia 知识图谱界面" width="100%"/>
-      <br/><strong>知识图谱</strong>
-      <br/><sub>在同一画布中检索和分析实体、事件与关系。</sub>
+      <img src="./docs/images/screenshots/dataset-management.png" alt="Ragvia 数据集与知识库管理" width="100%"/>
+      <br/><strong>数据集与知识库管理</strong>
+      <br/><sub>按分类、处理状态与权限集中管理知识库，右侧同屏查看文档统计、默认管线与扩展工具入口。</sub>
     </td>
   </tr>
   <tr>
-    <td width="50%" align="center">
-      <img src="./docs/images/screenshots/dataset-management.png" alt="Ragvia 知识库管理界面" width="100%"/>
-      <br/><strong>知识库管理</strong>
-      <br/><sub>集中查看数据集、文档、Chunk 与入库状态。</sub>
-    </td>
     <td width="50%" align="center">
       <img src="./docs/images/screenshots/data-governance.png" alt="Ragvia 数据治理工作台" width="100%"/>
-      <br/><strong>数据治理</strong>
-      <br/><sub>在同一工作台完成文档预览、质量检测、清洗与标注。</sub>
+      <br/><strong>数据治理工作台</strong>
+      <br/><sub>在同一工作台完成文档预览、健康度评分、规则清洗、标注与切块流转。</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./docs/images/screenshots/knowledge-graph.png" alt="Ragvia 知识图谱画布" width="100%"/>
+      <br/><strong>知识图谱与快照</strong>
+      <br/><sub>按实体、事件与关系多维探索知识网络，支持路径发现、网络分析与跨版本快照对比。</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="./docs/images/screenshots/ingestion-monitor.png" alt="Ragvia 入库执行监控界面" width="100%"/>
-      <br/><strong>入库执行监控</strong>
-      <br/><sub>按数据集观察解析、切块、治理、导出和失败重试状态。</sub>
+      <img src="./docs/images/screenshots/ragvia-ontology-modeling.png" alt="Ragvia 企业本体建模工作台" width="100%"/>
+      <br/><strong>企业本体工作台</strong>
+      <br/><sub>支持对象、关系、数据源绑定、指标、规则与函数建模，发布不可变运行版本并导出问数 Skill 包。</sub>
     </td>
     <td width="50%" align="center">
-      <img src="./docs/images/screenshots/rag-evaluation.png" alt="Ragvia Golden 回归评测界面" width="100%"/>
-      <br/><strong>Golden 回归评测</strong>
-      <br/><sub>标准问答、运行记录与 Recall / MRR 等指标同屏可查。</sub>
+      <img src="./docs/images/screenshots/rag-evaluation.png" alt="Ragvia Golden 回归评测" width="100%"/>
+      <br/><strong>Golden 回归评测与消融</strong>
+      <br/><sub>标准问答集、Faithfulness / Recall / MRR 指标、标准证据命中与历史运行对照同屏可查。</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./docs/images/screenshots/ingestion-monitor.png" alt="Ragvia 入库管理与执行监控" width="100%"/>
+      <br/><strong>入库管理与执行监控</strong>
+      <br/><sub>跟踪批量导入、解析与隔离状态，支持连接器定时同步与失败重试。</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./docs/images/screenshots/settings.png" alt="Ragvia 系统设置与模型接入" width="100%"/>
+      <br/><strong>模型接入、解析器与系统设置</strong>
+      <br/><sub>统一管理 13 家语言模型、Embedding / Reranker、10 类解析引擎与导航权限开关。</sub>
     </td>
   </tr>
 </table>
 
-更多界面与完整操作流程见[用户指南](./docs/user_guide.md)。
+> 更多界面（企业本体固定版本运行、问数 Skill 包抽屉、知识库绑定本体流程）见 [v2.0.0 发布说明](./docs/releases/v2.0.0.md) 与 [完整操作指南](./docs/user_guide.md)。
+
+## 核心能力
+
+- **全链路可观测文档入库**：入库前预检扫描、30 种解析后端按需切换、文档级治理清洗与规则包、86 种切块策略可视化预览对比、隔离队列与死信重试。
+- **多通道混合检索与引用溯源**：Milvus 向量 + 原生 BM25 / 稀疏召回 / ColBERT / RRF 融合与 13 类重排器，提供检索 Trace、逐句原文定位与 Evidence Capsule 契约。
+- **企业本体与知识库双向闭环**：11 类本体资产建模，支持 Table Store / MySQL / EDO 主数据绑定与不可变运行版本；知识库可直接绑定已有本体（后续增量文档自动沿用本体抽取），或基于知识库资产一键生成新本体并回绑；每个运行版本自带标准 **问数 Skill 包** 与平台内置 **生成本体 Skill 包**（支持抽屉预览与 ZIP 下载）。
+- **知识图谱与评测反哺闭环**：实体/事件/关系抽取、跨版本图谱快照对比；问答反馈质检 → 反哺候选审核 → 沉淀 Golden 回归评测集与消融实验对比。
+- **企业安全与权限治理**：文档级 ACL + Security Trimming、RBAC、成员组、SCIM / OIDC / SAML SSO、Input/Output Guard、PII 脱敏、审计日志与访问复核。
 
 ## 快速开始
 
@@ -114,7 +131,7 @@ Ragvia 起源于真实的政务知识库交付。回答出错时，团队需要�
 ### 初始化
 
 ```bash
-git clone --depth 1 --single-branch --branch feat/ragvia-ui https://github.com/skygazer42/MimirQ.git
+git clone --depth 1 --single-branch --branch main https://github.com/skygazer42/MimirQ.git
 cd MimirQ
 make init
 ```
@@ -127,9 +144,7 @@ make init
 - 启用 Reranker：`ENABLE_RERANKER`、`RERANKER_API_BASE`、`RERANKER_API_KEY`、`RERANKER_MODEL`
 - 自动创建首个管理员：`INITIAL_ADMIN_EMAIL`、`INITIAL_ADMIN_USERNAME`、`INITIAL_ADMIN_PASSWORD`
 
-字段取值、独立模型服务和管理员初始化规则见[模型服务与首次管理员配置](./docs/guides/model_services.md)。
-
-启动后如何创建数据集、上传解析、检查切块、验证检索和引用，以及后续治理、评测、Dify 与运维，见[完整操作指南](./docs/user_guide.md)。
+字段取值、独立模型服务和管理员初始化规则见 [模型服务与首次管理员配置](./docs/guides/model_services.md)；启动后的建库、入库、检索、本体与运维全流程见 [完整操作指南](./docs/user_guide.md)。
 
 | 启动方式 | 适用场景 | 应用运行位置 |
 |:---|:---|:---|
@@ -145,16 +160,16 @@ make api-ping
 
 启动后访问 [http://localhost:3000](http://localhost:3000)；未预置管理员时，在页面注册首个账户。首次构建、代理、生产凭据和网络配置见 [Docker Compose 部署指南](./docs/deployment/docker_compose.md)。
 
-停止使用 `make down`；清空持久化数据使用 `make docker-reset`；连同本项目服务镜像删除使用 `make docker-purge`。Ragvia 固定使用独立的 `mimirq` Compose 项目名，不会把同机 Dify 当成本项目；后两项不可恢复。Windows PowerShell、容器归属检查、旧版数据迁移、误删恢复和精确删除范围见 [Docker Compose 部署指南](./docs/deployment/docker_compose.md#4-数据卷与清理)。
+停止使用 `make down`；清空持久化数据使用 `make docker-reset`；连同本项目服务镜像删除使用 `make docker-purge`。Ragvia 固定使用独立的 `mimirq` Compose 项目名，不会把同机 Dify 当成本项目；后两项不可恢复。详见 [Docker Compose 部署指南](./docs/deployment/docker_compose.md#4-数据卷与清理)。
 
 #### 按文档类型启用可选解析器
 
-默认使用内置 DeepDoc。其他解析器仅在业务需要时启动：
+默认使用内置 DeepDoc，其他解析器按需启动：
 
 | 文档场景 | 建议解析器 | 额外要求 | 启动命令 |
 |:---|:---|:---|:---|
 | 常规 PDF / Office / 文本 | 内置 DeepDoc | 无 | 无需额外容器 |
-| 表格、公式与复杂版式，多格式 CPU 解析 | Docling Serve | CPU；独立重型镜像，不进入 Ragvia 主镜像 | `make up-docling` |
+| 表格、公式与复杂版式，多格式 CPU 解析 | Docling Serve | CPU；独立镜像，不进入 Ragvia 主镜像 | `make up-docling` |
 | 表格、公式、OCR 与复杂版式 GPU 解析 | Docling Serve CUDA | NVIDIA GPU；默认 CUDA 12.8 | `make up-docling-gpu` |
 | PDF 转 Markdown，服务器无 GPU | Marker | CPU | `make up-marker` |
 | 版面、表格与图片混合文档 | ETL4LLM | CPU | `make up-etl4llm` |
@@ -165,20 +180,17 @@ make api-ping
 | 公式 / 表格 PDF 转 Markdown | MagicPDF | NVIDIA GPU | `make up-magicpdf` |
 | PDF / 图片走外部视觉 OCR | Qianfan-OCR | 上游 URL 与 API Key，本地无需 GPU | `make up-qianfanocr` |
 
-> **Docling 说明**：重依赖与模型只存在于独立容器；CPU / GPU profile 共享 5001
-> 端口，不能同时启动。GPU 镜像约 11.13 GB；本仓库已在 RTX 3070 Ti 8 GiB 上验证
-> PDF、DOCX、Markdown 表格和 `ParserFactory` 无回退链路。源码开发命令、实测边界与
-> CUDA 配置见 [Docling Serve 配置](./docs/quickstart.md#可选-启用-docling-serve独立-cpu-容器)。
+> **Docling 说明**：重依赖与模型仅存在于独立容器；CPU / GPU profile 共享 `5001` 端口，不能同时启动。源码开发命令与实测边界见 [Docling Serve 配置](./docs/quickstart.md#可选-启用-docling-serve独立-cpu-容器)。
 
 ### 方式二：本地源码运行（Python venv + pip + pnpm）
 
-这是常见的本地开发方式，无需 Conda。FastAPI 运行在 Python `.venv` 中，Next.js 由 pnpm 启动；Docker 只运行 PostgreSQL、Redis、Milvus 等基础设施：
+无需 Conda。FastAPI 运行在 Python `.venv` 中，Next.js 由 pnpm 启动，Docker 仅运行 PostgreSQL、Redis、Milvus 等基础设施：
 
 ```bash
 make setup-host
 ```
 
-`make setup-host` 会创建 `.venv`、执行 pip 与 pnpm 依赖安装、准备解析模型并启动 Docker 基础设施。默认使用 API 进程内后台任务，只需打开两个终端：
+`make setup-host` 会创建 `.venv`、安装前后端依赖、准备解析模型并启动基础设施。默认使用 API 进程内后台任务，打开两个终端即可运行：
 
 ```bash
 # 终端 1：FastAPI（热更新）
@@ -188,7 +200,7 @@ make backend
 make web
 ```
 
-启用独立 Worker 的配置见[模型服务与首次管理员配置](./docs/guides/model_services.md)。验证主机前后端：
+需要独立 Worker 队列时见 [模型服务与首次管理员配置](./docs/guides/model_services.md)。验证前后端连通性：
 
 ```bash
 make api-ping
@@ -203,63 +215,51 @@ make api-ping
 | **前端 UI** | [http://localhost:3000](http://localhost:3000) |
 | **API 文档** | [http://localhost:8000/docs](http://localhost:8000/docs) |
 
-> `make up-lite` 保留 API/Worker 入口，向量索引统一使用共享 Milvus，关闭文档对象存储，默认不含前端。Milvus 自身仍运行 Etcd 和内部 MinIO；该入口不再是免向量服务的低资源模式。需要 UI 时另运行 `make web`，或使用 `make up-web`。外部 LLM/Embedding 调用仍需对应模型供应商密钥。
-
-高级模型、解析器和代理配置见 [`.env.example`](./.env.example)。更换 Embedding 模型后必须重建已有知识库索引；更多平台与 Windows 步骤见[开发文档](./docs/quickstart.md)，可选政务示例见[插件说明](./plugins/pipelines/changzhou-gov-service-knowledge/README.md)。
+> `make up-lite` 保留 API/Worker 入口，向量索引统一使用共享 Milvus，关闭文档对象存储，默认不含前端。需要 UI 时另运行 `make web`，或直接使用 `make up-web`。更换 Embedding 模型后必须重建已有知识库索引；更多平台与 Windows 步骤见 [开发文档](./docs/quickstart.md)，可选政务示例见 [插件说明](./plugins/pipelines/changzhou-gov-service-knowledge/README.md)。
 
 ## Dify 接入
 
-Ragvia 可作为 Dify 的可治理 RAG 层接入现有应用，不重复实现工作流画布。当前支持两种方式：
+Ragvia 可作为 Dify 的可治理 RAG 层接入现有应用，不重复实现通用画布：
 
 - **External Knowledge API**：Dify 负责编排与生成，Ragvia 负责文档治理、检索、重排、权限过滤和证据返回。
-- **Workflow HTTP 节点**：Dify 负责自定义路由与参数，Ragvia 按指定知识范围返回证据和 Trace。
-
-### Workflow HTTP 节点
+- **Workflow HTTP 节点**：Dify 负责自定义路由与参数，Ragvia 按指定知识范围返回证据与 Trace。
 
 <p align="center">
   <a href="./docs/images/screenshots/dify-mimirq-http-workflow.png">
-    <img src="./docs/images/screenshots/dify-mimirq-http-workflow.png" alt="Dify HTTP 节点调用 Ragvia 检索接口并合并证据" width="1100" style="max-width: 100%; height: auto;"/>
+    <img src="./docs/images/screenshots/dify-mimirq-http-workflow.png" alt="Dify HTTP 节点调用 Ragvia 检索接口并合并证据" width="1000" style="max-width: 100%; height: auto;"/>
   </a>
   <br/>
-  <sub>真实 Dify HTTP 子链（已脱敏）：安全构造 JSON 请求 → HTTP 节点调用 Ragvia retrieval endpoint → 转换结果 → 合并知识证据。</sub>
+  <sub>真实 Dify HTTP 子链（已脱敏）：构造 JSON 请求 → HTTP 节点调用 Ragvia retrieval endpoint → 转换并合并知识证据。</sub>
 </p>
-
-### External Knowledge API
 
 <p align="center">
   <a href="./docs/images/screenshots/dify-mimirq-workflow.png">
-    <img src="./docs/images/screenshots/dify-mimirq-workflow.png" alt="Dify 工作流通过区域路由接入八个 Ragvia 政务知识库" width="560" style="max-width: 100%; height: auto;"/>
+    <img src="./docs/images/screenshots/dify-mimirq-workflow.png" alt="Dify 工作流通过区域路由接入八个 Ragvia 政务知识库" width="540" style="max-width: 100%; height: auto;"/>
   </a>
   <br/>
-  <sub>真实 Dify Chatflow（已脱敏）：绿色知识检索节点通过 External Knowledge API 调用 Ragvia，再统一合并证据；点击查看原图。</sub>
+  <sub>真实 Dify Chatflow（已脱敏）：绿色知识检索节点通过 External Knowledge API 调用 Ragvia；点击查看原图。</sub>
 </p>
 
-> 图中的地区路由来自可选示例插件；Ragvia 核心不内置地区、事项或行业规则。
+Dify 标准外部知识库端点为 `POST /api/v1/integrations/dify/retrieval`，可选 `POST /api/v1/integrations/dify/conversation-turns` 回传答案、引用与会话标识。配置见 [`.env.example`](./.env.example)，部署前校验见 [readiness gate](./scripts/README.md)。
 
-Dify 标准外部知识库端点为 `POST /api/v1/integrations/dify/retrieval`；可选用 `POST /api/v1/integrations/dify/conversation-turns` 回传答案、引用与会话标识。`knowledge_id` 默认必须显式配置在 `DIFY_EXTERNAL_KNOWLEDGE_MAP_JSON` 中。配置见 [`.env.example`](./.env.example)，部署前校验见 [readiness gate](./scripts/README.md)，实测结果见[真实场景验证](#真实场景验证)。
-
-## 与 Dify、RAGFlow、FastGPT、AnythingLLM 和 LangChain 的功能对比
+## 与主流平台的功能对比
 
 | 功能维度 | **Ragvia** | [Dify](https://github.com/langgenius/dify) | [RAGFlow](https://github.com/infiniflow/ragflow) | [FastGPT](https://github.com/labring/FastGPT) | [AnythingLLM](https://github.com/Mintplex-Labs/anything-llm) | [LangChain](https://github.com/langchain-ai/langchain) |
 |:---|:---|:---|:---|:---|:---|:---|
-| **文档解析** | **30 种解析后端**：PDF、OCR、版式、表格、公式、VLM | Knowledge Pipeline；PDF、PPT 等常见格式 | **DeepDoc**；复杂版式、扫描件、MinerU / Docling | PDF、扫描件、表格、公式转 Markdown | PDF、TXT、DOCX 等文档管道 | Document Loaders 与第三方解析器集成 |
-| **切块能力** | 递归、语义、父子等策略；可视化预览 | 通用、父子、Q&A 与可编排处理 | 模板化切块；支持可视化人工干预 | 自动、手工、Q&A 与增强处理 | 文档管道自动分块 | Text Splitters；由应用代码组合 |
-| **检索 / 重排** | Milvus + BM25 / 稀疏召回 / RRF | 语义、全文、混合检索；可配置 rerank | 多路召回 + 融合重排 | 语义、全文、混合检索 + RRF + rerank | 多种向量库检索 + 来源引用 | Retriever / reranker 组件；自行编排 |
-| **知识图谱** | 实体、关系、事件抽取；实体消解、社区发现与多跳检索 | 通过工作流、插件或外部服务接入 | 内建 GraphRAG | 通过工作流或外部服务接入 | 通过 Agent / Tool 外接 | 图数据库集成与自定义链路 |
-| **Agent / MCP** | LangGraph Agent、Self-RAG / CRAG / FLARE；MCP client / server | Function Calling / ReAct Agent、工具与 MCP | Agentic Workflow、MCP、代码执行器 | Agent V2、工具、MCP 与 VM 执行 | No-code Agent Builder、MCP、定时任务 | Agents / LangGraph / MCP；代码优先 |
-| **可视化工作流** | **无通用节点画布**；专注 RAG 调试、治理页面与 API | **核心能力**：应用 / Agent 节点编排 | Agent 与入库 Pipeline 编排 | **核心能力**：Flow 节点编排 | No-code Agent Builder | 无内建产品 UI；由应用实现 |
-| **评测 / 治理闭环** | RAGAS、回归门禁、Leaderboard、显著性检验、证据审计 | 运行日志、观测与人工标注 | 检索测试、切块检查与引用追溯 | 运行详情、检索调试与日志 | 来源引用；无内建 RAG 回归门禁 | 需另接 LangSmith 或自建评测 |
-| **安全 Guard** | InputGuard / OutputGuard、PII / Secret 脱敏、SSRF 逐跳校验 | 内容审查节点与工作流规则 | 代码执行沙箱；业务 Guard 需配置 | 工作流内容审查与 VM 沙箱 | Local-first、Agent 工具权限 | 由应用中间件与部署边界实现 |
-| **企业权限 / 合规** | 文档 ACL + Security Trimming、RBAC、SCIM / SSO / SAML、审计 | Workspace 权限；企业版组织与 SSO | 账号与 API 鉴权；细粒度合规需按部署建设 | ABAC + RBAC；团队、群组与资源权限 | Docker 版多用户与权限控制 | 框架本身不提供；由应用实现 |
-| **RAG 调试可视化** | 切块预览、检索 Trace、重排过程、逐句引用、KG、评测看板 | Dataset 测试、Workflow Trace 与应用日志 | 切块可视化、命中片段与引用 | 知识库测试、Workflow 运行详情 | Workspace、来源引用与聊天 UI | 无内建 UI；可另接观测平台 |
-| **Dify 外部知识库** | **原生兼容 Dify External Knowledge API** | 原生消费外部知识库 | 需通过 API 适配 | 需通过 API 适配 | 需通过 API 适配 | 自行实现适配器 |
-| **开箱方式** | Docker Compose / Helm；完整企业 RAG 栈 | Docker Compose / Cloud | Docker Compose；官方建议 4C / 16 GB / 50 GB | Docker / Cloud | Desktop / Docker | Python / JS 库；需自行组装应用 |
+| **文档解析** | **30 种解析后端**：PDF、OCR、版式、表格、公式、VLM | Knowledge Pipeline；常见办公格式 | **DeepDoc**；复杂版式、MinerU / Docling | PDF、扫描件、表格转 Markdown | PDF、TXT、DOCX 等文档管道 | Document Loaders 与第三方集成 |
+| **切块与治理** | 86 种切块策略 + 治理清洗工作台 + 可视化预览 | 通用、父子、Q&A 与可编排处理 | 模板化切块 + 可视化干预 | 自动、手工、Q&A 处理 | 自动分块 | Text Splitters；代码组合 |
+| **检索 / 重排** | Milvus + 原生 BM25 / 稀疏 / ColBERT / RRF + 13 类重排 | 语义、全文、混合检索 + Rerank | 多路召回 + 融合重排 | 混合检索 + RRF + Rerank | 多种向量库检索 + 引用 | Retriever / Reranker 组件 |
+| **企业本体与知识图谱** | **11 类企业本体建模/运行/Skill 包 + 知识库双向绑定** + KG 快照 | 通过工作流或外部服务接入 | 内建 GraphRAG | 通过工作流接入 | 通过 Agent / Tool 外接 | 自行组装图谱与语义层 |
+| **评测 / 反馈闭环** | RAGAS、Golden 回归门禁、消融对比、反馈反哺、证据审计 | 运行日志与人工标注 | 检索测试与引用追溯 | 运行详情与检索调试 | 来源引用 | 需另接 LangSmith 或自建 |
+| **安全与企业合规** | 文档 ACL + Security Trimming、RBAC、SCIM / SSO / SAML、PII 脱敏、审计 | Workspace 权限；企业版 SSO | 账号与 API 鉴权 | ABAC + RBAC；团队权限 | Docker 版多用户权限 | 由应用中间件实现 |
+| **可视化工作流** | **无通用节点画布**；专注 RAG 治理、本体与调试工作台 | **核心能力**：Agent 节点编排 | Agent 与入库编排 | **核心能力**：Flow 节点编排 | No-code Agent Builder | 无内建产品 UI |
+| **Dify 外部知识库** | **原生兼容 Dify External Knowledge API** | 原生消费 | 需 API 适配 | 需 API 适配 | 需 API 适配 | 自行实现适配器 |
 
-> 对比基于各项目公开版本与官方文档（2026-07），描述的是**仓库直接提供的能力表面**，不是统一 benchmark。插件、商业版和后续版本可能改变结果。
+> 对比描述的是各项目公开仓库与文档直接提供的能力表面，不是统一 benchmark；插件、商业版与后续版本可能变化。
 
 ## 真实场景验证
 
-Ragvia 已用于**市级政务智能问答助手**，覆盖 7 个区域级 + 1 个市级知识库。2026-07-27 使用同一固定 800 题和真实自托管模型复测，五条链路最终均无失败：
+Ragvia 已用于**市级政务智能问答助手**，覆盖 7 个区域级 + 1 个市级知识库。2026-07-27 使用同一固定 800 题与真实自托管模型复测，五条链路最终均无失败：
 
 <!-- 数据来源：artifacts/dify_4way_800_20260727/comparison_report.json、artifacts/dify_4way_800_20260727/summary_for_sharing.md 与 artifacts/changzhou_local_3model_800_20260727/summary.json；输入 SHA-256 5a4c67c42e8f8123774279d46af39ccc793da1b89fdea19a7359f63c8cb2fac2。 -->
 
@@ -271,47 +271,22 @@ Ragvia 已用于**市级政务智能问答助手**，覆盖 7 个区域级 + 1 �
 | <sub><b>Dify External → Ragvia</b></sub> | <sub><b>800 / 800</b></sub> | <sub>502 / 232 / 66</sub> | <sub>62.7% / 91.7%</sub> | <sub><b>99.7%</b></sub> | <sub>12.14s / 11.17s / 23.49s</sub> |
 | <sub><b>Dify 原生知识库</b></sub> | <sub><b>800 / 800</b></sub> | <sub>309 / 287 / 204</sub> | <sub>38.6% / 74.5%</sub> | <sub>83.8%</sub> | <sub>13.67s / 11.34s / 29.55s</sub> |
 
-直连输出检索证据，其他链路输出生成答案，因此准确率与延迟不是严格同任务横比。Dify HTTP / External 的证据覆盖为 96.3% / 99.7%，答案条款覆盖仅为 83.6% / 83.8%，主要损失在 Dify 生成编排而不是 Ragvia 召回；Dify 原生知识库不经过 Ragvia。
+> 完整评测方法、指标口径与历史复测见 [docs/benchmarks/changzhou_dify.md](./docs/benchmarks/changzhou_dify.md)。
 
-并发 5 直连首轮触发 15 次配置化 admission backpressure，降至并发 3 仅重试失败题后恢复为 800 / 800。Ragvia 没有加入地区、事项或题目特判；不同 Embedding runtime 的多库请求由通用检索层分片处理。
+## 部署方式与文档索引
 
-[完整方法、指标解释与历史复测](./docs/benchmarks/changzhou_dify.md) · [Dify 接入方式与真实工作流](#dify-接入)
-
-## 部署方式
-
-支持以下部署方式：
-
-| 方式 | 命令 | 说明 |
+| 方式 | 命令 / 文档 | 说明 |
 |:---:|:---|:---|
-| **标准部署** | `make up` | 完整栈：Postgres + Milvus + Etcd + MinIO + Redis + API + Worker |
-| **标准 + 前端** | `make up-web` | 推荐首次启动；自动初始化本地配置并启动完整 Web 栈 |
-| **API/Worker 模式** | `make up-lite` | 共享 Milvus 及其内部依赖；关闭文档对象存储，不含前端 |
-| **开发模式** | `make infra-up` | 仅基础设施，后端/前端本地运行 |
-| **Helm / K8s** | `helm install` | 生产级部署，含 HPA、PDB、CronJob、PrometheusRule |
-| **解析器扩展** | [Docker Compose 指南](./docs/deployment/docker_compose.md) | 按需启动 CPU / GPU profile |
+| **标准 + 前端（推荐）** | `make up-web` | 自动初始化本地配置并启动完整 Web + API + 基础设施栈 |
+| **标准后端栈** | `make up` | Postgres + Milvus + Etcd + MinIO + Redis + API + Worker |
+| **API/Worker 模式** | `make up-lite` | 共享 Milvus，关闭对象存储，不含前端 |
+| **源码开发模式** | `make infra-up` | 仅启动基础设施，前后端在主机热更新运行 |
+| **Helm / Kubernetes** | [Helm 部署指南](./docs/deployment/helm.md) | 生产级部署，含 HPA、PDB、CronJob、PrometheusRule |
+| **完整文档目录** | [docs/README.md](./docs/README.md) | 解析、切块、检索、企业本体、ACL、SSO、评测与运维全索引 |
 
-生产配置和升级顺序见 [Docker Compose 指南](./docs/deployment/docker_compose.md)、[Helm 部署文档](./docs/deployment/helm.md) 和 [运维手册](./docs/deployment/runbook.md)。
-
-## 功能指南
-
-| 指南 | 说明 |
-|:---|:---|
-| [切片预览](./docs/guides/chunk_preview.md) | 可视化文档分块效果与参数调整 |
-| [知识图谱](./docs/guides/knowledge_graph.md) | KG 抽取、可视化与 RAG 增强 |
-| [文档 ACL](./docs/guides/document_acl.md) | 文档级访问控制与 Security Trimming |
-| [URL 导入](./docs/guides/url_ingest.md) | 远程 URL 抓取与批量导入 |
-| [文档版本](./docs/guides/document_versions.md) | Pipeline 版本管理与回滚 |
-| [Milvus 全文检索](./docs/guides/milvus_bm25.md) | 原生 BM25 索引、范围约束与回填 |
-| [检索与重排结构](./docs/development/rag_structure.md) | 召回、融合排序、模型重排与阶段编排 |
-| [RAG 优化](./docs/guides/rag_optimization.md) | 检索效果与回答质量优化 |
-| [检索排障](./docs/guides/retrieval_debugging.md) | 检索问题诊断 |
-| [SAML SSO](./docs/guides/saml_sso.md) | SAML 单点登录集成 |
-| [快速开始](./docs/quickstart.md) | 从源码开发部署 |
-| [运维手册](./docs/deployment/runbook.md) | 生产运维与排障 |
+常用专题指南：[切片预览](./docs/guides/chunk_preview.md) · [企业本体规范](./docs/development/enterprise_ontology_spec.md) · [知识图谱](./docs/guides/knowledge_graph.md) · [文档 ACL](./docs/guides/document_acl.md) · [Milvus 全文检索](./docs/guides/milvus_bm25.md) · [检索排障](./docs/guides/retrieval_debugging.md) · [SAML SSO](./docs/guides/saml_sso.md) · [运维手册](./docs/deployment/runbook.md)
 
 ## 开发自检
-
-提交前建议运行一键自检（后端 + 前端），与 CI 保持一致：
 
 ```bash
 # 完整自检（后端 lint/test + 前端 lint/test）
@@ -323,52 +298,28 @@ make verify && make test
 # 仅前端
 cd web && pnpm lint && pnpm test
 
-# 浏览器核心路径（上传/解析/对话 UI + 前端到真实后端）
+# 浏览器核心路径冒烟
 make test-core-browser-smoke
-```
 
-任一部署方式启动并在网页注册账号后，可将该账号写入本地 `.env` 的 `MIMIRQ_SMOKE_IDENTIFIER` 与 `MIMIRQ_SMOKE_PASSWORD`，再运行同一套知识库核心闭环门禁。它验证就绪、入库、解析与检索证据，不依赖 LLM，并在成功后删除临时数据集。不要在需要人工注册的环境中使用 `CORE_E2E_BOOTSTRAP_REGISTER=1`，因为首个管理员创建后会关闭公开注册：
-
-```bash
+# 知识库核心闭环门禁（将已注册账号写入本地 .env 的 MIMIRQ_SMOKE_IDENTIFIER / MIMIRQ_SMOKE_PASSWORD）
 make core-e2e
-# 远程或非默认端口：CORE_E2E_BASE_URL=http://host:8000 make core-e2e
-```
-
-已有同请求量的串行与并发负载报告时，可验证并发是否真正提高批量吞吐，而不只是客户端同时发起请求：
-
-```bash
-RAG_CONCURRENCY_BASELINE=/tmp/c1.json \
-RAG_CONCURRENCY_CANDIDATE=/tmp/cN.json \
-make rag-concurrency-gate
 ```
 
 ## 路线图
 
-已交付能力见上方对比表。近期计划：
-
-- [ ] RAG 专用调试编排（非通用 Agent 画布）
+- [x] Ragvia 暖纸企业工作台与 88 枚统一矢量图标体系
+- [x] 企业本体建模、固定版本运行、问数/生成 Skill 包与知识库双向绑定闭环
+- [ ] 同知识库多份增量 Excel/CSV 表格自动汇聚至统一对象主表
 - [ ] 更多数据源连接器（Confluence / S3 / Notion）
-- [ ] 跨语言检索
-- [ ] 统一 LLM-as-Judge（G-Eval + Self-Consistency）
+- [ ] 跨语言检索与统一 LLM-as-Judge（G-Eval + Self-Consistency）
 
-> 路线图、功能请求与投票通过 [GitHub Issues](https://github.com/skygazer42/MimirQ/issues) 管理。
+> 功能请求与讨论见 [GitHub Issues](https://github.com/skygazer42/MimirQ/issues)。
 
-## 参与贡献
+## 参与贡献与许可证
 
-贡献代码、报告问题或提交功能建议前，请阅读 [CONTRIBUTING.md](./.github/CONTRIBUTING.md)。本地开发流程见[快速开始](./docs/quickstart.md)，提交前运行 `make enterprise-checks`。
+- 贡献代码或提交建议前请阅读 [CONTRIBUTING.md](./.github/CONTRIBUTING.md)，本地开发见 [快速开始](./docs/quickstart.md)。
+- 本项目采用 [Apache License 2.0](LICENSE)，第三方归属声明见 [NOTICE](NOTICE)。默认 PDF 解析路径涉及 PyMuPDF（AGPL-3.0 / 商业双授权），如需宽松协议请切换 `pypdf` / `pdfplumber`。
 
-## 许可证
+## 致谢与友情链接
 
-本项目采用 [Apache License 2.0](LICENSE)。第三方组件（含 vendored 自 RAGFlow/DeepDoc 的代码及构建时下载的模型权重）的归属声明见 [NOTICE](NOTICE)。
-
-> **PyMuPDF (AGPL-3.0) 说明**：默认 PDF 解析可能使用 PyMuPDF，其协议为 AGPL-3.0 / 商业双授权。以 SaaS 形式提供服务时，AGPL 网络条款可能要求公开整个组合作品的源码。需要避免该约束时，请改用宽松协议的解析后端（pypdf / pdfplumber）。详见 NOTICE。
-
-## 致谢
-
-Ragvia 构建于优秀的开源生态之上，感谢以下项目：
-
-[Dify](https://github.com/langgenius/dify) · [RAGFlow](https://github.com/infiniflow/ragflow) · [FastAPI](https://fastapi.tiangolo.com/) · [LangChain](https://langchain.com/) · [LangGraph](https://langchain-ai.github.io/langgraph/) · [Milvus](https://milvus.io/) · [Next.js](https://nextjs.org/) · [PostgreSQL](https://www.postgresql.org/) · [RAGAS](https://docs.ragas.io/) · [PyMuPDF](https://pymupdf.readthedocs.io/) · [MinerU](https://github.com/opendatalab/MinerU) · [Tailwind CSS](https://tailwindcss.com/) · [shadcn/ui](https://ui.shadcn.com/)
-
-## 友情链接
-
-- [LINUX DO](https://linux.do)
+[Dify](https://github.com/langgenius/dify) · [RAGFlow](https://github.com/infiniflow/ragflow) · [FastAPI](https://fastapi.tiangolo.com/) · [LangChain](https://langchain.com/) · [LangGraph](https://langchain-ai.github.io/langgraph/) · [Milvus](https://milvus.io/) · [Next.js](https://nextjs.org/) · [PostgreSQL](https://www.postgresql.org/) · [RAGAS](https://docs.ragas.io/) · [PyMuPDF](https://pymupdf.readthedocs.io/) · [MinerU](https://github.com/opendatalab/MinerU) · [Tailwind CSS](https://tailwindcss.com/) · [shadcn/ui](https://ui.shadcn.com/) · [LINUX DO](https://linux.do)

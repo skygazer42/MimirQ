@@ -33,7 +33,7 @@
 
 </div>
 
-현재 제품 이름은 **Ragvia**입니다. 개발은 [`feat/ragvia-ui`](https://github.com/skygazer42/MimirQ/tree/feat/ragvia-ui) 브랜치로 통일하며, `main`은 이전 기준 버전으로 유지합니다. GitHub 저장소 주소는 계속 `skygazer42/MimirQ`를 사용합니다.
+현재 최신 안정 버전은 **`main` 브랜치의 Ragvia v2.0.0**입니다(GitHub 저장소 주소는 계속 `skygazer42/MimirQ` 사용). 자세한 변경 사항은 [v2.0.0 릴리스 노트](./docs/releases/v2.0.0.md)를 참고하세요.
 
 ---
 
@@ -63,52 +63,50 @@ Ragvia는 모든 플랫폼을 대체하려 하지 않습니다.
 
 ## 제품 화면
 
-아래 화면은 이름 변경 전 MimirQ 기준 버전입니다. 현재 브랜치는 승인된 Ragvia UI와 브랜드를 사용하며, 스크린샷은 아직 갱신되지 않았습니다.
-
-아래 화면은 리포지토리에 포함된 공개 행정 서비스 플러그인 샘플로 생성했습니다. 운영 지식베이스 데이터는 포함되어 있지 않습니다.
+아래 화면은 **Ragvia v2.0.0** 실제 인터페이스입니다(공개 데모 샘플 사용, 운영 데이터 미포함).
 
 <table>
   <tr>
     <td colspan="2" align="center">
+      <img src="./docs/images/screenshots/dataset-management.png" alt="Ragvia 지식베이스 관리 화면" width="100%"/>
+      <br/><strong>데이터셋 및 지식베이스 관리</strong>
+      <br/><sub>데이터셋·문서·청크·권한과 수집 상태를 한곳에서 관리.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./docs/images/screenshots/data-governance.png" alt="Ragvia 데이터 거버넌스 워크벤치" width="100%"/>
+      <br/><strong>데이터 거버넌스</strong>
+      <br/><sub>문서 미리보기·품질 점수·정제·주석을 하나의 워크벤치에서 처리.</sub>
+    </td>
+    <td width="50%" align="center">
       <img src="./docs/images/screenshots/knowledge-graph.png" alt="Ragvia 지식 그래프 화면" width="100%"/>
-      <br/><strong>지식 그래프</strong>
+      <br/><strong>지식 그래프 및 스냅샷</strong>
       <br/><sub>엔티티·이벤트·관계를 하나의 캔버스에서 검색·분석.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="./docs/images/screenshots/dataset-management.png" alt="Ragvia 지식베이스 관리 화면" width="100%"/>
-      <br/><strong>지식베이스 관리</strong>
-      <br/><sub>데이터셋·문서·청크·수집 상태를 한곳에서 파악.</sub>
+      <img src="./docs/images/screenshots/ragvia-ontology-modeling.png" alt="Ragvia 엔터프라이즈 온톨로지 스튜디오" width="100%"/>
+      <br/><strong>엔터프라이즈 온톨로지</strong>
+      <br/><sub>11종 온톨로지 자산 모델링, 고정 버전 실행, Skill 패키지 내보내기 지원.</sub>
     </td>
     <td width="50%" align="center">
       <img src="./docs/images/screenshots/rag-evaluation.png" alt="Ragvia 골든 회귀 평가 화면" width="100%"/>
       <br/><strong>골든 회귀 평가</strong>
-      <br/><sub>표준 Q&A, 실행 기록, Recall / MRR 등의 지표를 같은 화면에서 확인.</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <img src="./docs/images/screenshots/settings.png" alt="Ragvia 시스템 설정 화면" width="100%"/>
-      <br/><strong>시스템 설정</strong>
-      <br/><sub>의존성 상태, 파싱 능력, 모델 서비스 연동을 한곳에서 확인.</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="./docs/images/screenshots/chat-history.png" alt="Ragvia 대화 기록 및 근거 확인 화면" width="100%"/>
-      <br/><strong>대화 기록 및 근거 확인</strong>
-      <br/><sub>지난 세션을 검색하고 완전한 답변·출처·피드백 경로를 되짚기.</sub>
+      <br/><sub>표준 Q&amp;A, Faithfulness / Recall / MRR과 실행 기록을 한 화면에서 확인.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <img src="./docs/images/screenshots/ingestion-monitor.png" alt="Ragvia 수집 실행 모니터" width="100%"/>
       <br/><strong>수집 실행 모니터</strong>
-      <br/><sub>데이터셋별로 파싱·청킹·거버넌스·내보내기·재시도 상태를 관찰.</sub>
+      <br/><sub>데이터셋별 파싱·청킹·격리·재시도 상태 모니터링.</sub>
     </td>
     <td width="50%" align="center">
-      <img src="./docs/images/screenshots/data-governance.png" alt="Ragvia 데이터 거버넌스 워크벤치" width="100%"/>
-      <br/><strong>데이터 거버넌스</strong>
-      <br/><sub>문서 미리보기·품질 검사·정제·주석을 하나의 워크벤치에서.</sub>
+      <img src="./docs/images/screenshots/settings.png" alt="Ragvia 시스템 설정 화면" width="100%"/>
+      <br/><strong>시스템 설정 및 모델 연동</strong>
+      <br/><sub>13개 LLM, Embedding / Reranker, 10종 파서를 통합 관리.</sub>
     </td>
   </tr>
 </table>
@@ -127,7 +125,7 @@ Ragvia는 모든 플랫폼을 대체하려 하지 않습니다.
 ### 초기화
 
 ```bash
-git clone --depth 1 --single-branch --branch feat/ragvia-ui https://github.com/skygazer42/MimirQ.git
+git clone --depth 1 --single-branch --branch main https://github.com/skygazer42/MimirQ.git
 cd MimirQ
 make init
 ```

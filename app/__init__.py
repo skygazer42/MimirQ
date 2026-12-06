@@ -23,4 +23,4 @@ def _preload_conda_libstdcxx() -> None:
 
 _preload_conda_libstdcxx()
 
-__version__ = "1.0.1"
+__version__ = "2.0.0"

@@ -33,7 +33,7 @@
 
 </div>
 
-現在の製品名は **Ragvia** です。開発は [`feat/ragvia-ui`](https://github.com/skygazer42/MimirQ/tree/feat/ragvia-ui) に統一し、`main` は過去のベースラインとして保持します。GitHub リポジトリのアドレスは引き続き `skygazer42/MimirQ` です。
+現在の最新安定版は **`main` ブランチの Ragvia v2.0.0** です（GitHub リポジトリは引き続き `skygazer42/MimirQ`）。詳細は [v2.0.0 リリースノート](./docs/releases/v2.0.0.md) を参照してください。
 
 ---
 
@@ -63,52 +63,50 @@ Ragvia は、すべてのプラットフォームを置き換えようとはし�
 
 ## プロダクト画面
 
-以下は改名前の MimirQ ベースラインの画面です。現在のブランチには承認済みの Ragvia UI とブランドを適用していますが、スクリーンショットは未更新です。
-
-以下の画面は、リポジトリに含まれる公開の行政サービスプラグインサンプルで生成しています。本番のナレッジベースデータは含まれていません。
+以下は **Ragvia v2.0.0** の最新画面です（公開サンプルデータを使用しており、本番データは含まれていません）。
 
 <table>
   <tr>
     <td colspan="2" align="center">
+      <img src="./docs/images/screenshots/dataset-management.png" alt="Ragvia ナレッジベース管理画面" width="100%"/>
+      <br/><strong>データセットとナレッジベース管理</strong>
+      <br/><sub>データセット・ドキュメント・チャンク・権限と取り込み状況を一元管理。</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./docs/images/screenshots/data-governance.png" alt="Ragvia データガバナンスワークベンチ" width="100%"/>
+      <br/><strong>データガバナンス</strong>
+      <br/><sub>ドキュメントのプレビュー・品質スコア・クレンジング・アノテーションを一つのワークベンチで。</sub>
+    </td>
+    <td width="50%" align="center">
       <img src="./docs/images/screenshots/knowledge-graph.png" alt="Ragvia ナレッジグラフ画面" width="100%"/>
-      <br/><strong>ナレッジグラフ</strong>
+      <br/><strong>ナレッジグラフとスナップショット</strong>
       <br/><sub>エンティティ・イベント・関係を一つのキャンバスで検索・分析。</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="./docs/images/screenshots/dataset-management.png" alt="Ragvia ナレッジベース管理画面" width="100%"/>
-      <br/><strong>ナレッジベース管理</strong>
-      <br/><sub>データセット・ドキュメント・チャンク・取り込み状況を一元的に把握。</sub>
+      <img src="./docs/images/screenshots/ragvia-ontology-modeling.png" alt="Ragvia エンタープライズ・オントロジー画面" width="100%"/>
+      <br/><strong>エンタープライズ・オントロジー</strong>
+      <br/><sub>11 種のオントロジー資産モデリング、固定バージョン実行、Skill パッケージ出力に対応。</sub>
     </td>
     <td width="50%" align="center">
       <img src="./docs/images/screenshots/rag-evaluation.png" alt="Ragvia ゴールデン回帰評価画面" width="100%"/>
       <br/><strong>ゴールデン回帰評価</strong>
-      <br/><sub>標準 Q&A、実行履歴、Recall / MRR などの指標を同一画面で確認。</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <img src="./docs/images/screenshots/settings.png" alt="Ragvia システム設定画面" width="100%"/>
-      <br/><strong>システム設定</strong>
-      <br/><sub>依存関係の状態、パース能力、モデルサービス連携を一元的に確認。</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="./docs/images/screenshots/chat-history.png" alt="Ragvia 会話履歴とエビデンス確認画面" width="100%"/>
-      <br/><strong>会話履歴とエビデンス確認</strong>
-      <br/><sub>過去のセッションを検索し、完全な回答・出典・フィードバック導線を振り返り。</sub>
+      <br/><sub>標準 Q&amp;A、Faithfulness / Recall / MRR と実行履歴を同一画面で確認。</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <img src="./docs/images/screenshots/ingestion-monitor.png" alt="Ragvia 取り込み実行モニター" width="100%"/>
       <br/><strong>取り込み実行モニター</strong>
-      <br/><sub>データセットごとにパース・チャンク分割・ガバナンス・エクスポート・再試行の状態を監視。</sub>
+      <br/><sub>データセットごとにパース・チャンク分割・隔離・再試行の状態を監視。</sub>
     </td>
     <td width="50%" align="center">
-      <img src="./docs/images/screenshots/data-governance.png" alt="Ragvia データガバナンスワークベンチ" width="100%"/>
-      <br/><strong>データガバナンス</strong>
-      <br/><sub>ドキュメントのプレビュー・品質チェック・クレンジング・アノテーションを一つのワークベンチで。</sub>
+      <img src="./docs/images/screenshots/settings.png" alt="Ragvia システム設定画面" width="100%"/>
+      <br/><strong>システム設定とモデル連携</strong>
+      <br/><sub>13 社の LLM、Embedding / Reranker、10 種のパーサーを一元管理。</sub>
     </td>
   </tr>
 </table>
@@ -127,7 +125,7 @@ Ragvia は、すべてのプラットフォームを置き換えようとはし�
 ### 初期化
 
 ```bash
-git clone --depth 1 --single-branch --branch feat/ragvia-ui https://github.com/skygazer42/MimirQ.git
+git clone --depth 1 --single-branch --branch main https://github.com/skygazer42/MimirQ.git
 cd MimirQ
 make init
 ```
