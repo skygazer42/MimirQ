@@ -35,13 +35,13 @@ export function SonnerToaster() {
         toastOptions={{
           className: 'app-feedback-toast',
           classNames: {
-            content: 'min-w-0 pointer-events-auto',
+            content: 'min-w-0 pointer-events-none',
             closeButton: 'pointer-events-auto',
             actionButton: 'pointer-events-auto',
             cancelButton: 'pointer-events-auto',
           },
           style: {
-            pointerEvents: 'auto',
+            pointerEvents: 'none',
             background: 'hsl(var(--popover))',
             color: 'hsl(var(--popover-foreground))',
             border: '1px solid hsl(var(--border))',

@@ -138,7 +138,10 @@ test('preview uses saved policy, keeps failed file and shows real raw-clean diff
   await expect(dialog).toContainText('-导航内容')
   expect(state.previews[0]).toContain(policyDatasetId)
   expect(state.previews[0]).toContain('产品手册.txt')
-  await dialog.getByRole('button', { name: '关闭', exact: true }).click()
+  await dialog
+    .getByRole('button', { name: '关闭', exact: true })
+    .and(dialog.getByText('关闭', { exact: true }))
+    .click()
   await expect(page.getByRole('button', { name: '预览文件', exact: true })).toBeFocused()
   expect(state.blocked).toEqual([])
   expect(state.errors).toEqual([])

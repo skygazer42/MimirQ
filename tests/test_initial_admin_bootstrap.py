@@ -52,6 +52,12 @@ def test_blank_env_keeps_credentials_out_of_configuration_until_startup(monkeypa
     assert configured.INITIAL_ADMIN_PASSWORD_FILE == ""
 
 
+def test_blank_credentials_path_uses_the_local_private_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("INITIAL_ADMIN_CREDENTIALS_FILE", "")
+
+    assert Settings().INITIAL_ADMIN_CREDENTIALS_FILE == "./data/initial-admin.json"
+
+
 @pytest.fixture
 def default_admin_config(tmp_path):
     return SimpleNamespace(

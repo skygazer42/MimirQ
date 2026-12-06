@@ -870,7 +870,8 @@ def test_live_browser_smoke_targets_the_current_full_index_execution_controls() 
 
     full_index_control = live_spec.split("async function selectFullIndexExecutionMode", 1)[1].split("\n}\n", 1)[0]
     assert "getByRole('group', { name: '处理方式', exact: true })" in full_index_control
-    assert r"getByRole('radio', { name: /^解析 \+ 索引/ })" in full_index_control
+    assert "getByRole('radio', { name: '完整入库', exact: true })" in full_index_control
+    assert "getByRole('button', { name: '导入文档', exact: true })" in live_spec
     assert "await fullIndexMode.check()" in full_index_control
     assert "await expect(fullIndexMode).toBeChecked()" in full_index_control
     assert "/api/v1/documents/upload-batch" in live_spec

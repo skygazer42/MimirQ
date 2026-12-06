@@ -32,7 +32,7 @@ for (const theme of ['light', 'dark'] as const)
     for (const name of ['PDF 文本文档', 'Markdown 与纯文本']) {
       const result = await switchContrast(page.getByRole('switch', { name: `启用规则 ${name}`, exact: true }))
       checks[name] = result
-      expect(result.ratio).toBeGreaterThanOrEqual(3)
+      expect(result.ratio, JSON.stringify(result)).toBeGreaterThanOrEqual(3)
     }
     await policyShot(page, `theme-${theme}-table`)
     await page.getByRole('button', { name: '编辑规则 PDF 文本文档', exact: true }).click()

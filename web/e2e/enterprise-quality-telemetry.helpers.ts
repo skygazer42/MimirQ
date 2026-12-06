@@ -160,6 +160,19 @@ export async function installCommonApiMocks(page: Page, state: EnterpriseTelemet
       })
     }
 
+    if (pathname.replace(/\/$/, '') === '/api/v1/dataset-categories' && method === 'GET') {
+      return fulfillJson(route, { items: [], total: 0 })
+    }
+
+    if (pathname === '/api/v1/pipeline/capabilities' && method === 'GET') {
+      return fulfillJson(route, {
+        default_parser_backend: 'auto',
+        default_chunk_strategy: 'langchain_recursive',
+        pdf_backends: [{ name: 'auto', available: true, requires: [] }],
+        chunk_strategies: [{ name: 'langchain_recursive', available: true, requires: [], unit: 'chars' }],
+      })
+    }
+
     if ((pathname === '/api/v1/parsing/documents' || pathname === '/api/v1/parsing/documents/') && method === 'GET') {
       const parsingDocuments = getParsingDocuments()
       return fulfillJson(route, {

@@ -53,3 +53,14 @@ def test_worker_compose_healthcheck_uses_lightweight_arq_check() -> None:
             "app.tasks.queue.WorkerHealthSettings",
         ]
         assert worker["healthcheck"]["start_period"] == "${WORKER_HEALTHCHECK_START_PERIOD:-45s}"
+
+
+def test_compose_persists_private_bootstrap_credentials_separately_from_uploads() -> None:
+    for name in ("docker-compose.yml", "docker-compose.lite.yml", "docker-compose.retrieval-dev.yml"):
+        compose = _compose(f"docker/{name}")
+        api = compose["services"]["mimirq-api"]
+        assert api["environment"]["INITIAL_ADMIN_CREDENTIALS_FILE"] == (
+            "${INITIAL_ADMIN_CREDENTIALS_FILE_DOCKER:-/data/admin/initial-admin.json}"
+        )
+        assert "admin_data:/data/admin" in api["volumes"]
+        assert "admin_data" in compose["volumes"]

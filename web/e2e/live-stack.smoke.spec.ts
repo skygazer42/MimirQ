@@ -112,7 +112,7 @@ async function expectHealthEndpoints(page: Page) {
 async function selectFullIndexExecutionMode(page: Page) {
   const fullIndexMode = page
     .getByRole('group', { name: '处理方式', exact: true })
-    .getByRole('radio', { name: /^解析 \+ 索引/ })
+    .getByRole('radio', { name: '完整入库', exact: true })
   await expect(fullIndexMode).toBeVisible({ timeout: 60_000 })
   await fullIndexMode.check()
   await expect(fullIndexMode).toBeChecked()
@@ -259,6 +259,7 @@ test('browser reaches the live backend and completes upload-to-grounded-chat evi
     await page.goto(`/knowledge/ingestion?datasetId=${dataset.id}`)
     await expect(page.getByRole('heading', { name: '入库管理' })).toBeVisible({ timeout: 60_000 })
     await expect(page.getByText(dataset.name).first()).toBeVisible({ timeout: 60_000 })
+    await page.getByRole('button', { name: '导入文档', exact: true }).click()
     await selectFullIndexExecutionMode(page)
 
     const uploadResponsePromise = page.waitForResponse(
@@ -273,7 +274,7 @@ test('browser reaches the live backend and completes upload-to-grounded-chat evi
     await page.getByLabel('选择待入库文件', { exact: true }).setInputFiles(FIXTURE_PATH)
 
     await expect(page.getByText(FIXTURE_FILENAME).first()).toBeVisible({ timeout: 30_000 })
-    const ingestButton = page.getByRole('button', { name: '解析并建索引' })
+    const ingestButton = page.getByRole('button', { name: '开始完整入库', exact: true })
     await expect(ingestButton).toBeEnabled({ timeout: 30_000 })
     await ingestButton.click()
 

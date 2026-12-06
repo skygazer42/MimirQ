@@ -1,3 +1,4 @@
+from unittest.mock import MagicMock
 from uuid import UUID, uuid4
 
 import pytest
@@ -68,3 +69,37 @@ def test_membership_only_cli_routes_all_tenants_to_explicit_seed(monkeypatch: py
         ],
         "account_id": "ci-live-gate",
     }
+
+
+def test_native_fixture_seed_preserves_ids_scope_and_pipeline(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.rag.retrieval import corpus as corpus_module
+    from app.storage.vector import factory
+
+    vector_store, corpus = MagicMock(), MagicMock()
+    monkeypatch.setattr(factory, "get_vector_store", lambda: vector_store)
+    monkeypatch.setattr(corpus_module, "get_corpus_index", lambda: corpus)
+    tenant_id, dataset_id, document_id, chunk_id = uuid4(), uuid4(), uuid4(), uuid4()
+    seed_ci_retrieval_regression.seed_native_indexes(
+        tenant_id=tenant_id,
+        dataset_id=dataset_id,
+        documents=[
+            {
+                "id": str(document_id),
+                "filename": "memo.md",
+                "file_type": "md",
+                "doc_metadata": {"active_pipeline_hash": "fixture-v2"},
+                "chunks": [{"id": str(chunk_id), "content": "real fixture text", "chunk_index": 3, "page_number": 2}],
+            }
+        ],
+    )
+    record = vector_store.add_documents.call_args.args[0][0]
+    assert record["content"] == "real fixture text"
+    assert record["metadata"]["chunk_id"] == str(chunk_id)
+    assert record["metadata"]["dataset_id"] == str(dataset_id)
+    assert record["metadata"]["pipeline_hash"] == "fixture-v2"
+    assert record["metadata"]["embedding_space_hash"]
+    vector_store.add_documents.assert_called_once_with([record], document_id=document_id, tenant_id=tenant_id)
+    bm25 = corpus.upsert.call_args.kwargs["documents"][0]
+    assert bm25.id == str(chunk_id)
+    assert bm25.page_content == record["content"]
+    assert bm25.metadata == record["metadata"]

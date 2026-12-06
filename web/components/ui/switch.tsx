@@ -51,7 +51,8 @@ const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
           data-state={switchState}
           data-switch-state={switchState}
           className={cn(
-            'pointer-events-none block h-4 w-4 rounded-full bg-card dark:bg-primary shadow-[0_1px_2px_rgba(24,20,16,0.22),0_0_0_0.5px_rgba(24,20,16,0.08)] ring-0 transition-transform duration-200 ease-[var(--ease-snappy)] motion-reduce:transition-none',
+            'pointer-events-none block h-4 w-4 rounded-full dark:bg-primary shadow-[0_1px_2px_rgba(24,20,16,0.22),0_0_0_0.5px_rgba(24,20,16,0.08)] ring-0 transition-transform duration-200 ease-[var(--ease-snappy)] motion-reduce:transition-none',
+            checked ? 'bg-card' : 'bg-muted-foreground',
             checked
               ? 'translate-x-[var(--switch-translate-checked,1rem)]'
               : 'translate-x-[var(--switch-translate-unchecked,0rem)]',

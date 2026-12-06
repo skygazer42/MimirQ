@@ -39,6 +39,7 @@ x-backend-env: &backend_env
   RAG_RETRIEVAL_DISTRIBUTED_ADMISSION_MAX_CONCURRENCY: ${RAG_RETRIEVAL_DISTRIBUTED_ADMISSION_MAX_CONCURRENCY_DOCKER:-3}
   # Persisted data dirs (mounted as volumes; avoid coupling to /app code mounts).
   UPLOAD_DIR: ${UPLOAD_DIR_DOCKER:-/data/uploads}
+  INITIAL_ADMIN_CREDENTIALS_FILE: ${INITIAL_ADMIN_CREDENTIALS_FILE_DOCKER:-/data/admin/initial-admin.json}
 
 x-docker-logging: &docker_logging
   driver: "json-file"
@@ -105,6 +106,7 @@ services:
       TABLE_STORE_DIR: /data/uploads/table_store
     volumes:
       - upload_data:/data/uploads
+      - admin_data:/data/admin
 
   # Arq worker（后台处理文档解析/索引）
   mimirq-worker:
@@ -149,6 +151,7 @@ services:
       service: mimirq-milvus
 
 volumes:
+  admin_data:
   postgres_data:
   upload_data:
   etcd_data:

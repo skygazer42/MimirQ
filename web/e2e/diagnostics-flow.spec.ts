@@ -69,7 +69,10 @@ test('preview renders returned channels and units, keeps quality unknown and exp
   await page.getByRole('button', { name: '查看原始响应', exact: true }).click()
   const raw = page.getByRole('dialog', { name: '原始响应', exact: true })
   await expect(raw.locator('pre')).toContainText('"document_ids": [')
-  await raw.getByRole('button', { name: '关闭', exact: true }).click()
+  await raw
+    .getByRole('button', { name: '关闭', exact: true })
+    .and(raw.getByText('关闭', { exact: true }))
+    .click()
   await expect(page.getByRole('button', { name: '查看原始响应', exact: true })).toBeFocused()
   expect(state.errors).toEqual([])
   expect(state.consoleErrors).toEqual([])
@@ -203,8 +206,9 @@ test('phone dark layout keeps chain, source dialogs and performance identity rea
   await page.screenshot({ path: `${evidence}/phone-dark.png` })
   await page.getByRole('button', { name: '查看原始响应', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '原始响应', exact: true })
-  await expect(dialog.getByRole('button', { name: '关闭', exact: true })).toBeVisible()
-  await dialog.getByRole('button', { name: '关闭', exact: true }).click()
+  const close = dialog.getByRole('button', { name: '关闭', exact: true }).and(dialog.getByText('关闭', { exact: true }))
+  await expect(close).toBeVisible()
+  await close.click()
   await page.getByRole('tab', { name: /^性能门禁/ }).click()
   await page.getByRole('button', { name: '运行性能门禁', exact: true }).click()
   const table = page.getByRole('table', { name: '性能门禁分项结果' }),

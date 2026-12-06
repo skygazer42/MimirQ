@@ -329,6 +329,45 @@ def seed_fixture(*, fixture: dict[str, Any]) -> None:
         db.close()
 
 
+def seed_native_indexes(*, tenant_id: UUID, dataset_id: UUID, documents: list[dict[str, Any]]) -> None:
+    from langchain_core.documents import Document
+
+    from app.rag.embedding.utils import current_embedding_space_hash
+    from app.rag.retrieval.corpus import get_corpus_index
+    from app.storage.vector.factory import get_vector_store
+
+    vector_store = get_vector_store()
+    for document in documents:
+        document_id = UUID(document["id"])
+        rows = []
+        for chunk in document["chunks"]:
+            metadata = _chunk_metadata(
+                dataset_id=dataset_id,
+                filename=document["filename"],
+                doc_id=document_id,
+                doc_meta=document["doc_metadata"],
+            )
+            metadata.update(
+                embedding_space_hash=current_embedding_space_hash(),
+                chunk_id=chunk["id"],
+                chunk_index=chunk["chunk_index"],
+                document_id=str(document_id),
+                tenant_id=str(tenant_id),
+                file_type=document["file_type"],
+                page=chunk["page_number"],
+            )
+            rows.append({"content": chunk["content"], "metadata": metadata})
+        vector_store.add_documents(rows, document_id=document_id, tenant_id=tenant_id)
+        get_corpus_index().upsert(
+            None,
+            tenant_id=tenant_id,
+            documents=[
+                Document(id=row["metadata"]["chunk_id"], page_content=row["content"], metadata=row["metadata"])
+                for row in rows
+            ],
+        )
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Seed CI retrieval regression fixture dataset/documents/chunks.")
     p.add_argument(
@@ -348,6 +387,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     p.add_argument("--tenant-id", action="append", default=[], help="Tenant UUID; repeat for multiple tenants.")
     p.add_argument("--account-id", default="", help="Account/user id for membership-only mode.")
+    p.add_argument("--native-indexes", action="store_true", help="Seed isolated CI Milvus vector and BM25 indexes too.")
     args = p.parse_args(argv)
 
     if args.membership_only:
@@ -368,6 +408,9 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(2)
 
     seed_fixture(fixture=fixture)
+    if args.native_indexes:
+        tenant_id, _account_id, dataset_id, _name, _description, documents = _parse_fixture_config(fixture)
+        seed_native_indexes(tenant_id=tenant_id, dataset_id=dataset_id, documents=documents)
 
     if args.out_cases:
         bundle = build_cases_bundle(fixture)

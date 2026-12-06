@@ -1,6 +1,7 @@
 import { expect, type Page, type Route } from '@playwright/test'
 import type { ChunkPresetListResponse, ChunkPreviewResponse } from '../types'
 import { installCommonApiMocks } from './enterprise-quality-telemetry.helpers'
+import { resolveChunkStrategyContract } from '../lib/chunk-strategies'
 
 const sections = [
   '# 设备维护手册\n\n设备维护前应核对设备编号、作业范围和操作人员。关闭电源后再进行检查，保留本次操作的记录。',
@@ -93,6 +94,7 @@ export async function fixture(page: Page, options: { empty?: boolean; long?: boo
       default_parser_backend: 'auto',
       default_chunk_strategy: 'langchain_recursive',
       chunk_strategies: ['langchain_recursive', 'langchain_token', 'separator'].map((name) => ({
+        ...resolveChunkStrategyContract(name),
         name,
         available: true,
         requires: [],

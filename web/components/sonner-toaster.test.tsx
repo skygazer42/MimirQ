@@ -36,7 +36,7 @@ describe('global feedback placement', () => {
         style: { pointerEvents: 'none' },
         toastOptions: expect.objectContaining({
           classNames: expect.objectContaining({
-            content: 'min-w-0 pointer-events-auto',
+            content: 'min-w-0 pointer-events-none',
             closeButton: 'pointer-events-auto',
           }),
         }),
@@ -74,7 +74,7 @@ describe('global feedback placement', () => {
     expect(boundary.toaster).toHaveBeenLastCalledWith(
       expect.objectContaining({
         style: { pointerEvents: 'none' },
-        toastOptions: expect.objectContaining({ style: expect.objectContaining({ pointerEvents: 'auto' }) }),
+        toastOptions: expect.objectContaining({ style: expect.objectContaining({ pointerEvents: 'none' }) }),
       }),
     )
   })

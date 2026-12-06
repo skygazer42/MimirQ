@@ -417,6 +417,8 @@ def validate_auth_mode_and_jwt_claims(settings: "Settings") -> None:
 
 
 def validate_initial_admin_bootstrap(settings: "Settings") -> None:
+    if not settings.INITIAL_ADMIN_CREDENTIALS_FILE.strip():
+        settings.INITIAL_ADMIN_CREDENTIALS_FILE = "./data/initial-admin.json"
     email = settings.INITIAL_ADMIN_EMAIL.strip()
     username = settings.INITIAL_ADMIN_USERNAME.strip()
     password = settings.INITIAL_ADMIN_PASSWORD
