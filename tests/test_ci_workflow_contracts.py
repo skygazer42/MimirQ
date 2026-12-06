@@ -196,8 +196,9 @@ def test_grounded_strict_ci_contract_preserves_the_configured_reranker() -> None
     assert "reranker_provider=configured_reranker_provider" in step
     assert '"reranker_provider": configured_reranker_provider' in step
     assert 'reranker_provider="none"' in step
-    assert 'fallback_applied.get("reranker_provider") != "cross_encoder"' in step
-    assert '"fallback_applied": fallback_applied' in step
+    assert 'with pytest.raises(ValueError, match="explicitly configured reranker provider")' in step
+    assert '"disabled_provider_error": str(disabled_provider.value)' in step
+    assert '"cross_encoder"' not in step
 
 
 def test_public_pr_live_core_gate_launcher_contract() -> None:
@@ -581,7 +582,7 @@ def test_api_docs_workflow_actually_deploys_pages() -> None:
     assert "make api-docs-build-static" not in workflow
     assert "Upload API site artifact" in workflow
     assert "actions/upload-artifact@" in workflow
-    assert "actions/download-artifact@" in workflow
+    assert "actions/download-artifact@" not in workflow
     assert "name: api-docs-site" in workflow
     assert "actions/configure-pages@" in workflow
     assert "actions/upload-pages-artifact@" in workflow
@@ -601,7 +602,9 @@ def test_api_docs_pages_actions_are_gated_before_runner_setup() -> None:
     assert "if: github.event_name != 'pull_request'" in build_job
     assert "needs: deploy" in publish_job
     assert "needs.deploy.outputs.pages_enabled == 'true'" in publish_job
-    assert "actions/download-artifact@" in publish_job
+    assert "actions/upload-pages-artifact@" in build_job
+    assert "actions/upload-pages-artifact@" not in publish_job
+    assert "actions/download-artifact@" not in publish_job
     assert "make api-docs-build" not in publish_job
     assert "actions/checkout@" not in publish_job
     assert "pages: write" not in build_job

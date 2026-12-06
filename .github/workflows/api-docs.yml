@@ -135,6 +135,12 @@ jobs:
           path: docs/api/site
           if-no-files-found: error
 
+      - name: Upload GitHub Pages artifact
+        if: steps.pages.outputs.enabled == 'true'
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        with:
+          path: docs/api/site
+
       - name: Summarize built API docs output
         if: always()
         run: |
@@ -154,19 +160,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - name: Download API site artifact
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: api-docs-site
-          path: docs/api/site
-
       - name: Configure GitHub Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
-
-      - name: Upload GitHub Pages artifact
-        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
-        with:
-          path: docs/api/site
 
       - name: Deploy GitHub Pages
         id: deployment

@@ -77,7 +77,7 @@ COPY --from=builder /app/next.config.mjs ./next.config.mjs
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next_build ./.next_build
 COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/scripts/production-server.mjs /app/scripts/trusted-forwarding.mjs ./scripts/
+COPY --from=builder /app/scripts/production-server.mjs /app/scripts/trusted-forwarding.mjs /app/scripts/atomic-dev-manifests.mjs ./scripts/
 # Perf note:
 # Avoid recursive chown/chmod across node_modules during local rebuilds; it's slow and
 # unnecessary as long as we run the server as the non-root `node` user.

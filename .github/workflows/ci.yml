@@ -969,6 +969,7 @@ jobs:
           from pathlib import Path
 
           from app.rag.retrieval.configuration.profiles import apply_retrieval_profile_overrides
+          import pytest
 
           configured_reranker_provider = "llm"
           applied = apply_retrieval_profile_overrides(
@@ -983,18 +984,19 @@ jobs:
               retrieval_contract_mode="",
               visible_evidence_only=False,
           )
-          fallback_applied = apply_retrieval_profile_overrides(
-              profile="grounded_strict",
-              top_k=5,
-              score_threshold=0.3,
-              retrieval_mode="keyword",
-              enable_reranker=False,
-              reranker_provider="none",
-              reranker_top_n=5,
-              enable_weight_rerank=True,
-              retrieval_contract_mode="",
-              visible_evidence_only=False,
-          )
+          with pytest.raises(ValueError, match="explicitly configured reranker provider") as disabled_provider:
+              apply_retrieval_profile_overrides(
+                  profile="grounded_strict",
+                  top_k=5,
+                  score_threshold=0.3,
+                  retrieval_mode="keyword",
+                  enable_reranker=False,
+                  reranker_provider="none",
+                  reranker_top_n=5,
+                  enable_weight_rerank=True,
+                  retrieval_contract_mode="",
+                  visible_evidence_only=False,
+              )
 
           expected = {
               "retrieval_mode": "hybrid",
@@ -1013,8 +1015,6 @@ jobs:
               failures.append(("top_k", applied.get("top_k"), ">=20"))
           if int(applied.get("reranker_top_n") or 0) < 20:
               failures.append(("reranker_top_n", applied.get("reranker_top_n"), ">=20"))
-          if fallback_applied.get("reranker_provider") != "cross_encoder":
-              failures.append(("fallback_reranker_provider", fallback_applied.get("reranker_provider"), "cross_encoder"))
 
           out_path = Path("artifacts/retrieval_profile.grounded_strict.contract.json")
           out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1024,7 +1024,7 @@ jobs:
                       "schema": "mimirq.retrieval_profile_contract.v1",
                       "profile": "grounded_strict",
                       "applied": applied,
-                      "fallback_applied": fallback_applied,
+                      "disabled_provider_error": str(disabled_provider.value),
                       "failures": failures,
                   },
                   ensure_ascii=False,
