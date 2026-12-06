@@ -120,6 +120,12 @@ test('advances short PDF pages through the real parsing toolbar and applies actu
 test('retries an actual same-origin PDF download while preserving the application headers', async ({
   page,
 }, testInfo) => {
+  const accessToken = 'pdf-download-contract-token'
+  await page.addInitScript((token) => {
+    sessionStorage.setItem('mimirq_access_token', token)
+    sessionStorage.setItem('mimirq_token_expires_at', String(Date.now() + 3_600_000))
+    localStorage.setItem('mimirq_user_id', 'demo')
+  }, accessToken)
   await page.setViewportSize({ width: 1440, height: 900 })
   await installCommonApiMocks(page, { uploaded: true, parsingDocuments: [] })
   const binary = createPdf({ pages: 2, width: 400, height: 600 })
@@ -152,7 +158,7 @@ test('retries an actual same-origin PDF download while preserving the applicatio
         return route.fulfill({ contentType: 'application/pdf', body: binary })
       }
       const headers = route.request().headers()
-      downloads.push({ hasAppHeader: ['authorization', 'x-user-id', 'x-tenant-id'].some((name) => name in headers) })
+      downloads.push({ hasAppHeader: headers.authorization === `Bearer ${accessToken}` })
       return downloadAvailable
         ? route.fulfill({ contentType: 'application/pdf', body: binary })
         : route.fulfill({ status: 503, body: 'download unavailable' })
