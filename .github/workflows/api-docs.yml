@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages-api-docs
+  group: pages-api-docs-${{ github.ref_name }}
   cancel-in-progress: true
 
 env:
@@ -164,7 +164,7 @@ jobs:
 
   publish:
     needs: deploy
-    if: ${{ github.event_name != 'pull_request' && needs.deploy.outputs.pages_enabled == 'true' }}
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.deploy.outputs.pages_enabled == 'true' }}
     permissions:
       contents: read
       pages: write
