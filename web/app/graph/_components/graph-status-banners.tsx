@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { Lightbulb, Route, X, Link as LinkIcon } from '@/components/icons'
 
 import { IconButton } from '@/components/ui/icon-button'
+import { TabularValue } from '@/components/ui/tabular-value'
 
 type GraphStatusBannersProps = Readonly<{
   isPathMode: boolean
@@ -30,7 +31,7 @@ type GraphModeBannerProps = Readonly<{
 function GraphModeBanner({ toneClassName, dismissLabel, onDismiss, children }: GraphModeBannerProps) {
   return (
     <div
-      className={`flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 animate-in fade-in duration-150 motion-reduce:animate-none ${toneClassName}`}
+      className={`flex w-fit max-w-full flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2 shadow-sm animate-in fade-in duration-150 motion-reduce:animate-none ${toneClassName}`}
     >
       {children}
       <IconButton label={dismissLabel} onClick={onDismiss} className="ml-2 h-7 w-7 rounded-full hover:bg-current/10">
@@ -59,7 +60,7 @@ export function GraphStatusBanners({
     <>
       {isPathMode ? (
         <GraphModeBanner
-          toneClassName="bg-muted/35 text-foreground"
+          toneClassName="bg-background/95 text-foreground"
           dismissLabel="退出路径分析"
           onDismiss={onExitPathMode}
         >
@@ -70,7 +71,7 @@ export function GraphStatusBanners({
 
       {isConnectMode ? (
         <GraphModeBanner
-          toneClassName="bg-muted/35 text-foreground"
+          toneClassName="bg-background/95 text-foreground"
           dismissLabel="退出连接模式"
           onDismiss={onExitConnectMode}
         >
@@ -81,13 +82,21 @@ export function GraphStatusBanners({
 
       {isExplainMode ? (
         <GraphModeBanner
-          toneClassName="bg-muted/35 text-foreground"
+          toneClassName="bg-background/95 text-foreground"
           dismissLabel="退出路径回放"
           onDismiss={onExitExplainMode}
         >
           <Lightbulb className="w-4 h-4" />
           <span className="text-sm font-medium">
-            路径回放中… ({currentStepIndex + 1}/{explainStepCount})
+            路径回放中… (
+            <TabularValue reserveCharacters={Math.max(1, String(explainStepCount).length)}>
+              {currentStepIndex + 1}
+            </TabularValue>
+            /
+            <TabularValue reserveCharacters={Math.max(1, String(explainStepCount).length)}>
+              {explainStepCount}
+            </TabularValue>
+            )
           </span>
         </GraphModeBanner>
       ) : null}

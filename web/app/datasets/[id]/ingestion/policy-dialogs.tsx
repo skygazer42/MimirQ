@@ -80,7 +80,7 @@ export function PolicyRuleEditor({
         </DialogHeader>
         <form className={styles.dialogForm} onSubmit={apply}>
           <Tabs value={tab} onValueChange={setTab} className={styles.editorTabs}>
-            <TabsList className={styles.tabsList} aria-label="规则配置">
+            <TabsList variant="underline" className={styles.tabsList} aria-label="规则配置">
               <TabsTrigger value="basic">匹配与处理</TabsTrigger>
               <TabsTrigger value="preprocess">解析前预处理</TabsTrigger>
               <TabsTrigger value="advanced">参数覆盖</TabsTrigger>
@@ -170,12 +170,13 @@ export function PolicyRuleEditor({
                         <SelectItem value={NONE}>不覆盖默认配置</SelectItem>
                         {draft.chunkStrategy &&
                         !isRetiredChunkStrategy(draft.chunkStrategy) &&
-                        !policyController.chunkOptions.includes(draft.chunkStrategy) ? (
+                        !policyController.chunkOptions.some((option) => option.name === draft.chunkStrategy) ? (
                           <SelectItem value={draft.chunkStrategy}>{draft.chunkStrategy}</SelectItem>
                         ) : null}
-                        {policyController.chunkOptions.map((name) => (
-                          <SelectItem key={name} value={name}>
+                        {policyController.chunkOptions.map(({ name, available, notes }) => (
+                          <SelectItem key={name} value={name} disabled={available === false} title={notes ?? undefined}>
                             {name}
+                            {available === false ? '（未启用）' : ''}
                           </SelectItem>
                         ))}
                       </SelectContent>

@@ -9,7 +9,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Panel } from '@/components/ui/panel'
 import { Link } from '@/i18n/navigation'
 
-const ITEM_STATUS_LABELS = { draft: '草稿', reviewed: '已复核', approved: '已通过', archived: '已归档' }
+const ITEM_STATUS_LABELS = { draft: '待整理', reviewed: '已复核', approved: '已通过', archived: '已归档' }
 
 type ItemDetailPanelProps = {
   selectedItem: EvidenceItem | null
@@ -149,7 +149,7 @@ export function ItemDetailPanel({
                   </Link>
                   <details className="text-xs text-muted-foreground">
                     <summary className="cursor-pointer">文档与切片标识</summary>
-                    <p className="mt-2 break-all font-mono leading-6">
+                    <p className="mt-2 [overflow-wrap:anywhere] font-mono leading-6">
                       文档：{reference.document_id}
                       <br />
                       切片：{reference.chunk_id}

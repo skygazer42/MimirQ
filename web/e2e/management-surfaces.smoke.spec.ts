@@ -518,6 +518,7 @@ test.describe('management surfaces smoke', () => {
     await page.goto('/evaluations')
     await expect(page.getByRole('heading', { name: 'RAG 评测', exact: true })).toBeVisible({ timeout: 60_000 })
     await expect(page.getByRole('tab', { name: '对话评测', exact: true })).toBeVisible()
+    await expect(page.getByRole('tab', { name: '检索测试', exact: true })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Golden 评测集', exact: true })).toBeVisible()
     const evaluation = page.getByRole('tabpanel', { name: '对话评测', exact: true })
     await expect(evaluation.getByRole('button', { name: 'Smoke Conversation', exact: true })).toBeVisible()
@@ -542,8 +543,7 @@ test.describe('management surfaces smoke', () => {
     const toolbar = page.getByTestId('knowledge-page-toolbar')
     await expect(toolbar).toBeVisible({ timeout: 60_000 })
     await expect(toolbar.getByRole('heading', { name: '知识库', exact: true })).toBeVisible()
-    await expect(page.getByRole('tab', { name: /^文档/ })).toBeVisible()
-    await expect(page.getByRole('tab', { name: '检索测试', exact: true })).toBeVisible()
+    await expect(page.getByRole('tablist', { name: '知识库视图', exact: true })).toHaveCount(0)
     await expect(page.getByRole('button', { name: '更多筛选', exact: true })).toBeVisible()
     await expect(toolbar.getByRole('button', { name: '导入文档', exact: true })).toBeVisible()
     expect(await documentHorizontalOverflow(page)).toBeLessThanOrEqual(1)
@@ -1076,7 +1076,17 @@ test.describe('management surfaces smoke', () => {
     await expect(page).toHaveURL(/\/audit/)
   })
 
-  test('renders retrieval results without nested interactive controls', async ({ page }) => {
+  test('redirects legacy retrieval links to evaluations with their dataset scope', async ({ page }) => {
+    await page.goto('/knowledge?tab=retrieval&dataset=ds-smoke')
+    await expect(page).toHaveURL(/\/evaluations\?tab=retrieval&dataset=ds-smoke$/)
+    await expect(page.getByRole('tab', { name: '检索测试', exact: true })).toHaveAttribute('aria-selected', 'true')
+    await page.goto('/knowledge?tab=retrieval&dataset=all')
+    await expect(page).toHaveURL(/\/evaluations\?tab=retrieval$/)
+  })
+
+  test('renders retrieval results without nested interactive controls', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
     const nestedControlErrors: string[] = []
     page.on('console', (message) => {
       if (message.type() !== 'error') return
@@ -1087,6 +1097,20 @@ test.describe('management surfaces smoke', () => {
     })
     await page.route('**/api/v1/documents/stats**', (route) =>
       fulfillJson(route, { total: 1, total_chunks: 1, total_size: 1024, by_status: { completed: 1 } }),
+    )
+    await page.route(/\/api\/v1\/documents\/doc-retrieval-a11y(?:\?.*)?$/, (route) =>
+      fulfillJson(route, {
+        id: 'doc-retrieval-a11y',
+        dataset_id: 'ds-smoke',
+        filename: '发布验收规范.pdf',
+        file_type: 'pdf',
+        file_size: 1024,
+        chunk_count: 1,
+        status: 'completed',
+        metadata: {},
+        created_at: '2026-12-04T00:00:00Z',
+        updated_at: '2026-12-04T00:00:00Z',
+      }),
     )
     await page.route('**/api/v1/rag/retrieve', async (route) => {
       if (route.request().method() !== 'POST') return route.fallback()
@@ -1108,16 +1132,62 @@ test.describe('management surfaces smoke', () => {
       })
     })
 
-    await page.goto('/knowledge?tab=retrieval&dataset=ds-smoke')
+    await page.goto('/evaluations?tab=retrieval&dataset=ds-smoke')
     const searchInput = page.getByRole('textbox', { name: '检索问题', exact: true })
     await expect(searchInput).toBeVisible({ timeout: 60_000 })
+    const header = page.getByRole('heading', { name: 'RAG 评测', exact: true }).locator('xpath=ancestor::header[1]')
+    await expect(header).toHaveCSS('height', '52px')
+    await expect(page.getByRole('tab', { name: '检索测试', exact: true })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('link', { name: '文档管理', exact: true })).toHaveAttribute(
+      'href',
+      '/knowledge?dataset=ds-smoke',
+    )
+    const consolePanel = page.locator('[data-retrieval-console]')
+    const historyPane = page.getByRole('region', { name: '最近检索', exact: true })
+    const detailPane = page.locator('section[aria-label="片段详情"]')
+    await expect(consolePanel).toHaveAttribute('data-has-detail', 'false')
+    await expect(consolePanel).toHaveAttribute('data-has-history', 'false')
+    await expect(historyPane).toBeVisible()
+    await expect(detailPane).not.toBeVisible()
+    await expect(page.getByRole('heading', { name: '命中片段', exact: true })).toHaveCount(0)
+    await expect(page.getByText('暂无检索记录。', { exact: true })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: '检索设置', exact: true })).toHaveCount(1)
+    await page.evaluate(() => document.fonts.ready)
+    await page.screenshot({ path: testInfo.outputPath('retrieval-initial.png') })
+    await page.setViewportSize({ width: 1280, height: 800 })
+    expect(await header.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
+    expect(await documentHorizontalOverflow(page), 'laptop overflow').toBeLessThanOrEqual(1)
+    await page.setViewportSize({ width: 390, height: 844 })
+    expect(await documentHorizontalOverflow(page), 'initial phone overflow').toBeLessThanOrEqual(1)
+    await page.screenshot({ path: testInfo.outputPath('retrieval-initial-phone.png') })
+    await page.setViewportSize({ width: 1920, height: 1080 })
     await searchInput.fill('发布验收')
-    const search = page.getByRole('button', { name: '检索', exact: true })
+    const search = page.getByRole('button', { name: '开始检索', exact: true })
     await expect(search).toBeEnabled()
     await search.click()
     const results = page.getByRole('list', { name: '命中片段', exact: true })
     await expect(results.getByText('发布验收规范.pdf', { exact: true })).toBeVisible()
+    await expect(consolePanel).toHaveAttribute('data-has-detail', 'true')
+    await expect(consolePanel).toHaveAttribute('data-has-history', 'true')
+    await expect(historyPane).toBeVisible()
+    await expect(detailPane).toBeVisible()
+    await page.screenshot({ path: testInfo.outputPath('retrieval-results.png') })
     await expect(results.locator('button button')).toHaveCount(0)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(results).toBeVisible()
+    await expect(detailPane).not.toBeVisible()
+    expect(await documentHorizontalOverflow(page), 'results phone overflow').toBeLessThanOrEqual(1)
+    await page.screenshot({ path: testInfo.outputPath('retrieval-results-phone.png') })
+    await results.getByRole('button', { name: /查看片段 1/ }).click()
+    await expect(detailPane).toBeVisible()
+    await expect(detailPane.getByRole('button', { name: '返回结果', exact: true })).toBeVisible()
+    expect(await documentHorizontalOverflow(page), 'detail phone overflow').toBeLessThanOrEqual(1)
+    await page.screenshot({ path: testInfo.outputPath('retrieval-detail-phone.png') })
+    await detailPane.getByRole('button', { name: '查看原文', exact: true }).click()
+    await expect(page.getByRole('group', { name: '文档操作', exact: true })).toBeVisible()
+    const viewer = page.locator('[data-document-viewer-resize-handle]').locator('..')
+    await expect(viewer.getByRole('heading', { name: '发布验收规范.pdf', exact: true })).toBeVisible()
+    await expect(page).toHaveURL(/\/evaluations\?tab=retrieval&dataset=ds-smoke$/)
     expect(nestedControlErrors).toEqual([])
   })
 
@@ -1219,12 +1289,12 @@ test.describe('management surfaces smoke', () => {
     await expect(page.getByText('企业知识库示例').first()).toBeVisible()
     await captureGuideScreenshot(page, 'guide-ingestion.png')
 
-    await page.goto('/knowledge?tab=retrieval&dataset=ds-smoke')
+    await page.goto('/evaluations?tab=retrieval&dataset=ds-smoke')
     const retrieval = page.getByRole('tabpanel', { name: '检索测试', exact: true })
     const searchInput = retrieval.getByRole('textbox', { name: '检索问题', exact: true })
     await expect(searchInput).toBeVisible({ timeout: 60_000 })
     await searchInput.fill('知识库发布前需要完成哪些验收？')
-    await retrieval.getByRole('button', { name: '检索', exact: true }).click()
+    await retrieval.getByRole('button', { name: '开始检索', exact: true }).click()
     const results = retrieval.getByRole('list', { name: '命中片段', exact: true })
     await expect(results.getByText('企业知识库操作规范.pdf', { exact: true }).first()).toBeVisible()
     await captureGuideScreenshot(page, 'guide-retrieval-test.png')

@@ -124,6 +124,24 @@ test('explain failure preserves the successful preview and changing datasets res
   expect(state.errors).toEqual([])
 })
 
+test('long dataset options support focused search and retain the selected business scope', async ({ page }) => {
+  const state = await diagnosticFixture(page)
+  state.extraDatasets = true
+  await openDiagnostics(page)
+  const dataset = page.getByRole('combobox', { name: '诊断数据集', exact: true })
+  await dataset.click()
+  const search = page.getByRole('combobox', { name: '搜索数据集', exact: true })
+  await expect(search).toBeFocused()
+  await search.fill('归档资料 17')
+  const option = page.getByRole('option', { name: '归档资料 17', exact: true })
+  await expect(option).toBeVisible()
+  await expect(page.getByRole('option', { name: '归档资料 16', exact: true })).toHaveCount(0)
+  await option.click()
+  await expect(dataset).toContainText('归档资料 17')
+  await expect(dataset).toHaveAttribute('aria-expanded', 'false')
+  expect(state.errors).toEqual([])
+})
+
 test('drift validates bounded inputs and keeps no-comparison samples distinct from a clean result', async ({
   page,
 }) => {

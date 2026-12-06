@@ -13,24 +13,28 @@ test('phone fixed columns leave the resource label and identifier exposed at the
   })
   const row = scroll.locator('tbody tr').first()
   expect((await row.boundingBox())?.y).toBeLessThanOrEqual(270)
-  await expect(page.getByRole('combobox', { name: '动作', exact: true })).not.toBeVisible()
+  await expect(page.getByRole('combobox', { name: '动作', exact: true })).toBeVisible()
   await page.getByRole('button', { name: '更多审计筛选', exact: true }).click()
   await expect(page.getByRole('dialog', { name: '精确筛选', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   const geometry = await row.evaluate((element) => {
     const cells = Array.from(element.querySelectorAll('td')).filter((cell) => getComputedStyle(cell).display !== 'none')
-    const timeRight = cells[1].getBoundingClientRect().right,
+    const leadingRight = cells[0].getBoundingClientRect().right,
+      trailingLeft = cells[cells.length - 1].getBoundingClientRect().left,
       resource = cells[3]
-    const label = resource.querySelector('small')!
+    const label = resource.querySelector('span[title]')!
     const range = document.createRange()
     range.selectNodeContents(label)
     return {
-      timeRight,
+      leadingRight,
+      trailingLeft,
       idLeft: range.getBoundingClientRect().left,
+      idRight: range.getBoundingClientRect().right,
       resourceLeft: resource.getBoundingClientRect().left,
     }
   })
-  expect(geometry.idLeft).toBeGreaterThanOrEqual(geometry.timeRight)
+  expect(geometry.idLeft).toBeGreaterThanOrEqual(geometry.leadingRight)
+  expect(geometry.idRight).toBeLessThanOrEqual(geometry.trailingLeft)
   await expect(page.getByText('左右滑动查看表格，更多信息见明细', { exact: true })).toBeVisible()
   const headerButtons = page.locator('[data-audit-table] > header').getByRole('button')
   for (const button of await headerButtons.all()) {

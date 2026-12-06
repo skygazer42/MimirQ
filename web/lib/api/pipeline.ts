@@ -107,7 +107,7 @@ const pluginGoldenDraftSchema = z
   })
   .refine(
     (draft) => draft.dataset_id === draft.bundle.dataset_id && draft.items_total === draft.bundle.items.length,
-    '插件评测草稿的数据集或样本数量不一致',
+    '插件评测样本的数据集或样本数量不一致',
   ) satisfies z.ZodType<OpenApiSchema<'PipelinePluginGoldenDraftResponse'>>
 
 const pluginGoldenDraftImportSchema = z.looseObject({
@@ -120,7 +120,7 @@ function assertPluginGoldenDraftScope(
   request: PipelinePluginGoldenDraftRequest,
 ): void {
   if (!matchesResourceId(draft.dataset_id, request.dataset_id) || draft.plugin_ref !== request.plugin_ref.trim()) {
-    throw new Error('插件评测草稿与请求的数据集或插件不一致，请先刷新样本列表')
+    throw new Error('插件评测样本与请求的数据集或插件不一致，请先刷新样本列表')
   }
 }
 
@@ -179,11 +179,23 @@ const capabilityInfoSchema = z.object({
   available: z.boolean(),
   notes: z.string().nullish(),
 })
+const chunkStrategyInfoSchema = capabilityInfoSchema.extend({
+  size_role: z.enum(['primary', 'threshold', 'cap', 'dynamic', 'ignored']).optional(),
+  overlap_role: z.enum(['primary', 'fallback', 'dynamic', 'ignored']).optional(),
+  unit: z.enum(['chars', 'tokens']).optional(),
+  size_min: integerSchema.optional(),
+  size_max: integerSchema.optional(),
+  overlap_max: integerSchema.optional(),
+  supports_by_sha: z.boolean().optional(),
+  supports_auto_tune: z.boolean().optional(),
+  size_note: z.string().nullish(),
+  overlap_note: z.string().nullish(),
+})
 const pipelineCapabilitiesSchema = z.object({
   default_parser_backend: z.string(),
   default_chunk_strategy: z.string(),
   pdf_backends: z.array(capabilityInfoSchema),
-  chunk_strategies: z.array(capabilityInfoSchema),
+  chunk_strategies: z.array(chunkStrategyInfoSchema),
 }) satisfies z.ZodType<PipelineCapabilitiesResponse>
 
 const governanceProfileSummarySchema = z.looseObject({

@@ -48,7 +48,7 @@ export function SuiteActionsBar({
   const countSummary = suiteCounts
     ? [
         `共 ${suiteCounts.total ?? '未提供'} 条`,
-        `草稿 ${suiteCounts.draft ?? '未提供'}`,
+        `待整理 ${suiteCounts.draft ?? '未提供'}`,
         `已复核 ${suiteCounts.reviewed ?? '未提供'}`,
         `已通过 ${suiteCounts.approved ?? '未提供'}`,
         `已归档 ${suiteCounts.archived ?? '未提供'}`,

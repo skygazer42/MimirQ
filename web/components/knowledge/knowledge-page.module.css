@@ -36,8 +36,8 @@
   flex-shrink: 0;
 }
 .pageHeading h1 {
-  font-size: 15px;
-  font-weight: 500;
+  font-size: var(--workspace-title-size);
+  font-weight: var(--workspace-title-weight);
   line-height: 22px;
   white-space: nowrap;
 }
@@ -46,62 +46,12 @@
   font-size: 13px;
 }
 .currentDataset {
-  max-width: 180px;
+  max-width: 240px;
   overflow: hidden;
   color: hsl(var(--muted-foreground));
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.tabs {
-  display: flex;
-  align-self: stretch;
-  align-items: stretch;
-  gap: 20px;
-}
-.tab {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  border: 0;
-  padding: 0;
-  color: hsl(var(--muted-foreground));
-  font-size: 13px;
-  font-weight: 400;
-  white-space: nowrap;
-  transition: color 150ms ease-out;
-}
-.tab::after {
-  position: absolute;
-  right: 0;
-  bottom: -1px;
-  left: 0;
-  height: 2px;
-  background: hsl(var(--accent));
-  content: '';
-  transform: scaleX(0);
-  transition: transform 150ms ease-out;
-}
-.tab[aria-selected='true'] {
-  color: hsl(var(--foreground));
-  font-weight: 500;
-}
-.tab[aria-selected='true']::after {
-  transform: scaleX(1);
-}
-.tab:hover {
-  color: hsl(var(--foreground));
-}
-.tab:focus-visible {
-  border-radius: 3px;
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: 5px;
-}
-.tabCount {
-  font-size: 12px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
 }
 .headerActions {
   display: flex;
@@ -112,40 +62,30 @@
 }
 .importButton {
   height: 32px;
-  gap: 8px;
-  border-radius: 6px;
-  padding: 0 13px;
+  gap: 6px;
+  border-radius: var(--radius-control);
+  padding: 0 12px;
   font-size: 13px;
   font-weight: 500;
-  box-shadow:
-    0 1px 2px hsl(var(--accent) / 0.28),
-    inset 0 1px 0 hsl(0 0% 100% / 0.2);
+  box-shadow: 0 1px 1px rgb(24 20 16 / 0.12);
   background: hsl(var(--accent));
   color: hsl(var(--accent-foreground));
 }
-.importButton:hover {
-  background: hsl(var(--accent) / 0.9);
+@media (hover: hover) {
+  .importButton:hover {
+    background: color-mix(in srgb, hsl(var(--accent)) 92%, black);
+  }
 }
 .taskButton {
   height: 32px;
   gap: 6px;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   padding: 0 8px;
   color: hsl(var(--muted-foreground));
   font-size: 12px;
 }
 .taskButton > span {
   font-variant-numeric: tabular-nums;
-}
-.retrievalHeaderButton {
-  height: 32px;
-  gap: 6px;
-  border-radius: 6px;
-  padding: 0 11px;
-  background: hsl(var(--card));
-  font-size: 12.5px;
-  font-weight: 500;
-  box-shadow: none;
 }
 
 .toolbar {
@@ -159,29 +99,29 @@
   background: hsl(var(--card));
 }
 .directoryToggle {
-  height: 30px;
+  height: 32px;
   flex-shrink: 0;
   gap: 6px;
   padding: 0 6px;
   color: hsl(var(--muted-foreground));
   font-size: 12px;
+  border-radius: var(--radius-control);
 }
 .importButton:focus-visible,
 .datasetTrigger:focus-visible,
 .searchInput:focus-visible,
-.sort:focus-visible,
-.pageSize:focus-visible {
+.sort:focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
 .datasetTrigger {
   width: auto;
   min-width: 146px;
-  max-width: 192px;
+  max-width: 280px;
   height: 36px;
   flex-shrink: 0;
   gap: 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   padding: 0 10px;
   background: hsl(var(--card));
   font-size: 13px;
@@ -210,35 +150,8 @@
   align-items: center;
   gap: 2px;
 }
-.filter {
-  height: 30px;
-  flex-shrink: 0;
-  gap: 4px;
-  border: 0;
-  border-radius: 5px;
-  padding: 0 6px;
-  color: hsl(var(--muted-foreground));
-  font-size: 13px;
-  font-weight: 400;
-  white-space: nowrap;
-}
-.filter:hover {
-  background: hsl(var(--muted) / 0.5);
-  color: hsl(var(--foreground));
-}
-.filter[aria-pressed='true'] {
-  background: hsl(var(--muted));
-  color: hsl(var(--foreground));
-  font-weight: 500;
-}
-.filterCount {
-  color: hsl(var(--muted-foreground));
-  font-size: 12px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-}
 .resetFilters {
-  height: 30px;
+  height: 32px;
   flex-shrink: 0;
   padding-inline: 8px;
   color: hsl(var(--muted-foreground));
@@ -256,9 +169,9 @@
   min-width: 0;
 }
 .searchInput {
-  height: 30px;
-  border-radius: 6px;
-  background: hsl(var(--background));
+  height: 32px;
+  border-radius: var(--radius-control);
+  background: hsl(var(--card));
   font-size: 13px;
   box-shadow: none;
 }
@@ -267,11 +180,11 @@
 }
 .sort {
   width: 64px;
-  height: 30px;
+  height: 32px;
   flex-shrink: 0;
   gap: 6px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   padding: 0 7px;
   background: transparent;
   color: hsl(var(--muted-foreground));
@@ -280,10 +193,10 @@
   box-shadow: none;
 }
 .toolIcon {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   color: hsl(var(--muted-foreground));
 }
 .toolIcon[aria-pressed='true'] {
@@ -339,11 +252,13 @@
   width: 28px;
   height: 28px;
   flex-shrink: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   color: hsl(var(--muted-foreground));
 }
-.scopeRailCollapse:hover {
-  color: hsl(var(--foreground));
+@media (hover: hover) {
+  .scopeRailCollapse:hover {
+    color: hsl(var(--foreground));
+  }
 }
 .datasetList {
   padding-block: 4px;
@@ -379,9 +294,11 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
-.datasetRow:hover {
-  background: hsl(var(--muted) / 0.6);
-  color: hsl(var(--foreground));
+@media (hover: hover) {
+  .datasetRow:hover {
+    background: hsl(var(--muted) / 0.6);
+    color: hsl(var(--foreground));
+  }
 }
 .datasetRow[data-active='true'] {
   border-left-color: var(--domain-ink);
@@ -407,16 +324,6 @@
   color: hsl(var(--muted-foreground));
   font-size: 12px;
   font-weight: 500;
-}
-.scopeSummary {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 8px;
-  color: hsl(var(--muted-foreground));
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 .sheet {
   display: flex;
@@ -469,9 +376,9 @@
   white-space: nowrap;
 }
 .selectionBar > button {
-  height: 30px;
+  height: 32px;
   gap: 6px;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   padding: 0 8px;
   font-size: 13px;
 }
@@ -566,19 +473,25 @@
   padding-right: 16px;
 }
 .table tbody tr {
-  transition: background-color 150ms ease-out;
+  transition:
+    background-color 150ms var(--ease-snappy),
+    box-shadow 150ms var(--ease-snappy);
 }
-.table tbody tr[data-document-row]:hover {
-  background: hsl(var(--surface-2) / 0.6);
+@media (hover: hover) {
+  .table tbody tr[data-document-row]:hover {
+    background: hsl(var(--surface-2) / 0.6);
+  }
 }
 .table tbody tr[data-selected='true'],
 .table tbody tr[data-inspected='true'] {
   background: hsl(var(--surface-2) / 0.75);
   box-shadow: inset 3px 0 0 hsl(var(--accent));
 }
-.table tbody tr[data-selected='true']:hover,
-.table tbody tr[data-inspected='true']:hover {
-  background: hsl(var(--surface-2) / 0.75);
+@media (hover: hover) {
+  .table tbody tr[data-selected='true']:hover,
+  .table tbody tr[data-inspected='true']:hover {
+    background: hsl(var(--surface-2) / 0.75);
+  }
 }
 .checkbox {
   width: 14px;
@@ -618,9 +531,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.documentName:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) {
+  .documentName:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .documentName:focus-visible {
   outline: 2px solid hsl(var(--ring));
@@ -687,6 +602,7 @@
   height: 6px;
   flex-shrink: 0;
   border-radius: 50%;
+  corner-shape: round;
   background: currentColor;
 }
 .status[data-state='processing'],
@@ -718,7 +634,7 @@
 .moreButton {
   width: 32px;
   height: 32px;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   color: hsl(var(--muted-foreground));
 }
 .actionMenu {
@@ -774,7 +690,7 @@
 }
 .stateActions > button {
   min-height: 34px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   font-size: 13px;
 }
 .emptyStudio {
@@ -803,50 +719,6 @@
   margin: 0 3px;
   color: hsl(var(--foreground));
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-.pagination {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.pageSize {
-  width: 104px;
-  height: 30px;
-  gap: 6px;
-  border: 0;
-  border-radius: 5px;
-  padding: 0 6px;
-  background: transparent;
-  color: hsl(var(--muted-foreground));
-  font-size: 12px;
-  box-shadow: none;
-}
-.pageControls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.pageArrow {
-  width: 30px;
-  height: 30px;
-  border-radius: 5px;
-  color: hsl(var(--muted-foreground));
-}
-.pageNumber {
-  display: inline-flex;
-  min-width: 28px;
-  height: 28px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 5px;
-  padding: 0 6px;
-  background: hsl(var(--muted));
-  color: hsl(var(--foreground));
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-.pageOf {
   font-variant-numeric: tabular-nums;
 }
 .detailsSheet {
@@ -942,7 +814,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-block: 16px;
   border: 1px solid hsl(var(--border) / 0.9);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 10px 0;
   background: hsl(var(--card));
   box-shadow: var(--shadow-subtle);
@@ -997,7 +869,6 @@
 .inspectorTabs > button[aria-selected='true'] {
   border-bottom-color: hsl(var(--accent));
   color: hsl(var(--foreground));
-  font-weight: 500;
 }
 .inspectorTabBody {
   padding-top: 16px;
@@ -1008,7 +879,7 @@
   align-items: start;
   gap: 14px 8px;
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 10px 12px;
   background: hsl(var(--card));
   box-shadow: var(--shadow-subtle);
@@ -1077,7 +948,7 @@
   align-items: center;
   gap: 8px;
   border: 1px solid hsl(var(--border));
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   padding: 8px 10px;
   background: hsl(var(--card));
   box-shadow: var(--shadow-subtle);
@@ -1086,8 +957,10 @@
   font-size: 13px;
   font-weight: 500;
   transition:
-    border-color 150ms ease-out,
-    box-shadow 150ms ease-out;
+    border-color 150ms var(--ease-snappy),
+    box-shadow 150ms var(--ease-snappy),
+    background-color 150ms var(--ease-snappy),
+    transform 100ms var(--ease-snappy);
 }
 .quickActions svg {
   width: 16px;
@@ -1099,12 +972,24 @@
   width: 14px;
   height: 14px;
   margin-left: auto;
+  transition: transform 150ms var(--ease-snappy);
 }
-.quickActions > :hover:not(:disabled) {
-  border-color: hsl(var(--accent) / 0.35);
-  background: hsl(var(--card));
-  box-shadow: var(--shadow-soft);
+@media (hover: hover) {
+  .quickActions > :hover:not(:disabled) {
+    border-color: hsl(var(--foreground) / 0.3);
+    background: hsl(var(--card));
+    box-shadow: var(--shadow-soft);
+  }
 }
+.quickActions > :focus-visible svg:last-child {
+  transform: translateX(2px);
+}
+@media (hover: hover) {
+  .quickActions > :hover svg:last-child {
+    transform: translateX(2px);
+  }
+}
+.quickActions > :active:not(:disabled),
 .quickActions > button:disabled {
   cursor: wait;
   opacity: 0.6;
@@ -1238,7 +1123,6 @@
 }
 .folderSection [aria-current='true'] {
   color: var(--domain-ink);
-  font-weight: 500;
 }
 .folderSection button[aria-current='true'],
 .folderSection div:has(> button[aria-current='true']):not(:has(> div)) {
@@ -1253,22 +1137,6 @@
   align-items: center;
   justify-content: center;
   border-radius: 5px;
-}
-.filterDot {
-  width: 6px;
-  height: 6px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: hsl(var(--success));
-}
-.filterDot[data-state='processing'] {
-  background: hsl(var(--icon-process));
-}
-.filterDot[data-state='failed'] {
-  background: hsl(var(--destructive));
-}
-.filterDot[data-state='quarantined'] {
-  background: hsl(var(--icon-analysis));
 }
 .processingDetail {
   display: inline-flex;
@@ -1311,9 +1179,6 @@
     width: auto;
     flex: 1;
   }
-  .scopeSummary {
-    margin-left: auto;
-  }
 }
 @container knowledge (max-width: 760px) {
   .pageHeader {
@@ -1322,16 +1187,10 @@
   .currentDataset {
     max-width: 100px;
   }
-  .tabs {
-    gap: 14px;
-  }
   .headerActions {
     gap: 4px;
   }
   .directoryToggle > span {
-    display: none;
-  }
-  .scopeSummary {
     display: none;
   }
 }
@@ -1392,18 +1251,9 @@
     width: 44px;
     height: 44px;
   }
-  .retrievalHeaderButton {
-    height: 44px;
-  }
   .pageHeading h1 {
     font-size: 15px;
     line-height: 22px;
-  }
-  .tabs {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    height: 44px;
-    gap: 24px;
   }
   .headerActions {
     grid-column: 2;
@@ -1435,15 +1285,8 @@
   .filters {
     gap: 0;
   }
-  .filter {
-    height: 44px;
-    padding-inline: 4px;
-    font-size: 12px;
-  }
-  .filterCount {
-    font-size: 12px;
-  }
   .resetFilters {
+    min-width: 44px;
     height: 44px;
   }
   .toolbar:has(.filters) .toolbarEnd {
@@ -1546,19 +1389,6 @@
     gap: 6px 12px;
     padding: 6px 16px;
   }
-  .pagination {
-    gap: 8px;
-  }
-  .pageArrow {
-    width: 44px;
-    height: 44px;
-  }
-  .pageSize {
-    height: 44px;
-  }
-  .pageControls {
-    gap: 3px;
-  }
   .stateActions > button,
   .actionMenu > [role='menuitem'] {
     min-height: 44px;
@@ -1568,11 +1398,16 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tab,
-  .tab::after,
   .table tbody tr,
   .quickActions > button,
   .quickActions > a {
     transition: none;
+  }
+  .quickActions svg:last-child {
+    transition: none;
+  }
+  .quickActions > :is(:hover, :focus-visible) svg:last-child,
+  .quickActions > :active:not(:disabled) {
+    transform: none;
   }
 }

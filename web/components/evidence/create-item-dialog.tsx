@@ -405,7 +405,7 @@ export function CreateItemDialog({
               (createItemTab === 'retrieve' ? selectedChunkIds.length === 0 : importSelectedChunkIds.length === 0)
             }
           >
-            创建草稿
+            创建条目
           </LoadingButton>
         </DialogFooter>
       </DialogContent>

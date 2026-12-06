@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type KeyboardEvent,
   type ChangeEvent as ReactChangeEvent,
 } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -27,7 +26,6 @@ import {
   PanelRightClose,
   PanelRightOpen,
   RefreshCw,
-  Search,
   X,
 } from '@/components/icons'
 import { AppFrame } from '@/components/app-frame'
@@ -35,6 +33,7 @@ import { DatasetFolderTree } from '@/components/document-library/dataset-folder-
 import { DocumentViewerPanel } from '@/components/document-viewer-panel'
 import { KnowledgeDocumentsPanel } from '@/components/knowledge/knowledge-documents-panel'
 import { KnowledgeConnectorRunsPanel } from '@/components/knowledge/knowledge-connector-runs-panel'
+import { KnowledgeOntologyDrawer } from '@/components/knowledge/knowledge-ontology-drawer'
 import {
   KnowledgeWorkbenchActions,
   type KnowledgeWorkbenchActionsHandle,
@@ -44,14 +43,12 @@ import {
   parseKnowledgeQueryState,
   serializeKnowledgeQueryState,
   STATUS_FILTERS,
-  TABS,
   type KnowledgeQueryState,
 } from '@/components/knowledge/use-knowledge-query-state'
-import { RetrievePreviewPanel } from '@/components/rag/retrieve-preview-panel'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { SearchInput } from '@/components/ui/search-input'
-import { WorkspaceNotice, WorkspaceNoticeStack } from '@/components/ui/operational-workspace'
+import { WorkspaceNotice, WorkspaceNoticeStack, WorkspaceStatusFilter } from '@/components/ui/operational-workspace'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useConnectorRuns } from '@/hooks/use-connector-runs'
@@ -137,7 +134,15 @@ export default function KnowledgePage() {
 
   useEffect(() => {
     const params = new URLSearchParams(queryString)
-    if (params.get('tab') === 'settings' && !parseKnowledgeQueryState(params).tasksOpen) {
+    const legacyQuery = parseKnowledgeQueryState(params)
+    if (legacyQuery.activeTab === 'retrieval') {
+      const target = new URLSearchParams({ tab: 'retrieval' })
+      const dataset = legacyQuery.datasetScope
+      if (dataset !== 'all' && dataset !== DATASET_ALL) target.set('dataset', dataset)
+      router.replace(`/evaluations?${target}`)
+      return
+    }
+    if (params.get('tab') === 'settings' && !legacyQuery.tasksOpen) {
       router.replace('/settings#sec-models')
     }
   }, [queryString, router])
@@ -169,12 +174,10 @@ export default function KnowledgePage() {
     )
   }, [])
 
-  const { activeTab, datasetScope, docFilter, statusFilter, lifecycleFilter, folderPath, sortKey, sortDir } = query
-  const isDocumentsTab = activeTab === 'documents'
+  const { datasetScope, docFilter, statusFilter, lifecycleFilter, folderPath, sortKey, sortDir } = query
   const searchTerm = docFilter.trim()
-  const documentQuery = isDocumentsTab && searchTerm !== '' ? searchTerm : undefined
-  const documentFolder = isDocumentsTab && folderPath !== null && folderPath !== '' ? folderPath : undefined
-  const documentLifecycle = isDocumentsTab ? lifecycleFilter : 'active'
+  const documentQuery = searchTerm !== '' ? searchTerm : undefined
+  const documentFolder = folderPath !== null && folderPath !== '' ? folderPath : undefined
   const selectedDatasetId = datasetScope === DATASET_ALL ? undefined : datasetScope
   const {
     datasets,
@@ -197,8 +200,6 @@ export default function KnowledgePage() {
     () => Object.fromEntries(datasets.map((dataset) => [dataset.id, dataset.name === '' ? dataset.id : dataset.name])),
     [datasets],
   )
-  const retrievalDatasetIds = useMemo(() => datasets.map((dataset) => dataset.id), [datasets])
-
   const {
     documents,
     total,
@@ -211,22 +212,22 @@ export default function KnowledgePage() {
     uploadDocumentFromUrl,
   } = useDocuments({
     dataset_id: selectedDatasetId,
-    status: isDocumentsTab && statusFilter !== 'all' ? statusFilter : undefined,
-    lifecycle: documentLifecycle,
+    status: statusFilter !== 'all' ? statusFilter : undefined,
+    lifecycle: lifecycleFilter,
     source_path_prefix: documentFolder,
     q: documentQuery,
     order_by: sortKey,
     order_dir: sortDir,
-    skip: isDocumentsTab ? (documentsPage - 1) * pageSize : 0,
+    skip: (documentsPage - 1) * pageSize,
     limit: pageSize,
   })
 
   const statsParams = {
     dataset_id: selectedDatasetId,
-    lifecycle: documentLifecycle,
+    lifecycle: lifecycleFilter,
     q: documentQuery,
   }
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  const { data: stats } = useQuery({
     queryKey: ['documents', 'stats', statsParams],
     queryFn: () => documentApi.stats(statsParams),
     enabled: documentFolder === undefined,
@@ -244,8 +245,7 @@ export default function KnowledgePage() {
   const totalChunks = !folderPath && statusFilter === 'all' ? stats?.total_chunks : undefined
   const documentCount = documentFolder === undefined ? stats?.total : isPlaceholderData ? undefined : total
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
-  const inspectorRailVisible =
-    hasInspectorSpace && isDocumentsTab && !documentViewerOpen && documents.length > 0 && inspectorRailOpen
+  const inspectorRailVisible = hasInspectorSpace && !documentViewerOpen && documents.length > 0 && inspectorRailOpen
   const rightInspectorVisible = inspectorRailVisible || (!hasInspectorSpace && inspectorSheetOpen)
 
   useEffect(() => {
@@ -456,23 +456,9 @@ export default function KnowledgePage() {
     )
   }
 
-  const handleTabsKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
-    event.preventDefault()
-    const current = TABS.indexOf(activeTab)
-    const index =
-      event.key === 'Home'
-        ? 0
-        : event.key === 'End'
-          ? TABS.length - 1
-          : (current + (event.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length
-    updateQuery({ activeTab: TABS[index] })
-    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[index]?.focus()
-  }
   const hasAdvancedFilters = lifecycleFilter !== 'active' || Boolean(folderPath)
   const hasActiveFilters = hasAdvancedFilters || statusFilter !== 'all' || searchTerm !== ''
-  const showImportIntro =
-    isDocumentsTab && !isLoading && !isPlaceholderData && !error && total === 0 && !hasActiveFilters
+  const showImportIntro = !isLoading && !isPlaceholderData && !error && total === 0 && !hasActiveFilters
   const showDatasetScope = !showImportIntro || datasets.length > 0 || selectedDatasetId !== undefined
   const clearFilters = () =>
     updateQuery({ docFilter: '', statusFilter: 'all', lifecycleFilter: 'active', folderPath: null })
@@ -498,12 +484,7 @@ export default function KnowledgePage() {
   )
 
   return (
-    <AppFrame
-      mainClassName="min-w-0"
-      navigationVariant={activeTab === 'retrieval' && !isMobile ? 'rail' : 'default'}
-      rightPanel={<DocumentViewerPanel />}
-      withDocumentViewerPadding={activeTab !== 'retrieval'}
-    >
+    <AppFrame mainClassName="min-w-0" rightPanel={<DocumentViewerPanel />} withDocumentViewerPadding>
       <div
         data-knowledge-page-root="true"
         data-knowledge-table-shell="true"
@@ -542,29 +523,15 @@ export default function KnowledgePage() {
               </>
             ) : null}
           </div>
-          {!showImportIntro ? (
-            <div className={styles.tabs} role="tablist" aria-label="知识库视图" onKeyDown={handleTabsKeyDown}>
-              {TABS.map((tab) => (
-                <button
-                  key={tab}
-                  id={'knowledge-tab-' + tab}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === tab}
-                  aria-controls={'knowledge-panel-' + tab}
-                  tabIndex={activeTab === tab ? 0 : -1}
-                  className={styles.tab}
-                  onClick={() => updateQuery({ activeTab: tab })}
-                >
-                  {t('tabs.' + tab + '.label')}
-                  {tab === 'documents' && typeof documentCount === 'number' ? (
-                    <span className={styles.tabCount}>{documentCount}</span>
-                  ) : null}
-                </button>
-              ))}
-            </div>
-          ) : null}
           <div className={styles.headerActions}>
+            {selectedDatasetId && (
+              <KnowledgeOntologyDrawer
+                key={sessionKey + ':' + selectedDatasetId}
+                datasetId={selectedDatasetId}
+                datasetName={selectedDatasetLabel ?? selectedDatasetId}
+                sessionKey={sessionKey}
+              />
+            )}
             <Button
               variant="ghost"
               className={styles.taskButton}
@@ -580,16 +547,6 @@ export default function KnowledgePage() {
               )}
               {activeTasksCount ? <span>{activeTasksCount}</span> : <span>任务</span>}
             </Button>
-            {showImportIntro ? (
-              <Button
-                variant="outline"
-                className={styles.retrievalHeaderButton}
-                onClick={() => updateQuery({ activeTab: 'retrieval' })}
-              >
-                <Search className="size-3.5" aria-hidden="true" />
-                <span>{t('tabs.retrieval.label')}</span>
-              </Button>
-            ) : null}
             <KnowledgeWorkbenchActions
               actionsRef={importActionsRef}
               className={styles.importButton}
@@ -670,121 +627,93 @@ export default function KnowledgePage() {
         ) : null}
         {!showImportIntro ? (
           <div className={styles.toolbar} aria-label="文档筛选与排序">
-            {activeTab === 'documents' ? (
-              !showScopeRail ? (
-                <Button
-                  variant="ghost"
-                  className={styles.directoryToggle}
-                  aria-label="目录"
-                  title="展开数据集与目录"
-                  aria-expanded={canShowScopeRail ? showScopeRail : scopeOpen}
-                  onClick={() => (canShowScopeRail ? setScopeRailOpen(true) : setScopeOpen(true))}
-                >
-                  <PanelLeftOpen className="size-4" />
-                  <span>目录</span>
+            {!showScopeRail ? (
+              <Button
+                variant="ghost"
+                className={styles.directoryToggle}
+                aria-label="目录"
+                title="展开数据集与目录"
+                aria-expanded={canShowScopeRail ? showScopeRail : scopeOpen}
+                onClick={() => (canShowScopeRail ? setScopeRailOpen(true) : setScopeOpen(true))}
+              >
+                <PanelLeftOpen className="size-4" />
+                <span>目录</span>
+              </Button>
+            ) : null}
+            <WorkspaceStatusFilter
+              className={styles.filters}
+              label="处理状态"
+              value={statusFilter}
+              disabled={batchWorking}
+              items={STATUS_FILTERS.map((status) => ({
+                value: status,
+                label:
+                  status === 'quarantined' ? documentsT('status.quarantined') : scopeT('status.' + status + '.label'),
+                dotState: status === 'all' ? undefined : status,
+                count: statusCounts && statusCounts[status] > 0 ? statusCounts[status] : undefined,
+              }))}
+              onChange={(status) => updateQuery({ statusFilter: status })}
+            >
+              {hasActiveFilters ? (
+                <Button variant="ghost" className={styles.resetFilters} onClick={clearFilters} disabled={batchWorking}>
+                  重置筛选
                 </Button>
-              ) : null
-            ) : (
-              datasetSelect
-            )}
-            {activeTab === 'retrieval' && stats ? (
-              <p className={styles.scopeSummary}>
-                {stats.total} 份文档<span>·</span>
-                {stats.total_chunks} 个分片
-              </p>
-            ) : null}
-            {activeTab === 'documents' ? (
-              <div className={styles.filters} aria-label="处理状态">
-                {STATUS_FILTERS.map((status) => (
-                  <Button
-                    key={status}
-                    variant="ghost"
-                    className={styles.filter}
-                    disabled={batchWorking}
-                    aria-pressed={statusFilter === status}
-                    onClick={() => updateQuery({ statusFilter: status })}
-                  >
-                    {status !== 'all' ? (
-                      <span className={styles.filterDot} data-state={status} aria-hidden="true" />
-                    ) : null}
-                    {status === 'quarantined'
-                      ? documentsT('status.quarantined')
-                      : scopeT('status.' + status + '.label')}
-                    {statusCounts && statusCounts[status] > 0 ? (
-                      <span className={styles.filterCount}>{statusCounts[status]}</span>
-                    ) : null}
-                  </Button>
-                ))}
-                {hasActiveFilters ? (
-                  <Button
-                    variant="ghost"
-                    className={styles.resetFilters}
-                    onClick={clearFilters}
-                    disabled={batchWorking}
-                  >
-                    重置筛选
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
-            <div className={styles.toolbarEnd}>
-              {activeTab === 'documents' ? (
-                <>
-                  <SearchInput
-                    aria-label="搜索文档名称"
-                    placeholder="搜索文档名称"
-                    value={docFilter}
-                    onValueChange={(value) => updateQuery({ docFilter: value })}
-                    disabled={batchWorking}
-                    containerClassName={styles.search}
-                    inputClassName={styles.searchInput}
-                  />
-                  <Select
-                    value={sortKey + ':' + sortDir}
-                    onValueChange={(value) => {
-                      const [key, direction] = value.split(':')
-                      updateQuery({
-                        sortKey: key as KnowledgeQueryState['sortKey'],
-                        sortDir: direction as KnowledgeQueryState['sortDir'],
-                      })
-                    }}
-                    disabled={batchWorking}
-                  >
-                    <SelectTrigger aria-label="文档排序" className={styles.sort}>
-                      排序
-                    </SelectTrigger>
-                    <SelectContent>
-                      {SORT_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <IconButton
-                    label="更多筛选"
-                    title="更多筛选"
-                    variant="ghost"
-                    className={styles.toolIcon}
-                    aria-pressed={hasAdvancedFilters}
-                    aria-expanded={scopeOpen}
-                    onClick={() => setScopeOpen(true)}
-                    disabled={batchWorking}
-                  >
-                    <Filter className="size-4" />
-                  </IconButton>
-                  <IconButton
-                    label="文档工具"
-                    title="文档工具"
-                    variant="ghost"
-                    className={styles.toolIcon}
-                    aria-expanded={operationsOpen}
-                    onClick={() => setOperationsOpen(true)}
-                  >
-                    <MoreHorizontal className="size-4" />
-                  </IconButton>
-                </>
               ) : null}
+            </WorkspaceStatusFilter>
+            <div className={styles.toolbarEnd}>
+              <SearchInput
+                aria-label="搜索文档名称"
+                placeholder="搜索文档名称"
+                value={docFilter}
+                onValueChange={(value) => updateQuery({ docFilter: value })}
+                disabled={batchWorking}
+                containerClassName={styles.search}
+                inputClassName={styles.searchInput}
+              />
+              <Select
+                value={sortKey + ':' + sortDir}
+                onValueChange={(value) => {
+                  const [key, direction] = value.split(':')
+                  updateQuery({
+                    sortKey: key as KnowledgeQueryState['sortKey'],
+                    sortDir: direction as KnowledgeQueryState['sortDir'],
+                  })
+                }}
+                disabled={batchWorking}
+              >
+                <SelectTrigger aria-label="文档排序" className={styles.sort}>
+                  排序
+                </SelectTrigger>
+                <SelectContent>
+                  {SORT_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <IconButton
+                label="更多筛选"
+                title="更多筛选"
+                variant="ghost"
+                className={styles.toolIcon}
+                aria-pressed={hasAdvancedFilters}
+                aria-expanded={scopeOpen}
+                onClick={() => setScopeOpen(true)}
+                disabled={batchWorking}
+              >
+                <Filter className="size-4" />
+              </IconButton>
+              <IconButton
+                label="文档工具"
+                title="文档工具"
+                variant="ghost"
+                className={styles.toolIcon}
+                aria-expanded={operationsOpen}
+                onClick={() => setOperationsOpen(true)}
+              >
+                <MoreHorizontal className="size-4" />
+              </IconButton>
               {!isMobile ? (
                 <IconButton
                   label="刷新文档"
@@ -797,7 +726,7 @@ export default function KnowledgePage() {
                   <RefreshCw className={cn('size-4', isLoading && 'animate-spin motion-reduce:animate-none')} />
                 </IconButton>
               ) : null}
-              {isDocumentsTab && documents.length > 0 && !documentViewerOpen ? (
+              {documents.length > 0 && !documentViewerOpen ? (
                 <IconButton
                   label={rightInspectorVisible ? '收起文档详情' : '展开文档详情'}
                   title={rightInspectorVisible ? '收起文档详情' : '展开文档详情'}
@@ -821,7 +750,7 @@ export default function KnowledgePage() {
           </div>
         ) : null}
 
-        {activeTab === 'documents' && hasAdvancedFilters ? (
+        {hasAdvancedFilters ? (
           <div className={styles.filterSummary}>
             {lifecycleFilter !== 'active' ? (
               <span>
@@ -832,13 +761,8 @@ export default function KnowledgePage() {
           </div>
         ) : null}
 
-        <div
-          className={styles.content}
-          id={'knowledge-panel-' + activeTab}
-          role={showImportIntro ? undefined : 'tabpanel'}
-          aria-labelledby={showImportIntro ? undefined : 'knowledge-tab-' + activeTab}
-        >
-          {isDocumentsTab && showScopeRail && showDatasetScope ? (
+        <div className={styles.content}>
+          {showScopeRail && showDatasetScope ? (
             <aside
               id="knowledge-scope-rail"
               className={styles.scopeRail}
@@ -914,82 +838,69 @@ export default function KnowledgePage() {
               ) : null}
             </aside>
           ) : null}
-          {activeTab === 'documents' ? (
-            <KnowledgeDocumentsPanel
-              isLoading={isLoading}
-              isPlaceholderData={isPlaceholderData}
-              error={error}
-              documents={documents}
-              totalDocumentsCount={total}
-              totalChunks={totalChunks}
-              datasets={datasets}
-              selectedDatasetId={selectedDatasetId}
-              selectedDatasetLabel={selectedDatasetLabel}
-              datasetLabelById={datasetLabelById}
-              hasActiveFilters={hasActiveFilters}
-              showImportIntro={showImportIntro}
-              onImportSource={(source) => importActionsRef.current?.openImport(source)}
-              onFilesDrop={handleFilesUpload}
-              onClearFilters={clearFilters}
-              onSwitchToAllDatasets={() => handleDatasetScopeChange(DATASET_ALL)}
-              onImport={() => setImportOpen(true)}
-              onRefresh={refreshDocuments}
-              page={documentsPage}
-              pageSize={pageSize}
-              pageCount={pageCount}
-              onPageChange={(page) => {
-                setDocumentsPage(page)
-                setSelectedDocIds([])
-              }}
-              onPageSizeChange={(size) => {
-                setPageSize(size)
-                setDocumentsPage(1)
-                setSelectedDocIds([])
-              }}
-              selectedDocIds={selectedDocIds}
-              setSelectedDocIds={setSelectedDocIds}
-              selectedSet={selectedSet}
-              allVisibleSelected={allVisibleSelected}
-              toggleSelectAllVisible={toggleSelectAllVisible}
-              toggleDocSelection={toggleDocSelection}
-              batchDeleteOpen={batchDeleteOpen}
-              setBatchDeleteOpen={(open) => {
-                setBatchDeleteOpen(open)
-                setBatchDeleteError(null)
-              }}
-              batchDeleteError={batchDeleteError}
-              batchDeleting={batchDeleting}
-              confirmBatchDelete={confirmBatchDelete}
-              batchLifecycleWorking={batchLifecycleWorking}
-              batchReingestWorking={batchReingestWorking}
-              runBatchReingest={runBatchReingest}
-              runBatchLifecycle={runBatchLifecycle}
-              anySelectedDisabled={selectedDocuments.some((doc) => doc.disabled_at)}
-              anySelectedEnabled={selectedDocuments.some((doc) => !doc.disabled_at)}
-              anySelectedArchived={selectedDocuments.some((doc) => doc.archived_at)}
-              anySelectedNotArchived={selectedDocuments.some((doc) => !doc.archived_at)}
-              deleteDocument={deleteDocument}
-              onOpenDocument={(id) => openDocument(id)}
-              onPeek={(id) => openDocument(id, undefined, undefined, { activeTab: 'chunks' })}
-              operationsOpen={operationsOpen}
-              setOperationsOpen={setOperationsOpen}
-              inspectorRailVisible={inspectorRailVisible}
-              inspectorSheetOpen={!hasInspectorSpace && !documentViewerOpen && inspectorSheetOpen}
-              onInspectorSheetOpenChange={setInspectorSheetOpen}
-              onInspectorRailOpenChange={changeInspectorRail}
-            />
-          ) : null}
-          {activeTab === 'retrieval' ? (
-            <RetrievePreviewPanel
-              selectedDatasetId={selectedDatasetId}
-              availableDatasetIds={retrievalDatasetIds}
-              scopeLabel={selectedDatasetLabel === undefined ? scopeT('dataset.all') : selectedDatasetLabel}
-              aggregateDocuments={stats?.total ?? (isLoading || error ? undefined : total)}
-              aggregateChunks={stats?.total_chunks}
-              scopeLoading={datasetsLoading || isLoading || statsLoading}
-              onGoToDocuments={() => updateQuery({ activeTab: 'documents' })}
-            />
-          ) : null}
+          <KnowledgeDocumentsPanel
+            isLoading={isLoading}
+            isPlaceholderData={isPlaceholderData}
+            error={error}
+            documents={documents}
+            totalDocumentsCount={total}
+            totalChunks={totalChunks}
+            datasets={datasets}
+            selectedDatasetId={selectedDatasetId}
+            selectedDatasetLabel={selectedDatasetLabel}
+            datasetLabelById={datasetLabelById}
+            hasActiveFilters={hasActiveFilters}
+            showImportIntro={showImportIntro}
+            onImportSource={(source) => importActionsRef.current?.openImport(source)}
+            onFilesDrop={handleFilesUpload}
+            onClearFilters={clearFilters}
+            onSwitchToAllDatasets={() => handleDatasetScopeChange(DATASET_ALL)}
+            onImport={() => setImportOpen(true)}
+            onRefresh={refreshDocuments}
+            page={documentsPage}
+            pageSize={pageSize}
+            pageCount={pageCount}
+            onPageChange={(page) => {
+              setDocumentsPage(page)
+              setSelectedDocIds([])
+            }}
+            onPageSizeChange={(size) => {
+              setPageSize(size)
+              setDocumentsPage(1)
+              setSelectedDocIds([])
+            }}
+            selectedDocIds={selectedDocIds}
+            setSelectedDocIds={setSelectedDocIds}
+            selectedSet={selectedSet}
+            allVisibleSelected={allVisibleSelected}
+            toggleSelectAllVisible={toggleSelectAllVisible}
+            toggleDocSelection={toggleDocSelection}
+            batchDeleteOpen={batchDeleteOpen}
+            setBatchDeleteOpen={(open) => {
+              setBatchDeleteOpen(open)
+              setBatchDeleteError(null)
+            }}
+            batchDeleteError={batchDeleteError}
+            batchDeleting={batchDeleting}
+            confirmBatchDelete={confirmBatchDelete}
+            batchLifecycleWorking={batchLifecycleWorking}
+            batchReingestWorking={batchReingestWorking}
+            runBatchReingest={runBatchReingest}
+            runBatchLifecycle={runBatchLifecycle}
+            anySelectedDisabled={selectedDocuments.some((doc) => doc.disabled_at)}
+            anySelectedEnabled={selectedDocuments.some((doc) => !doc.disabled_at)}
+            anySelectedArchived={selectedDocuments.some((doc) => doc.archived_at)}
+            anySelectedNotArchived={selectedDocuments.some((doc) => !doc.archived_at)}
+            deleteDocument={deleteDocument}
+            onOpenDocument={(id) => openDocument(id)}
+            onPeek={(id) => openDocument(id, undefined, undefined, { activeTab: 'chunks' })}
+            operationsOpen={operationsOpen}
+            setOperationsOpen={setOperationsOpen}
+            inspectorRailVisible={inspectorRailVisible}
+            inspectorSheetOpen={!hasInspectorSpace && !documentViewerOpen && inspectorSheetOpen}
+            onInspectorSheetOpenChange={setInspectorSheetOpen}
+            onInspectorRailOpenChange={changeInspectorRail}
+          />
         </div>
 
         <Sheet open={scopeOpen} onOpenChange={setScopeOpen}>

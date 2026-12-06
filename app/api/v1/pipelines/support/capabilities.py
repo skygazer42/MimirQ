@@ -2,10 +2,12 @@
 
 import importlib.metadata as importlib_metadata
 from collections.abc import Callable
+from dataclasses import asdict
 
 from app.api.schemas.pipelines import ChunkStrategyInfo, ParserBackendInfo
 from app.infrastructure.config import settings
 from app.infrastructure.runtime.dependencies import check_dependency
+from app.rag.ingestion.chunking.capabilities import CHUNK_STRATEGY_PARAMETERS
 from app.rag.ingestion.chunking.factory import chunker_factory
 from app.rag.ingestion.chunking.recommendations import decorate_chunk_strategy_note
 from app.rag.ingestion.parsing.parsers.magic_pdf_parser import magicpdf_service_configured, resolve_magicpdf_models_dir
@@ -278,4 +280,9 @@ def _pipeline_chunk_strategy_info(name: str) -> ChunkStrategyInfo:
         notes = _integrated_pipeline_chunk_note()
     elif strategy == "markdown":
         notes = "Alias of markdown_header."
-    return ChunkStrategyInfo(name=strategy, available=available, notes=decorate_chunk_strategy_note(strategy, notes))
+    return ChunkStrategyInfo(
+        name=strategy,
+        available=available,
+        notes=decorate_chunk_strategy_note(strategy, notes),
+        **asdict(CHUNK_STRATEGY_PARAMETERS[strategy]),
+    )

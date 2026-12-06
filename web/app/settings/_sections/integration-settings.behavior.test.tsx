@@ -163,6 +163,10 @@ function button(scope: ParentNode, text: string) {
 }
 
 function input(scope: ParentNode, label: string) {
+  const associated = [...scope.querySelectorAll<HTMLLabelElement>('label')].find(
+    (item) => item.textContent?.replaceAll('*', '').trim() === label && item.control instanceof HTMLInputElement,
+  )
+  if (associated) return associated.control as HTMLInputElement
   const field = [...scope.querySelectorAll('div,span,label')].find(
     (item) => item.textContent?.trim() === label && item.parentElement?.querySelector('input'),
   )
@@ -191,6 +195,13 @@ async function generateBinding(view: Awaited<ReturnType<typeof mountDify>>, know
 beforeEach(() => {
   ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   vi.resetAllMocks()
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  )
   boundary.listAll.mockResolvedValue([DATASET])
   boundary.copy.mockResolvedValue(undefined)
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: boundary.copy } })
@@ -201,6 +212,7 @@ afterEach(() => {
   if (originalClipboard) Object.defineProperty(navigator, 'clipboard', originalClipboard)
   else Reflect.deleteProperty(navigator, 'clipboard')
   document.body.innerHTML = ''
+  vi.unstubAllGlobals()
 })
 
 describe('Dify binding preservation', () => {
@@ -428,6 +440,23 @@ describe('settings credential form scopes', () => {
 })
 
 describe('parser directory and focused configuration', () => {
+  it('shows the existing numeric constraint inline and focuses it before committing a parser draft', async () => {
+    HTMLElement.prototype.scrollIntoView = vi.fn()
+    const props = parserProps()
+    const view = mount(<ParserServicesSection {...props} />)
+    const { dialog } = openParser(view.container, 'Docling Serve')
+    const timeout = input(dialog, '转换超时（秒）')
+    act(() => timeout.focus())
+    fill(timeout, '0')
+    act(() => timeout.blur())
+    act(() => button(dialog, '保存配置').click())
+    expect(timeout.getAttribute('aria-invalid')).toBe('true')
+    expect(document.getElementById(timeout.getAttribute('aria-describedby')!)?.getAttribute('role')).toBe('alert')
+    await waitForAssertion(() => expect(document.activeElement).toBe(timeout))
+    expect(props.updateDocling).not.toHaveBeenCalled()
+    expect(document.querySelector('[role="dialog"]')).toBe(dialog)
+  })
+
   it('shows quiet rows, saved endpoints and configuration dots without claiming connectivity', () => {
     const props = parserProps()
     props.mineru.local_server_url = ' http://mineru:30001 '
@@ -465,7 +494,8 @@ describe('parser directory and focused configuration', () => {
     expect(view.container.querySelector('[data-parser="textIn"]')?.getAttribute('data-configured')).toBe('true')
   })
 
-  it('keeps MinerU drafts across tabs and only shows the VLM address when used', () => {
+  it('keeps MinerU drafts across tabs and only shows the VLM address when used', async () => {
+    HTMLElement.prototype.scrollIntoView = vi.fn()
     const props = parserProps()
     props.mineru.local_server_url = 'http://mineru:30001'
     const view = mount(<ParserServicesSection {...props} />)
@@ -473,13 +503,19 @@ describe('parser directory and focused configuration', () => {
     expect(dialog.textContent).toContain('MinerU 解析服务配置')
     expect(dialog.textContent).not.toContain('VLM 模型服务地址')
     fill(input(dialog, '本地 MinerU API 地址'), 'http://local:30001')
-    const backend = [...dialog.querySelectorAll('select')].find((field) =>
+    const backend = [...dialog.querySelectorAll<HTMLButtonElement>('[role="combobox"]')].find((field) =>
       field.closest('label')?.textContent?.includes('本地后端模式'),
     )!
-    act(() => {
-      backend.value = 'vlm-http-client'
-      backend.dispatchEvent(new Event('change', { bubbles: true }))
+    await act(async () => backend.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })))
+    const vlm = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (option) => option.textContent === 'VLM HTTP',
+    )!
+    expect(vlm).toBeDefined()
+    await act(async () => {
+      vlm.focus()
+      vlm.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     })
+    expect(backend.textContent).toContain('VLM HTTP')
     fill(input(dialog, 'VLM 模型服务地址'), 'http://vlm:30002')
     act(() => button(dialog, '在线 API').click())
     fill(input(dialog, '在线 API 令牌'), 'new-secret')
@@ -579,7 +615,7 @@ describe('native numeric input values', () => {
     const view = mount(<ParserServicesSection {...props} />)
     const { dialog: section } = openParser(view.container, title.replace(' 配置', ''))
     const field = input(section, label)
-    expect(field.closest('label')?.textContent).toBe(label)
+    expect(field.labels?.[0]?.textContent?.replaceAll('*', '').trim()).toBe(label)
     act(() => field.focus())
     fill(field, '1e2', 100)
     act(() => field.blur())

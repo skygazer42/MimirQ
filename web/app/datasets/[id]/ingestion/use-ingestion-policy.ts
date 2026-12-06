@@ -11,7 +11,7 @@ import { queryKeys } from '@/lib/query-keys'
 import { randomBase36Id } from '@/lib/secure-random'
 import { usePipelineCapabilities } from '@/contexts/pipeline-capabilities-context'
 import { INGESTION_FALLBACK_CHUNK_STRATEGY_VALUES, isRetiredChunkStrategy } from '@/lib/chunk-strategies'
-import type { IngestionPolicy, IngestionPreviewResponse, IngestionRule } from '@/types'
+import type { ChunkStrategyInfo, IngestionPolicy, IngestionPreviewResponse, IngestionRule } from '@/types'
 import {
   insertTemplate,
   newRuleDraft,
@@ -69,11 +69,9 @@ export function useIngestionPolicy(datasetId: string) {
   const rules = policy?.rules ?? []
   const dirty = draftPolicy !== null && JSON.stringify(draftPolicy) !== JSON.stringify(policyQuery.data)
   const blocked = saving || previewing || !policy || policyQuery.isError || datasetQuery.isError
-  const chunkOptions = capabilities.capabilities?.chunk_strategies?.length
-    ? capabilities.capabilities.chunk_strategies
-        .map((item) => item.name)
-        .filter((name) => !isRetiredChunkStrategy(name))
-    : INGESTION_FALLBACK_CHUNK_STRATEGY_VALUES
+  const chunkOptions: ChunkStrategyInfo[] = capabilities.capabilities?.chunk_strategies?.length
+    ? capabilities.capabilities.chunk_strategies.filter((item) => !isRetiredChunkStrategy(item.name))
+    : INGESTION_FALLBACK_CHUNK_STRATEGY_VALUES.map((name) => ({ name, available: true }))
 
   useEffect(() => {
     mounted.current = true

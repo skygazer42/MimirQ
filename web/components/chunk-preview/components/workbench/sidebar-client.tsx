@@ -25,7 +25,9 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { FeedbackToast } from '@/components/feedback-toast'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
+import { InlineHelp } from '@/components/ui/inline-help'
 import { SafeResponsiveChart } from '@/components/ui/safe-responsive-chart'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
@@ -33,9 +35,11 @@ import { cn, formatFileSize } from '@/lib/utils'
 import { useChunkPreview } from '@/components/chunk-preview/context'
 
 import { usePipelineOptions } from '@/contexts/pipeline-options-context'
+import { usePipelineCapabilities } from '@/contexts/pipeline-capabilities-context'
 import { useDatasets } from '@/hooks/use-datasets'
 import { evaluationApi, pipelineApi } from '@/lib/api'
 import { getAuthCacheScope, getAuthSessionRevision } from '@/lib/auth-storage'
+import { resolveChunkStrategyContract } from '@/lib/chunk-strategies'
 import { queryKeys } from '@/lib/query-keys'
 import { SEPARATOR_PRESET_OPTIONS } from '@/components/chunk-preview/constants'
 import { IngestionPreviewDetailsDialog } from '@/components/chunk-preview/components/ingestion-preview-details-dialog'
@@ -270,6 +274,7 @@ export function Sidebar({ variant = 'panel', section = 'all' }: SidebarProps = {
     submitSelectedFiles,
     toggleIngestFileSelection,
   } = useChunkPreview()
+  const { capabilities } = usePipelineCapabilities()
   const pipelineCtx = usePipelineOptions()
   type PreviewSettingsPatch = Parameters<typeof updateSettings>[0]
   type PerfSettingsPatch = Parameters<typeof updatePerfSettings>[0]
@@ -317,6 +322,9 @@ export function Sidebar({ variant = 'panel', section = 'all' }: SidebarProps = {
   }, [histogramData, serverStats?.max])
 
   const overlapGuidance = useMemo(() => {
+    const contract = resolveChunkStrategyContract(chunkStrategy, capabilities?.chunk_strategies)
+    if (contract.size_role === 'ignored' || contract.overlap_role === 'ignored' || contract.overlap_role === 'fallback')
+      return null
     if (!chunkSize || chunkSize <= 0) return null
     const min = Math.round(chunkSize * 0.1)
     const max = Math.round(chunkSize * 0.25)
@@ -327,7 +335,7 @@ export function Sidebar({ variant = 'panel', section = 'all' }: SidebarProps = {
       ratio,
       outOfRange: chunkOverlap < min || chunkOverlap > max,
     }
-  }, [chunkOverlap, chunkSize])
+  }, [capabilities, chunkOverlap, chunkSize, chunkStrategy])
 
   const coverageSignals = useMemo(() => {
     const ratioRaw = previewData?.stats?.coverage_ratio
@@ -871,7 +879,7 @@ export function Sidebar({ variant = 'panel', section = 'all' }: SidebarProps = {
           </div>
 
           <div data-dataset-scope-selector="true" className="border-t border-foreground/10 px-3 py-3">
-            <div className="relative group/select">
+            <div className="relative flex items-center gap-2 group/select">
               <Select
                 value={datasetId === '' ? DATASET_DEFAULT_VALUE : datasetId}
                 onValueChange={(value) => {
@@ -883,7 +891,7 @@ export function Sidebar({ variant = 'panel', section = 'all' }: SidebarProps = {
                 <SelectTrigger
                   aria-label={t('sidebar.datasetScope.title')}
                   className={cn(
-                    'h-9 rounded-md border-input/70 bg-background/70 px-3 text-[13px] font-medium text-foreground shadow-none transition-colors',
+                    'h-9 border-input/70 bg-background/70 px-3 text-[13px] font-medium text-foreground shadow-none transition-colors',
                     'hover:border-info/30 hover:bg-background',
                     'focus:ring-info/15',
                     datasetId && 'border-info/30 bg-info/[0.025]',
@@ -932,13 +940,9 @@ export function Sidebar({ variant = 'panel', section = 'all' }: SidebarProps = {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-
-            <div className="mt-2 flex items-start gap-2 px-0.5 antialiased">
-              <Sparkles className="mt-0.5 size-3 shrink-0 text-info/70" strokeWidth={2.4} />
-              <p className="text-[13px] leading-4 text-muted-foreground/80">
+              <InlineHelp label="数据范围说明" className="ml-0">
                 {datasetId ? t('sidebar.datasetScope.selectedHint') : t('sidebar.datasetScope.hint')}
-              </p>
+              </InlineHelp>
             </div>
 
             {(datasetsLoading || scopeSyncLoading) && (
@@ -1248,7 +1252,7 @@ export function Sidebar({ variant = 'panel', section = 'all' }: SidebarProps = {
               type="button"
               variant="outline"
               disabled={!datasetId || !currentFile || ingestionLoading}
-              className="h-8 w-full justify-start rounded-md border-info/15 bg-info/[0.04] text-[13px] shadow-none hover:bg-info/[0.08]"
+              className="h-8 w-full justify-start border-info/15 bg-info/[0.04] text-[13px] shadow-none hover:bg-info/[0.08]"
               title={!datasetId ? t('sidebar.ingestionPreview.selectDatasetFirst') : undefined}
               onClick={handleIngestionPreview}
             >
@@ -1799,7 +1803,7 @@ export function Sidebar({ variant = 'panel', section = 'all' }: SidebarProps = {
                     </Button>
                   </div>
                   {pipelineCtx.options.chunk_strategy_params ? (
-                    <div className="text-[13px] text-muted-foreground font-mono break-all">
+                    <div className="text-[13px] text-muted-foreground font-mono [overflow-wrap:anywhere]">
                       {t('sidebar.separator.currentPipeline', {
                         value: JSON.stringify(pipelineCtx.options.chunk_strategy_params),
                       })}
@@ -1877,11 +1881,10 @@ export function Sidebar({ variant = 'panel', section = 'all' }: SidebarProps = {
                       </div>
                     </div>
                     <label className="inline-flex items-center gap-2 text-[13px] text-muted-foreground">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={keepSeparator}
-                        onChange={(e) => updateSeparatorSettings({ keepSeparator: e.target.checked })}
-                        className="h-3.5 w-3.5 rounded border-border/60 text-primary focus:ring-2 focus:ring-ring/20 focus:ring-offset-2 focus:ring-offset-background"
+                        aria-label={t('sidebar.separator.keepSeparator.title')}
+                        onCheckedChange={(checked) => updateSeparatorSettings({ keepSeparator: checked === true })}
                       />
                       {keepSeparator ? t('sidebar.common.enabled') : t('sidebar.common.disabled')}
                     </label>
@@ -1940,7 +1943,7 @@ export function Sidebar({ variant = 'panel', section = 'all' }: SidebarProps = {
                     </Button>
                   </div>
                   {pipelineCtx.options.chunk_strategy_params ? (
-                    <div className="text-[13px] text-muted-foreground/80 font-mono break-all">
+                    <div className="text-[13px] text-muted-foreground/80 font-mono [overflow-wrap:anywhere]">
                       {t('sidebar.parentChild.currentPipeline', {
                         value: JSON.stringify(pipelineCtx.options.chunk_strategy_params),
                       })}

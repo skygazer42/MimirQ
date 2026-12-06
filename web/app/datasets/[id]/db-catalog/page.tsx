@@ -356,7 +356,7 @@ function DatasetDbCatalogWorkspace({ datasetId }: Readonly<{ datasetId: string }
     const rowCount = latestProfile?.profile.row_count_estimate
     return (
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
-        <span className="break-all font-mono text-sm text-foreground">{name}</span>
+        <span className="[overflow-wrap:anywhere] font-mono text-sm text-foreground">{name}</span>
         <span className="font-mono text-foreground">{selected.engine}</span>
         <span className="font-mono text-foreground">{selected.table_type}</span>
         {typeof rowCount === 'number' && Number.isFinite(rowCount) ? (
@@ -641,7 +641,7 @@ function DatasetDbCatalogWorkspace({ datasetId }: Readonly<{ datasetId: string }
             }
           >
             <Tabs defaultValue="structure">
-              <TabsList className={ws.tabList}>
+              <TabsList variant="underline" className={ws.tabList}>
                 <TabsTrigger value="structure">字段结构</TabsTrigger>
                 <TabsTrigger value="profile">安全画像</TabsTrigger>
                 <TabsTrigger value="history">同步记录</TabsTrigger>

@@ -39,7 +39,6 @@ class JSONChunker(BaseChunker):
         self,
         chunk_size: int = 1000,
         chunk_overlap: int = 0,  # Usually 0 for JSON
-        min_chunk_size: int = 200,
         max_depth: int | None = None,
     ) -> None:
         """
@@ -48,12 +47,10 @@ class JSONChunker(BaseChunker):
         Args:
             chunk_size: Maximum size of each chunk
             chunk_overlap: Overlap between chunks (usually 0 for JSON)
-            min_chunk_size: Minimum chunk size before merging
             max_depth: Maximum depth to traverse for splitting
         """
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
-        self.min_chunk_size = min_chunk_size
         self.max_depth = max_depth
 
     def split_documents(self, documents: list[Document]) -> list[Document]:
@@ -360,7 +357,6 @@ class CodeChunker(BaseChunker):
         chunk_size: int = 1000,
         chunk_overlap: int = 200,
         language: str | None = None,
-        preserve_functions: bool = True,
     ) -> None:
         """
         Initialize the code chunker.
@@ -369,12 +365,10 @@ class CodeChunker(BaseChunker):
             chunk_size: Maximum chunk size
             chunk_overlap: Overlap between chunks
             language: Programming language (auto-detected if None)
-            preserve_functions: Try to keep functions intact
         """
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
         self.language = language
-        self.preserve_functions = preserve_functions
 
     def split_documents(self, documents: list[Document]) -> list[Document]:
         """Split code documents."""

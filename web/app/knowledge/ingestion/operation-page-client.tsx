@@ -44,7 +44,7 @@ import { WorkspaceNotice } from '@/components/ui/operational-workspace'
 import { getFileTypeMeta } from '@/components/knowledge/file-type'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { connectorApi } from '@/lib/api/connectors'
 import { datasetApi } from '@/lib/api/datasets'
 import {
@@ -79,7 +79,6 @@ const EMPTY_FILES: File[] = []
 
 type UploadSource = 'local' | 'folder' | 'url' | 'object' | 'api'
 type ParserBackend = 'auto' | 'docling' | 'markitdown' | 'deepdoc' | 'csv' | 'json' | 'markdown'
-type ChunkStrategy = 'semantic' | 'langchain_recursive' | 'markdown' | 'by_title'
 type IngestExecutionMode = 'upload_only' | 'parse_only' | 'full_index'
 type TaskStatus = 'idle' | 'prechecking' | 'uploading' | 'completed' | 'failed'
 type UploadReceipt = {
@@ -100,9 +99,6 @@ type DraftState = {
   syncDataset: boolean
   executionMode: IngestExecutionMode
   parserBackend: ParserBackend
-  chunkStrategy: ChunkStrategy
-  chunkSize: number
-  chunkOverlap: number
   dedupStrategy: string
   tags: string
   collection: string
@@ -118,9 +114,6 @@ const DEFAULT_DRAFT: DraftState = {
   syncDataset: false,
   executionMode: 'upload_only',
   parserBackend: 'auto',
-  chunkStrategy: 'semantic',
-  chunkSize: 600,
-  chunkOverlap: 100,
   dedupStrategy: 'content_hash',
   tags: '',
   collection: DEFAULT_COLLECTION,
@@ -405,19 +398,11 @@ function shouldOpenExecutionMonitor(draft: DraftState, mode: 'upload_only' | 'in
 
 function buildPipeline(draft: DraftState): DocumentPipelineOptions {
   return {
-    chunk_size: draft.chunkSize,
-    chunk_overlap: draft.chunkOverlap,
     near_dedup_enabled: draft.dedupStrategy !== 'none',
     persist_parsed_content: draft.executionMode !== 'upload_only',
     chunk_vector_enabled: shouldBuildIndexes(draft),
     bm25_index_enabled: shouldBuildIndexes(draft),
   }
-}
-
-function normalizeChunkStrategy(strategy: ChunkStrategy) {
-  if (strategy === 'semantic') return 'langchain_recursive'
-  if (strategy === 'by_title') return 'markdown'
-  return strategy
 }
 
 function parseLineList(raw: string, max: number, separator: RegExp) {
@@ -742,7 +727,6 @@ export default function KnowledgeIngestionOperationPage({ active = true }: Reado
     try {
       const sharedConfig = {
         parser_backend: draft.parserBackend,
-        chunk_strategy: normalizeChunkStrategy(draft.chunkStrategy),
         pipeline: buildPipeline(draft),
       }
       const run =
@@ -916,7 +900,6 @@ export default function KnowledgeIngestionOperationPage({ active = true }: Reado
         const uploadOptions = {
           dataset_id: draft.datasetId,
           parser_backend: draft.parserBackend,
-          chunk_strategy: normalizeChunkStrategy(draft.chunkStrategy),
           pipeline: buildPipeline(draft),
           upload_only: mode === 'upload_only',
           max_concurrent: 4,
@@ -1116,6 +1099,10 @@ export default function KnowledgeIngestionOperationPage({ active = true }: Reado
           <Button variant="ghost" className={styles.quietButton} onClick={() => router.push('/knowledge')}>
             查看文档
           </Button>
+          <Button className={styles.submitButton} onClick={openImport} data-ingestion-import-trigger="true">
+            <Plus className="size-4" />
+            导入文档
+          </Button>
         </div>
       </header>
       <div className={styles.toolbar}>
@@ -1163,10 +1150,6 @@ export default function KnowledgeIngestionOperationPage({ active = true }: Reado
               ))}
             </SelectContent>
           </Select>
-          <Button className={styles.submitButton} onClick={openImport} data-ingestion-import-trigger="true">
-            <Plus className="size-4" />
-            导入文档
-          </Button>
         </div>
       </div>
       {datasetsQuery.isError ? (
@@ -2038,7 +2021,7 @@ function IngestionConfiguration({
 
         <fieldset className={styles.modeGroup} disabled={locked}>
           <legend>处理方式</legend>
-          <TooltipProvider delayDuration={150}>
+          <>
             <div className={styles.modeList}>
               {EXECUTION_MODE_OPTIONS.map((option) => {
                 const selected = draft.executionMode === option.value
@@ -2061,7 +2044,7 @@ function IngestionConfiguration({
                 )
               })}
             </div>
-          </TooltipProvider>
+          </>
           <p className={styles.modeHint}>{activeModeOption.description}</p>
         </fieldset>
 

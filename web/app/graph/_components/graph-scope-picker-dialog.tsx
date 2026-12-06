@@ -129,14 +129,14 @@ export function GraphScopePickerDialog({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="搜索数据集名称或 ID…"
-                className="h-11 rounded-md border-border/60 bg-background pl-9 text-base shadow-none sm:h-9 sm:text-sm"
+                className="h-11 border-border/60 bg-background pl-9 text-base shadow-none sm:h-9 sm:text-sm"
               />
             </div>
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              className="h-11 rounded-md px-3 text-muted-foreground sm:h-9"
+              className="h-11 px-3 text-muted-foreground sm:h-9"
               onClick={() => void refetchDatasets()}
               disabled={loading}
             >
@@ -220,7 +220,7 @@ export function GraphScopePickerDialog({
             <Button
               type="button"
               variant="outline"
-              className="rounded-md"
+
               onClick={() => {
                 onOpenChange(false)
                 onTriggerManualKgUpload()
@@ -229,14 +229,14 @@ export function GraphScopePickerDialog({
               <Network className="h-4 w-4" />
               导入 KG JSON / JSONL
             </Button>
-            <Button type="button" variant="ghost" className="rounded-md text-muted-foreground" onClick={resetScope}>
+            <Button type="button" variant="ghost" className="text-muted-foreground" onClick={resetScope}>
               清空范围
             </Button>
           </div>
 
           <Button
             type="button"
-            className="rounded-md bg-accent text-accent-foreground hover:bg-accent/90"
+            className="bg-accent text-accent-foreground hover:bg-accent/90"
             onClick={openSelectedScope}
             disabled={selectedDataset === undefined}
           >

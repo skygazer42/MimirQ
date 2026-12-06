@@ -154,8 +154,8 @@ const config = {
         '2xl': 'var(--radius-2xl)',
         xl: 'var(--radius-xl)',
         lg: 'var(--radius)',
-        md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)',
+        md: 'var(--radius-control)',
+        sm: 'var(--radius-chip)',
       },
       boxShadow: {
         subtle: 'var(--shadow-subtle)',

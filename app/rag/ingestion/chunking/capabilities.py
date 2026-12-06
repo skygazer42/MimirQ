@@ -1,4 +1,176 @@
 from dataclasses import dataclass
+from typing import Literal
+
+ChunkSizeRole = Literal["primary", "threshold", "cap", "dynamic", "ignored"]
+ChunkOverlapRole = Literal["primary", "fallback", "dynamic", "ignored"]
+ChunkParameterUnit = Literal["chars", "tokens"]
+
+
+@dataclass(frozen=True, slots=True)
+class ChunkStrategyParameters:
+    size_role: ChunkSizeRole = "primary"
+    overlap_role: ChunkOverlapRole = "primary"
+    unit: ChunkParameterUnit = "chars"
+    size_min: int = 100
+    size_max: int = 4000
+    overlap_max: int = 1000
+    supports_by_sha: bool = True
+    supports_auto_tune: bool = True
+    size_note: str | None = None
+    overlap_note: str | None = None
+
+
+CHUNK_STRATEGY_PARAMETERS: dict[str, ChunkStrategyParameters] = {
+    **dict.fromkeys(
+        (
+            "langchain_recursive",
+            "code",
+            "semantic_sentence",
+            "sentence_window",
+            "parent_child",
+            "llama_index",
+            "llama_index_hierarchical",
+            "markdown_aware",
+            "markdown_frontmatter",
+        ),
+        ChunkStrategyParameters(),
+    ),
+    "langchain_token": ChunkStrategyParameters(unit="tokens", size_min=50),
+    **dict.fromkeys(
+        (
+            "transcript",
+            "qa_pairs",
+            "qa_markdown",
+            "email_thread",
+            "chat_history",
+            "timeline_events",
+            "csv_rows",
+            "markdown_table",
+            "jsonl_records",
+            "maven_pom",
+            "glossary",
+            "log_events",
+            "subtitles",
+            "diff_patch",
+            "kv_config",
+            "toml_config",
+            "dockerfile",
+            "makefile",
+            "pdf_layout",
+        ),
+        ChunkStrategyParameters(size_role="threshold", size_note="记录聚合阈值，完整记录允许超限"),
+    ),
+    **dict.fromkeys(
+        (
+            "ansible_playbook",
+            "api_reference",
+            "asciidoc_sections",
+            "book_structured",
+            "changelog",
+            "docker_compose",
+            "git_commit_log",
+            "github_actions",
+            "gitlab_ci",
+            "graphql_schema",
+            "html_sections",
+            "http_trace",
+            "jira_ticket",
+            "junit_xml",
+            "latex_sections",
+            "laws_structured",
+            "markdown_outline",
+            "mediawiki_sections",
+            "meeting_minutes",
+            "nginx_config",
+            "openapi_spec",
+            "orgmode_sections",
+            "outline",
+            "paper",
+            "postmortem_report",
+            "prd_spec",
+            "presentation_slides",
+            "proto_schema",
+            "resume_structured",
+            "rst_sections",
+            "sitemap_xml",
+            "sop_steps",
+            "spreadsheet_sheet",
+            "sql_schema",
+            "stacktrace",
+            "terraform_hcl",
+            "terraform_plan",
+            "xml_feed",
+            "yaml_manifest",
+        ),
+        ChunkStrategyParameters(
+            size_role="threshold",
+            overlap_role="fallback",
+            size_note="结构拆分阈值，完整段落允许超限",
+            overlap_note="单段超出目标长度细分时生效",
+        ),
+    ),
+    "json": ChunkStrategyParameters(
+        size_role="threshold",
+        overlap_role="fallback",
+        size_note="结构拆分阈值，完整字段允许超限",
+        overlap_note="合法 JSON 不使用重叠，仅文本回退时生效",
+    ),
+    "smart_code": ChunkStrategyParameters(
+        size_role="threshold",
+        overlap_role="fallback",
+        size_note="代码单元拆分阈值",
+        overlap_note="代码单元超出目标长度细分时生效",
+    ),
+    **dict.fromkeys(
+        ("markdown_header", "markdown"),
+        ChunkStrategyParameters(
+            size_role="threshold",
+            overlap_role="fallback",
+            size_note="章节拆分阈值，完整章节允许超限",
+            overlap_note="章节超过 1.5× 目标长度细分时生效",
+        ),
+    ),
+    "policy_manual_structured": ChunkStrategyParameters(
+        size_role="threshold",
+        overlap_role="fallback",
+        size_note="条款内子块拆分阈值",
+        overlap_note="仅条款内子块使用，不跨条款",
+    ),
+    "separator": ChunkStrategyParameters(
+        size_role="cap",
+        overlap_role="ignored",
+        supports_auto_tune=False,
+        size_note="未设最大段长时用于计算 3× 上限",
+    ),
+    **dict.fromkeys(
+        ("auto", "manuscript"),
+        ChunkStrategyParameters(
+            size_role="dynamic",
+            overlap_role="dynamic",
+            size_note="由识别出的策略决定长度含义",
+            overlap_note="由识别出的策略决定是否使用重叠",
+        ),
+    ),
+    **dict.fromkeys(
+        ("markdown_hierarchy", "text_hierarchy", "proposition"),
+        ChunkStrategyParameters(
+            size_role="ignored",
+            overlap_role="ignored",
+            supports_auto_tune=False,
+            size_note="由结构或语义边界决定分块，不使用目标长度",
+        ),
+    ),
+    **dict.fromkeys(
+        ("integrated_naive", "integrated_book", "integrated_laws", "integrated_email"),
+        ChunkStrategyParameters(
+            size_role="ignored",
+            overlap_role="ignored",
+            supports_by_sha=False,
+            supports_auto_tune=False,
+            size_note="使用集成预设的内部切块配置",
+        ),
+    ),
+}
 
 RETIRED_CHUNK_STRATEGIES = frozenset({"agentic_chunker", "late_chunking", "late_chunking_jina", "raptor"})
 
@@ -506,11 +678,16 @@ _CLASS_EXPORT_ORDER = [
 CHUNKER_CLASS_EXPORTS = {class_name: _CLASS_EXPORTS_UNORDERED[class_name] for class_name in _CLASS_EXPORT_ORDER}
 
 __all__ = [
+    "CHUNK_STRATEGY_PARAMETERS",
     "CHUNKER_CAPABILITIES",
     "CHUNKER_CAPABILITIES_BY_NAME",
     "CHUNKER_CLASS_EXPORTS",
     "CHUNKER_STRATEGY_ALIASES",
     "ChunkerCapability",
+    "ChunkOverlapRole",
+    "ChunkParameterUnit",
+    "ChunkSizeRole",
+    "ChunkStrategyParameters",
     "EXPERIMENTAL_STRATEGIES",
     "OPTIONAL_DEPENDENCY_STRATEGIES",
     "RETIRED_CHUNK_STRATEGIES",

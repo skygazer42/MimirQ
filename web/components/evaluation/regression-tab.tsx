@@ -38,7 +38,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { getRagasMetricOptions, ragasMetricLabel, type RagasMetricOption } from './ragas-metrics'
 import { queryKeys } from '@/lib/query-keys'
 import {
@@ -167,7 +167,7 @@ function RegressionMetricPicker({
   }
 
   return (
-    <TooltipProvider delayDuration={120}>
+    <>
       <div className={cn('space-y-2', disabled && 'opacity-60')}>
         <div className="grid gap-1.5">
           {coreMetrics.map((metric) => (
@@ -226,7 +226,7 @@ function RegressionMetricPicker({
           </div>
         </details>
       </div>
-    </TooltipProvider>
+    </>
   )
 }
 
@@ -779,7 +779,7 @@ function RegressionWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>) {
                     </SelectContent>
                   </Select>
                   <p id="golden-answer-mode-description" className="text-[13px] leading-4 text-muted-foreground">
-                    本体问答使用已发布本体的图谱证据。
+                    本体问答使用本体运行版本中的图谱证据。
                   </p>
                 </div>
                 <div className="mt-3 space-y-2">

@@ -51,14 +51,18 @@
 }
 .headerActions button {
   height: 32px;
+  padding: 0 12px;
   font-size: 13px;
-  gap: 7px;
-  border-radius: 6px;
+  font-weight: 500;
+  gap: 6px;
+  border-radius: var(--radius-control);
   box-shadow: var(--shadow-subtle);
 }
-.headerActions button:not(.primary):hover:not(:disabled) {
-  background: hsl(var(--surface-2));
-  box-shadow: var(--shadow-soft);
+@media (hover: hover) {
+  .headerActions button:not(.primary):hover:not(:disabled) {
+    background: hsl(var(--surface-2));
+    box-shadow: var(--shadow-soft);
+  }
 }
 .headerActions svg {
   width: 15px;
@@ -76,12 +80,12 @@
 .dialogFooter .primary {
   background: hsl(var(--accent));
   color: hsl(var(--accent-foreground));
-  box-shadow:
-    0 1px 2px hsl(var(--accent) / 0.28),
-    inset 0 1px 0 hsl(0 0% 100% / 0.2);
+  box-shadow: 0 1px 1px rgb(24 20 16 / 0.12);
 }
-.primary:hover {
-  background: hsl(var(--accent) / 0.9);
+@media (hover: hover) {
+  .primary:hover {
+    background: color-mix(in srgb, hsl(var(--accent)) 92%, black);
+  }
 }
 .primary:disabled {
   opacity: 0.45;
@@ -101,9 +105,8 @@
   width: 100%;
   height: 48px;
   padding: 0 var(--prompt-gutter);
-  box-shadow: inset 0 -1px 0 hsl(var(--border));
   border-radius: 0;
-  background: hsl(var(--surface-2));
+  background: transparent;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -112,49 +115,32 @@
   height: 100%;
   padding: 0;
   border-radius: 0;
-  border-bottom: 2px solid transparent;
   gap: 7px;
   font-size: 14px;
   line-height: 24px;
   color: hsl(var(--muted-foreground));
-  transition:
-    color 140ms ease,
-    border-color 140ms ease;
+  transition: color 140ms ease;
 }
 .tab > span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 20px;
-  padding: 0 5px;
-  border: 1px solid hsl(var(--border));
-  border-radius: 5px;
-  background: hsl(var(--surface-2));
   font-size: 12px;
-  font-weight: 450;
+  font-weight: 400;
+  line-height: 18px;
   color: hsl(var(--muted-foreground));
   font-variant-numeric: tabular-nums;
 }
 .tab[data-state='active'] {
-  border-color: hsl(var(--accent));
   background: transparent;
   color: hsl(var(--foreground));
-  font-weight: 500;
   box-shadow: none;
-}
-.tab[data-state='active'] > span {
-  color: hsl(var(--icon-knowledge));
-  border-color: hsl(var(--icon-knowledge) / 0.14);
-  background: color-mix(in srgb, hsl(var(--icon-knowledge)) 8%, hsl(var(--card)));
 }
 .toolbar {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 60px;
-  padding: 12px var(--prompt-gutter);
+  min-height: 44px;
+  padding: 6px var(--prompt-gutter);
   border-bottom: 1px solid hsl(var(--border));
+  background: hsl(var(--surface-2));
   flex: none;
 }
 .search {
@@ -163,9 +149,9 @@
   flex: none;
 }
 .searchInput {
-  height: 36px;
+  height: 32px;
   font-size: 13px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: hsl(var(--card));
   border-color: hsl(var(--border));
   box-shadow: none;
@@ -178,7 +164,7 @@
   flex-wrap: wrap;
 }
 .filterSelect {
-  height: 36px;
+  height: 32px;
   width: 102px;
   gap: 9px;
   border: 0;
@@ -186,13 +172,13 @@
   padding: 0 3px;
   font-size: 13px;
   box-shadow: none;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
 }
 .filterButton {
-  height: 36px;
-  width: 36px;
+  height: 32px;
+  width: 32px;
   color: hsl(var(--muted-foreground));
-  border-radius: 4px;
+  border-radius: var(--radius-control);
 }
 .filterButton svg {
   width: 15px;
@@ -269,7 +255,7 @@
   margin-left: auto;
 }
 .selectionBar button {
-  height: 30px;
+  height: 32px;
   padding: 0 9px;
   font-size: 13px;
   box-shadow: none;
@@ -293,13 +279,6 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
   margin: 12px var(--prompt-gutter);
-}
-.tableFrame {
-  min-width: 0;
-  border: 1px solid hsl(var(--border));
-  border-radius: 10px;
-  overflow: clip;
-  background: hsl(var(--card));
 }
 .table {
   width: 100%;
@@ -365,15 +344,6 @@
   padding-left: 14px;
   padding-right: 2px;
 }
-.table tr:hover td {
-  background: color-mix(in srgb, hsl(var(--muted)) 18%, hsl(var(--card)));
-}
-.table tbody tr:focus-within td {
-  background: color-mix(in srgb, hsl(var(--muted)) 35%, hsl(var(--card)));
-}
-.table tr[data-selected] td {
-  background: color-mix(in srgb, hsl(var(--muted)) 60%, hsl(var(--card)));
-}
 .table tr[data-selected] td:first-child,
 .table tbody tr:focus-within td:first-child {
   box-shadow: inset 2px 0 hsl(var(--accent));
@@ -398,7 +368,6 @@
 .table :is(button, [role='checkbox']):focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 3px;
-  border-radius: 3px;
 }
 .templateIdentity {
   display: flex;
@@ -444,9 +413,11 @@
   cursor: pointer;
   border-radius: 2px;
 }
-.nameButton:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) {
+  .nameButton:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .templateDescription {
   overflow: hidden;
@@ -549,7 +520,7 @@
   display: inline-flex;
   padding: 0 5px;
   border: 1px solid hsl(var(--border));
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: hsl(var(--surface-2));
   color: hsl(var(--muted-foreground));
   font-size: 11px;
@@ -576,6 +547,7 @@
   height: 5px;
   width: 5px;
   border-radius: 50%;
+  corner-shape: round;
   background: currentColor;
   flex: none;
 }
@@ -593,7 +565,7 @@
 }
 .rowActions button {
   font-size: 13px;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   box-shadow: none;
   flex: none;
 }
@@ -602,7 +574,7 @@
   padding: 0 3px;
 }
 .moreButton {
-  height: 30px;
+  height: 32px;
   width: 28px;
   color: hsl(var(--muted-foreground));
   padding: 0;
@@ -662,11 +634,11 @@
   overflow-wrap: anywhere;
 }
 .empty button {
-  height: 34px;
+  height: 36px;
   font-size: 13px;
   gap: 7px;
   margin-top: 7px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   box-shadow: none;
 }
 .empty button svg {
@@ -690,54 +662,6 @@
   font-size: 12px;
   line-height: 21px;
   white-space: nowrap;
-}
-.pagination {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-  flex-wrap: wrap;
-}
-.pagination > button {
-  height: 28px;
-  width: 28px;
-  border-radius: 4px;
-  color: hsl(var(--muted-foreground));
-}
-.pagination > button svg {
-  width: 13px;
-  height: 13px;
-}
-.pagination button.pageSize {
-  width: 106px;
-  height: 30px;
-  font-size: 12px;
-  padding: 0 6px;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.pageNumbers {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-.pageNumbers button {
-  height: 27px;
-  min-width: 27px;
-  padding: 0 5px;
-  border-radius: 4px;
-  font-size: 12px;
-  box-shadow: none;
-  color: hsl(var(--muted-foreground));
-}
-.pageNumbers .currentPage {
-  color: hsl(var(--foreground));
-  background: hsl(var(--muted));
-}
-.mobilePage {
-  display: none;
 }
 .editorDialog,
 .previewDialog,
@@ -811,7 +735,7 @@
   font-size: 13px;
   gap: 7px;
   margin: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   box-shadow: var(--shadow-subtle);
 }
 .dialogFooter svg {
@@ -849,7 +773,7 @@
   font-size: 14px;
   line-height: 24px;
   min-width: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: hsl(var(--card));
   border-color: hsl(var(--border));
   box-shadow: none;
@@ -865,7 +789,7 @@
   color: hsl(var(--foreground));
   border-color: hsl(var(--border));
   box-shadow: none;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 .twoFields {
   display: grid;
@@ -875,13 +799,35 @@
 .enableField {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  min-height: 30px;
+  min-height: 44px;
   gap: 12px;
 }
-.enableField label {
+.enableCheckbox {
+  position: relative;
+}
+.enableCheckbox::before {
+  position: absolute;
+  inset: -14px -8px;
+  content: '';
+}
+.enableLabel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-self: stretch;
+  cursor: pointer;
+}
+.enableTitle {
   font-size: 13px;
   font-weight: 500;
+  line-height: 20px;
+}
+.enableHint {
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
 }
 .formError {
   font-size: 13px;
@@ -897,7 +843,7 @@
   margin: 0 0 20px;
   padding: 12px 14px;
   border: 1px solid hsl(var(--border));
-  border-radius: 7px;
+  border-radius: var(--radius);
   background: hsl(var(--surface-2));
 }
 .previewFacts > div {
@@ -988,7 +934,7 @@
   background: hsl(var(--surface-2));
   color: hsl(var(--foreground));
   border: 1px solid hsl(var(--border));
-  border-radius: 5px;
+  border-radius: var(--radius);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   margin: 0;
@@ -1008,7 +954,7 @@
 }
 .deleteDialog button {
   font-size: 13px;
-  height: 35px;
+  height: 36px;
   box-shadow: none;
 }
 .bindingTabs {
@@ -1018,23 +964,10 @@
   flex: 1;
 }
 .bindingTabList {
-  justify-content: flex-start;
-  height: 47px;
+  --tabs-height: 47px;
   padding: 0 26px;
   gap: 24px;
   flex: none;
-  background: transparent;
-  border-radius: 0;
-  box-shadow: inset 0 -1px 0 hsl(var(--border));
-}
-.bindingTabList button {
-  font-size: 14px;
-  height: 47px;
-  border-radius: 0;
-  border-bottom: 2px solid transparent;
-  padding: 0;
-  background: transparent;
-  box-shadow: none;
 }
 .headerActions button:focus-visible,
 .primary:focus-visible,
@@ -1043,19 +976,12 @@
 .filterSelect:focus-visible,
 .selectionBar button:focus-visible,
 .empty button:focus-visible,
-.pagination button.pageSize:focus-visible,
-.pageNumbers button:focus-visible,
 .dialogFooter button:focus-visible,
 .field input:focus-visible,
 .contentInput:focus-visible,
-.deleteDialog button:focus-visible,
-.bindingTabList button:focus-visible {
+.deleteDialog button:focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
-}
-.bindingTabList button[data-state='active'] {
-  background: transparent;
-  border-color: hsl(var(--accent));
 }
 .bindingBody {
   padding: 20px 26px;
@@ -1199,19 +1125,9 @@
   .nameButton {
     font-size: 14px;
   }
-  .mobilePage {
-    display: inline;
-    font-size: 12px;
-  }
-  .pageNumbers {
-    display: none;
-  }
   .footer {
     padding: 7px 18px;
     gap: 8px;
-  }
-  .pagination {
-    gap: 3px;
   }
   .resultCount {
     font-size: 12px;
@@ -1369,13 +1285,6 @@
   .resultCount {
     width: 100%;
   }
-  .pagination {
-    width: 100%;
-    justify-content: flex-end;
-  }
-  .pagination button.pageSize {
-    margin-right: auto;
-  }
   .selectionBar button {
     padding: 0 7px;
     font-size: 12px;
@@ -1395,16 +1304,13 @@
   .filterButton,
   .filterSelect,
   .rowActions button,
-  .pagination > button,
-  .pagination button.pageSize,
   .selectionBar button {
     min-height: 44px;
   }
   .headerActions .mobileActions,
   .filterButton,
   .rowActions .previewButton,
-  .rowActions .moreButton,
-  .pagination > button {
+  .rowActions .moreButton {
     min-width: 44px;
   }
   .searchInput {

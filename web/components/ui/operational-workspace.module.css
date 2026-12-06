@@ -7,7 +7,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: clamp(24px, 5vh, 56px) 24px;
-  background: var(--workspace-starter-background, hsl(var(--surface-2)));
+  background-color: var(--workspace-starter-background, hsl(var(--background)));
+  background-image: radial-gradient(hsl(var(--foreground) / 0.065) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 .starterStack {
   display: grid;
@@ -37,9 +39,11 @@
     border-color 150ms ease-out,
     background-color 150ms ease-out;
 }
-.starterEntry:hover {
-  border-color: hsl(var(--foreground) / 0.2);
-  background: hsl(var(--muted) / 0.3);
+@media (hover: hover) {
+  .starterEntry:hover {
+    border-color: hsl(var(--foreground) / 0.2);
+    background: hsl(var(--muted) / 0.3);
+  }
 }
 .starterEntry:focus-visible {
   outline: 2px solid hsl(var(--ring));
@@ -104,6 +108,7 @@
   justify-content: center;
   border: 1px solid hsl(var(--border));
   border-radius: 50%;
+  corner-shape: round;
   background: hsl(var(--card));
   font-size: 11px;
   font-variant-numeric: tabular-nums;
@@ -119,19 +124,17 @@
   max-width: 460px;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  border: 1px solid hsl(var(--border));
-  border-radius: 12px;
-  padding: 32px;
-  background: hsl(var(--card));
-  box-shadow: var(--shadow-subtle);
+  gap: 10px;
+  padding: 24px 16px;
+  background: transparent;
   text-align: center;
 }
 .emptyCard h2 {
   color: hsl(var(--foreground));
   font-size: 18px;
-  font-weight: 600;
-  line-height: 28px;
+  font-weight: 500;
+  line-height: 26px;
+  letter-spacing: -0.01em;
 }
 .emptyCard p {
   color: hsl(var(--muted-foreground));
@@ -152,7 +155,7 @@
   flex-shrink: 0;
   align-items: center;
   border: 1px solid hsl(var(--border));
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   padding-inline: 10px;
   background: hsl(var(--card));
   box-shadow: var(--shadow-subtle);
@@ -160,6 +163,92 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+.statusFilter {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.statusFilter::-webkit-scrollbar {
+  display: none;
+}
+.statusFilterItem {
+  display: inline-flex;
+  height: 32px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: var(--radius-control);
+  padding: 0 10px;
+  background: transparent;
+  box-shadow: none;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+@media (hover: hover) {
+  .statusFilterItem:hover:not(:disabled) {
+    background: hsl(var(--muted) / 0.65);
+    color: hsl(var(--foreground));
+  }
+}
+.statusFilterItem[aria-pressed='true'] {
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground));
+}
+.statusFilterItem:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 1px;
+}
+.statusFilterItem:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.statusFilterDot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: hsl(var(--success));
+}
+.statusFilterDot[data-state='processing'],
+.statusFilterDot[data-state='pending'] {
+  background: hsl(var(--icon-process));
+}
+.statusFilterDot[data-state='failed'],
+.statusFilterDot[data-state='abnormal'] {
+  background: hsl(var(--destructive));
+}
+.statusFilterDot[data-state='quarantined'],
+.statusFilterDot[data-state='test'] {
+  background: hsl(var(--icon-analysis));
+}
+.statusFilterCount {
+  margin-left: 1px;
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.statusFilterItem[aria-pressed='true'] .statusFilterCount {
+  color: hsl(var(--foreground) / 0.65);
+}
+@media (max-width: 767px) {
+  .statusFilterItem {
+    min-width: 44px;
+    height: 44px;
+    gap: 4px;
+    padding-inline: 6px;
+  }
 }
 @media (max-width: 639px) {
   .starter {
@@ -176,7 +265,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .starterEntry {
+  .starterEntry,
+  .statusFilterItem {
     transition: none;
   }
 }
@@ -250,8 +340,8 @@
 .actions a {
   height: 32px;
   gap: 6px;
-  border-radius: 6px;
-  padding-inline: 11px;
+  border-radius: var(--radius-control);
+  padding-inline: 12px;
   font-size: 12.5px;
   font-weight: 500;
 }
@@ -322,8 +412,8 @@
   grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
   gap: 20px;
   margin: 0;
-  padding: 24px 0;
-  border-bottom: 1px solid hsl(var(--border));
+  padding: 24px;
+  border-radius: var(--radius);
   background: hsl(var(--card));
   box-shadow:
     inset 0 0 0 1px hsl(var(--border)),
@@ -333,10 +423,6 @@
   color: hsl(var(--muted-foreground));
   font-size: 13px;
   line-height: 22px;
-}
-.section > .metrics {
-  border-bottom: 0;
-  padding-bottom: 0;
 }
 .formRows > .formRow:last-child {
   border-bottom: 0;
@@ -363,39 +449,12 @@
   color: hsl(var(--muted-foreground));
 }
 .tabList {
-  display: flex;
+  --tabs-height: 52px;
   flex-shrink: 0;
-  justify-content: flex-start;
   flex-wrap: nowrap;
   overflow-x: auto;
   gap: 24px;
-  height: 52px;
   padding: 0;
-  border-radius: 0;
-  box-shadow: inset 0 -1px 0 hsl(var(--border));
-  background: transparent;
-}
-.tabList > button {
-  height: 100%;
-  flex-shrink: 0;
-  border-radius: 0;
-  border-bottom: 2px solid transparent;
-  padding: 0 2px;
-  background: transparent;
-  box-shadow: none;
-  color: hsl(var(--muted-foreground));
-  font-size: 14px;
-}
-.tabList > button:focus-visible {
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: 2px;
-}
-.tabList > button[data-state='active'] {
-  border-color: hsl(var(--accent));
-  background: transparent;
-  box-shadow: none;
-  color: hsl(var(--foreground));
-  font-weight: 600;
 }
 .tabContent {
   min-width: 0;
@@ -421,7 +480,7 @@
 }
 .tableScroll:has(> .table) {
   border: 1px solid hsl(var(--border));
-  border-radius: 10px;
+  border-radius: var(--radius);
   overflow-y: hidden;
   background: hsl(var(--card));
   box-shadow: var(--shadow-subtle);
@@ -439,6 +498,14 @@
   text-align: left;
   font-size: 13px;
   line-height: 22px;
+}
+.table tbody tr {
+  transition: background-color 120ms ease-out;
+}
+@media (hover: hover) {
+  .table tbody tr:hover {
+    background: hsl(var(--muted) / 0.42);
+  }
 }
 .table th {
   height: 40px;
@@ -458,7 +525,9 @@
 .workspace .filterButton {
   font-family: inherit;
   font-size: 13px;
-  min-height: 36px;
+  height: 32px;
+  min-height: 32px;
+  border-radius: var(--radius-control);
   color: hsl(var(--muted-foreground));
   background: transparent;
 }
@@ -508,6 +577,7 @@
   width: 40px;
   height: 40px;
   border-radius: 9999px;
+  corner-shape: round;
   border: 1px solid hsl(var(--border));
   background: hsl(var(--popover));
   color: hsl(var(--foreground) / 0.82);
@@ -520,11 +590,13 @@
     border-color 150ms ease-out,
     background-color 150ms ease-out;
 }
-.noticeOrb:hover {
-  transform: translateY(-1px);
-  border-color: hsl(var(--foreground) / 0.24);
-  background: hsl(var(--card));
-  color: hsl(var(--foreground));
+@media (hover: hover) {
+  .noticeOrb:hover {
+    transform: translateY(-1px);
+    border-color: hsl(var(--foreground) / 0.24);
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+  }
 }
 .noticeOrb:active {
   transform: scale(0.96);
@@ -540,6 +612,7 @@
   width: 10px;
   height: 10px;
   border-radius: 9999px;
+  corner-shape: round;
   background: hsl(var(--destructive));
   box-shadow: 0 0 0 2px hsl(var(--background));
 }
@@ -631,8 +704,10 @@
   user-select: none;
   color: hsl(var(--muted-foreground));
 }
-.noticeDetails summary:hover {
-  color: hsl(var(--foreground));
+@media (hover: hover) {
+  .noticeDetails summary:hover {
+    color: hsl(var(--foreground));
+  }
 }
 .noticeDetailRow {
   margin-top: 6px;
@@ -662,9 +737,11 @@
   color: hsl(var(--muted-foreground));
   cursor: pointer;
 }
-.noticeCopy:hover {
-  background: hsl(var(--muted));
-  color: hsl(var(--foreground));
+@media (hover: hover) {
+  .noticeCopy:hover {
+    background: hsl(var(--muted));
+    color: hsl(var(--foreground));
+  }
 }
 .noticeCopy > svg {
   width: 12px;
@@ -683,7 +760,7 @@
   font-size: 12px;
   font-weight: 500;
   gap: 5px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   white-space: nowrap;
 }
 .noticeRetry > svg {
@@ -694,7 +771,7 @@
   width: 28px;
   height: 28px;
   padding: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: hsl(var(--muted-foreground));
 }
 .noticeDismiss > svg {
@@ -724,10 +801,11 @@
 }
 .empty {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   flex-direction: column;
   gap: 12px;
-  padding: 48px 0;
+  padding: 56px 24px;
+  text-align: center;
   color: hsl(var(--muted-foreground));
   font-size: 14px;
   line-height: 24px;
@@ -748,7 +826,7 @@
   max-height: calc(100dvh - 32px);
   overflow: hidden;
   padding: 0;
-  background: hsl(var(--background));
+  background: hsl(var(--popover));
 }
 .wideDialog {
   max-width: 1120px;
@@ -784,6 +862,7 @@
   gap: 8px;
   border-top: 1px solid hsl(var(--border));
   padding: 16px 24px;
+  background: hsl(var(--surface-2) / 0.45);
 }
 .formRows {
   display: flex;
@@ -834,10 +913,11 @@
   box-shadow:
     inset 2px 0 0 hsl(var(--accent)),
     var(--shadow-subtle);
-  font-weight: 550;
 }
-.directoryRow:hover {
-  background: hsl(var(--muted) / 0.4);
+@media (hover: hover) {
+  .directoryRow:hover {
+    background: hsl(var(--muted) / 0.4);
+  }
 }
 .directoryRow small {
   display: block;
@@ -1026,7 +1106,7 @@
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 18px;
-    padding: 20px 0;
+    padding: 20px 16px;
   }
   .metrics dd {
     font-size: 24px;
@@ -1037,9 +1117,6 @@
   }
   .tabList {
     gap: 20px;
-  }
-  .tabList > button {
-    font-size: 13px;
   }
   .table td,
   .table th {
@@ -1104,5 +1181,8 @@
 @media (prefers-reduced-motion: reduce) {
   .tabContent {
     animation: none;
+  }
+  .table tbody tr {
+    transition: none;
   }
 }

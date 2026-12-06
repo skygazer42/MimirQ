@@ -111,7 +111,7 @@ export function JsonCodePane({
             type="button"
             variant="ghost"
             size="icon"
-            className="size-11 rounded-md sm:size-9"
+            className="size-11 sm:size-9"
             title="复制 JSON"
             aria-label="复制 JSON"
             onClick={onCopy}
@@ -123,7 +123,7 @@ export function JsonCodePane({
             type="button"
             variant="ghost"
             size="icon"
-            className="size-11 rounded-md sm:size-9"
+            className="size-11 sm:size-9"
             title="导出 JSON"
             aria-label="导出 JSON"
             onClick={onDownload}

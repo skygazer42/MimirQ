@@ -1,0 +1,145 @@
+.trigger {
+  max-width: 12rem;
+  padding-inline: 8px;
+  color: hsl(var(--muted-foreground));
+}
+
+.triggerText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trigger[data-bound='true'] .triggerIcon {
+  display: none;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: hsl(var(--success));
+}
+
+.sheet {
+  display: flex;
+  width: min(100vw, 29rem);
+  max-width: none;
+  flex-direction: column;
+  gap: 0;
+  background: hsl(var(--background));
+}
+
+.header {
+  border-bottom: 1px solid hsl(var(--border));
+  padding: 20px 52px 16px 20px;
+  background: hsl(var(--card));
+}
+
+.datasetName {
+  overflow-wrap: anywhere;
+}
+
+.body {
+  display: grid;
+  min-height: 0;
+  align-content: start;
+  gap: 12px;
+  overflow-y: auto;
+  padding: 16px;
+  font-size: 0.875rem;
+}
+
+.section {
+  display: grid;
+  gap: 8px;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  padding: 14px;
+  background: hsl(var(--card));
+}
+
+.section h3 {
+  font-weight: 650;
+}
+
+.section p {
+  color: hsl(var(--muted-foreground));
+  overflow-wrap: anywhere;
+}
+
+.section p a {
+  color: hsl(var(--foreground));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.identity,
+.coverage,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.identity strong {
+  color: hsl(var(--foreground));
+}
+
+.coverage {
+  font-variant-numeric: tabular-nums;
+}
+
+.coverage[data-missing='true'] {
+  color: hsl(var(--foreground));
+  font-weight: 600;
+}
+
+.selects {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.selects label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.selects label > button {
+  width: 100%;
+  min-width: 0;
+}
+
+.primary {
+  background: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
+}
+
+@media (hover: hover) {
+  .primary:hover {
+    background: hsl(var(--accent) / 0.9);
+  }
+}
+
+@media (max-width: 600px) {
+  .selects {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .trigger {
+    width: 44px;
+    height: 44px;
+    gap: 4px;
+  }
+
+  .trigger[data-bound='true'] .triggerIcon {
+    display: block;
+  }
+
+  .triggerText {
+    display: none;
+  }
+}

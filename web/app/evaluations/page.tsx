@@ -25,8 +25,12 @@ const QuerysetHealthTab = dynamic(
   () => import('@/components/evaluation/queryset-health-tab-client').then((mod) => mod.QuerysetHealthTab),
   { ssr: false, loading: () => <PageLoading message="正在加载健康度…" /> },
 )
+const RetrievalTestTab = dynamic(() => import('./_components/retrieval-test-tab').then((mod) => mod.RetrievalTestTab), {
+  loading: () => <PageLoading message="正在加载检索测试…" />,
+})
 const TABS = [
   { id: 'conversation', label: '对话评测' },
+  { id: 'retrieval', label: '检索测试' },
   { id: 'regression', label: 'Golden 评测集' },
   { id: 'queryset_health', label: '检索集健康度' },
 ] as const
@@ -108,6 +112,11 @@ function EvaluationWorkspace() {
         {(activeTab === 'conversation' || visited.includes('conversation')) && (
           <TabsContent value="conversation" forceMount hidden={activeTab !== 'conversation'} className={styles.panel}>
             <ConversationEvaluation active={activeTab === 'conversation'} />
+          </TabsContent>
+        )}
+        {(activeTab === 'retrieval' || visited.includes('retrieval')) && (
+          <TabsContent value="retrieval" forceMount hidden={activeTab !== 'retrieval'} className={styles.panel}>
+            <RetrievalTestTab />
           </TabsContent>
         )}
         {(activeTab === 'regression' || visited.includes('regression')) && (

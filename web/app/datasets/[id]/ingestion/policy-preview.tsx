@@ -140,7 +140,7 @@ export function PolicyPreviewDialog({ policyController }: { policyController: In
               </details>
             ) : null}
             <Tabs defaultValue="compare" className={styles.previewTabs}>
-              <TabsList className={styles.tabsList} aria-label="预览结果">
+              <TabsList variant="underline" className={styles.tabsList} aria-label="预览结果">
                 <TabsTrigger value="compare">解析与治理对比</TabsTrigger>
                 <TabsTrigger value="diff">文本差异</TabsTrigger>
               </TabsList>

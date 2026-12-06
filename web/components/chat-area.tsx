@@ -14,7 +14,17 @@ import {
   type ReactNode,
 } from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowUp, ArrowRight, StopCircle, Settings2, Mic, ArrowDown, Route, ChevronDown, AlertCircle } from '@/components/icons'
+import {
+  ArrowUp,
+  ArrowRight,
+  StopCircle,
+  Settings2,
+  Mic,
+  ArrowDown,
+  Route,
+  ChevronDown,
+  AlertCircle,
+} from '@/components/icons'
 import { toast } from 'sonner'
 import { useQuery } from '@tanstack/react-query'
 import { useChat } from '@/hooks/use-chat'
@@ -34,6 +44,7 @@ import { StarterPrompts } from '@/components/chat/starter-prompts'
 import { DatasetScopePicker } from '@/components/chat/dataset-scope-picker'
 import { BrandLogo } from '@/components/brand-logo'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { VoiceModeOverlay } from '@/components/chat/voice-mode-overlay'
 import { ConversationSummaryDialog } from '@/components/chat/conversation-summary-dialog'
@@ -517,7 +528,7 @@ export function ChatArea({
     (nextMessage: string) => {
       if (nextMessage.trim() === '' || isLoading) return false
       if (metadataFilterError) {
-        toast.error(metadataFilterError)
+        setShowRagSettings(true)
         return false
       }
       if (!hasChatScope) {
@@ -681,14 +692,14 @@ export function ChatArea({
             </div>
           )}
 
-          <div className="space-y-6">
+          <div className="space-y-7">
             {visibleMessages.map((message) => (
               <div
                 key={message.id}
                 data-chat-message-id={message.id}
                 tabIndex={-1}
                 className={cn(
-                  'rounded-3xl outline-none transition-shadow duration-300 motion-reduce:transition-none motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-200 motion-safe:ease-out',
+                  'rounded-3xl outline-none transition-shadow duration-300 motion-reduce:transition-none',
                   focusedMessageId === message.id &&
                     'ring-2 ring-primary/35 ring-offset-2 ring-offset-background shadow-lg shadow-primary/10',
                 )}
@@ -1004,24 +1015,19 @@ export function ChatArea({
                             <Label htmlFor="chat-prompt-template" className="text-sm font-normal">
                               {t('selectPromptTemplate')}
                             </Label>
-                            <Select
+                            <SearchableSelect
+                              id="chat-prompt-template"
                               value={promptTemplateId === '' ? SELECT_DEFAULT_VALUE : promptTemplateId}
                               onValueChange={(value) =>
                                 setPromptTemplateId(value === SELECT_DEFAULT_VALUE ? '' : value)
                               }
-                            >
-                              <SelectTrigger id="chat-prompt-template" className="h-11 text-sm shadow-none">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value={SELECT_DEFAULT_VALUE}>{t('defaultTemplate')}</SelectItem>
-                                {promptTemplates.map((template) => (
-                                  <SelectItem key={template.id} value={template.id}>
-                                    {template.name}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                              triggerClassName="h-11 text-sm shadow-none"
+                              searchPlaceholder={t('searchPromptTemplates')}
+                              options={[
+                                { value: SELECT_DEFAULT_VALUE, label: t('defaultTemplate') },
+                                ...promptTemplates.map((template) => ({ value: template.id, label: template.name })),
+                              ]}
+                            />
                           </div>
                         )}
                         <RetrievalSettingToggle

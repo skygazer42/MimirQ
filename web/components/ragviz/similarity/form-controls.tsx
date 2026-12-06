@@ -1,6 +1,7 @@
 'use client'
 import { Button } from '@/components/ui/button'
-import { ChevronDown, Minus, Plus } from '@/components/icons'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Minus, Plus } from '@/components/icons'
 import { randomBase36Id } from '@/lib/secure-random'
 
 export type SelectOption = {
@@ -15,8 +16,6 @@ export type CollectionSelection = {
   collectionId: string
 }
 
-const similaritySelectClass =
-  'h-9 w-full max-sm:h-11 appearance-none rounded-md border border-input bg-background px-3 pr-9 text-[13px] text-foreground outline-none max-sm:text-base focus-visible:ring-2 focus-visible:ring-ring'
 export const similarityFieldClass =
   'h-9 w-full max-sm:h-11 rounded-md border border-input bg-background px-3 text-[13px] text-foreground outline-none max-sm:text-base focus-visible:ring-2 focus-visible:ring-ring'
 const similarityIconControlClass =
@@ -52,27 +51,27 @@ export function CollectionSelectorBlock({
         {selections.map(({ collectionId, rowId }, index) => (
           <div key={rowId} className="flex items-center gap-1.5">
             <div className="relative flex-1">
-              <select
-                aria-label={`${label} ${index + 1}`}
-                className={similaritySelectClass}
-                value={collectionId}
-                onChange={(event) => {
-                  const collectionId = event.currentTarget.value
+              <Select
+                value={collectionId || '__empty__'}
+                onValueChange={(nextValue) => {
+                  const collectionId = nextValue === '__empty__' ? '' : nextValue
                   onChange(
                     selections.map((selection) => (selection.rowId === rowId ? { rowId, collectionId } : selection)),
                   )
                 }}
               >
-                <option value="">请选择...</option>
-                {options.map((opt) => (
-                  <option key={opt.value} value={opt.value} disabled={isEmptyCollectionOption(opt)}>
-                    {collectionOptionLabel(opt)}
-                  </option>
-                ))}
-              </select>
-              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted-foreground/70">
-                <ChevronDown className="size-4" />
-              </span>
+                <SelectTrigger className="min-w-0" aria-label={`${label} ${index + 1}`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={'__empty__'}>请选择...</SelectItem>
+                  {options.map((opt) => (
+                    <SelectItem key={opt.value} disabled={isEmptyCollectionOption(opt)} value={opt.value}>
+                      {collectionOptionLabel(opt)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             {index === 0 ? (

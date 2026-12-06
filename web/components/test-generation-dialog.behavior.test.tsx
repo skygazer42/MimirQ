@@ -250,7 +250,7 @@ describe('test generation session and persisted case ownership through actual Re
   }
 
   function closeAndOpenB() {
-    act(() => button('Close').click())
+    act(() => button('关闭').click())
     expect(dialog()).toBeNull()
     act(() => button('Open B').click())
     expect(dialog()).not.toBeNull()
@@ -432,7 +432,7 @@ describe('test generation session and persisted case ownership through actual Re
     await act(async () => {
       await vi.waitFor(() => expect(dialog().textContent).toContain('Conversation A'))
     })
-    act(() => (dialog().querySelector('input[type="checkbox"]') as HTMLInputElement).click())
+    act(() => dialog().querySelector<HTMLButtonElement>('[role="checkbox"]')!.click())
     act(() => button('下一步').click())
     start()
     await act(async () => {
@@ -503,7 +503,7 @@ describe('test generation session and persisted case ownership through actual Re
     await act(async () => {
       await vi.waitFor(() => expect(dialog().textContent).toContain('Conversation A'))
     })
-    act(() => (dialog().querySelector('input[type="checkbox"]') as HTMLInputElement).click())
+    act(() => dialog().querySelector<HTMLButtonElement>('[role="checkbox"]')!.click())
     act(() => button('下一步').click())
     expect(dialog().textContent).toContain('配置本轮参数')
     expect(controlled.api.evaluationApi.generateFromDocuments).toHaveBeenCalledOnce()

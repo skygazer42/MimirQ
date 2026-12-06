@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { API_LONG_TIMEOUT_MS } from '@/lib/env'
 
-const client = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }))
+const client = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }))
 vi.mock('@/lib/api/core', () => ({ apiClient: client }))
 
 import { enterpriseOntologyApi } from './enterprise-ontology'
@@ -19,6 +20,29 @@ const headers = { 'X-EDO-Authorization': 'test-edo-value' }
 
 describe('enterprise ontology request contracts', () => {
   beforeEach(() => vi.resetAllMocks())
+
+  it('reads and downloads the platform and selected release packages with the same abort signal', async () => {
+    const signal = new AbortController().signal
+    const blob = new Blob()
+    client.get
+      .mockResolvedValueOnce({ data: { kind: 'generation' } })
+      .mockResolvedValueOnce({ data: blob })
+      .mockResolvedValueOnce({ data: { kind: 'question' } })
+      .mockResolvedValueOnce({ data: blob })
+
+    await expect(enterpriseOntologyApi.getGenerationSkill({ signal })).resolves.toEqual({ kind: 'generation' })
+    await expect(enterpriseOntologyApi.downloadGenerationSkill({ signal })).resolves.toBe(blob)
+    await expect(enterpriseOntologyApi.getVersionSkill(ontologyId, versionId, { signal })).resolves.toEqual({
+      kind: 'question',
+    })
+    await expect(enterpriseOntologyApi.downloadVersionSkill(ontologyId, versionId, { signal })).resolves.toBe(blob)
+    expect(client.get.mock.calls).toEqual([
+      ['/kg/ontologies/skills/generation', { signal }],
+      ['/kg/ontologies/skills/generation/download', { signal, responseType: 'blob' }],
+      [`${versionPath}/skill`, { signal }],
+      [`${versionPath}/skill/download`, { signal, responseType: 'blob' }],
+    ])
+  })
 
   it('keeps the selected release and knowledge scope on the fusion endpoint', async () => {
     const signal = new AbortController().signal
@@ -50,6 +74,25 @@ describe('enterprise ontology request contracts', () => {
       params: { dataset_id: documentId },
     })
     expect(client.get).toHaveBeenNthCalledWith(3, `/kg/ontologies/datasets/${documentId}/active`, { signal })
+  })
+
+  it('binds with the long request timeout and unbinds the same dataset', async () => {
+    const signal = new AbortController().signal
+    const bound = { dataset_id: documentId, version_id: versionId }
+    const unbound = { ...bound, version_id: null }
+    client.post.mockResolvedValue({ data: bound })
+    client.delete.mockResolvedValue({ data: unbound })
+
+    await expect(
+      enterpriseOntologyApi.bindDataset(ontologyId, versionId, documentId, { signal, headers }),
+    ).resolves.toBe(bound)
+    expect(client.post).toHaveBeenCalledExactlyOnceWith(`${versionPath}/datasets/${documentId}/bind`, undefined, {
+      signal,
+      headers,
+      timeout: API_LONG_TIMEOUT_MS,
+    })
+    await expect(enterpriseOntologyApi.unbindDataset(documentId, { signal })).resolves.toBe(unbound)
+    expect(client.delete).toHaveBeenCalledExactlyOnceWith(`/kg/ontologies/datasets/${documentId}/active`, { signal })
   })
 
   it('does not insert optional input defaults or change imported source bytes', async () => {

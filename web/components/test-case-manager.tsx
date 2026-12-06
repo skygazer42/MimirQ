@@ -15,6 +15,7 @@ import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import { evaluationApi, ragApi } from '@/lib/api'
 import type { RegressionCase, RegressionCaseCreate } from '@/types'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
@@ -108,7 +109,7 @@ function TestCaseRow({
   const goldenActionLabel = hasManualGolden
     ? '移出人工 Golden 标记'
     : isGolden
-      ? '已由插件草稿纳入 Golden，点击固定为人工 Golden'
+      ? '已由插件候选样本纳入 Golden，点击固定为人工 Golden'
       : '纳入 Golden 评测集'
 
   return (
@@ -403,7 +404,7 @@ export function TestCaseManager({
       toast.success(
         hasManualGolden
           ? caseItem.tags.includes(GOLDEN_DRAFT_TAG)
-            ? '已移除人工 Golden 标记；该样本仍由插件草稿纳入'
+            ? '已移除人工 Golden 标记；该样本仍由插件候选样本纳入'
             : '已移除人工 Golden 标记'
           : '已纳入 Golden 评测集',
       )
@@ -830,7 +831,7 @@ export function TestCaseManager({
             </Button>
             <Button
               size="sm"
-              className={cn('gap-2', dense && 'h-9 rounded-md px-3 text-[13px]')}
+              className={cn('gap-2', dense && 'h-9 px-3 text-[13px]')}
               onClick={() => setIsCreating(true)}
               disabled={!hasDataset || evidenceImporting || evidenceCreating}
             >
@@ -854,7 +855,7 @@ export function TestCaseManager({
             placeholder="搜索问题、关键词或标签..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className={cn(dense ? 'h-9 rounded-md border-border bg-background pl-8 text-[13px]' : 'pl-10')}
+            className={cn(dense ? 'h-9 border-border bg-background pl-8 text-[13px]' : 'pl-10')}
           />
         </div>
 
@@ -971,9 +972,7 @@ export function TestCaseManager({
             <div className="flex items-center gap-2">
               <Button
                 size="sm"
-                className={cn(
-                  dense && 'h-9 rounded-md bg-foreground px-3 text-[13px] text-background hover:bg-foreground/85',
-                )}
+                className={cn(dense && 'h-9 bg-foreground px-3 text-[13px] text-background hover:bg-foreground/85')}
                 type="submit"
                 disabled={evidenceLoading || !hasDataset || newQuestion.trim() === ''}
               >
@@ -1026,12 +1025,12 @@ export function TestCaseManager({
               }}
             >
               <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-                <p className="break-all">
+                <p className="[overflow-wrap:anywhere]">
                   目标数据集：<span className="font-mono text-foreground/80">{datasetId}</span>
                 </p>
                 <p className="mt-1">引用 {evidenceDraft.pack.citations.length} 条</p>
                 {evidenceDraft.pack.exported_at !== undefined ? (
-                  <p className="mt-1 break-all">导出时间：{evidenceDraft.pack.exported_at}</p>
+                  <p className="mt-1 [overflow-wrap:anywhere]">导出时间：{evidenceDraft.pack.exported_at}</p>
                 ) : null}
               </div>
               <fieldset disabled={evidenceCreating} className="space-y-4">
@@ -1074,14 +1073,13 @@ export function TestCaseManager({
                           key={citation.chunk_id}
                           className="flex cursor-pointer items-start gap-3 border-b border-border/60 px-3 py-2 hover:bg-muted/30"
                         >
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             aria-label={`选择引用 ${index + 1}：${label}`}
-                            className="mt-1 h-4 w-4 rounded border-border"
+                            className="mt-1"
                             checked={evidenceDraft.selectedChunkIds.has(citation.chunk_id)}
-                            onChange={(event) => {
+                            onCheckedChange={(checked) => {
                               const selectedChunkIds = new Set(evidenceDraft.selectedChunkIds)
-                              if (event.target.checked) selectedChunkIds.add(citation.chunk_id)
+                              if (checked === true) selectedChunkIds.add(citation.chunk_id)
                               else selectedChunkIds.delete(citation.chunk_id)
                               setEvidenceDraft({ ...evidenceDraft, selectedChunkIds })
                             }}
@@ -1095,7 +1093,7 @@ export function TestCaseManager({
                                 ? '未提供引用正文'
                                 : citation.chunk_content}
                             </span>
-                            <span className="mt-1 flex flex-wrap gap-2 break-all text-[13px] text-muted-foreground">
+                            <span className="mt-1 flex flex-wrap gap-2 [overflow-wrap:anywhere] text-[13px] text-muted-foreground">
                               {citation.page_number !== undefined && citation.page_number !== null ? (
                                 <span>p.{citation.page_number}</span>
                               ) : null}

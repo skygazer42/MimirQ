@@ -194,7 +194,7 @@ def test_chunking_stage_normalizes_separator_parameters(monkeypatch: pytest.Monk
     assert result.chunks[0].page_content == "separator chunk"
     assert observed["init"] == {
         "chunk_size": 100,
-        "chunk_overlap": 10,
+        "chunk_overlap": 0,
         "separator": "\n",
         "keep_separator": False,
         "max_chunk_size": 11,

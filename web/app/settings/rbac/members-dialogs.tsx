@@ -123,7 +123,7 @@ export function IdentityToolsDialog({ tenantId, onClose }: { tenantId: string; o
           <DialogDescription>测试 SCIM 服务配置，或下载 SAML 元数据。</DialogDescription>
         </DialogHeader>
         <Tabs defaultValue="scim" className={styles.identityTabs} onValueChange={() => setError(null)}>
-          <TabsList className={styles.identityTabList}>
+          <TabsList variant="underline" className={styles.identityTabList}>
             <TabsTrigger value="scim" disabled={Boolean(busy)}>
               SCIM
             </TabsTrigger>
@@ -181,7 +181,7 @@ export function IdentityToolsDialog({ tenantId, onClose }: { tenantId: string; o
                       {error.requestId ? (
                         <details className="mt-1 text-xs text-muted-foreground">
                           <summary className="cursor-pointer">错误详情</summary>
-                          <p className="mt-1 break-all font-mono">request_id={error.requestId}</p>
+                          <p className="mt-1 [overflow-wrap:anywhere] font-mono">request_id={error.requestId}</p>
                         </details>
                       ) : null}
                     </AlertDescription>
@@ -231,7 +231,7 @@ export function IdentityToolsDialog({ tenantId, onClose }: { tenantId: string; o
                       {error.requestId ? (
                         <details className="mt-1 text-xs text-muted-foreground">
                           <summary className="cursor-pointer">错误详情</summary>
-                          <p className="mt-1 break-all font-mono">request_id={error.requestId}</p>
+                          <p className="mt-1 [overflow-wrap:anywhere] font-mono">request_id={error.requestId}</p>
                         </details>
                       ) : null}
                     </AlertDescription>

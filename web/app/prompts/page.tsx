@@ -54,7 +54,7 @@ function PromptsPageContent({ sessionKey }: Readonly<{ sessionKey: string }>) {
                     }}
                   >
                     {controller.busy === 'sync' ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-                    {controller.busy === 'sync' ? '同步中' : '同步内置模板'}
+                    同步内置模板
                   </Button>
                 ) : null}
               </div>

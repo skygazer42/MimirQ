@@ -20,7 +20,7 @@ const PopoverContent = React.forwardRef<
       align={align}
       sideOffset={sideOffset}
       className={cn(
-        'z-50 w-72 rounded-lg border border-border/80 bg-popover p-4 text-popover-foreground shadow-strong ring-1 ring-foreground/[0.05] outline-none origin-[var(--radix-popover-content-transform-origin)] transform-gpu will-change-[opacity,transform] data-[state=open]:animate-popover-in data-[state=closed]:animate-popover-out data-[side=bottom]:[--popover-enter-y:-6px] data-[side=top]:[--popover-enter-y:6px] data-[side=left]:[--popover-enter-y:0px] data-[side=right]:[--popover-enter-y:0px] motion-reduce:animate-none motion-reduce:transition-none',
+        'z-50 w-72 rounded-[var(--radius)] border border-foreground/15 bg-popover p-4 text-popover-foreground shadow-strong outline-none origin-[var(--radix-popover-content-transform-origin)] data-[state=open]:animate-popover-in data-[state=closed]:animate-popover-out data-[side=bottom]:[--popover-enter-y:-4px] data-[side=top]:[--popover-enter-y:4px] data-[side=left]:[--popover-enter-y:0px] data-[side=right]:[--popover-enter-y:0px] data-[state=open]:motion-reduce:animate-none data-[state=closed]:motion-reduce:animate-none motion-reduce:transition-none',
         className,
       )}
       {...props}

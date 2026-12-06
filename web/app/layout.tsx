@@ -8,6 +8,7 @@ import { getLocale, getMessages } from 'next-intl/server'
 import './globals.css'
 import { ThemeAppearanceProvider } from '@/components/theme-appearance-provider'
 import { SonnerToaster } from '@/components/sonner-toaster'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { CommandMenu } from '@/components/command-menu'
 import { FluidCursor } from '@/components/ui/fluid-cursor'
 import { TaskCenter } from '@/components/task-center'
@@ -65,6 +66,15 @@ export default async function RootLayout({ children }: Readonly<RootLayoutProps>
       data-theme-color={themeColorOverride?.slice(1)}
     >
       {/* Lock window scrolling: the app uses panel-internal scrolling for better UX. */}
+      <head>
+        <link
+          rel="preload"
+          href="/fonts/ragvia-ui/font-005.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body className="font-sans h-dvh overflow-hidden">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ThemeProvider
@@ -75,17 +85,19 @@ export default async function RootLayout({ children }: Readonly<RootLayoutProps>
             nonce={cspNonce}
           >
             <QueryProvider>
-              <ServiceWorkerRegistrar />
-              <WebVitalsReporter />
-              <SonnerToaster />
-              <ThemeAppearanceProvider />
-              <RouteScrollReset />
-              {enableFluidCursor ? <FluidCursor /> : null}
-              <AuthGuard>
-                <CommandMenu />
-                <TaskCenter />
-                {children}
-              </AuthGuard>
+              <TooltipProvider delayDuration={500} skipDelayDuration={400}>
+                <ServiceWorkerRegistrar />
+                <WebVitalsReporter />
+                <SonnerToaster />
+                <ThemeAppearanceProvider />
+                <RouteScrollReset />
+                {enableFluidCursor ? <FluidCursor /> : null}
+                <AuthGuard>
+                  <CommandMenu />
+                  <TaskCenter />
+                  {children}
+                </AuthGuard>
+              </TooltipProvider>
             </QueryProvider>
           </ThemeProvider>
         </NextIntlClientProvider>

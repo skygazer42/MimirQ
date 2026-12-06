@@ -274,7 +274,7 @@ export function useParsingEditorActions({
       editSession.libraryId !== activeFile.libraryId ||
       editSession.runId !== targetRunId
     ) {
-      toast.error('文件或解析版本已变化，当前编辑草稿已保留。')
+      toast.error('文件或解析版本已变化，当前修改已保留。')
       return
     }
     const scope = getAuthCacheScope()

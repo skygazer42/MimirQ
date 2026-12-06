@@ -3,17 +3,20 @@ import { cva, type VariantProps } from 'class-variance-authority'
 
 import { cn } from '@/lib/utils'
 
-const badgeVariants = cva(
-  'inline-flex items-center rounded-md border border-transparent px-2 py-0.5 text-[11px] font-medium tabular-nums transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-ring/60 focus:ring-offset-1',
+// Mix semantic inks toward body text to keep light fills readable in both themes.
+export const badgeVariants = cva(
+  'inline-flex items-center rounded-[var(--radius-chip)] border border-transparent px-2 py-0.5 text-[11px] font-medium tabular-nums transition-colors duration-150 ease-[var(--ease-snappy)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/20 motion-reduce:transition-none',
   {
     variants: {
       variant: {
         default: 'border-border/75 bg-foreground/[0.06] text-foreground',
         secondary: 'border-border/65 bg-muted text-muted-foreground',
-        destructive: 'border-destructive/22 bg-destructive/10 text-destructive',
-        success: 'border-success/22 bg-success/10 text-success',
-        warning: 'border-warning/28 bg-warning/12 text-warning',
-        info: 'border-info/22 bg-info/10 text-info',
+        destructive:
+          'border-destructive/25 bg-destructive/10 text-[color:color-mix(in_srgb,hsl(var(--destructive))_65%,hsl(var(--foreground)))]',
+        success:
+          'border-success/25 bg-success/10 text-[color:color-mix(in_srgb,hsl(var(--success))_80%,hsl(var(--foreground)))]',
+        warning: 'border-warning/35 bg-warning/12 text-amber-800 dark:text-amber-300',
+        info: 'border-info/25 bg-info/10 text-[color:color-mix(in_srgb,hsl(var(--info))_80%,hsl(var(--foreground)))]',
         soft: 'border-border/55 bg-muted/70 text-muted-foreground',
         outline: 'border-border bg-card text-foreground',
       },
@@ -24,7 +27,7 @@ const badgeVariants = cva(
   },
 )
 
-type BadgeProps = React.HTMLAttributes<HTMLDivElement> & VariantProps<typeof badgeVariants>
+export type BadgeProps = React.HTMLAttributes<HTMLDivElement> & VariantProps<typeof badgeVariants>
 
 export function Badge({ className, variant, ...props }: Readonly<BadgeProps>) {
   return <div className={cn(badgeVariants({ variant }), className)} {...props} />

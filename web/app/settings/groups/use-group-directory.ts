@@ -230,7 +230,6 @@ export function useGroupDirectory() {
       { errors, payload } = groupDraft(captured.name, captured.external)
     if (Object.keys(errors).length) {
       setEditor((previous) => (previous ? { ...previous, errors, error: null } : null))
-      document.getElementById(errors.name ? 'group-edit-name' : 'group-edit-external')?.focus()
       return
     }
     const operation = begin(captured.mode)

@@ -1,3 +1,4 @@
+import json
 from types import SimpleNamespace
 from typing import Any
 from uuid import uuid4
@@ -5,6 +6,7 @@ from uuid import uuid4
 import pytest
 from langchain_core.documents import Document
 
+from app.rag.ingestion.chunking.strategies.code.source import JSONChunker
 from app.rag.ingestion.governance.tagging import DocumentTag, TaggingResult
 from app.rag.ingestion.indexing.processor import _apply_llm_auto_tagging
 from app.rag.ingestion.pipeline import _filter_short_chunks
@@ -121,3 +123,15 @@ def test_filter_short_chunks_keeps_longest_chunk_when_all_are_short() -> None:
     filtered = _filter_short_chunks(chunks, min_chars=20, document_id=uuid4())
 
     assert filtered == [chunks[1]]
+
+
+def test_filter_short_chunks_preserves_all_short_json_fields() -> None:
+    fields = {f"field_{index:02}": index for index in range(80)}
+    chunks = JSONChunker(chunk_size=1000).split_documents([Document(page_content=json.dumps(fields))])
+
+    assert len(chunks) == 80
+    assert all(len(chunk.page_content.strip()) < 30 for chunk in chunks)
+    filtered = _filter_short_chunks(chunks, min_chars=30, document_id=uuid4())
+
+    assert len(filtered) == 80
+    assert {key: value for chunk in filtered for key, value in json.loads(chunk.page_content).items()} == fields

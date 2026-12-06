@@ -133,8 +133,11 @@ vi.mock('@/components/ui/select', async () => {
         </button>
       )
     },
-    SelectTrigger: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) =>
-      React.createElement('div', props, children),
+    SelectTrigger: ({
+      children,
+      controlSize: _controlSize,
+      ...props
+    }: React.HTMLAttributes<HTMLDivElement> & { controlSize?: string }) => React.createElement('div', props, children),
     SelectValue: () => null,
   }
 })
@@ -337,6 +340,25 @@ describe('knowledge ingestion page behavior', () => {
 
     expect(container.textContent).toContain('queue offline')
     expect(container.textContent).toContain('1 / 2')
+    const statusFilter = container.querySelector('[role="group"][aria-label="任务状态"]')!
+    const statusButtons = Array.from(statusFilter.querySelectorAll('button'))
+    expect(statusButtons.map((button) => button.textContent)).toEqual([
+      '全部21',
+      '处理中21',
+      '等待中',
+      '已完成',
+      '失败',
+      '已隔离',
+      '已取消',
+    ])
+    expect(statusFilter.querySelector('[data-state="processing"]')).not.toBeNull()
+    expect(container.querySelector('[data-value="all"]')?.textContent).toBe('全部')
+    expect(container.querySelector('[data-value="processing"]')?.textContent).toBe('处理中 21')
+    expect(container.querySelector('[data-value="pending"]')?.textContent).toBe('等待中')
+    const header = container.querySelector('header')!
+    expect(header.textContent).toContain('每 25 秒自动更新')
+    expect(header.textContent).toContain('重新读取')
+    expect(container.textContent).not.toContain('已载入')
 
     const taskTables = container.querySelectorAll('table')
     const taskTable = taskTables.item(taskTables.length - 1)
@@ -355,6 +377,13 @@ describe('knowledge ingestion page behavior', () => {
       await vi.waitFor(() => expect(container.textContent).toContain('2 / 2'))
       await vi.waitFor(() => expect(taskTables.item(taskTables.length - 1)?.textContent).toContain('Run 1.pdf'))
     })
+
+    await act(async () => statusButtons[1].click())
+    expect(statusButtons[1].getAttribute('aria-pressed')).toBe('true')
+    expect(container.textContent).toContain('1 / 2')
+    await act(async () => statusButtons[2].click())
+    expect(container.textContent).toContain('没有匹配的任务')
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(1)
 
     act(() => root.unmount())
   })

@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
@@ -31,19 +32,19 @@ import { datasetApi } from '@/lib/api/datasets'
 import { documentApi } from '@/lib/api/documents'
 import { buildChunkPreviewDocumentHref } from '@/lib/chunk-preview-links'
 import { downloadBlob } from '@/lib/download'
+import { queryKeys } from '@/lib/query-keys'
 import { OntologyActionForm } from './enterprise-ontology-action-form'
 import { OntologyMetadataReview } from './enterprise-ontology-metadata'
 import { PublishedOntologyWorkflows } from './enterprise-ontology-workflows'
+import { getBoundAssetSummary, getPublishedCapabilities, PublishedOntologySkills } from './enterprise-ontology-skills'
 import styles from './enterprise-ontology-published.module.css'
 
 type Run = (action: string, task: () => Promise<void>) => Promise<void>
 
 const base = '/kg/ontologies'
 const field = 'grid min-w-0 gap-1 text-sm'
-const select =
-  'h-9 min-w-0 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50'
-const textLink = 'break-all text-foreground underline underline-offset-4'
-const scopeFields = 'grid min-w-0 gap-3 md:grid-cols-2'
+const textLink = '[overflow-wrap:anywhere] text-foreground underline underline-offset-4'
+const scopeFields = styles.scopeFields
 const status = 'text-sm text-muted-foreground'
 const ruleOutcomes = { true: '成立', false: '不成立', unknown: '待确认' } as const
 const metricReasons: Partial<Record<string, string>> = {
@@ -57,38 +58,50 @@ const metricReasons: Partial<Record<string, string>> = {
 
 export function OntologyEdoSource({ source }: { source: EdoProvenance }) {
   return (
-    <p className="break-all text-muted-foreground">
-      EDO 工作修订 {source.working_revision} · {source.status}
+    <p className="[overflow-wrap:anywhere] text-muted-foreground">
+      EDO 版本 {source.working_revision} · {source.status}
       {source.synced_at && ' · 同步于 ' + source.synced_at}
       {source.reason_code && ' · ' + source.reason_code}
     </p>
   )
 }
 
-function DatasetActiveStatus({ active, versions }: { active: DatasetBinding; versions: OntologyVersion[] }) {
-  if (active.version_id === null) return <p className={status}>尚未绑定本体版本</p>
-  const current = versions.find((item) => item.id === active.version_id)
+function DatasetActiveStatus({ active, version }: { active: DatasetBinding; version: OntologyVersion }) {
+  const current = active.version_id === version.id
   return (
-    <p className={styles.statusBadge} data-state="succeeded">
-      当前生效 · {current ? '版本 ' + current.number : active.version_id}
-    </p>
+    <div role="status" className="grid gap-1">
+      <p className={active.version_id ? styles.statusBadge : status} data-state={current ? 'succeeded' : undefined}>
+        {current
+          ? '已绑定当前版本 · 版本 ' + version.number
+          : active.version_id
+            ? `已绑定其他版本 · ${active.ontology} 版本 ${active.version_number}`
+            : '尚未绑定本体版本'}
+      </p>
+      <p className={status}>
+        已覆盖 {active.prepared_document_count} / {active.published_document_count} 份文档
+      </p>
+    </div>
   )
 }
 
 export function PublishedOntologyWorkspace({
   version,
-  versions,
   ontologyId,
+  sessionKey,
   edoHeaders,
   busy,
   run,
+  heading,
+  versionControl,
 }: {
   version: OntologyVersion
-  versions: OntologyVersion[]
   ontologyId: string
+  sessionKey: string
   edoHeaders?: EnterpriseOntologyHeaders
   busy: boolean
   run: Run
+  heading?: ReactNode
+  versionControl?: ReactNode
 }) {
   const [datasetId, setDatasetId] = useState('')
   const [documentFilter, setDocumentFilter] = useState('')
@@ -96,6 +109,7 @@ export function PublishedOntologyWorkspace({
   const [prepared, setPrepared] = useState<PreparedDocument | null>(null)
   const [application, setApplication] = useState('metrics')
   const [question, setQuestion] = useState('')
+  const questionInput = useRef<HTMLTextAreaElement>(null)
   const [datasetIds, setDatasetIds] = useState<string[]>([])
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [knowledgeAnswer, setKnowledgeAnswer] = useState<KnowledgeAnswer | null>(null)
@@ -112,7 +126,7 @@ export function PublishedOntologyWorkspace({
     retry: false,
   })
   const datasetOptions = datasets.data ?? []
-  const activeKey = ['enterprise-ontology', 'dataset-active', datasetId]
+  const activeKey = queryKeys.ontology.datasetBinding(sessionKey, datasetId)
   const active = useQuery({
     queryKey: activeKey,
     queryFn: async ({ signal }) => await enterpriseOntologyApi.getActiveDataset(datasetId, { signal }),
@@ -131,7 +145,11 @@ export function PublishedOntologyWorkspace({
   })
   const path = base + '/' + ontologyId + '/versions/' + version.id
   const definition = version.definition
+  const capabilities = getPublishedCapabilities(definition)
+  const boundAssets = getBoundAssetSummary(definition)
+  const starter = capabilities.flatMap((group) => group.items)[0]?.prompt
   const templates = definition.document_templates ?? {}
+  const hasTemplates = Object.keys(templates).length > 0
   const metadataFields = definition.document_metadata ?? {}
   const template = templates[templateId]
   const draftTemplate =
@@ -144,6 +162,7 @@ export function PublishedOntologyWorkspace({
   const actions = definition.actions ?? {}
   const hasActions = Object.keys(actions).length > 0
   const hasWorkflows = Object.keys(definition.action_workflows ?? {}).length > 0
+  const canAsk = !busy && Boolean(questionPayload.question) && (questionMode === 'metrics' || datasetIds.length > 0)
 
   function clearResults() {
     setAnswer(null)
@@ -159,21 +178,31 @@ export function PublishedOntologyWorkspace({
         document_id: selectedDocument.id,
       })
       setPrepared(data)
-      await queryClient.invalidateQueries({ queryKey: ['enterprise-ontology', 'metadata', path, data.document_id] })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['enterprise-ontology', 'metadata', path, data.document_id] }),
+        queryClient.invalidateQueries({ queryKey: activeKey }),
+      ])
     })
   }
 
-  function activate() {
-    void run('激活所选版本', async () => {
+  function bindDataset() {
+    void run('一键准备并绑定', async () => {
+      const result = await enterpriseOntologyApi.bindDataset(ontologyId, version.id, datasetId, { headers: edoHeaders })
       await queryClient.cancelQueries({ queryKey: activeKey })
-      await enterpriseOntologyApi.activateDataset(ontologyId, version.id, datasetId, { headers: edoHeaders })
-      const result = await active.refetch({ throwOnError: true })
-      if (result.data?.version_id !== version.id) throw new Error('知识库已切换到其他版本，请检查当前生效版本')
+      queryClient.setQueryData(activeKey, result)
+    })
+  }
+
+  function unbindDataset() {
+    void run('解除绑定', async () => {
+      const result = await enterpriseOntologyApi.unbindDataset(datasetId)
+      await queryClient.cancelQueries({ queryKey: activeKey })
+      queryClient.setQueryData(activeKey, result)
     })
   }
 
   function ask() {
-    void run('查询已发布版本', async () => {
+    void run('查询运行版本', async () => {
       if (questionMode === 'knowledge') {
         const data = await enterpriseOntologyApi.askKnowledgeVersion(
           ontologyId,
@@ -193,7 +222,7 @@ export function PublishedOntologyWorkspace({
 
   function createDraft() {
     setDraft(null)
-    void run('生成文书草稿', async () => {
+    void run('生成文书', async () => {
       const manual_fields = Object.fromEntries(Object.entries(manualFields).filter(([, value]) => value.trim()))
       const data = await enterpriseOntologyApi.createDocumentDraft(
         ontologyId,
@@ -209,7 +238,7 @@ export function PublishedOntologyWorkspace({
 
   function reopenDraft(id: string) {
     setDraft(null)
-    void run('读取文书草稿', async () => {
+    void run('读取文书', async () => {
       const data = await enterpriseOntologyApi.getDocumentDraft(ontologyId, version.id, id.trim(), {
         headers: edoHeaders,
       })
@@ -219,7 +248,7 @@ export function PublishedOntologyWorkspace({
 
   function exportDraft(final: boolean) {
     if (!draft) return
-    void run('下载 DOCX 草稿', async () => {
+    void run('下载 DOCX 文书', async () => {
       const data = await enterpriseOntologyApi.exportDocumentDraft(ontologyId, version.id, draft.id, final, {
         headers: edoHeaders,
       })
@@ -229,408 +258,504 @@ export function PublishedOntologyWorkspace({
 
   return (
     <fieldset className={styles.workspace} disabled={busy}>
-      <Tabs value={application} onValueChange={setApplication} className={styles.application}>
-        <TabsList aria-label="本体应用" className={styles.applicationTabs}>
-          <TabsTrigger value="metrics">问数</TabsTrigger>
-          <TabsTrigger value="knowledge">本体＋知识库问答</TabsTrigger>
-          <TabsTrigger value="actions">执行</TabsTrigger>
-        </TabsList>
-        <TabsContent value={questionMode} forceMount className="min-w-0 data-[state=inactive]:hidden">
-          <section
-            className={styles.queryWorkspace}
-            aria-label={questionMode === 'metrics' ? '问数' : '本体＋知识库问答'}
-          >
-            <div className={styles.queryControls}>
-              <label className={field}>
-                业务问题
-                <Textarea
-                  maxLength={4000}
-                  rows={3}
-                  value={question}
-                  onChange={(event) => {
-                    setQuestion(event.target.value)
-                    clearResults()
-                  }}
-                />
-              </label>
-              {questionMode === 'knowledge' && (
-                <>
-                  <label className={field}>
-                    添加问答知识库
-                    <select
-                      className={select}
-                      value=""
-                      disabled={datasetIds.length >= 20}
+      <Tabs value={application} onValueChange={setApplication} className={styles.runtimeShell}>
+        <div className={styles.unifiedBar}>
+          <div className={styles.unifiedBarLeft}>
+            {heading && <div className={styles.runtimeHeading}>{heading}</div>}
+            <TabsList aria-label="本体应用" className={styles.applicationTabs}>
+              <TabsTrigger value="metrics">问数</TabsTrigger>
+              <TabsTrigger value="knowledge">本体＋知识库问答</TabsTrigger>
+              <TabsTrigger value="actions">执行</TabsTrigger>
+            </TabsList>
+          </div>
+          {versionControl && <div className={styles.unifiedBarRight}>{versionControl}</div>}
+        </div>
+        <div className={styles.bodyGrid}>
+          <div className={styles.application}>
+            <TabsContent value={questionMode} forceMount className={styles.applicationPanel}>
+              <section
+                className={styles.queryWorkspace}
+                aria-label={questionMode === 'metrics' ? '问数' : '本体＋知识库问答'}
+              >
+                <div className={styles.studioColumn}>
+                  <div className={styles.composerCard}>
+                    <label htmlFor="ontology-runtime-question" className="sr-only">
+                      业务问题
+                    </label>
+                    <Textarea
+                      id="ontology-runtime-question"
+                      ref={questionInput}
+                      className={styles.composerInput}
+                      maxLength={4000}
+                      rows={3}
+                      value={question}
+                      placeholder={starter ? `输入业务问题，例如：${starter}` : '输入业务问题'}
+                      onKeyDown={(event) => {
+                        if (
+                          event.key === 'Enter' &&
+                          (event.ctrlKey || event.metaKey) &&
+                          !event.nativeEvent.isComposing
+                        ) {
+                          event.preventDefault()
+                          if (canAsk) ask()
+                        }
+                      }}
                       onChange={(event) => {
-                        setDatasetIds([...datasetIds, event.target.value])
+                        setQuestion(event.target.value)
                         clearResults()
                       }}
-                    >
-                      <option value="">{datasetIds.length >= 20 ? '最多选择 20 个知识库' : '选择原文来源'}</option>
-                      {datasetOptions
-                        .filter((item) => !datasetIds.includes(item.id))
-                        .map((dataset) => (
-                          <option value={dataset.id} key={dataset.id}>
-                            {dataset.name}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                  {datasetIds.length > 0 && (
-                    <ul className="flex flex-wrap gap-2">
-                      {datasetIds.map((id) => {
-                        const name = datasetOptions.find((item) => item.id === id)?.name ?? id
-                        return (
-                          <li key={id} className="flex min-w-0 items-center gap-1 rounded-md bg-muted pl-2 text-sm">
-                            <span className="break-words">{name}</span>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              aria-label={'移除问答知识库 ' + name}
-                              onClick={() => {
-                                setDatasetIds(datasetIds.filter((item) => item !== id))
-                                clearResults()
-                              }}
-                            >
-                              移除
-                            </Button>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  )}
-                </>
-              )}
-              <Button
-                type="button"
-                className="justify-self-start"
-                disabled={!questionPayload.question || (questionMode === 'knowledge' && !datasetIds.length)}
-                onClick={ask}
-              >
-                {questionMode === 'metrics' ? '查询数据' : '开始问答'}
-              </Button>
-            </div>
-            <div className={styles.queryResults}>
-              {questionMode === 'metrics' && answer && <QuestionEvidence answer={answer} definition={definition} />}
-              {questionMode === 'knowledge' && knowledgeAnswer && (
-                <section className="grid min-w-0 grid-cols-1 gap-3 text-sm" aria-label="融合回答">
-                  <div className="min-w-0 break-words [&_table]:w-full [&_th]:text-left [&_td]:align-top">
-                    <ReactMarkdown
-                      remarkPlugins={[remarkGfm]}
-                      disallowedElements={['img']}
-                      components={{
-                        table: ({ children }) => (
-                          <div className="min-w-0 overflow-x-auto">
-                            <table>{children}</table>
-                          </div>
-                        ),
-                      }}
-                    >
-                      {knowledgeAnswer.answer}
-                    </ReactMarkdown>
-                  </div>
-                  {knowledgeAnswer.citations.length > 0 && (
-                    <section className="grid gap-1" aria-label="引用来源">
-                      <h4 className="font-medium">引用来源</h4>
-                      <ol className="list-decimal space-y-1 pl-5">
-                        {knowledgeAnswer.citations.map((citation, index) => (
-                          <li key={citation.chunk_id + ':' + index}>
-                            <Link className={textLink} href={buildChunkPreviewDocumentHref(citation.document_id)}>
-                              {citation.document_name}
-                            </Link>
-                            {citation.page_number != null && <> · 第 {citation.page_number} 页</>}
-                          </li>
-                        ))}
-                      </ol>
-                    </section>
-                  )}
-                  <details className="min-w-0">
-                    <summary className="cursor-pointer">本体证据</summary>
-                    <div className="mt-2">
-                      <QuestionEvidence answer={knowledgeAnswer.ontology} definition={definition} />
+                    />
+                    {questionMode === 'knowledge' && (
+                      <div className={styles.datasetScope}>
+                        <label className={styles.datasetPicker}>
+                          添加问答知识库
+                          <Select
+                            value="__empty__"
+                            onValueChange={(nextValue) => {
+                              setDatasetIds([...datasetIds, nextValue === '__empty__' ? '' : nextValue])
+                              clearResults()
+                            }}
+                            disabled={datasetIds.length >= 20}
+                          >
+                            <SelectTrigger className="min-w-0" aria-label="添加问答知识库">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value={'__empty__'}>
+                                {datasetIds.length >= 20 ? '最多选择 20 个知识库' : '选择原文来源'}
+                              </SelectItem>
+                              {datasetOptions
+                                .filter((item) => !datasetIds.includes(item.id))
+                                .map((dataset) => (
+                                  <SelectItem key={dataset.id} value={dataset.id}>
+                                    {dataset.name}
+                                  </SelectItem>
+                                ))}
+                            </SelectContent>
+                          </Select>
+                        </label>
+                        {datasetIds.length > 0 && (
+                          <ul className={styles.scopeChips}>
+                            {datasetIds.map((id) => {
+                              const name = datasetOptions.find((item) => item.id === id)?.name ?? id
+                              return (
+                                <li key={id} className={styles.scopeChip}>
+                                  <span>{name}</span>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    aria-label={'移除问答知识库 ' + name}
+                                    onClick={() => {
+                                      setDatasetIds(datasetIds.filter((item) => item !== id))
+                                      clearResults()
+                                    }}
+                                  >
+                                    移除
+                                  </Button>
+                                </li>
+                              )
+                            })}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+                    <div className={styles.composerFooter}>
+                      <span className={styles.shortcut}>
+                        <kbd>Ctrl</kbd> + <kbd>Enter</kbd>
+                      </span>
+                      <Button type="button" className={styles.askPrimaryBtn} disabled={!canAsk} onClick={ask}>
+                        {questionMode === 'metrics' ? '查询数据' : '开始问答'}
+                      </Button>
                     </div>
+                  </div>
+                  {questionMode === 'metrics' && (
+                    <PublishedOntologySkills
+                      groups={capabilities}
+                      boundAssets={boundAssets}
+                      hasResults={Boolean(answer)}
+                      onChoose={(prompt) => {
+                        setQuestion(prompt)
+                        clearResults()
+                        questionInput.current?.focus()
+                      }}
+                    />
+                  )}
+                  <div className={styles.queryResults} aria-live="polite">
+                    {questionMode === 'metrics' && answer && (
+                      <QuestionEvidence answer={answer} definition={definition} />
+                    )}
+                    {questionMode === 'knowledge' && knowledgeAnswer && (
+                      <section className="grid min-w-0 grid-cols-1 gap-3 text-sm" aria-label="融合回答">
+                        <div className="min-w-0 break-words [&_table]:w-full [&_th]:text-left [&_td]:align-top">
+                          <ReactMarkdown
+                            remarkPlugins={[remarkGfm]}
+                            disallowedElements={['img']}
+                            components={{
+                              table: ({ children }) => (
+                                <div className="min-w-0 overflow-x-auto">
+                                  <table>{children}</table>
+                                </div>
+                              ),
+                            }}
+                          >
+                            {knowledgeAnswer.answer}
+                          </ReactMarkdown>
+                        </div>
+                        {knowledgeAnswer.citations.length > 0 && (
+                          <section className="grid gap-1" aria-label="引用来源">
+                            <h4 className="font-medium">引用来源</h4>
+                            <ol className="list-decimal space-y-1 pl-5">
+                              {knowledgeAnswer.citations.map((citation, index) => (
+                                <li key={citation.chunk_id + ':' + index}>
+                                  <Link className={textLink} href={buildChunkPreviewDocumentHref(citation.document_id)}>
+                                    {citation.document_name}
+                                  </Link>
+                                  {citation.page_number != null && <> · 第 {citation.page_number} 页</>}
+                                </li>
+                              ))}
+                            </ol>
+                          </section>
+                        )}
+                        <details className="min-w-0">
+                          <summary className="cursor-pointer">本体证据</summary>
+                          <div className="mt-2">
+                            <QuestionEvidence answer={knowledgeAnswer.ontology} definition={definition} />
+                          </div>
+                        </details>
+                      </section>
+                    )}
+                  </div>
+                </div>
+              </section>
+            </TabsContent>
+            <TabsContent value="actions" forceMount className={styles.applicationPanel + ' ' + styles.execution}>
+              {(knowledgeAnswer || answer) && (
+                <section className={styles.recentEvidence} aria-label="最近问答证据">
+                  <h3 className="text-sm font-semibold">最近问答证据</h3>
+                  {knowledgeAnswer && (
+                    <ReactMarkdown disallowedElements={['img']}>{knowledgeAnswer.answer}</ReactMarkdown>
+                  )}
+                  <details open>
+                    <summary className="cursor-pointer">本体与原文证据</summary>
+                    <QuestionEvidence answer={knowledgeAnswer?.ontology ?? answer!} definition={definition} />
                   </details>
                 </section>
               )}
-            </div>
-          </section>
-        </TabsContent>
-        <TabsContent value="actions" forceMount className={styles.execution + ' data-[state=inactive]:hidden'}>
-          {(knowledgeAnswer || answer) && (
-            <section className={styles.recentEvidence} aria-label="最近问答证据">
-              <h3 className="text-sm font-semibold">最近问答证据</h3>
-              {knowledgeAnswer && <ReactMarkdown disallowedElements={['img']}>{knowledgeAnswer.answer}</ReactMarkdown>}
-              <details open>
-                <summary className="cursor-pointer">本体与原文证据</summary>
-                <QuestionEvidence answer={knowledgeAnswer?.ontology ?? answer!} definition={definition} />
-              </details>
-            </section>
-          )}
-          {!hasActions && !hasWorkflows && <p className={status}>该版本没有已发布的业务动作</p>}
-          {hasActions && (
-            <PublishedActions
-              definition={definition}
-              actions={actions}
-              ontologyId={ontologyId}
-              versionId={version.id}
-              run={run}
-              edoHeaders={edoHeaders}
-            />
-          )}
-          {hasWorkflows && (
-            <PublishedOntologyWorkflows
-              definition={definition}
-              ontologyId={ontologyId}
-              versionId={version.id}
-              edoHeaders={edoHeaders}
-              run={run}
-            />
-          )}
-        </TabsContent>
-      </Tabs>
-      <section className={styles.evidence} aria-label="文档证据与知识库">
-        <h3 className={styles.cardHeading}>
-          <span className={styles.sectionIcon} data-tone="source" aria-hidden="true">
-            <Database />
-          </span>
-          文档证据与知识库
-        </h3>
-        {datasets.isPending && <p className={status}>正在读取知识库</p>}
-        {datasets.isError && (
-          <Alert variant="destructive">
-            <AlertCircle className="size-4" />
-            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{datasets.error.message}</span>
-              <Button type="button" variant="outline" size="sm" onClick={() => void datasets.refetch()}>
-                重试读取知识库
-              </Button>
-            </AlertDescription>
-          </Alert>
-        )}
-        <div className={scopeFields}>
-          <label className={field}>
-            准备与激活知识库
-            <select
-              className={select}
-              value={datasetId}
-              onChange={(event) => {
-                setDatasetId(event.target.value)
-                setDocumentFilter('')
-                setSelectedDocument(null)
-                setPrepared(null)
-              }}
-            >
-              <option value="">{datasets.isSuccess && !datasetOptions.length ? '暂无可用知识库' : '选择知识库'}</option>
-              {datasetOptions.map((dataset) => (
-                <option key={dataset.id} value={dataset.id}>
-                  {dataset.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          {datasetId && (
-            <label className={field}>
-              按文件名查找文档
-              <Input value={documentFilter} onChange={(event) => setDocumentFilter(event.target.value)} />
-            </label>
-          )}
-        </div>
-        {datasetId && (
-          <label className={field}>
-            待准备文档
-            <select
-              className={select}
-              value={selectedDocument?.id ?? ''}
-              onChange={(event) => {
-                setSelectedDocument(documents.data?.items.find((item) => item.id === event.target.value) ?? null)
-                setPrepared(null)
-              }}
-            >
-              <option value="">
-                {documents.isPending
-                  ? '正在读取文档'
-                  : documents.data?.items.length === 0
-                    ? '未找到文档'
-                    : '选择已解析的文档'}
-              </option>
-              {selectedDocument && !documents.data?.items.some((item) => item.id === selectedDocument.id) && (
-                <option value={selectedDocument.id}>{selectedDocument.filename}</option>
+              {!hasActions && !hasWorkflows && <p className={status}>该版本没有可运行的业务动作</p>}
+              {hasActions && (
+                <PublishedActions
+                  definition={definition}
+                  actions={actions}
+                  ontologyId={ontologyId}
+                  versionId={version.id}
+                  run={run}
+                  edoHeaders={edoHeaders}
+                />
               )}
-              {documents.data?.items.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.filename}
-                </option>
-              ))}
-            </select>
-            {(documents.data?.total ?? 0) > 50 && (
-              <span className={status}>显示前 50 份文档，可按文件名缩小范围。</span>
-            )}
-          </label>
-        )}
-        {documents.isError && (
-          <Alert variant="destructive">
-            <AlertCircle className="size-4" />
-            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{documents.error.message}</span>
-              <Button type="button" variant="outline" size="sm" onClick={() => void documents.refetch()}>
-                重试读取文档
-              </Button>
-            </AlertDescription>
-          </Alert>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" disabled={!selectedDocument} onClick={prepareDocument}>
-            准备文档证据
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!datasetId || active.isFetching || active.data?.version_id === version.id}
-            onClick={activate}
-          >
-            激活所选版本
-          </Button>
-          {datasetId && active.isFetching && <p className={status}>正在读取生效版本</p>}
-          {active.isError && (
-            <Alert variant="destructive">
-              <AlertCircle className="size-4" />
-              <AlertDescription className="break-words">{active.error.message}</AlertDescription>
-            </Alert>
-          )}
-          {active.data && !active.isFetching && <DatasetActiveStatus active={active.data} versions={versions} />}
-        </div>
-        {prepared && (
-          <p className={status}>
-            已准备 {prepared.chunk_count} 个分块 ·{' '}
-            <Link className={textLink} href={buildChunkPreviewDocumentHref(prepared.document_id)}>
-              查看文档
-            </Link>
-            <span className="break-all"> · 解析版本 {prepared.pipeline_hash}</span>
-          </p>
-        )}
-        {selectedDocument && Object.keys(metadataFields).length > 0 && (
-          <OntologyMetadataReview
-            key={selectedDocument.id}
-            ontologyId={ontologyId}
-            versionId={version.id}
-            documentId={selectedDocument.id}
-            pipelineHash={prepared?.pipeline_hash}
-            fields={metadataFields}
-            run={run}
-          />
-        )}
-      </section>
-
-      <section className={styles.drafts} aria-label="文书草稿">
-        <h3 className={styles.cardHeading}>
-          <span className={styles.sectionIcon} data-tone="document" aria-hidden="true">
-            <FileText />
-          </span>
-          文书草稿
-        </h3>
-        {Object.keys(templates).length === 0 ? (
-          <p className={status}>该版本没有文书模板</p>
-        ) : (
-          <>
-            <label className={field}>
-              文书模板
-              <select
-                className={select}
-                value={templateId}
-                onChange={(event) => {
-                  setTemplateId(event.target.value)
-                  setManualFields({})
-                  setDraft(null)
-                }}
-              >
-                <option value="">选择文书模板</option>
-                {Object.entries(templates).map(([id, item]) => (
-                  <option key={id} value={id}>
-                    {item.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {template && (
-              <>
-                <div className={scopeFields}>
-                  {Object.entries(template.fields)
-                    .filter(([, item]) => item.source === 'manual')
-                    .map(([id, item]) => (
-                      <label className={field} key={id}>
-                        {item.label}
-                        <Input
-                          aria-describedby={item.required ? 'ontology-draft-missing-note' : undefined}
-                          value={manualFields[id] ?? ''}
-                          onChange={(event) => {
-                            setManualFields({ ...manualFields, [id]: event.target.value })
-                            setDraft(null)
-                          }}
-                        />
-                      </label>
-                    ))}
-                </div>
-                <p id="ontology-draft-missing-note" className={status}>
-                  文书沿用上方的业务问题和知识库。缺少的必填字段会标为待确认。
-                </p>
+              {hasWorkflows && (
+                <PublishedOntologyWorkflows
+                  definition={definition}
+                  ontologyId={ontologyId}
+                  versionId={version.id}
+                  edoHeaders={edoHeaders}
+                  run={run}
+                />
+              )}
+            </TabsContent>
+          </div>
+          <aside className={styles.inspector} aria-label="运行检查器">
+            <section className={styles.evidence} aria-label="文档证据与知识库">
+              <h3 className={styles.cardHeading}>
+                <span className={styles.sectionIcon} data-tone="source" aria-hidden="true">
+                  <Database />
+                </span>
+                文档证据与知识库
+              </h3>
+              {datasets.isPending && <p className={status}>正在读取知识库</p>}
+              {datasets.isError && (
+                <Alert variant="destructive">
+                  <AlertCircle className="size-4" />
+                  <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{datasets.error.message}</span>
+                    <Button type="button" variant="outline" size="sm" onClick={() => void datasets.refetch()}>
+                      重试读取知识库
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              )}
+              <div className={scopeFields}>
+                <label className={field}>
+                  选择要绑定的知识库
+                  <Select
+                    value={datasetId || '__empty__'}
+                    onValueChange={(nextValue) => {
+                      setDatasetId(nextValue === '__empty__' ? '' : nextValue)
+                      setDocumentFilter('')
+                      setSelectedDocument(null)
+                      setPrepared(null)
+                    }}
+                    disabled={busy}
+                  >
+                    <SelectTrigger className="min-w-0" aria-label="选择要绑定的知识库">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={'__empty__'}>
+                        {datasets.isSuccess && !datasetOptions.length ? '暂无可用知识库' : '选择知识库'}
+                      </SelectItem>
+                      {datasetOptions.map((dataset) => (
+                        <SelectItem key={dataset.id} value={dataset.id}>
+                          {dataset.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </label>
+                {datasetId && (
+                  <label className={field}>
+                    按文件名查找文档
+                    <Input value={documentFilter} onChange={(event) => setDocumentFilter(event.target.value)} />
+                  </label>
+                )}
+              </div>
+              {datasetId && (
+                <label className={field}>
+                  待准备文档
+                  <Select
+                    value={(selectedDocument?.id ?? '') || '__empty__'}
+                    onValueChange={(nextValue) => {
+                      setSelectedDocument(
+                        documents.data?.items.find(
+                          (item) => item.id === (nextValue === '__empty__' ? '' : nextValue),
+                        ) ?? null,
+                      )
+                      setPrepared(null)
+                    }}
+                  >
+                    <SelectTrigger className="min-w-0" aria-label="待准备文档">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={'__empty__'}>
+                        {documents.isPending
+                          ? '正在读取文档'
+                          : documents.data?.items.length === 0
+                            ? '未找到文档'
+                            : '选择已解析的文档'}
+                      </SelectItem>
+                      {selectedDocument && !documents.data?.items.some((item) => item.id === selectedDocument.id) && (
+                        <SelectItem value={selectedDocument.id}>{selectedDocument.filename}</SelectItem>
+                      )}
+                      {documents.data?.items.map((item) => (
+                        <SelectItem key={item.id} value={item.id}>
+                          {item.filename}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {(documents.data?.total ?? 0) > 50 && (
+                    <span className={status}>显示前 50 份文档，可按文件名缩小范围。</span>
+                  )}
+                </label>
+              )}
+              {documents.isError && (
+                <Alert variant="destructive">
+                  <AlertCircle className="size-4" />
+                  <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{documents.error.message}</span>
+                    <Button type="button" variant="outline" size="sm" onClick={() => void documents.refetch()}>
+                      重试读取文档
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              )}
+              {active.data && <DatasetActiveStatus active={active.data} version={version} />}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" variant="outline" disabled={busy || !selectedDocument} onClick={prepareDocument}>
+                  准备文档证据
+                </Button>
                 <Button
                   type="button"
                   variant="outline"
-                  className="justify-self-start"
-                  disabled={!questionPayload.question}
-                  onClick={createDraft}
+                  disabled={
+                    busy ||
+                    active.isFetching ||
+                    !active.data ||
+                    (active.data.version_id === version.id &&
+                      active.data.prepared_document_count === active.data.published_document_count)
+                  }
+                  onClick={bindDataset}
                 >
-                  生成文书草稿
+                  一键准备并绑定
                 </Button>
-              </>
-            )}
-          </>
-        )}
-        <details className="grid gap-2 text-sm">
-          <summary className="cursor-pointer">打开已保存文书</summary>
-          <div className="mt-2 flex flex-wrap items-end gap-2">
-            <label className={field}>
-              已保存草稿 ID
-              <Input value={savedDraftId} onChange={(event) => setSavedDraftId(event.target.value)} />
-            </label>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!savedDraftId.trim()}
-              onClick={() => reopenDraft(savedDraftId)}
-            >
-              打开草稿
-            </Button>
-          </div>
-        </details>
-        {draft && (
-          <div className="grid gap-3">
-            {draft.missing_required.length > 0 && (
-              <p className={status}>
-                待确认字段 · {draft.missing_required.map((id) => draftTemplate?.fields[id]?.label ?? id).join('、')}
-              </p>
-            )}
-            <div className={styles.draftPaper}>
-              <ReactMarkdown disallowedElements={['img']}>{draft.markdown}</ReactMarkdown>
-            </div>
-            <div className={styles.draftActions}>
-              <Button type="button" variant="outline" onClick={() => exportDraft(false)}>
-                下载 DOCX 草稿
-              </Button>
-              {draft.missing_required.length === 0 && (
-                <Button type="button" variant="outline" onClick={() => exportDraft(true)}>
-                  下载正式 DOCX
-                </Button>
+                {active.data?.version_id && (
+                  <Button
+                    type="button"
+                    variant="destructiveOutline"
+                    disabled={busy || active.isFetching}
+                    onClick={unbindDataset}
+                  >
+                    解除绑定
+                  </Button>
+                )}
+                {datasetId && active.isFetching && <p className={status}>正在读取绑定状态</p>}
+                {active.isError && (
+                  <Alert variant="destructive">
+                    <AlertCircle className="size-4" />
+                    <AlertDescription className="flex flex-wrap items-center gap-2 break-words">
+                      {active.error.message}
+                      <Button type="button" variant="outline" size="sm" onClick={() => void active.refetch()}>
+                        重试
+                      </Button>
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </div>
+              {prepared && (
+                <p className={status}>
+                  已准备 {prepared.chunk_count} 个分块 ·{' '}
+                  <Link className={textLink} href={buildChunkPreviewDocumentHref(prepared.document_id)}>
+                    查看文档
+                  </Link>
+                  <span className="[overflow-wrap:anywhere]"> · 解析版本 {prepared.pipeline_hash}</span>
+                </p>
               )}
-              <Button type="button" variant="ghost" onClick={() => reopenDraft(draft.id)}>
-                重新读取草稿
-              </Button>
-              <p className="break-all font-mono text-xs text-muted-foreground">{draft.id}</p>
-            </div>
-          </div>
-        )}
-      </section>
+              {selectedDocument && Object.keys(metadataFields).length > 0 && (
+                <OntologyMetadataReview
+                  key={selectedDocument.id}
+                  ontologyId={ontologyId}
+                  versionId={version.id}
+                  documentId={selectedDocument.id}
+                  pipelineHash={prepared?.pipeline_hash}
+                  fields={metadataFields}
+                  run={run}
+                />
+              )}
+            </section>
+
+            <section className={hasTemplates || draft ? styles.drafts : styles.draftsCompact} aria-label="文书">
+              {hasTemplates || draft ? (
+                <h3 className={styles.cardHeading}>
+                  <span className={styles.sectionIcon} data-tone="document" aria-hidden="true">
+                    <FileText />
+                  </span>
+                  文书
+                </h3>
+              ) : (
+                <div className={styles.draftsQuietRow}>
+                  <span className={styles.draftsQuietTitle}>文书</span>
+                  <span className={styles.draftsQuietNote}>该版本没有文书模板</span>
+                </div>
+              )}
+              {hasTemplates ? (
+                <>
+                  <label className={field}>
+                    文书模板
+                    <Select
+                      value={templateId || '__empty__'}
+                      onValueChange={(nextValue) => {
+                        setTemplateId(nextValue === '__empty__' ? '' : nextValue)
+                        setManualFields({})
+                        setDraft(null)
+                      }}
+                    >
+                      <SelectTrigger className="min-w-0" aria-label="文书模板">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={'__empty__'}>选择文书模板</SelectItem>
+                        {Object.entries(templates).map(([id, item]) => (
+                          <SelectItem key={id} value={id}>
+                            {item.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </label>
+                  {template && (
+                    <>
+                      <div className={scopeFields}>
+                        {Object.entries(template.fields)
+                          .filter(([, item]) => item.source === 'manual')
+                          .map(([id, item]) => (
+                            <label className={field} key={id}>
+                              {item.label}
+                              <Input
+                                aria-describedby={item.required ? 'ontology-draft-missing-note' : undefined}
+                                value={manualFields[id] ?? ''}
+                                onChange={(event) => {
+                                  setManualFields({ ...manualFields, [id]: event.target.value })
+                                  setDraft(null)
+                                }}
+                              />
+                            </label>
+                          ))}
+                      </div>
+                      <p id="ontology-draft-missing-note" className={status}>
+                        文书沿用上方的业务问题和知识库。缺少的必填字段会标为待确认。
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="justify-self-start"
+                        disabled={!questionPayload.question}
+                        onClick={createDraft}
+                      >
+                        生成文书
+                      </Button>
+                    </>
+                  )}
+                </>
+              ) : null}
+              <details className="grid gap-2 text-sm">
+                <summary className="cursor-pointer">打开已保存文书</summary>
+                <div className="mt-2 flex flex-wrap items-end gap-2">
+                  <label className={field}>
+                    已保存文书 ID
+                    <Input value={savedDraftId} onChange={(event) => setSavedDraftId(event.target.value)} />
+                  </label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={!savedDraftId.trim()}
+                    onClick={() => reopenDraft(savedDraftId)}
+                  >
+                    打开文书
+                  </Button>
+                </div>
+              </details>
+              {draft && (
+                <div className="grid gap-3">
+                  {draft.missing_required.length > 0 && (
+                    <p className={status}>
+                      待确认字段 ·{' '}
+                      {draft.missing_required.map((id) => draftTemplate?.fields[id]?.label ?? id).join('、')}
+                    </p>
+                  )}
+                  <div className={styles.draftPaper}>
+                    <ReactMarkdown disallowedElements={['img']}>{draft.markdown}</ReactMarkdown>
+                  </div>
+                  <div className={styles.draftActions}>
+                    <Button type="button" variant="outline" onClick={() => exportDraft(false)}>
+                      下载 DOCX 文书
+                    </Button>
+                    {draft.missing_required.length === 0 && (
+                      <Button type="button" variant="outline" onClick={() => exportDraft(true)}>
+                        下载正式 DOCX
+                      </Button>
+                    )}
+                    <Button type="button" variant="ghost" onClick={() => reopenDraft(draft.id)}>
+                      重新读取文书
+                    </Button>
+                    <p className="[overflow-wrap:anywhere] font-mono text-xs text-muted-foreground">{draft.id}</p>
+                  </div>
+                </div>
+              )}
+            </section>
+          </aside>
+        </div>
+      </Tabs>
     </fieldset>
   )
 }
@@ -641,7 +766,7 @@ function Facts({ item, definition }: { item: ObjectFact; definition: PublishedDe
     <dl className={styles.metadataGrid}>
       <div>
         <dt className="inline text-muted-foreground">结构化来源 · </dt>
-        <dd className="inline font-mono break-all">{item.asset_id}</dd>
+        <dd className="inline font-mono [overflow-wrap:anywhere]">{item.asset_id}</dd>
       </div>
       {item.edo && (
         <div>
@@ -658,7 +783,7 @@ function Facts({ item, definition }: { item: ObjectFact; definition: PublishedDe
             <dt className="inline text-muted-foreground">
               {typeof property === 'object' ? property.label || id : id} ·{' '}
             </dt>
-            <dd className="inline break-all">{value === null ? '待确认' : String(value)}</dd>
+            <dd className="inline [overflow-wrap:anywhere]">{value === null ? '待确认' : String(value)}</dd>
           </div>
         )
       })}
@@ -710,12 +835,12 @@ function MetricEvidence({
         )}
         <div>
           <dt className="inline text-muted-foreground">数据资产 · </dt>
-          <dd className="inline break-all font-mono">{result.asset_id}</dd>
+          <dd className="inline [overflow-wrap:anywhere] font-mono">{result.asset_id}</dd>
         </div>
         {result.formula && (
           <div>
             <dt className="inline text-muted-foreground">参考指标 · </dt>
-            <dd className="inline break-all">
+            <dd className="inline [overflow-wrap:anywhere]">
               {definition.metrics?.[result.formula.reference_metric]?.label || result.formula.reference_metric}
               {result.formula.reference_value != null && ' · ' + result.formula.reference_value}
               {' · ' + result.formula.reference_asset_id}
@@ -725,13 +850,13 @@ function MetricEvidence({
         {query.observed_at && (
           <div>
             <dt className="inline text-muted-foreground">观察时间 · </dt>
-            <dd className="inline break-all">{query.observed_at}</dd>
+            <dd className="inline [overflow-wrap:anywhere]">{query.observed_at}</dd>
           </div>
         )}
         {(query.start || query.end) && (
           <div>
             <dt className="inline text-muted-foreground">统计窗口 · </dt>
-            <dd className="inline break-all">
+            <dd className="inline [overflow-wrap:anywhere]">
               {query.start ?? '起始不限'} — {query.end ?? '结束不限'}
             </dd>
           </div>
@@ -739,7 +864,7 @@ function MetricEvidence({
         {Object.keys(query.filters).length > 0 && (
           <div>
             <dt className="inline text-muted-foreground">查询条件 · </dt>
-            <dd className="inline break-all">
+            <dd className="inline [overflow-wrap:anywhere]">
               {Object.entries(query.filters)
                 .map(([id, value]) => id + '=' + String(value))
                 .join('、')}
@@ -947,15 +1072,23 @@ function PublishedActions({
         业务动作
       </h3>
       <label className={field}>
-        已发布动作
-        <select className={select} value={selected} onChange={(event) => setSelected(event.target.value)}>
-          <option value="">选择业务动作</option>
-          {Object.entries(actions).map(([id, item]) => (
-            <option key={id} value={id}>
-              {item.label || id}
-            </option>
-          ))}
-        </select>
+        可运行动作
+        <Select
+          value={selected || '__empty__'}
+          onValueChange={(nextValue) => setSelected(nextValue === '__empty__' ? '' : nextValue)}
+        >
+          <SelectTrigger className="min-w-0" aria-label="可运行动作">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={'__empty__'}>选择业务动作</SelectItem>
+            {Object.entries(actions).map(([id, item]) => (
+              <SelectItem key={id} value={id}>
+                {item.label || id}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </label>
       {action && object && (
         <OntologyActionForm

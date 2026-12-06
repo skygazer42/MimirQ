@@ -257,7 +257,7 @@ export function GraphPageShell({
         icon={Share2}
         size="full"
         bodyGutter="none"
-        bodyClassName="p-0 overflow-hidden"
+        bodyClassName={`${styles.pageBody} p-0 overflow-hidden`}
         bodyContainerClassName="flex h-full min-h-0 flex-col"
       >
         <div className={styles.workspace} data-graph-directory-page>
@@ -450,22 +450,22 @@ export function GraphPageShell({
                       ) : null}
                     </div>
                   </div>
-                  <div className={styles.modeBanner}>
-                    <GraphStatusBanners
-                      isPathMode={state.isPathMode}
-                      hasPathStart={Boolean(state.pathStartNode)}
-                      hasPathEnd={Boolean(state.pathEndNode)}
-                      isConnectMode={state.isConnectMode}
-                      connectSourceLabel={state.connectSourceNode?.label ?? null}
-                      isExplainMode={state.isExplainMode}
-                      currentStepIndex={state.currentStepIndex}
-                      explainStepCount={state.explainSteps.length}
-                      onExitPathMode={state.resetPathMode}
-                      onExitConnectMode={state.resetConnectMode}
-                      onExitExplainMode={state.resetExplainMode}
-                    />
-                  </div>
                   <GraphPageBody
+                    statusBanner={
+                      <GraphStatusBanners
+                        isPathMode={state.isPathMode}
+                        hasPathStart={Boolean(state.pathStartNode)}
+                        hasPathEnd={Boolean(state.pathEndNode)}
+                        isConnectMode={state.isConnectMode}
+                        connectSourceLabel={state.connectSourceNode?.label ?? null}
+                        isExplainMode={state.isExplainMode}
+                        currentStepIndex={state.currentStepIndex}
+                        explainStepCount={state.explainSteps.length}
+                        onExitPathMode={state.resetPathMode}
+                        onExitConnectMode={state.resetConnectMode}
+                        onExitExplainMode={state.resetExplainMode}
+                      />
+                    }
                     analysisOpen={analysisOpen}
                     onAnalysisOpenChange={setAnalysisOpen}
                     canvasLabel={

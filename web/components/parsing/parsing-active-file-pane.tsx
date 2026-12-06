@@ -1,5 +1,6 @@
 'use client'
 
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import {
@@ -658,19 +659,22 @@ export function ParsingActiveFilePane({
                             <label className="block px-2 py-1.5 text-xs text-muted-foreground" htmlFor="parsing-run">
                               解析版本
                             </label>
-                            <select
-                              id="parsing-run"
-                              className={styles.runSelect}
+                            <Select
                               value={activeRun?.id ?? activeFile.activeRunId}
-                              onChange={(event) => onSelectRun(event.target.value)}
+                              onValueChange={(value) => onSelectRun(value)}
                             >
-                              {runs.map((run) => (
-                                <option key={run.id} value={run.id}>
-                                  {run.parserLabel}
-                                  {' · ' + new Date(run.createdAt).toLocaleTimeString()}
-                                </option>
-                              ))}
-                            </select>
+                              <SelectTrigger controlSize="sm" id="parsing-run" className={styles.runSelect}>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {runs.map((run) => (
+                                  <SelectItem key={run.id} value={run.id}>
+                                    {run.parserLabel}
+                                    {' · ' + new Date(run.createdAt).toLocaleTimeString()}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                             <DropdownMenuItem onSelect={() => setCompareOpen(true)}>
                               <FileStack className="mr-2 size-4" />
                               对比解析版本
@@ -794,20 +798,24 @@ export function ParsingActiveFilePane({
                 {activeFile.runs !== undefined && activeFile.runs.length > 0 ? (
                   <label className="flex flex-col gap-2">
                     切换解析版本
-                    <select
-                      className={styles.runSelect}
-                      value={activeFile.activeRunId}
-                      onChange={(event) => onSelectRun(event.target.value)}
+                    <Select
+                      value={activeFile.activeRunId || '__empty__'}
+                      onValueChange={(value) => onSelectRun(value === '__empty__' ? '' : value)}
                     >
-                      <option value={activeFile.activeRunId} disabled>
-                        所选版本不可用
-                      </option>
-                      {activeFile.runs.map((run) => (
-                        <option key={run.id} value={run.id}>
-                          {run.parserLabel} · {new Date(run.createdAt).toLocaleTimeString()}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger controlSize="sm" className={styles.runSelect}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={activeFile.activeRunId || '__empty__'} disabled>
+                          所选版本不可用
+                        </SelectItem>
+                        {activeFile.runs.map((run) => (
+                          <SelectItem key={run.id} value={run.id}>
+                            {run.parserLabel} · {new Date(run.createdAt).toLocaleTimeString()}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </label>
                 ) : null}
                 <Button className="gap-2" onClick={() => onParseFile(activeFile.id, activeFile.parserBackend)}>

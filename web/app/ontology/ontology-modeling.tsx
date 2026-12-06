@@ -58,7 +58,7 @@ export function OntologyModeling({ controller: c }: { controller: OntologyContro
             <section className={styles.inlineEmpty}>
               <Box appearance="color" aria-hidden="true" />
               <h2>从第一个业务对象开始</h2>
-              <p>在资产目录中填写新对象标识，再配置属性、主键与关联关系。</p>
+              <p>在对象目录中点击「新建对象」，再配置属性、主键与关联关系。</p>
               <OntologyDefinitionEditor controller={c} />
             </section>
           )

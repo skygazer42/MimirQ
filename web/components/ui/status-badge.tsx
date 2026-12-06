@@ -1,41 +1,49 @@
 import { useTranslations } from 'next-intl'
 
+import { badgeVariants, type BadgeProps } from './badge'
 import { cn } from '@/lib/utils'
 
 type StatusBadgeStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'quarantined' | 'cancelled' | 'deleting'
 
 function getStatusMeta(
   t: ReturnType<typeof useTranslations<'CommonUi'>>,
-): Record<StatusBadgeStatus, { label: string; dotColor: string; spin?: boolean }> {
+): Record<StatusBadgeStatus, { label: string; variant: BadgeProps['variant']; dotColor: string; spin?: boolean }> {
   return {
     pending: {
       label: t('statusBadge.pending'),
+      variant: 'default',
       dotColor: 'bg-info',
     },
     processing: {
       label: t('statusBadge.processing'),
-      dotColor: 'bg-warning',
+      variant: 'info',
+      dotColor: 'bg-info',
       spin: true,
     },
     completed: {
       label: t('statusBadge.completed'),
+      variant: 'success',
       dotColor: 'bg-success',
     },
     failed: {
       label: t('statusBadge.failed'),
+      variant: 'destructive',
       dotColor: 'bg-destructive',
     },
     quarantined: {
       label: t('statusBadge.quarantined'),
+      variant: 'warning',
       dotColor: 'bg-warning',
     },
     cancelled: {
       label: t('statusBadge.cancelled'),
+      variant: 'secondary',
       dotColor: 'bg-muted-foreground',
     },
     deleting: {
       label: t('statusBadge.deleting'),
-      dotColor: 'bg-warning',
+      variant: 'info',
+      dotColor: 'bg-info',
       spin: true,
     },
   }
@@ -57,13 +65,14 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-md bg-foreground/[0.04] tracking-[-0.01em]',
+        badgeVariants({ variant: meta.variant }),
+        'gap-1.5 tracking-[-0.01em]',
         dense ? 'h-5 px-2 text-[11px] font-semibold' : 'px-2.5 py-1 text-xs font-medium',
-        'text-foreground',
         className,
       )}
     >
       <span
+        aria-hidden="true"
         className={cn(
           'size-1.5 rounded-full shrink-0',
           meta.dotColor,

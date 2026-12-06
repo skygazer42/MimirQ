@@ -44,19 +44,12 @@ function StatusTile({
       data-state={configuration ? (ready ? 'configured' : 'idle') : ready ? 'ready' : 'error'}
     >
       <dt className={cn(styles.statusName, !ready && configuration && 'text-muted-foreground')}>
-        <span
-          className={cn(
-            styles.statusDot,
-            configuration ? styles.statusConfigurationMark : ready ? 'bg-success' : 'bg-destructive',
-          )}
-          aria-hidden="true"
-        />
+        <span className={cn(styles.statusDot, ready ? 'bg-success' : 'bg-destructive')} aria-hidden="true" />
         <span>{label}</span>
       </dt>
-      <dd className={styles.statusValue}>{statusLabel}</dd>
+      <dd className="sr-only">{statusLabel}</dd>
       {detail ? (
         <dd className={styles.statusDetail} title={detail}>
-          {configuration ? '· ' : null}
           {detail}
         </dd>
       ) : null}

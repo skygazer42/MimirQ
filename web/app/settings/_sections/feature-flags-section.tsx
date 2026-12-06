@@ -1,32 +1,33 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { SettingsSwitchIndicator } from '@/components/settings/settings-switch'
 import type { FeatureFlags } from '@/types/settings'
-import {
-  CloudCog,
-  FileCode,
-  FileSearch,
-  LayoutGrid,
-  Network,
-  ScanLine,
-  Search,
-  Sparkles,
-  Wand2,
-} from '@/components/icons'
-import type { PlatformIcon } from '@/components/icons'
+import type { ParserBackendIconKey } from '@/lib/parser-options'
+import { Network, Search, Sparkles, type PlatformIcon } from '@/components/icons'
+import { ParserIcon } from '@/components/parser-icon'
 import { cn } from '@/lib/utils'
 import styles from '../settings.module.css'
 
-type FeatureFlagDescriptor = {
+type CoreFeatureFlagDescriptor = {
   key: keyof FeatureFlags
   name: string
   description: string
   icon: PlatformIcon
-  group: 'core' | 'parsers'
+  group: 'core'
   dependencies: string[]
 }
 
-const FEATURE_FLAGS_CONFIG: FeatureFlagDescriptor[] = [
+type ParserFeatureFlagDescriptor = {
+  key: keyof FeatureFlags
+  name: string
+  description: string
+  parserIcon: ParserBackendIconKey
+  group: 'parsers'
+  dependencies: string[]
+}
+
+const CORE_FEATURE_FLAGS: readonly CoreFeatureFlagDescriptor[] = [
   {
     key: 'kg_enabled',
     name: 'KG 知识抽取',
@@ -43,11 +44,14 @@ const FEATURE_FLAGS_CONFIG: FeatureFlagDescriptor[] = [
     group: 'core',
     dependencies: [],
   },
+]
+
+const PARSER_FEATURE_FLAGS: readonly ParserFeatureFlagDescriptor[] = [
   {
     key: 'deepdoc_enabled',
     name: 'DeepDoc',
     description: '视觉与 OCR 解析，适合扫描件 PDF',
-    icon: ScanLine,
+    parserIcon: 'deepdoc',
     group: 'parsers',
     dependencies: [],
   },
@@ -55,7 +59,7 @@ const FEATURE_FLAGS_CONFIG: FeatureFlagDescriptor[] = [
     key: 'docling_enabled',
     name: 'Docling',
     description: '版面与表格结构感知抽取',
-    icon: FileSearch,
+    parserIcon: 'docling',
     group: 'parsers',
     dependencies: [],
   },
@@ -63,7 +67,7 @@ const FEATURE_FLAGS_CONFIG: FeatureFlagDescriptor[] = [
     key: 'markitdown_enabled',
     name: 'MarkItDown',
     description: '多格式 Office / 表格 / PDF 转 Markdown',
-    icon: FileCode,
+    parserIcon: 'markitdown',
     group: 'parsers',
     dependencies: [],
   },
@@ -71,7 +75,7 @@ const FEATURE_FLAGS_CONFIG: FeatureFlagDescriptor[] = [
     key: 'etl4llm_enabled',
     name: 'ETL4LLM',
     description: '版面、表格与图片自建解析服务',
-    icon: LayoutGrid,
+    parserIcon: 'etl4llm',
     group: 'parsers',
     dependencies: ['ETL4LLM 服务地址'],
   },
@@ -79,7 +83,7 @@ const FEATURE_FLAGS_CONFIG: FeatureFlagDescriptor[] = [
     key: 'marker_enabled',
     name: 'Marker',
     description: '启发式 PDF 转 Markdown 解析服务',
-    icon: LayoutGrid,
+    parserIcon: 'marker',
     group: 'parsers',
     dependencies: ['Marker 服务地址'],
   },
@@ -87,7 +91,7 @@ const FEATURE_FLAGS_CONFIG: FeatureFlagDescriptor[] = [
     key: 'paddle_vl_enabled',
     name: 'PaddleOCR-VL',
     description: '扫描件 PDF 的 OCR 与版面识别',
-    icon: ScanLine,
+    parserIcon: 'paddle_vl',
     group: 'parsers',
     dependencies: ['PaddleOCR-VL 服务地址'],
   },
@@ -95,7 +99,7 @@ const FEATURE_FLAGS_CONFIG: FeatureFlagDescriptor[] = [
     key: 'textin_enabled',
     name: 'TextIn xParse',
     description: '外部 API 多格式转 Markdown',
-    icon: CloudCog,
+    parserIcon: 'textin',
     group: 'parsers',
     dependencies: ['TextIn API 地址', 'TextIn APP ID', 'TextIn Secret Code'],
   },
@@ -103,7 +107,7 @@ const FEATURE_FLAGS_CONFIG: FeatureFlagDescriptor[] = [
     key: 'mineru_enabled',
     name: 'MinerU',
     description: '复杂 PDF 本地服务或在线 API 解析',
-    icon: CloudCog,
+    parserIcon: 'mineru',
     group: 'parsers',
     dependencies: ['本地 MinerU 服务地址或 API 令牌'],
   },
@@ -111,7 +115,7 @@ const FEATURE_FLAGS_CONFIG: FeatureFlagDescriptor[] = [
     key: 'magicpdf_enabled',
     name: 'MagicPDF',
     description: '本地 magic-pdf 复杂版面解析',
-    icon: Wand2,
+    parserIcon: 'magicpdf',
     group: 'parsers',
     dependencies: ['magic-pdf'],
   },
@@ -127,14 +131,14 @@ type FeatureFlagsSectionProps = {
 function SwitchTile({
   name,
   description,
-  icon: Icon,
+  icon,
   enabled,
   tooltip,
   onToggle,
 }: Readonly<{
   name: string
   description: string
-  icon: PlatformIcon
+  icon: ReactNode
   enabled: boolean
   tooltip?: string
   onToggle: () => void
@@ -148,7 +152,7 @@ function SwitchTile({
       onClick={onToggle}
       className={cn(styles.switchTile, 'focus-ring')}
     >
-      <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+      {icon}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[13px] font-medium leading-[18px] text-foreground">{name}</span>
         <span className="mt-0.5 block truncate text-[11.5px] leading-4 text-muted-foreground">{description}</span>
@@ -164,9 +168,6 @@ export function FeatureFlagsSection({
   bm25Enabled,
   onToggleBm25,
 }: Readonly<FeatureFlagsSectionProps>) {
-  const coreFeatures = FEATURE_FLAGS_CONFIG.filter((item) => item.group === 'core')
-  const parserFeatures = FEATURE_FLAGS_CONFIG.filter((item) => item.group === 'parsers')
-
   return (
     <div className={styles.flagGroups}>
       <div className={styles.flagGroup}>
@@ -179,22 +180,25 @@ export function FeatureFlagsSection({
             <SwitchTile
               name="BM25 关键词索引"
               description="精确词与标题匹配，补充语义召回"
-              icon={Search}
+              icon={<Search className="mt-0.5 size-4 shrink-0 text-muted-foreground" />}
               enabled={Boolean(bm25Enabled)}
               onToggle={onToggleBm25}
             />
           ) : null}
-          {coreFeatures.map((feature) => (
-            <SwitchTile
-              key={feature.key}
-              name={feature.name}
-              description={feature.description}
-              icon={feature.icon}
-              enabled={getFeatureValue(feature.key)}
-              tooltip={feature.dependencies.length > 0 ? `依赖：${feature.dependencies.join('、')}` : undefined}
-              onToggle={() => toggleFeature(feature.key)}
-            />
-          ))}
+          {CORE_FEATURE_FLAGS.map((feature) => {
+            const Icon = feature.icon
+            return (
+              <SwitchTile
+                key={feature.key}
+                name={feature.name}
+                description={feature.description}
+                icon={<Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />}
+                enabled={getFeatureValue(feature.key)}
+                tooltip={feature.dependencies.length > 0 ? `依赖：${feature.dependencies.join('、')}` : undefined}
+                onToggle={() => toggleFeature(feature.key)}
+              />
+            )
+          })}
         </div>
       </div>
 
@@ -204,12 +208,12 @@ export function FeatureFlagsSection({
           <span className={styles.flagGroupHint}>外部解析引擎需配置服务地址</span>
         </div>
         <div className={styles.switchGrid}>
-          {parserFeatures.map((feature) => (
+          {PARSER_FEATURE_FLAGS.map((feature) => (
             <SwitchTile
               key={feature.key}
               name={feature.name}
               description={feature.description}
-              icon={feature.icon}
+              icon={<ParserIcon parser={feature.parserIcon} className="mt-0.5 size-[18px]" />}
               enabled={getFeatureValue(feature.key)}
               tooltip={feature.dependencies.length > 0 ? `依赖：${feature.dependencies.join('、')}` : undefined}
               onToggle={() => toggleFeature(feature.key)}

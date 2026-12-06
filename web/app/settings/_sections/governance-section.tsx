@@ -353,7 +353,7 @@ export function GovernanceSection({
                 >
                   <SelectTrigger
                     id={subjectFieldId}
-                    className="h-11 sm:h-9 rounded-md border-input bg-background text-base sm:text-sm"
+                    className="h-11 sm:h-9 border-input bg-background text-base sm:text-sm"
                   >
                     <SelectValue placeholder="请选择有效成员" />
                   </SelectTrigger>
@@ -375,7 +375,7 @@ export function GovernanceSection({
                 </Select>
                 <div className={cn('break-words', settingsTextTokens.helpText)}>
                   当前目标：
-                  <span className="break-all font-mono text-foreground">
+                  <span className="[overflow-wrap:anywhere] font-mono text-foreground">
                     {subjectAccountId === undefined || subjectAccountId === '' ? '待确认目标账号' : subjectAccountId}
                   </span>
                   {membersQuery.isError ? '（成员列表读取失败，可手动指定）' : null}
@@ -391,7 +391,7 @@ export function GovernanceSection({
                       setRtbfSubjectSource('manual')
                       setRtbfAccountId(event.currentTarget.value)
                     }}
-                    className="h-11 sm:h-9 rounded-md border-input bg-background text-base sm:text-sm"
+                    className="h-11 sm:h-9 border-input bg-background text-base sm:text-sm"
                     placeholder="输入账号 ID 或 UUID"
                   />
                 </label>
@@ -404,7 +404,7 @@ export function GovernanceSection({
                     value={rtbfMaxDocs}
                     disabled={rtbfRunning}
                     onChange={(event) => setRtbfMaxDocs(event.currentTarget.value)}
-                    className="h-11 sm:h-9 rounded-md border-input bg-background text-base sm:text-sm"
+                    className="h-11 sm:h-9 border-input bg-background text-base sm:text-sm"
                     inputMode="numeric"
                   />
                 </label>
@@ -417,7 +417,7 @@ export function GovernanceSection({
                     value={rtbfMaxRetries}
                     disabled={rtbfRunning}
                     onChange={(event) => setRtbfMaxRetries(event.currentTarget.value)}
-                    className="h-11 sm:h-9 rounded-md border-input bg-background text-base sm:text-sm"
+                    className="h-11 sm:h-9 border-input bg-background text-base sm:text-sm"
                     inputMode="numeric"
                   />
                 </label>

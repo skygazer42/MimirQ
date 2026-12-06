@@ -5,6 +5,7 @@ import { skipToken, useQuery } from '@tanstack/react-query'
 import { FileDown, SearchCode } from '@/components/icons'
 
 import { Button } from '@/components/ui/button'
+import { InlineHelp } from '@/components/ui/inline-help'
 import { WorkspaceNotice, WorkspaceTableScroll } from '@/components/ui/operational-workspace'
 import { evaluationApi } from '@/lib/api/evaluation'
 import { cn } from '@/lib/utils'
@@ -101,13 +102,13 @@ export function AblationCaseDrilldown({
     <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <SearchCode className="size-4 text-destructive" />
-            逐样本比较
-          </h3>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            使用本次运行对比返回的配对样本和结论，按需读取完整回答。
-          </p>
+          <div className="flex items-center">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <SearchCode className="size-4 text-destructive" />
+              逐样本比较
+            </h3>
+            <InlineHelp label="逐样本比较说明">使用本次运行对比返回的配对样本和结论，按需读取完整回答。</InlineHelp>
+          </div>
           {diff !== null ? (
             <p className="mt-1 text-xs text-muted-foreground">
               {pairedCount === undefined

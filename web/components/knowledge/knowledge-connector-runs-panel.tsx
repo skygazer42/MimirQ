@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronDown, History, Link2, Loader2, RefreshCw, RotateCcw, Terminal, X } from '@/components/icons'
 import { useTranslations } from 'next-intl'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { toast } from 'sonner'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { IconButton } from '@/components/ui/icon-button'
@@ -70,6 +70,7 @@ export function KnowledgeConnectorRunsPanel({
   onLoadConnectorRuns,
 }: Readonly<KnowledgeConnectorRunsPanelProps>) {
   const t = useTranslations('KnowledgeConnectorRunsPanel')
+  const reduceMotion = useReducedMotion()
   const [runStatusFilter, setRunStatusFilter] = useState<ConnectorRunStatusFilter>('all')
   const [autoRefresh, setAutoRefresh] = useState(true)
   const [expandedRunId, setExpandedRunId] = useState<string | null>(null)
@@ -202,7 +203,7 @@ export function KnowledgeConnectorRunsPanel({
           {visibleRuns.length === 0
             ? !connectorRunsError && (
                 <motion.div
-                  initial={{ opacity: 0 }}
+                  initial={reduceMotion ? false : { opacity: 0 }}
                   animate={{ opacity: 1 }}
                   className="flex flex-col items-center justify-center gap-3 px-5 py-16 text-center"
                 >
@@ -234,6 +235,7 @@ export function KnowledgeConnectorRunsPanel({
 }
 
 function TaskCard({ run, onCancel, onResume, onRetry, isExpanded, onToggleExpand }: Readonly<TaskCardProps>) {
+  const reduceMotion = useReducedMotion()
   const progress = getConnectorRunProgress(run.stats)
   const runErrors = getConnectorRunErrors(run.stats)
   const isFailed = run.status === 'failed'
@@ -242,10 +244,10 @@ function TaskCard({ run, onCancel, onResume, onRetry, isExpanded, onToggleExpand
 
   return (
     <motion.div
-      layout
-      initial={{ opacity: 0, scale: 0.98 }}
+      layout={!reduceMotion}
+      initial={reduceMotion ? false : { opacity: 0, scale: 0.98 }}
       animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.95 }}
+      exit={reduceMotion ? undefined : { opacity: 0, scale: 0.95 }}
       className={cn(
         'group relative rounded-2xl border transition-all duration-300',
         isRunning ? 'border-primary/30 bg-primary/[0.03]' : 'border-border/40 bg-background/40 hover:border-border/80',
@@ -343,7 +345,7 @@ function TaskCard({ run, onCancel, onResume, onRetry, isExpanded, onToggleExpand
           <div className="space-y-1.5">
             <div className="h-1 w-full bg-muted/40 rounded-full overflow-hidden">
               <motion.div
-                initial={{ width: 0 }}
+                initial={reduceMotion ? false : { width: 0 }}
                 animate={{ width: `${progress.percentage}%` }}
                 className={cn('h-full transition-colors', isFailed ? 'bg-destructive/60' : 'bg-primary/70')}
               />
@@ -373,9 +375,9 @@ function TaskCard({ run, onCancel, onResume, onRetry, isExpanded, onToggleExpand
       <AnimatePresence>
         {isExpanded && isFailed && (
           <motion.div
-            initial={{ height: 0, opacity: 0 }}
+            initial={reduceMotion ? false : { height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
+            exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
             className="overflow-hidden bg-foreground"
           >
             <div className="p-3 border-t border-border/5 font-mono text-[9px] leading-relaxed text-muted-foreground">

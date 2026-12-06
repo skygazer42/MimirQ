@@ -1,5 +1,7 @@
 'use client'
 
+import { InlineHelp } from '@/components/ui/inline-help'
+
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useParams } from 'next/navigation'
 import { skipToken, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -914,7 +916,7 @@ function DatasetPrecheckWorkspace({ datasetId }: Readonly<{ datasetId: string }>
                     </div>
                   ) : (
                     <Tabs defaultValue="report" className={styles.reportTabs}>
-                      <TabsList aria-label="预检报告视图" className={styles.reportTabList}>
+                      <TabsList variant="underline" aria-label="预检报告视图" className={styles.reportTabList}>
                         <TabsTrigger value="report">质量报告</TabsTrigger>
                         <TabsTrigger value="samples">样本与近重复</TabsTrigger>
                         <TabsTrigger value="compare">运行对比</TabsTrigger>
@@ -1066,7 +1068,7 @@ function DatasetPrecheckWorkspace({ datasetId }: Readonly<{ datasetId: string }>
                                       ) : null}
                                       <details className="mt-2 text-xs text-muted-foreground">
                                         <summary className="cursor-pointer">建议标识</summary>
-                                        <p className="mt-1 break-all font-mono">{advisory.code}</p>
+                                        <p className="mt-1 [overflow-wrap:anywhere] font-mono">{advisory.code}</p>
                                       </details>
                                     </div>
                                   ))}
@@ -1388,9 +1390,9 @@ function DatasetPrecheckWorkspace({ datasetId }: Readonly<{ datasetId: string }>
                         <Panel variant="seamless" className={styles.section}>
                           <div className={styles.sectionHead}>
                             <div className="min-w-0">
-                              <div className="font-semibold">近重复候选（版本冲突）</div>
-                              <div className="mt-1 text-[11px] leading-4 text-muted-foreground/65">
-                                根据抽样正文查找相似文件，保留人工确认。
+                              <div className="font-semibold">
+                                近重复候选（版本冲突）
+                                <InlineHelp label="近重复候选说明">根据抽样正文查找相似文件，保留人工确认。</InlineHelp>
                               </div>
                             </div>
                             <div className="flex items-center gap-2">
@@ -1450,9 +1452,11 @@ function DatasetPrecheckWorkspace({ datasetId }: Readonly<{ datasetId: string }>
                         <Panel variant="seamless" className={styles.section}>
                           <div className={styles.comparisonHead}>
                             <div className="min-w-0">
-                              <div className="font-semibold">对比两次预检</div>
-                              <div className="mt-1 text-[11px] leading-4 text-muted-foreground/65">
-                                对照文件数量、扫描版 PDF 和问题条目的变化。
+                              <div className="font-semibold">
+                                对比两次预检
+                                <InlineHelp label="预检对比说明">
+                                  对照文件数量、扫描版 PDF 和问题条目的变化。
+                                </InlineHelp>
                               </div>
                             </div>
                             <div className={styles.comparisonControls}>
@@ -1740,7 +1744,9 @@ function DatasetPrecheckWorkspace({ datasetId }: Readonly<{ datasetId: string }>
                                   <span className="text-sm font-medium text-foreground">
                                     {PRECHECK_MATCH_KIND_LABELS[sample.kind] ?? sample.kind}
                                   </span>
-                                  <code className="break-all text-xs text-muted-foreground">{sample.masked}</code>
+                                  <code className="[overflow-wrap:anywhere] text-xs text-muted-foreground">
+                                    {sample.masked}
+                                  </code>
                                 </div>
                                 {sample.context ? (
                                   <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-foreground/80">
@@ -1769,7 +1775,9 @@ function DatasetPrecheckWorkspace({ datasetId }: Readonly<{ datasetId: string }>
                                   <span className="text-sm font-medium text-foreground">
                                     {PRECHECK_MATCH_KIND_LABELS[sample.kind] ?? sample.kind}
                                   </span>
-                                  <code className="break-all text-xs text-muted-foreground">{sample.masked}</code>
+                                  <code className="[overflow-wrap:anywhere] text-xs text-muted-foreground">
+                                    {sample.masked}
+                                  </code>
                                 </div>
                                 {sample.context ? (
                                   <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-foreground/80">

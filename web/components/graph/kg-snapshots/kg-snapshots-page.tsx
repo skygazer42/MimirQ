@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 
 import { AppFrame } from '@/components/app-frame'
 import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import {
   OperationalWorkspace,
@@ -468,49 +469,55 @@ export function KGSnapshotsPage() {
     <div className="grid w-full gap-4 md:grid-cols-[minmax(180px,1fr)_repeat(2,minmax(150px,1fr))]">
       <label className="min-w-0 space-y-2 text-sm">
         <span>数据集</span>
-        <select
-          aria-label="快照数据集"
-          value={selectedDatasetId}
+        <Select
+          value={selectedDatasetId || '__empty__'}
+          onValueChange={(nextValue) => changeDataset(nextValue === '__empty__' ? '' : nextValue)}
           disabled={datasetsLoading || isRunning}
-          onChange={(event) => changeDataset(event.target.value)}
-          className="h-11 w-full rounded-md border border-border bg-background px-3 text-sm sm:h-10"
         >
-          <option value="">全部数据集</option>
-          {selectedDatasetId !== '' && !datasets?.some((item) => item.id === selectedDatasetId) ? (
-            <option value={selectedDatasetId}>{selectedDatasetLabel}</option>
-          ) : null}
-          {datasets?.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name || item.id}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger className="min-w-0" aria-label="快照数据集">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={'__empty__'}>全部数据集</SelectItem>
+            {selectedDatasetId !== '' && !datasets?.some((item) => item.id === selectedDatasetId) ? (
+              <SelectItem value={selectedDatasetId}>{selectedDatasetLabel}</SelectItem>
+            ) : null}
+            {datasets?.map((item) => (
+              <SelectItem key={item.id} value={item.id}>
+                {item.name || item.id}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </label>
       {(['a', 'b'] as const).map((which) => {
         const value = which === 'a' ? pipelineHashA : pipelineHashB
         return (
           <label key={which} className="min-w-0 space-y-2 text-sm">
             <span>版本 {which.toUpperCase()}</span>
-            <select
-              aria-label={`快照 ${which.toUpperCase()}`}
-              value={value}
-              disabled={isRunning || pipelineCandidatesLoading}
-              onChange={(event) => {
-                if (which === 'a') setPipelineHashA(event.target.value)
-                else setPipelineHashB(event.target.value)
+            <Select
+              value={value || '__empty__'}
+              onValueChange={(nextValue) => {
+                if (which === 'a') setPipelineHashA(nextValue === '__empty__' ? '' : nextValue)
+                else setPipelineHashB(nextValue === '__empty__' ? '' : nextValue)
               }}
-              className="h-11 w-full rounded-md border border-border bg-background px-3 text-sm sm:h-10"
+              disabled={isRunning || pipelineCandidatesLoading}
             >
-              <option value="">{pipelineCandidatesLoading ? '正在读取版本…' : '选择版本'}</option>
-              {value && !pipelineCandidates.some((item) => item.hash === value) ? (
-                <option value={value}>手动版本 · {compactHashLabel(value)}</option>
-              ) : null}
-              {pipelineCandidates.map((item) => (
-                <option key={item.hash} value={item.hash}>
-                  {item.active ? '当前' : '历史'} · {compactHashLabel(item.hash)}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="min-w-0" aria-label={`快照 ${which.toUpperCase()}`}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={'__empty__'}>{pipelineCandidatesLoading ? '正在读取版本…' : '选择版本'}</SelectItem>
+                {value && !pipelineCandidates.some((item) => item.hash === value) ? (
+                  <SelectItem value={value}>手动版本 · {compactHashLabel(value)}</SelectItem>
+                ) : null}
+                {pipelineCandidates.map((item) => (
+                  <SelectItem key={item.hash} value={item.hash}>
+                    {item.active ? '当前' : '历史'} · {compactHashLabel(item.hash)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
         )
       })}
@@ -552,7 +559,7 @@ export function KGSnapshotsPage() {
             scopeFields
           ) : (
             <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
-              <span className="min-w-0 break-all">
+              <span className="min-w-0 [overflow-wrap:anywhere]">
                 A {hashAValue ? compactHashLabel(hashAValue) : '未选择'} → B{' '}
                 {hashBValue ? compactHashLabel(hashBValue) : '未选择'}
               </span>
@@ -599,7 +606,7 @@ export function KGSnapshotsPage() {
           className="flex min-h-0 flex-1 flex-col"
         >
           <div className="px-4 md:px-6">
-            <TabsList className={ws.tabList}>
+            <TabsList variant="underline" className={ws.tabList}>
               <TabsTrigger value="diff">内容差异</TabsTrigger>
               <TabsTrigger value="a">快照 A</TabsTrigger>
               <TabsTrigger value="b">快照 B</TabsTrigger>
@@ -700,38 +707,42 @@ export function KGSnapshotsPage() {
                 onChange={(event) => setStudioSearch(event.target.value)}
                 placeholder="搜索节点或关系"
               />
-              <select
-                aria-label="节点类型"
-                value={nodeType}
-                onChange={(event) => setStudioNodeType(event.target.value)}
-                className="h-11 min-w-0 flex-1 rounded-md border border-border bg-background px-3 text-sm sm:h-9 sm:flex-none"
-              >
-                <option value="all">全部节点类型</option>
-                {nodeTypes.map((type) => (
-                  <option key={type}>{type}</option>
-                ))}
-              </select>
-              <select
-                aria-label="关系类型"
-                value={relationType}
-                onChange={(event) => setStudioRelationType(event.target.value)}
-                className="h-11 min-w-0 flex-1 rounded-md border border-border bg-background px-3 text-sm sm:h-9 sm:flex-none"
-              >
-                <option value="all">全部关系类型</option>
-                {relationTypes.map((type) => (
-                  <option key={type}>{type}</option>
-                ))}
-              </select>
-              <select
-                aria-label="图谱布局"
-                value={studioLayout}
-                onChange={(event) => setStudioLayout(event.target.value)}
-                className="h-11 min-w-0 flex-1 rounded-md border border-border bg-background px-3 text-sm sm:h-9 sm:flex-none"
-              >
-                <option value="force">力导向</option>
-                <option value="radial">径向</option>
-                <option value="layered">分层</option>
-              </select>
+              <Select value={nodeType} onValueChange={(nextValue) => setStudioNodeType(nextValue)}>
+                <SelectTrigger className="min-w-0 flex-1 sm:w-auto sm:flex-none" aria-label="节点类型">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={'all'}>全部节点类型</SelectItem>
+                  {nodeTypes.map((type) => (
+                    <SelectItem key={type} value={type}>
+                      {type}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={relationType} onValueChange={(nextValue) => setStudioRelationType(nextValue)}>
+                <SelectTrigger className="min-w-0 flex-1 sm:w-auto sm:flex-none" aria-label="关系类型">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={'all'}>全部关系类型</SelectItem>
+                  {relationTypes.map((type) => (
+                    <SelectItem key={type} value={type}>
+                      {type}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={studioLayout} onValueChange={(nextValue) => setStudioLayout(nextValue)}>
+                <SelectTrigger className="min-w-0 flex-1 sm:w-auto sm:flex-none" aria-label="图谱布局">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={'force'}>力导向</SelectItem>
+                  <SelectItem value={'radial'}>径向</SelectItem>
+                  <SelectItem value={'layered'}>分层</SelectItem>
+                </SelectContent>
+              </Select>
               <Button
                 className="ml-auto"
                 variant="ghost"

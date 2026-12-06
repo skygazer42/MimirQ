@@ -11,9 +11,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import bind_edo_authorization, get_current_account_id, get_tenant_id
-from app.api.schemas.knowledge_graph import OntologyKnowledgeAnswer, OntologyKnowledgeQuestion
-from app.api.schemas.knowledge_graph.enterprise_ontology import (
+from app.api.schemas.knowledge_graph import (
+    DatasetOntologyBindResult,
     DatasetOntologyView,
+    OntologyKnowledgeAnswer,
+    OntologyKnowledgeQuestion,
+)
+from app.api.schemas.knowledge_graph.enterprise_ontology import (
     DocumentPreviewSource,
     OntologyDocumentGraph,
     OntologyDocumentRequest,
@@ -24,6 +28,7 @@ from app.api.schemas.knowledge_graph.enterprise_ontology import (
     OntologyImportRequest,
     OntologyPreviewRequest,
     OntologyPublishRequest,
+    OntologySkillPackageView,
     OntologyVersionView,
     SamplePreviewSource,
 )
@@ -47,11 +52,18 @@ from app.rag.kg.enterprise_ontology.actions import (
     prepare_action,
     validate_action_targets,
 )
-from app.rag.kg.enterprise_ontology.activation import active_version_id, published_version, switch_dataset_version
+from app.rag.kg.enterprise_ontology.activation import (
+    active_version_id,
+    clear_dataset_version,
+    get_dataset_ontology_status,
+    published_version,
+    switch_dataset_version,
+)
 from app.rag.kg.enterprise_ontology.behaviors import FunctionResult, RuleRequest, RuleResult, read_rule, run_function
 from app.rag.kg.enterprise_ontology.consumption import OntologyAnswer, OntologyQuestion, answer_ontology_question
 from app.rag.kg.enterprise_ontology.definition import OntologyDefinition, load_ontology_definition
 from app.rag.kg.enterprise_ontology.documents import (
+    list_unprepared_dataset_documents,
     load_document_chunks,
     load_document_evidence,
     review_document_metadata,
@@ -81,6 +93,12 @@ from app.rag.kg.enterprise_ontology.objects import (
 )
 from app.rag.kg.enterprise_ontology.preview import ChunkPreview, preview_ontology_extraction
 from app.rag.kg.enterprise_ontology.rule_extraction import OntologyRuleCandidate, extract_rule_candidates
+from app.rag.kg.enterprise_ontology.skills import (
+    OntologySkillPackage,
+    build_generation_skill_package,
+    build_question_skill_package,
+    render_skill_zip,
+)
 from app.rag.kg.enterprise_ontology.snapshots import BindingPreview, preview_bindings
 from app.rag.kg.enterprise_ontology.suggestions import (
     AssetDescription,
@@ -111,6 +129,34 @@ from app.services.documents.docx_export import render_clean_docx
 from app.services.runtime.retrieval_limiter import run_blocking_call_with_managed_session
 
 router = APIRouter(dependencies=[Depends(bind_edo_authorization)])
+
+
+def _skill_download(package: OntologySkillPackage) -> Response:
+    return Response(
+        content=render_skill_zip(package),
+        media_type="application/zip",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(package.filename, safe='')}"},
+    )
+
+
+@router.get("/skills/generation", response_model=OntologySkillPackageView)
+def read_generation_skill_route(
+    db: Annotated[Session, Depends(get_db)],
+    tenant_id: Annotated[UUID, Depends(get_tenant_id)],
+    account_id: Annotated[str, Depends(get_current_account_id)],
+) -> OntologySkillPackageView:
+    ensure_member(db, tenant_id, account_id)
+    return OntologySkillPackageView.model_validate(build_generation_skill_package(), from_attributes=True)
+
+
+@router.get("/skills/generation/download")
+def download_generation_skill_route(
+    db: Annotated[Session, Depends(get_db)],
+    tenant_id: Annotated[UUID, Depends(get_tenant_id)],
+    account_id: Annotated[str, Depends(get_current_account_id)],
+) -> Response:
+    ensure_member(db, tenant_id, account_id)
+    return _skill_download(build_generation_skill_package())
 
 
 @router.post("/{ontology_id}/versions/{version_id}/draft-documents", response_model=DocumentDraftView, status_code=201)
@@ -211,6 +257,30 @@ def _require_version(db: Session, workspace: EnterpriseOntology, version_id: UUI
     if version is None:
         raise HTTPException(status_code=404, detail="Ontology release not found")
     return version
+
+
+def _read_question_skill(
+    ontology_id: UUID,
+    version_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+    tenant_id: Annotated[UUID, Depends(get_tenant_id)],
+    account_id: Annotated[str, Depends(get_current_account_id)],
+) -> OntologySkillPackage:
+    ensure_member(db, tenant_id, account_id)
+    workspace = _require_workspace(db, tenant_id, ontology_id)
+    return build_question_skill_package(workspace, _require_version(db, workspace, version_id))
+
+
+@router.get("/{ontology_id}/versions/{version_id}/skill", response_model=OntologySkillPackageView)
+def read_question_skill_route(
+    package: Annotated[OntologySkillPackage, Depends(_read_question_skill)],
+) -> OntologySkillPackageView:
+    return OntologySkillPackageView.model_validate(package, from_attributes=True)
+
+
+@router.get("/{ontology_id}/versions/{version_id}/skill/download")
+def download_question_skill_route(package: Annotated[OntologySkillPackage, Depends(_read_question_skill)]) -> Response:
+    return _skill_download(package)
 
 
 @router.get("", response_model=list[OntologyDraftView])
@@ -814,7 +884,11 @@ def review_document_metadata_route(
     return read_document_metadata_route(ontology_id, version_id, document_id, db, tenant_id, account_id, selected)
 
 
-@router.put("/{ontology_id}/versions/{version_id}/datasets/{dataset_id}", response_model=DatasetOntologyView)
+@router.put(
+    "/{ontology_id}/versions/{version_id}/datasets/{dataset_id}",
+    response_model=DatasetOntologyView,
+    response_model_exclude_unset=True,
+)
 def activate_dataset_route(
     ontology_id: UUID,
     version_id: UUID,
@@ -834,6 +908,50 @@ def activate_dataset_route(
         raise HTTPException(status_code=409, detail="Ontology version has unavailable data bindings")
     row = switch_dataset_version(db, dataset, workspace, version, account_id=account_id)
     return DatasetOntologyView(dataset_id=row.dataset_id, version_id=row.version_id)
+
+
+@router.post(
+    "/{ontology_id}/versions/{version_id}/datasets/{dataset_id}/bind", response_model=DatasetOntologyBindResult
+)
+async def bind_dataset_route(
+    ontology_id: UUID,
+    version_id: UUID,
+    dataset_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+    tenant_id: Annotated[UUID, Depends(get_tenant_id)],
+    account_id: Annotated[str, Depends(get_current_account_id)],
+) -> DatasetOntologyBindResult:
+    _require_editor(db, tenant_id, account_id, publish=True)
+    dataset = get_dataset(db, tenant_id, dataset_id)
+    assert_dataset_writable(db, dataset, account_id)
+    workspace = _require_workspace(db, tenant_id, ontology_id)
+    version = _require_version(db, workspace, version_id)
+    pending, already_prepared = list_unprepared_dataset_documents(
+        db, tenant_id=tenant_id, dataset_id=dataset_id, version_id=version_id, account_id=account_id
+    )
+    if pending:
+        definition = OntologyDefinition.model_validate(version.definition)
+        async with aclosing(await create_llm_client()) as llm_client:
+            for document, pipeline_hash, chunks in pending:
+                try:
+                    previews = await preview_ontology_extraction(definition, chunks, llm_client=llm_client)
+                except ValueError as exc:
+                    raise HTTPException(
+                        status_code=502, detail="Model returned an invalid ontology extraction response"
+                    ) from exc
+                save_document_evidence(
+                    db,
+                    tenant_id=tenant_id,
+                    document=document,
+                    version_id=version_id,
+                    pipeline_hash=pipeline_hash,
+                    previews=previews,
+                )
+    switch_dataset_version(db, dataset, workspace, version, account_id=account_id)
+    status = get_dataset_ontology_status(db, tenant_id=tenant_id, dataset_id=dataset_id)
+    return DatasetOntologyBindResult.model_validate(status, from_attributes=True).model_copy(
+        update={"newly_prepared_count": len(pending), "already_prepared_count": already_prepared}
+    )
 
 
 @router.get("/datasets/{dataset_id}/documents/{document_id}/graph", response_model=OntologyDocumentGraph)
@@ -887,7 +1005,21 @@ def dataset_active_route(
     account_id: Annotated[str, Depends(get_current_account_id)],
 ) -> DatasetOntologyView:
     assert_dataset_readable(db, get_dataset(db, tenant_id, dataset_id), account_id)
-    return DatasetOntologyView(dataset_id=dataset_id, version_id=active_version_id(db, tenant_id, dataset_id))
+    status = get_dataset_ontology_status(db, tenant_id=tenant_id, dataset_id=dataset_id)
+    return DatasetOntologyView.model_validate(status, from_attributes=True)
+
+
+@router.delete("/datasets/{dataset_id}/active", response_model=DatasetOntologyView)
+def clear_dataset_active_route(
+    dataset_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+    tenant_id: Annotated[UUID, Depends(get_tenant_id)],
+    account_id: Annotated[str, Depends(get_current_account_id)],
+) -> DatasetOntologyView:
+    _require_editor(db, tenant_id, account_id, publish=True)
+    clear_dataset_version(db, get_dataset(db, tenant_id, dataset_id), account_id=account_id)
+    status = get_dataset_ontology_status(db, tenant_id=tenant_id, dataset_id=dataset_id)
+    return DatasetOntologyView.model_validate(status, from_attributes=True)
 
 
 @router.post("/{ontology_id}/versions/{version_id}/ask/knowledge", response_model=OntologyKnowledgeAnswer)

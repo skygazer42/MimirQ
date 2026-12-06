@@ -26,6 +26,7 @@ import {
 import { toast } from 'sonner'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { InlineHelp } from '@/components/ui/inline-help'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import {
   DropdownMenu,
@@ -166,9 +167,16 @@ export function ProfileDetail({
           </Button>
           <ProfileMark profile={profile} />
           <div className={styles.detailIdentity}>
-            <h2 ref={heading} tabIndex={-1} title={profile.name}>
-              {meta.name}
-            </h2>
+            <div className={styles.detailHeadingRow}>
+              <h2 ref={heading} tabIndex={-1} title={profile.name}>
+                {meta.name}
+              </h2>
+              {profile.description ? (
+                <InlineHelp label="配置说明" align="start" className="ml-0">
+                  {profile.description}
+                </InlineHelp>
+              ) : null}
+            </div>
             <div className={styles.detailMetaLine}>
               <span>{meta.group}</span>
               <span aria-hidden="true">·</span>
@@ -204,7 +212,12 @@ export function ProfileDetail({
               <Download />
               导出
             </Button>
-            <Button variant="outline" className={styles.copyOrEditBtn} onClick={summary.is_system ? onCopy : onEdit} disabled={copying}>
+            <Button
+              variant="outline"
+              className={styles.copyOrEditBtn}
+              onClick={summary.is_system ? onCopy : onEdit}
+              disabled={copying}
+            >
               {copying ? (
                 <Loader2 className="animate-spin motion-reduce:animate-none" />
               ) : summary.is_system ? (
@@ -250,7 +263,6 @@ export function ProfileDetail({
             </DropdownMenu>
           </div>
         </div>
-        {profile.description && <p className={styles.description}>{profile.description}</p>}
       </header>
       {query.isPending ? (
         <div className={styles.loading} role="status">
@@ -261,7 +273,9 @@ export function ProfileDetail({
         <Alert variant="destructive">
           <AlertCircle className="size-4" />
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{formatApiError(query.error, '读取配置失败')}</span>
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              {formatApiError(query.error, '读取配置失败')}
+            </span>
             <Button variant="outline" onClick={() => void query.refetch()}>
               重试读取
             </Button>
@@ -279,34 +293,30 @@ export function ProfileDetail({
                       {format === 'html' ? 'HTML' : 'Markdown'}
                     </span>
                   ))}
-                  <span className={styles.summarySep} aria-hidden="true">·</span>
+                  <span className={styles.summarySep} aria-hidden="true">
+                    ·
+                  </span>
                   <span className={styles.ruleCount}>共 {entries.length} 项配置</span>
                   {enabled > 0 ? (
                     <>
-                      <span className={styles.summarySep} aria-hidden="true">·</span>
+                      <span className={styles.summarySep} aria-hidden="true">
+                        ·
+                      </span>
                       <span className={styles.enabled}>已启用 {enabled}</span>
                     </>
                   ) : null}
                   {disabledCount > 0 ? (
                     <>
-                      <span className={styles.summarySep} aria-hidden="true">·</span>
+                      <span className={styles.summarySep} aria-hidden="true">
+                        ·
+                      </span>
                       <span>已关闭 {disabledCount}</span>
                     </>
                   ) : null}
                 </div>
-                <span className={styles.summaryHint}>
-                  {profile.is_system ? (
-                    <>
-                      <Lock aria-hidden="true" />
-                      点击开关可复制为自定义规则
-                    </>
-                  ) : (
-                    <>
-                      <Pencil aria-hidden="true" />
-                      点击开关即时保存生效
-                    </>
-                  )}
-                </span>
+                <InlineHelp label="开关操作说明" align="end" className="ml-0">
+                  {profile.is_system ? '内置配置只读，点击开关可复制为自定义规则。' : '点击开关即时保存生效。'}
+                </InlineHelp>
               </div>
 
               <h3 id="profile-rules-heading" className="sr-only">
@@ -360,9 +370,7 @@ export function ProfileDetail({
                               {typeof value === 'number' && field.unit && <small>{field.unit}</small>}
                             </span>
                           )}
-                          {state !== 'unset' && !ownRule ? (
-                            <small className={styles.ruleOrigin}>继承</small>
-                          ) : null}
+                          {state !== 'unset' && !ownRule ? <small className={styles.ruleOrigin}>继承</small> : null}
                         </div>
                       </div>
                     )

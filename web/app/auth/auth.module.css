@@ -233,8 +233,10 @@
   opacity: 1;
 }
 
-.input:hover {
-  border-color: hsl(var(--foreground) / 0.28);
+@media (hover: hover) {
+  .input:hover {
+    border-color: hsl(var(--foreground) / 0.28);
+  }
 }
 
 .input:focus-visible {
@@ -261,8 +263,10 @@
   line-height: 20px;
 }
 
-.recoveryButton:hover {
-  color: hsl(var(--primary));
+@media (hover: hover) {
+  .recoveryButton:hover {
+    color: hsl(var(--primary));
+  }
 }
 
 .recoveryHelp {
@@ -276,21 +280,20 @@
   width: 100%;
   height: 40px;
   margin-top: 4px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   font-size: 14px;
   font-weight: 600;
   line-height: 24px;
 }
 
 .submit:not(:disabled) {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.2),
-    0 1px 2px hsl(var(--primary) / 0.24),
-    0 2px 6px hsl(var(--primary) / 0.14);
+  box-shadow: 0 1px 1px rgb(24 20 16 / 0.12);
 }
 
-.submit:hover:not(:disabled) {
-  background: color-mix(in srgb, hsl(var(--primary)) 92%, hsl(var(--foreground)));
+@media (hover: hover) {
+  .submit:hover:not(:disabled) {
+    background: color-mix(in srgb, hsl(var(--primary)) 92%, hsl(var(--foreground)));
+  }
 }
 
 .submit:disabled {
@@ -329,8 +332,10 @@
   text-underline-offset: 4px;
 }
 
-.modeButton:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .modeButton:hover {
+    text-decoration: underline;
+  }
 }
 
 .revealButton {
@@ -341,7 +346,7 @@
   width: 40px;
   height: 40px;
   place-items: center;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: hsl(var(--muted-foreground));
 }
 
@@ -351,9 +356,11 @@
   stroke-width: 1.5;
 }
 
-.revealButton:hover {
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
+@media (hover: hover) {
+  .revealButton:hover {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
 }
 
 .help {
@@ -375,8 +382,10 @@
   text-underline-offset: 4px;
 }
 
-.helpLink:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .helpLink:hover {
+    text-decoration: underline;
+  }
 }
 
 .callbackContent {

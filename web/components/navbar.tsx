@@ -30,7 +30,6 @@ import {
   Reports,
   RuleSet,
   Usage,
-  ChevronDown,
   ChevronRight,
   LogOut,
   Loader2,
@@ -46,7 +45,7 @@ import {
 } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Link, usePathname, useRouter } from '@/i18n/navigation'
 import { readClientStorage, writeClientStorage } from '@/lib/client-storage'
 import { BrandLogo } from '@/components/brand-logo'
@@ -436,7 +435,7 @@ export function Navbar({
 
   if (variant === 'rail') {
     return (
-      <TooltipProvider delayDuration={250}>
+      <>
         <nav
           aria-label={t('toolbar.navLabel')}
           className="flex h-full w-16 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground"
@@ -511,7 +510,7 @@ export function Navbar({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-11 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="size-11 text-muted-foreground hover:bg-muted hover:text-foreground"
                   aria-label={t('toolbar.appearance')}
                   title={t('toolbar.appearance')}
                 >
@@ -521,7 +520,7 @@ export function Navbar({
             />
           </div>
         </nav>
-      </TooltipProvider>
+      </>
     )
   }
 
@@ -565,7 +564,7 @@ export function Navbar({
               ref={toggleButtonRef}
               variant="ghost"
               size="icon"
-              className="ml-auto size-11 md:size-9 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="ml-auto size-11 md:size-9 text-muted-foreground hover:bg-muted hover:text-foreground"
               onClick={handleSidebarToggle}
               aria-controls="mimirq-sidebar"
               aria-expanded={true}
@@ -583,7 +582,7 @@ export function Navbar({
             ref={firstActionRef}
             variant="ghost"
             className={cn(
-              'h-8.5 max-md:h-11 w-full justify-start gap-2.5 rounded-md border border-sidebar-border bg-card px-3 text-[13px] font-medium text-sidebar-foreground shadow-subtle transition-colors duration-150',
+              'h-8.5 max-md:h-11 w-full justify-start gap-2.5 border border-sidebar-border bg-card px-3 text-[13px] font-medium text-sidebar-foreground shadow-subtle transition-colors duration-150',
               'hover:border-accent/45 hover:bg-card',
               'active:scale-[0.98]',
             )}
@@ -637,7 +636,6 @@ export function Navbar({
               .map((section) => {
                 const isOpen = openSections[section.id] ?? false
                 const hasActiveItem = sectionHasActiveRoute(activeHref, section.items)
-                const ToggleIcon = isOpen ? ChevronDown : ChevronRight
 
                 return (
                   <section
@@ -648,7 +646,7 @@ export function Navbar({
                     <button
                       type="button"
                       className={cn(
-                        'flex max-md:min-h-11 w-full items-center justify-between gap-3 rounded-md px-3 py-1.5 text-left transition-colors duration-150 focus-ring',
+                        'flex max-md:min-h-11 w-full items-center justify-between gap-3 rounded-md px-3 py-1.5 text-left transition-[background-color,color,border-color,transform,scale] duration-150 ease-[var(--ease-snappy)] active:scale-[0.99] focus-ring motion-reduce:transition-none motion-reduce:active:scale-100',
                         hasActiveItem
                           ? 'text-foreground/80'
                           : 'text-muted-foreground/85 hover:bg-muted hover:text-foreground',
@@ -671,7 +669,12 @@ export function Navbar({
                             aria-hidden="true"
                           />
                         ) : null}
-                        <ToggleIcon className="size-3.5 shrink-0" />
+                        <ChevronRight
+                          className={cn(
+                            'size-3.5 shrink-0 transition-transform duration-180 ease-[var(--ease-snappy)] motion-reduce:transition-none',
+                            isOpen && 'rotate-90',
+                          )}
+                        />
                       </div>
                     </button>
 
@@ -680,7 +683,7 @@ export function Navbar({
                       inert={!isOpen}
                       aria-hidden={!isOpen}
                       className={cn(
-                        'grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-out',
+                        'grid overflow-hidden transition-[grid-template-rows,opacity] duration-200 ease-[var(--ease-snappy)] motion-reduce:transition-none',
                         isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
                       )}
                     >
@@ -698,9 +701,9 @@ export function Navbar({
                                   onClick={closeSidebarOnMobile}
                                   aria-current={isActive ? 'page' : undefined}
                                   className={cn(
-                                    'relative flex h-8.5 max-md:h-11 items-center gap-2.5 border-l-[2.5px] border-transparent px-2.5 py-1.5 rounded-md transition-colors duration-150 group focus-ring',
+                                    'relative flex h-8.5 max-md:h-11 items-center gap-2.5 border-l-[2.5px] border-transparent px-2.5 py-1.5 rounded-md transition-[background-color,color,border-color,transform,scale] duration-150 ease-[var(--ease-snappy)] active:scale-[0.99] group focus-ring motion-reduce:transition-none motion-reduce:active:scale-100',
                                     isActive
-                                      ? 'border-l-[hsl(var(--section-ink))] bg-card text-sidebar-foreground font-semibold shadow-subtle ring-1 ring-sidebar-border'
+                                      ? 'border-l-[hsl(var(--section-ink))] bg-card text-sidebar-foreground shadow-subtle ring-1 ring-sidebar-border'
                                       : 'font-normal text-sidebar-foreground/80 hover:bg-muted hover:text-sidebar-foreground',
                                   )}
                                 >
@@ -853,7 +856,7 @@ export function Navbar({
           aria-expanded={false}
           aria-label={t('toolbar.expand')}
           title={t('toolbar.expand')}
-          className="fixed left-2 top-1 md:left-4 md:top-4 z-50 size-11 md:size-9 rounded-md border border-border/80 bg-card text-muted-foreground shadow-subtle hover:bg-muted hover:text-foreground"
+          className="fixed left-2 top-1 md:left-4 md:top-4 z-50 size-11 md:size-9 border border-border/80 bg-card text-muted-foreground shadow-subtle hover:bg-muted hover:text-foreground"
           onClick={handleSidebarToggle}
         >
           <PanelLeftOpen className="size-4" />

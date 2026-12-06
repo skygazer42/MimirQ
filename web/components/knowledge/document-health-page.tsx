@@ -174,7 +174,7 @@ function DocumentHealthReport({ health }: Readonly<{ health: DocumentHealthCard 
         </div>
         <details className="text-[13px]">
           <summary className="cursor-pointer">文档信息</summary>
-          <dl className="mt-3 space-y-2 break-all text-muted-foreground">
+          <dl className="mt-3 space-y-2 [overflow-wrap:anywhere] text-muted-foreground">
             <div>
               <dt className="inline">文档：</dt>
               <dd className="inline">{health.document_id}</dd>

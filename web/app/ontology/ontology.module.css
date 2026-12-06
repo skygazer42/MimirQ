@@ -122,29 +122,29 @@
   font-weight: var(--workspace-title-weight);
   white-space: nowrap;
 }
-.workspace :is(input:not([type='checkbox']), select),
-.importDialog select {
+.workspace :is(input:not([type='checkbox']), button[role='combobox']),
+.importDialog button[role='combobox'] {
   min-width: 0;
   height: 32px;
   padding: 0 9px;
   border: 1px solid hsl(var(--input));
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: hsl(var(--foreground));
-  background: hsl(var(--background));
+  background: hsl(var(--card));
   font-size: 13px;
   box-shadow: none;
 }
-.workspace :is(button, summary),
+.workspace :is(button:not([role='checkbox']), summary),
 .importDialog button {
   min-height: 32px;
   font-size: 13px;
 }
-.workspace :is(select, button, summary):focus-visible,
-.importDialog select:focus-visible {
+.workspace :is(button, summary):focus-visible,
+.importDialog button[role='combobox']:focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
-.workspace select:disabled {
+.workspace button[role='combobox']:disabled {
   opacity: 0.5;
 }
 .workspace .draftSelect {
@@ -173,6 +173,7 @@
   padding: 3px 8px;
   border: 1px solid hsl(var(--icon-code) / 0.16);
   border-radius: 999px;
+  corner-shape: round;
   background: hsl(var(--icon-code) / 0.06);
   font-size: 11px;
   color: hsl(var(--icon-code));
@@ -185,6 +186,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
+  corner-shape: round;
   background: currentColor;
   flex: none;
 }
@@ -215,10 +217,13 @@
 .headerActions button {
   height: 32px;
   gap: 6px;
-  padding: 0 10px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--radius-control);
 }
 .headerActions button,
-.workspace .header select,
+.workspace .header button[role='combobox'],
 .actions button,
 .inlineCreate button,
 .startAction {
@@ -233,12 +238,12 @@
 .workspace .primary {
   background: hsl(var(--accent));
   color: hsl(var(--accent-foreground));
-  box-shadow:
-    0 1px 2px hsl(var(--accent) / 0.28),
-    inset 0 1px 0 hsl(0 0% 100% / 0.2);
+  box-shadow: 0 1px 1px rgb(24 20 16 / 0.12);
 }
-.primary:hover {
-  background: hsl(var(--accent) / 0.9);
+@media (hover: hover) {
+  .primary:hover {
+    background: color-mix(in srgb, hsl(var(--accent)) 92%, black);
+  }
 }
 .unsavedDot {
   display: inline-block;
@@ -246,6 +251,7 @@
   height: 5px;
   flex: none;
   border-radius: 50%;
+  corner-shape: round;
   background: hsl(var(--accent));
 }
 .phoneActions {
@@ -358,6 +364,19 @@
   padding: 4px 0;
   border-bottom: 1px solid hsl(var(--border) / 0.65);
 }
+.categoryHeader {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.categoryHeader .categoryButton {
+  flex: 1;
+}
+.categoryCreate {
+  flex: none;
+  color: hsl(var(--muted-foreground));
+}
 .categoryButton {
   display: flex;
   align-items: center;
@@ -366,11 +385,13 @@
   min-width: 0;
   padding: 7px 4px;
   text-align: left;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   transition: background-color 140ms ease;
 }
-.categoryButton:hover {
-  background: hsl(var(--muted));
+@media (hover: hover) {
+  .categoryButton:hover {
+    background: hsl(var(--muted));
+  }
 }
 .categoryButton > svg {
   flex: none;
@@ -448,11 +469,12 @@
 .assetList button[aria-current='true'] {
   border-left-color: hsl(var(--accent));
   background: hsl(var(--card));
-  font-weight: 500;
   box-shadow: var(--shadow-subtle);
 }
-.assetList button:hover:not([aria-current='true']) {
-  background: hsl(var(--muted));
+@media (hover: hover) {
+  .assetList button:hover:not([aria-current='true']) {
+    background: hsl(var(--muted));
+  }
 }
 .assetList button > span,
 .assetList button > small {
@@ -470,14 +492,28 @@
   color: hsl(var(--muted-foreground));
   font-size: 12px;
 }
-.newObject {
-  display: grid;
-  gap: 8px;
-  padding: 4px 4px 10px 28px;
+.objectDialog {
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(440px, calc(100vw - 32px));
+  overflow: hidden;
 }
-.newObject button {
-  justify-self: start;
-  height: 32px;
+.objectForm {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 20px;
+}
+.objectFields {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  overflow-y: auto;
+}
+.objectDialog .field {
+  font-size: 13px;
 }
 .field {
   display: grid;
@@ -486,7 +522,7 @@
   font-size: 12px;
   line-height: 20px;
 }
-.field :is(input, select, textarea) {
+.field :is(input, button[role='combobox'], textarea) {
   width: 100%;
 }
 .field textarea {
@@ -636,10 +672,12 @@
   padding: 0 5px;
   line-height: 14px;
 }
-.lineageNode:hover {
-  border-color: hsl(var(--asset-ink) / 0.65);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-soft);
+@media (hover: hover) {
+  .lineageNode:hover {
+    border-color: hsl(var(--asset-ink) / 0.65);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-soft);
+  }
 }
 .unconfigured {
   display: flex;
@@ -669,6 +707,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
+  corner-shape: round;
   background: hsl(var(--asset-ink) / 0.5);
   box-shadow: 0 0 0 3px hsl(var(--surface-2));
 }
@@ -716,7 +755,7 @@
   font-weight: 400;
   color: hsl(var(--muted-foreground));
 }
-.table select {
+.table button[role='combobox'] {
   min-width: 96px;
 }
 .propertyTable th:first-child {
@@ -727,25 +766,29 @@
   white-space: nowrap;
   overflow-wrap: normal;
 }
-.workspace .propertyTable :is(select, input:not([type='checkbox'])) {
+.workspace .propertyTable :is(button[role='combobox'], input:not([type='checkbox'])) {
   border-color: transparent;
-  background: transparent;
+  background: hsl(var(--card));
   font-family: var(--font-mono);
   font-size: 11px;
   padding-left: 6px;
 }
-.workspace .propertyTable :is(select, input:not([type='checkbox'])):hover {
-  border-color: hsl(var(--input));
-  border-radius: 6px;
-  background: hsl(var(--background));
+@media (hover: hover) {
+  .workspace .propertyTable :is(button[role='combobox'], input:not([type='checkbox'])):hover {
+    border-color: hsl(var(--input));
+    border-radius: var(--radius-control);
+    background: hsl(var(--card));
+  }
 }
-.workspace .propertyTable :is(select, input:not([type='checkbox'])):focus-visible {
+.workspace .propertyTable :is(button[role='combobox'], input:not([type='checkbox'])):focus-visible {
   border-color: hsl(var(--accent));
-  border-radius: 6px;
-  background: hsl(var(--background));
+  border-radius: var(--radius-control);
+  background: hsl(var(--card));
 }
-.propertyTable tbody tr:hover {
-  background: hsl(var(--surface-2) / 0.6);
+@media (hover: hover) {
+  .propertyTable tbody tr:hover {
+    background: hsl(var(--surface-2) / 0.6);
+  }
 }
 .table input:not([type='checkbox']) {
   min-width: 82px;
@@ -760,11 +803,6 @@
   gap: 5px;
   min-width: 32px;
   height: 32px;
-}
-.keyCheck input {
-  accent-color: hsl(var(--accent));
-  width: 14px;
-  height: 14px;
 }
 .keyBadge {
   --asset-ink: var(--ontology-object);
@@ -799,6 +837,7 @@
 .actions button,
 .startAction {
   height: 32px;
+  border-radius: var(--radius-control);
 }
 .help {
   margin: 0;
@@ -903,9 +942,11 @@
     border-color 140ms ease,
     background-color 140ms ease;
 }
-.inspectorLink:hover {
-  border-color: hsl(var(--asset-ink) / 0.45);
-  background: hsl(var(--asset-ink) / 0.025);
+@media (hover: hover) {
+  .inspectorLink:hover {
+    border-color: hsl(var(--asset-ink) / 0.45);
+    background: hsl(var(--asset-ink) / 0.025);
+  }
 }
 .inspectorLink > svg {
   width: 18px;
@@ -1095,6 +1136,7 @@
   padding: 3px 8px;
   border: 1px solid hsl(var(--icon-governance) / 0.18);
   border-radius: 999px;
+  corner-shape: round;
   background: hsl(var(--icon-governance) / 0.07);
   color: hsl(var(--icon-governance));
   font-size: 11px;
@@ -1150,7 +1192,17 @@
   font-size: 12px;
 }
 .runtime {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
   min-width: 0;
+  min-height: 0;
+}
+.runtimeVersionControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 .runtimeToolbar {
   display: flex;
@@ -1168,10 +1220,12 @@
   font-weight: 600;
 }
 .versionSelect {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
   font-size: 12px;
+  color: hsl(var(--muted-foreground));
+  white-space: nowrap;
 }
 .inlineEmpty {
   display: grid;
@@ -1251,6 +1305,13 @@
   min-width: 0;
   padding-top: 20px;
   border-top: 1px solid hsl(var(--border));
+}
+.suggestionHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
 }
 .code {
   font-family: var(--font-mono);
@@ -1393,12 +1454,12 @@
   .phoneActions button > svg {
     display: none;
   }
-  .workspace :is(button, select, input:not([type='checkbox']), summary),
-  .importDialog :is(button, select, input:not([type='checkbox']), summary) {
+  .workspace :is(button:not([role='checkbox']), input:not([type='checkbox']), summary),
+  .importDialog :is(button:not([role='checkbox']), input:not([type='checkbox']), summary) {
     min-height: 44px;
   }
-  .workspace :is(input:not([type='checkbox']), select),
-  .importDialog :is(input:not([type='checkbox']), select, textarea) {
+  .workspace :is(input:not([type='checkbox']), button[role='combobox']),
+  .importDialog :is(input:not([type='checkbox']), button[role='combobox'], textarea) {
     font-size: 16px;
   }
   .workspace .draftSelect {
@@ -1407,7 +1468,7 @@
   .workspace .phoneActions input {
     font-size: 13px;
   }
-  .workspace .header select {
+  .workspace .header button[role='combobox'] {
     height: 44px;
   }
   .feedback {
@@ -1443,12 +1504,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px 12px;
   }
-  .mobileDirectory > details {
+  .mobileCreate {
     grid-column: 1 / -1;
-  }
-  .mobileDirectory .newObject {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
+    justify-self: start;
   }
   .directoryHeading {
     margin-bottom: 8px;
@@ -1470,9 +1528,6 @@
   }
   .assetList {
     margin-left: 0;
-  }
-  .newObject {
-    padding: 4px 0 10px;
   }
   .modelCanvas {
     padding: 16px 12px 24px;
@@ -1530,7 +1585,7 @@
   .versionSelect {
     width: 100%;
   }
-  .versionSelect select {
+  .versionSelect button[role='combobox'] {
     flex: 1;
     max-width: calc(100% - 60px);
   }

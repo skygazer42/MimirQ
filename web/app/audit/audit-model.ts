@@ -137,7 +137,7 @@ export function parseAuditLocalDateTime(local: string) {
 export function formatAuditTimestamp(value: string) {
   const date = new Date(value)
   return {
-    date: date.toLocaleDateString('zh-CN'),
+    date: date.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }),
     time: date.toLocaleTimeString('zh-CN', { hour12: false }),
   }
 }
@@ -300,6 +300,45 @@ const RESOURCE_NAMES: Readonly<Record<string, string>> = {
   document_member_permission: '文档成员权限',
   document_group_permission: '文档组权限',
 }
+const SETTING_NAMES: Readonly<Record<string, string>> = {
+  CHUNK_SIZE: '分块大小',
+  CHUNK_OVERLAP: '分块重叠',
+  CHUNK_MIN_CHARS: '最小分块长度',
+  RETRIEVAL_TOP_K: '召回 Top K',
+  SIMILARITY_THRESHOLD: '相似度阈值',
+  DEFAULT_PARSER_BACKEND: '默认解析器',
+  DEFAULT_CHUNK_STRATEGY: '默认切分策略',
+  BM25_INDEX_ENABLED: 'BM25 检索',
+  ENABLE_RERANKER: '重排开关',
+  RERANKER_PROVIDER: '重排服务',
+  RERANKER_TOP_N: '重排数量',
+  SHOW_IMAGE_IN_ANSWER: '回答附图',
+  IMAGE_APPEND_MAX: '最多附图',
+  KG_ENABLED: '知识图谱',
+  DEEPDOC_ENABLED: 'DeepDoc',
+  DOCLING_ENABLED: 'Docling',
+  ETL4LLM_ENABLED: 'ETL4LLM',
+  MARKER_ENABLED: 'Marker',
+  PADDLE_VL_ENABLED: 'PaddleOCR-VL',
+  TEXTIN_ENABLED: 'TextIn',
+  MARKITDOWN_ENABLED: 'MarkItDown',
+  LLAMA_INDEX_ENABLED: 'LlamaIndex',
+  MINERU_ENABLED: 'MinerU',
+  MAGIC_PDF_ENABLED: 'MagicPDF',
+  NAVIGATION_USER_VISIBLE_MODULES: '导航可见模块',
+  DIFY_EXTERNAL_KNOWLEDGE_ENABLED: 'Dify 外部知识库开关',
+  DIFY_EXTERNAL_KNOWLEDGE_API_KEYS: 'Dify API 密钥',
+  DIFY_EXTERNAL_KNOWLEDGE_TENANT_ID: 'Dify 租户',
+  DIFY_EXTERNAL_KNOWLEDGE_ACCOUNT_ID: 'Dify 账号',
+  DIFY_EXTERNAL_KNOWLEDGE_MAP_JSON: 'Dify 知识库映射',
+  DIFY_EXTERNAL_KNOWLEDGE_TOP_K_MAX: 'Dify 最大召回数量',
+}
+const PERMISSION_NAMES: Readonly<Record<string, string>> = {
+  only_me: '仅自己',
+  all_team_members: '全员可见',
+  partial_members: '指定成员',
+  private: '私有',
+}
 
 export function getAuditActionLabel(action: string) {
   if (action.length === 0) return '""'
@@ -315,12 +354,77 @@ export function getAuditResourceTypeLabel(type: string | null) {
 export function getAuditResourceLabel(row: Pick<AuditLogItem, 'resource_type' | 'resource_id' | 'details'>) {
   const type = getAuditResourceTypeLabel(row.resource_type)
   const name = typeof row.details.name === 'string' ? row.details.name : type
-  const detail = row.resource_id === null ? [] : [row.resource_id]
-  if (name !== type) detail.unshift(type)
+  const detail =
+    row.resource_id === null || row.resource_id === '00000000-0000-0000-0000-000000000000'
+      ? ''
+      : abbreviateAuditIdentifier(row.resource_id)
   return {
     name: name.length === 0 ? '""' : name,
-    detail: detail.map((value) => (value.length === 0 ? '""' : value)).join(' · '),
+    detail,
   }
+}
+
+export function getAuditDetailsSummary(row: AuditLogItem): string | null {
+  const { action, details } = row
+  if (action === 'settings.update' && Array.isArray(details.updated_keys)) {
+    const keys = details.updated_keys.filter((key): key is string => typeof key === 'string' && key.length > 0)
+    if (keys.length === 0) return null
+    if (keys.length > 1 && keys.every((key) => key.startsWith('DIFY_EXTERNAL_KNOWLEDGE_'))) {
+      return `更新 ${keys.length} 项：Dify 外部知识库集成配置`
+    }
+    const labels = [
+      ...new Set(
+        keys.map((key) =>
+          Object.hasOwn(SETTING_NAMES, key)
+            ? SETTING_NAMES[key]
+            : key.startsWith('DIFY_EXTERNAL_KNOWLEDGE_')
+              ? 'Dify 外部知识库集成配置'
+              : key,
+        ),
+      ),
+    ]
+    if (keys.length === 1) return `更新：${labels[0]}`
+    return `更新 ${keys.length} 项：${labels.slice(0, 3).join('、')}${keys.length > 3 ? ' 等' : ''}`
+  }
+  if (action === 'dataset.access.groups.update') {
+    if (details.cleared === true && (details.group_count === 0 || details.group_count === undefined)) {
+      return '已清空授权分组'
+    }
+    return typeof details.group_count === 'number' ? `授权分组调整为 ${details.group_count} 个` : null
+  }
+  if (action === 'preview.samples.import') {
+    const metrics = (
+      [
+        ['datasets', '个数据集'],
+        ['documents', '份文档'],
+        ['chunks', '个分块'],
+      ] as const
+    ).flatMap(([key, unit]) => (typeof details[key] === 'number' ? [`${details[key]} ${unit}`] : []))
+    if (metrics.length > 0) return `导入 ${metrics.join(' · ')}`
+    return typeof details.source === 'string' && details.source.trim().length > 0 ? details.source.trim() : null
+  }
+  const permission =
+    (action === 'dataset.create' || action === 'dataset.update') &&
+    typeof details.permission === 'string' &&
+    Object.hasOwn(PERMISSION_NAMES, details.permission)
+      ? PERMISSION_NAMES[details.permission]
+      : null
+  const summary = permission === null ? [] : [`权限：${permission}`]
+  for (const [key, value] of Object.entries(details)) {
+    if (
+      key === 'name' ||
+      key === 'changed' ||
+      /secret|token|password|key/i.test(key) ||
+      (key === 'permission' && permission !== null)
+    )
+      continue
+    if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') continue
+    const text = String(value).trim()
+    if (text.length === 0 || text.length > 40) continue
+    summary.push(`${key}: ${text}`)
+    if (summary.length === 2) break
+  }
+  return summary.length > 0 ? summary.join(' · ') : null
 }
 
 export function getAuditActionTone(action: string) {

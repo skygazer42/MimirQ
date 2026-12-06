@@ -74,6 +74,53 @@ test('create and edit preserve failed drafts and explicitly clear the external I
   expect(state.blocked).toEqual([])
 })
 
+test('field messages and loading actions preserve their measured geometry', async ({ page }, testInfo) => {
+  const state = await groupFixture(page)
+  await openGroups(page)
+  await page.getByRole('button', { name: '编辑组信息', exact: true }).click()
+  const editor = page.getByRole('dialog', { name: '编辑组信息', exact: true })
+  await editor.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)))
+  const nameInput = editor.getByRole('textbox', { name: '组名称', exact: true })
+  const externalInput = editor.getByRole('textbox', { name: /外部组 ID/ })
+  const nameMessage = editor.locator('#group-name-error')
+  const externalMessage = editor.locator('#group-external-hint')
+  await externalMessage.evaluate((node) => node.setAttribute('data-layout-probe', 'stable'))
+  const initialNameMessage = (await nameMessage.boundingBox())!
+  const initialExternalInput = (await externalInput.boundingBox())!
+
+  await nameInput.fill('')
+  await externalInput.fill('x'.repeat(256))
+  await editor.getByRole('button', { name: '保存修改', exact: true }).click()
+  await expect(nameMessage).toHaveAttribute('role', 'alert')
+  await expect(externalMessage).toHaveAttribute('role', 'alert')
+  await expect(externalMessage).toHaveAttribute('data-layout-probe', 'stable')
+  expect((await nameMessage.boundingBox())!.y).toBeCloseTo(initialNameMessage.y, 1)
+  expect((await externalInput.boundingBox())!.y).toBeCloseTo(initialExternalInput.y, 1)
+  await editor.screenshot({ path: testInfo.outputPath('field-message-error.png'), animations: 'disabled' })
+
+  await nameInput.fill('检索研发')
+  await externalInput.fill('')
+  const saveButton = editor.getByRole('button', { name: '保存修改', exact: true })
+  const restingButton = (await saveButton.boundingBox())!
+  let release = () => {}
+  state.saveGate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  try {
+    await saveButton.click()
+    await expect(saveButton).toHaveAttribute('aria-busy', 'true')
+    await expect(saveButton).toBeDisabled()
+    await expect(saveButton.locator('svg')).toBeVisible()
+    expect((await saveButton.boundingBox())!.width).toBeCloseTo(restingButton.width, 1)
+    await editor.screenshot({ path: testInfo.outputPath('loading-button.png'), animations: 'disabled' })
+  } finally {
+    release()
+    state.saveGate = null
+  }
+  await expect(editor).toHaveCount(0)
+  expect(state.errors).toEqual([])
+})
+
 test('adding members preserves failure choices, locks pending inputs and supports remove with undo', async ({
   page,
 }) => {
@@ -94,7 +141,8 @@ test('adding members preserves failure choices, locks pending inputs and support
   })
   try {
     await dialog.getByRole('button', { name: '添加成员', exact: true }).click()
-    await expect(dialog.getByRole('button', { name: '添加中', exact: true })).toBeDisabled()
+    await expect(dialog.getByRole('button', { name: '添加成员', exact: true })).toBeDisabled()
+    await expect(dialog.getByRole('button', { name: '添加成员', exact: true })).toHaveAttribute('aria-busy', 'true')
     await expect(dialog.getByRole('searchbox', { name: '搜索可添加成员', exact: true })).toBeDisabled()
     expect(state.writes.filter((item) => item.path.endsWith('/members'))).toHaveLength(2)
   } finally {

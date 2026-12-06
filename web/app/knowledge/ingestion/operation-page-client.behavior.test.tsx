@@ -793,6 +793,12 @@ describe('knowledge ingestion operation page behavior', () => {
   })
 
   it('submits parse-only local ingestion through uploadBatch and opens the execution monitor', async () => {
+    clientStorageState.raw = JSON.stringify({
+      executionMode: 'upload_only',
+      chunkStrategy: 'semantic',
+      chunkSize: 600,
+      chunkOverlap: 100,
+    })
     const { container, root } = renderPage()
 
     await waitForDatasetBootstrap(container)
@@ -825,6 +831,11 @@ describe('knowledge ingestion operation page behavior', () => {
       }),
     )
     expect(routerMock.push).toHaveBeenCalledWith('/knowledge/ingestion?mode=execution-monitor&datasetId=ds-1')
+
+    const uploadOptions = documentApiMock.uploadBatch.mock.lastCall?.[1]
+    expect(uploadOptions).not.toHaveProperty('chunk_strategy')
+    expect(uploadOptions.pipeline).not.toHaveProperty('chunk_size')
+    expect(uploadOptions.pipeline).not.toHaveProperty('chunk_overlap')
 
     act(() => root.unmount())
   })
@@ -888,6 +899,10 @@ describe('knowledge ingestion operation page behavior', () => {
         }),
       }),
     )
+    const connectorConfig = connectorApiMock.createRun.mock.lastCall?.[0].config
+    expect(connectorConfig).not.toHaveProperty('chunk_strategy')
+    expect(connectorConfig.pipeline).not.toHaveProperty('chunk_size')
+    expect(connectorConfig.pipeline).not.toHaveProperty('chunk_overlap')
     expect(routerMock.push).toHaveBeenCalledWith('/knowledge/ingestion?mode=execution-monitor&datasetId=ds-1')
 
     act(() => root.unmount())

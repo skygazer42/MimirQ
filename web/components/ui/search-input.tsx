@@ -5,12 +5,12 @@ import { Search, X } from '@/components/icons'
 import { useTranslations } from 'next-intl'
 
 import { IconButton } from '@/components/ui/icon-button'
-import { Input } from '@/components/ui/input'
+import { Input, type InputProps } from '@/components/ui/input'
 import { assignRef } from '@/lib/radix-utils'
 import { cn } from '@/lib/utils'
 
 type SearchInputProps = Readonly<
-  Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'defaultValue' | 'onChange'> & {
+  Omit<InputProps, 'type' | 'value' | 'defaultValue' | 'onChange'> & {
     value: string
     onValueChange: (next: string) => void
     containerClassName?: string
@@ -52,7 +52,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
   )
 
   return (
-    <div className={cn('relative [&:has(input:focus)_svg]:text-primary', containerClassName)}>
+    <div className={cn('relative [&:has(input:focus-visible)_svg]:text-accent', containerClassName)}>
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/70" />
       <Input
         ref={setRefs}
@@ -63,7 +63,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
         onChange={(e) => onValueChange(e.target.value)}
         placeholder={resolvedPlaceholder}
         className={cn(
-          'pl-9 pr-10 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none',
+          'pl-9 pr-9 max-sm:pr-12 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none',
           className,
           inputClassName,
         )}
@@ -75,7 +75,8 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
           type="button"
           disabled={disabled || readOnly}
           variant="ghost"
-          className="absolute right-1.5 top-1/2 size-7 -translate-y-1/2 text-muted-foreground hover:text-foreground hover:bg-muted/60"
+          size="iconSm"
+          className="absolute inset-y-0 right-0 my-auto text-muted-foreground sm:right-1 sm:size-7 hover:text-foreground hover:bg-muted/60"
           onClick={() => {
             onValueChange('')
             onClear?.()

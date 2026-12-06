@@ -1,7 +1,9 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { ChevronRight, LayoutGrid, ScanLine, Wand2 } from '@/components/icons'
+import { ChevronRight } from '@/components/icons'
+import { ParserIcon } from '@/components/parser-icon'
+import type { ParserBackendIconKey } from '@/lib/parser-options'
 import { cn } from '@/lib/utils'
 import type {
   DoclingConfig,
@@ -36,61 +38,67 @@ export function ParserServicesSection(props: Readonly<ParserServicesSectionProps
   const [selected, setSelected] = useState<ParserId | null>(null)
   const opener = useRef<HTMLButtonElement | null>(null)
   const { mineru, etl4llm, docling, marker, paddleVl, textIn, magicPdf } = props
-  const services = [
+  const services: ReadonlyArray<{
+    id: ParserId
+    name: string
+    parserIcon: ParserBackendIconKey
+    configured: boolean
+    endpoint: string
+  }> = [
     {
       id: 'mineru',
       name: 'MinerU',
-      icon: ScanLine,
+      parserIcon: 'mineru',
       configured: Boolean(mineru.local_server_url.trim() || (mineru.api_base.trim() && mineru.api_token.trim())),
       endpoint: mineru.local_server_url.trim() || mineru.api_base.trim(),
     },
     {
       id: 'etl4llm',
       name: 'ETL4LLM',
-      icon: LayoutGrid,
+      parserIcon: 'etl4llm',
       configured: Boolean(etl4llm.api_url.trim()),
       endpoint: etl4llm.api_url.trim(),
     },
     {
       id: 'docling',
       name: 'Docling Serve',
-      icon: LayoutGrid,
+      parserIcon: 'docling',
       configured: Boolean(docling.api_url.trim()),
       endpoint: docling.api_url.trim(),
     },
     {
       id: 'marker',
       name: 'Marker',
-      icon: LayoutGrid,
+      parserIcon: 'marker',
       configured: Boolean(marker.api_url.trim()),
       endpoint: marker.api_url.trim(),
     },
     {
       id: 'paddleVl',
       name: 'PaddleOCR-VL',
-      icon: ScanLine,
+      parserIcon: 'paddle_vl',
       configured: Boolean(paddleVl.api_url.trim()),
       endpoint: paddleVl.api_url.trim(),
     },
     {
       id: 'textIn',
       name: 'TextIn xParse',
-      icon: LayoutGrid,
+      parserIcon: 'textin',
       configured: Boolean(textIn.api_url.trim() && textIn.app_id.trim() && textIn.secret_code.trim()),
       endpoint: textIn.api_url.trim(),
     },
     {
       id: 'magicPdf',
       name: 'MagicPDF',
-      icon: Wand2,
+      parserIcon: 'magicpdf',
       configured: Boolean(magicPdf.models_dir.trim() || magicPdf.api_url.trim()),
       endpoint: magicPdf.api_url.trim() || magicPdf.models_dir.trim(),
     },
-  ] as const
+  ]
 
   return (
     <div className={styles.parserServices}>
-      {services.map(({ id, name, icon: Icon, configured, endpoint }) => (
+      {services.map(({ id, name, parserIcon, configured, endpoint }) => (
         <button
           key={id}
           type="button"
@@ -105,7 +113,7 @@ export function ParserServicesSection(props: Readonly<ParserServicesSectionProps
           }}
         >
           <span className={styles.parserServiceIcon}>
-            <Icon aria-hidden="true" className="size-4" />
+            <ParserIcon parser={parserIcon} className="size-[18px]" />
           </span>
           <span className={styles.parserServiceIdentity}>
             <span className={styles.parserServiceTitle}>

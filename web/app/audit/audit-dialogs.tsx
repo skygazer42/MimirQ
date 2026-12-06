@@ -5,6 +5,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { LoadingButton } from '@/components/ui/loading-button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -39,17 +40,21 @@ export function AuditDialogs({ audit }: Readonly<{ audit: AuditState }>) {
         ]
   return (
     <>
-      <Dialog
+      <Sheet
         open={record !== null}
         onOpenChange={(open) => {
           if (!open) audit.setRecord(null)
         }}
       >
-        <DialogContent className={styles.recordDialog} onCloseAutoFocus={audit.restoreRecordOpener}>
-          <div className={styles.dialogHeader}>
-            <DialogTitle>{record === null ? '审计记录' : getAuditActionLabel(record.action)}</DialogTitle>
-            <DialogDescription>{record === null ? '审计记录明细' : record.action}</DialogDescription>
-          </div>
+        <SheetContent
+          side="right"
+          className={`${styles.recordSheet} w-full sm:max-w-[540px]`}
+          onCloseAutoFocus={audit.restoreRecordOpener}
+        >
+          <SheetHeader className={styles.dialogHeader}>
+            <SheetTitle>{record === null ? '审计记录' : getAuditActionLabel(record.action)}</SheetTitle>
+            <SheetDescription>{record === null ? '审计记录明细' : record.action}</SheetDescription>
+          </SheetHeader>
           {record !== null && (
             <>
               <div className={styles.dialogBody}>
@@ -61,8 +66,14 @@ export function AuditDialogs({ audit }: Readonly<{ audit: AuditState }>) {
                         {value === null ? (
                           '未记录'
                         ) : (
-                          <button type="button" title={`复制${label}`} onClick={() => void audit.copy(value)}>
-                            {value.length === 0 ? '""' : value}
+                          <button
+                            type="button"
+                            title={`复制${label}`}
+                            aria-label={`复制${label}：${value.length === 0 ? '空字符串' : value}`}
+                            onClick={() => void audit.copy(value)}
+                          >
+                            <span>{value.length === 0 ? '""' : value}</span>
+                            <Copy aria-hidden="true" />
                           </button>
                         )}
                       </dd>
@@ -114,8 +125,8 @@ export function AuditDialogs({ audit }: Readonly<{ audit: AuditState }>) {
               </div>
             </>
           )}
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
       <Dialog
         open={raw !== null}
         onOpenChange={(open) => {

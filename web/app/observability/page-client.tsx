@@ -235,7 +235,7 @@ export default function ObservabilityPage() {
             setTab(value)
           }}
         >
-          <TabsList className={ws.tabList}>
+          <TabsList variant="underline" className={ws.tabList}>
             <TabsTrigger value="summary">指标总览</TabsTrigger>
             <TabsTrigger value="query_analytics">查询分析</TabsTrigger>
           </TabsList>
@@ -577,7 +577,7 @@ export default function ObservabilityPage() {
                 <dl className="space-y-5 text-sm leading-6">
                   <div>
                     <dt className="text-muted-foreground">查询标识</dt>
-                    <dd className="mt-1 break-all font-mono text-xs">{selectedQuery.queryHash}</dd>
+                    <dd className="mt-1 [overflow-wrap:anywhere] font-mono text-xs">{selectedQuery.queryHash}</dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">记录类型</dt>

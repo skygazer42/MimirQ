@@ -19,9 +19,11 @@ import { Label } from '@/components/ui/label'
 import { documentApi } from '@/lib/api'
 import { formatApiError } from '@/lib/api-errors'
 import { useChunkPreview } from '@/components/chunk-preview/context'
+import { usePipelineCapabilities } from '@/contexts/pipeline-capabilities-context'
 import { downloadTextFile, sanitizeFilename } from '@/components/chunk-preview/utils/export'
 import { detachPromise } from '@/lib/utils'
 import { getAuthCacheScope, getAuthSessionRevision } from '@/lib/auth-storage'
+import { resolveChunkStrategyContract } from '@/lib/chunk-strategies'
 import type { ChunkPreviewStats } from '@/types/processing'
 
 type TuneCandidate = {
@@ -65,6 +67,8 @@ export function ChunkAutoTuneDialog() {
     updateSettings,
     runPreview,
   } = useChunkPreview()
+  const { capabilities } = usePipelineCapabilities()
+  const contract = resolveChunkStrategyContract(chunkStrategy, capabilities?.chunk_strategies)
 
   const [open, setOpen] = useState(false)
   const [running, setRunning] = useState(false)
@@ -87,32 +91,40 @@ export function ChunkAutoTuneDialog() {
       abortRef.current?.abort()
       abortRef.current = null
     }
-  }, [currentFile, preview, buildChunkPreviewRequestParams])
+  }, [currentFile, preview, buildChunkPreviewRequestParams, contract.supports_auto_tune, contract.supports_by_sha])
 
-  const isTokenStrategy = chunkStrategy === 'langchain_token'
-  const isSeparatorStrategy = chunkStrategy === 'separator'
-  const isAutoTuneAvailable = typeof sha === 'string' && sha.length > 0 && currentFile !== null && !isSeparatorStrategy
+  const isTokenStrategy = contract.unit === 'tokens'
+  const isAutoTuneAvailable =
+    typeof sha === 'string' &&
+    sha.length > 0 &&
+    currentFile !== null &&
+    contract.supports_auto_tune &&
+    contract.supports_by_sha
+  const unavailableReason = !contract.supports_auto_tune
+    ? t('autoTune.unavailable.strategyUnsupported')
+    : !contract.supports_by_sha
+      ? t('autoTune.unavailable.byShaUnsupported')
+      : t('autoTune.unavailable.previewRequired')
 
   const effectiveStep = isTokenStrategy ? 50 : 100
-  const sizeMin = isTokenStrategy ? 50 : 100
-  const sizeMax = isTokenStrategy ? 2000 : 4000
+  const { size_min: sizeMin, size_max: sizeMax, overlap_max: overlapMax, overlap_role: overlapRole } = contract
 
   const candidates = useMemo(() => {
     const base = clampInt(chunkSize, sizeMin, sizeMax)
     const multipliers = [0.6, 0.8, 1, 1.2, 1.5, 1.8]
     const sizes = uniqSorted(multipliers.map((m) => clampInt(roundToStep(base * m, effectiveStep), sizeMin, sizeMax)))
 
-    const ratios = [0.1, 0.15, 0.2, 0.25]
+    const ratios = overlapRole === 'ignored' ? [0] : [0.1, 0.15, 0.2, 0.25]
     const out: Array<{ chunkSize: number; chunkOverlap: number }> = []
     for (const s of sizes) {
       for (const r of ratios) {
-        const overlap = clampInt(Math.round(s * r), 0, Math.min(1000, s - 1))
+        const overlap = clampInt(Math.round(s * r), 0, Math.min(overlapMax, s - 1))
         out.push({ chunkSize: s, chunkOverlap: overlap })
       }
     }
 
     // Always include current params as a candidate.
-    const currentOverlap = clampInt(chunkOverlap || 0, 0, Math.min(1000, base - 1))
+    const currentOverlap = overlapRole === 'ignored' ? 0 : clampInt(chunkOverlap, 0, Math.min(overlapMax, base - 1))
     out.push({ chunkSize: base, chunkOverlap: currentOverlap })
 
     // Dedup.
@@ -123,7 +135,7 @@ export function ChunkAutoTuneDialog() {
       seen.add(key)
       return true
     })
-  }, [chunkOverlap, chunkSize, effectiveStep, sizeMax, sizeMin])
+  }, [chunkOverlap, chunkSize, effectiveStep, sizeMax, sizeMin, overlapMax, overlapRole])
 
   const scoredTop = useMemo(() => {
     const minCoverage = minCoveragePct / 100
@@ -157,9 +169,7 @@ export function ChunkAutoTuneDialog() {
 
   const runTune = async () => {
     if (!isAutoTuneAvailable) {
-      toast.error(
-        isSeparatorStrategy ? t('autoTune.unavailable.separatorStrategy') : t('autoTune.unavailable.previewRequired'),
-      )
+      toast.error(unavailableReason)
       return
     }
 
@@ -294,10 +304,10 @@ export function ChunkAutoTuneDialog() {
         type="button"
         size="sm"
         variant="outline"
-        className="h-6 rounded-md border-border/50 bg-background/75 px-2 text-[11px] font-medium text-muted-foreground shadow-none hover:bg-muted/45 hover:text-muted-foreground"
+        className="h-6 border-border/50 bg-background/75 px-2 text-[11px] font-medium text-muted-foreground shadow-none hover:bg-muted/45 hover:text-muted-foreground"
         onClick={() => setOpen(true)}
-        disabled={!previewData || isLoading}
-        title={isAutoTuneAvailable ? t('autoTune.trigger.readyTitle') : t('autoTune.trigger.disabledTitle')}
+        disabled={!isAutoTuneAvailable || isLoading}
+        title={isAutoTuneAvailable ? t('autoTune.trigger.readyTitle') : unavailableReason}
       >
         <Wand2 className="mr-1 h-3 w-3 text-info" />
         {t('autoTune.trigger.label')}
@@ -327,7 +337,7 @@ export function ChunkAutoTuneDialog() {
                   </Button>
                 ) : null}
               </div>
-              <div className="mt-1 text-xs text-muted-foreground font-mono break-all">
+              <div className="mt-1 text-xs text-muted-foreground font-mono [overflow-wrap:anywhere]">
                 {t('autoTune.currentFile.summary', {
                   filename: currentFile?.name ?? previewData?.filename ?? '-',
                   sha: sha?.slice(0, 10) ?? '-',
@@ -335,13 +345,7 @@ export function ChunkAutoTuneDialog() {
                   unit: isTokenStrategy ? 'tokens' : 'chars',
                 })}
               </div>
-              {isAutoTuneAvailable ? null : (
-                <div className="mt-2 text-xs text-warning">
-                  {isSeparatorStrategy
-                    ? t('autoTune.unavailable.separatorStrategyDetail')
-                    : t('autoTune.unavailable.previewRequiredDetail')}
-                </div>
-              )}
+              {isAutoTuneAvailable ? null : <div className="mt-2 text-xs text-warning">{unavailableReason}</div>}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3">

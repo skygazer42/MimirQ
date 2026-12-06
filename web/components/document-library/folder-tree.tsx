@@ -953,7 +953,7 @@ export function DocumentFolderTree({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-5 w-5 rounded-md text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-muted/60 hover:text-foreground"
+                  className="h-5 w-5 text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-muted/60 hover:text-foreground"
                   aria-label="Add content"
                   onClick={(e) => e.stopPropagation()}
                 >
@@ -1000,7 +1000,7 @@ export function DocumentFolderTree({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-5 w-5 rounded-md text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 hover:bg-muted/40 hover:text-foreground"
+                className="h-5 w-5 text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 hover:bg-muted/40 hover:text-foreground"
                 aria-label="Folder actions"
               >
                 <MoreHorizontal className="h-3.5 w-3.5" />
@@ -1274,7 +1274,7 @@ export function DocumentFolderTree({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-5 w-5 rounded-md text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 hover:bg-muted/60 hover:text-foreground"
+                    className="h-5 w-5 text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 hover:bg-muted/60 hover:text-foreground"
                     aria-label="上传或新建文件夹"
                     onClick={(e) => e.stopPropagation()}
                   >

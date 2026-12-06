@@ -5,6 +5,28 @@ test('A renders the resource overview and dataset table with independent quotas'
   const { state } = await usageFixture(page)
   await openUsage(page)
   await waitUsage(page)
+  const tabs = page.getByRole('tablist', { name: '用量视图', exact: true })
+  const indicator = tabs.locator('[data-tabs-indicator]')
+  await expect(tabs).toHaveAttribute('data-variant', 'underline')
+  await expect(indicator).toBeVisible()
+  const expectIndicatorAt = async (name: string) => {
+    const tab = page.getByRole('tab', { name, exact: true })
+    await expect(tab).toHaveAttribute('data-state', 'active')
+    await expect(tab).toHaveCSS('border-bottom-width', '0px')
+    await expect
+      .poll(async () => {
+        const tabBox = await tab.boundingBox()
+        const indicatorBox = await indicator.boundingBox()
+        return Boolean(
+          tabBox &&
+          indicatorBox &&
+          Math.abs(tabBox.x - indicatorBox.x) < 1 &&
+          Math.abs(tabBox.width - indicatorBox.width) < 1,
+        )
+      })
+      .toBe(true)
+  }
+  await expectIndicatorAt('用量归因')
   const table = page.getByRole('region', { name: '数据集用量归因', exact: true })
   await expect(table.locator('tbody tr')).toHaveCount(8)
   await expect(page.locator('dl[aria-label="累计用量"] dd').nth(1)).toHaveText('1,752,300')
@@ -49,12 +71,18 @@ test('A renders the resource overview and dataset table with independent quotas'
     )
   expect(overflowingHeaders).toEqual([])
   await expect(page.getByRole('tabpanel', { name: '链路资源', exact: true })).toHaveCSS('opacity', '1')
+  await expectIndicatorAt('链路资源')
   await page.screenshot({ path: `${usageEvidence}/resources.png` })
   await page.getByRole('tab', { name: '配额状态', exact: true }).click()
   await expect(page.getByRole('region', { name: '完整配额状态' })).toContainText('所有数据集共享')
   await expect(page.getByRole('region', { name: '聊天 token明细', exact: true })).toContainText('7,440')
   await expect(page.getByRole('tabpanel', { name: '配额状态', exact: true })).toHaveCSS('opacity', '1')
+  await expectIndicatorAt('配额状态')
   await page.screenshot({ path: `${usageEvidence}/quotas.png` })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('tab', { name: '链路资源', exact: true }).click()
+  await expectIndicatorAt('链路资源')
+  await page.screenshot({ path: `${usageEvidence}/phone-tabs.png` })
   expect(state.requests.every((r) => r.method === 'GET')).toBe(true)
   expect(state.errors).toEqual([])
 })
@@ -231,6 +259,7 @@ test('phone and laptop keep the table inside its scroll region and follow dark a
     })
     const after = await first.boundingBox()
     expect(Math.abs((initial?.x ?? 0) - (after?.x ?? 0))).toBeLessThan(2)
+    await scroll.locator('tbody tr').first().getByRole('link').focus()
     await page.screenshot({ path: `${usageEvidence}/${width === 390 ? 'phone-dark' : 'laptop-dark'}.png` })
   }
   await page.getByRole('tab', { name: '配额状态', exact: true }).click()

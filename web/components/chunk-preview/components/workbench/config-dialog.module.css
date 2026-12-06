@@ -7,7 +7,7 @@
   max-width: 1080px;
   height: min(840px, calc(100dvh - 40px));
   max-height: calc(100dvh - 40px);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: hsl(var(--popover));
   color: hsl(var(--popover-foreground));
   font-family: var(--font-sans);
@@ -152,8 +152,10 @@
   color: hsl(var(--accent-foreground));
   box-shadow: none;
 }
-.footer .primary:hover {
-  background: hsl(var(--accent) / 0.9);
+@media (hover: hover) {
+  .footer .primary:hover {
+    background: hsl(var(--accent) / 0.9);
+  }
 }
 .resultHeading {
   display: flex;

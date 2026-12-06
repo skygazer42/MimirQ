@@ -204,6 +204,10 @@ test('preserves the existing citation action while retrying a nested image and o
   await expect(dialog).toBeVisible()
   const image = dialog.getByRole('img', { name: 'evidence image', exact: true })
   await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBe(64)
+  await expect(image).toHaveCSS('opacity', '1')
+  await expect(dialog.getByRole('status', { name: '正在显示证据图片', exact: true })).toHaveCount(0)
+  const imageFrame = (await image.locator('..').boundingBox())!
+  expect(imageFrame.width / imageFrame.height).toBeCloseTo(16 / 9, 1)
   const link = dialog.getByRole('link', { name: '新窗口打开', exact: true })
   const target = await link.getAttribute('href')
   const popupOpened = page.waitForEvent('popup')

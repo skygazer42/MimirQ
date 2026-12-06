@@ -198,19 +198,19 @@ export function GraphLinkDetailPanel({
             {docId ? (
               <div className={styles.propertyCard}>
                 <span className="block text-[11px] font-medium text-muted-foreground mb-1">Document</span>
-                <span className="block text-xs font-mono text-foreground break-all">{docId}</span>
+                <span className="block text-xs font-mono text-foreground [overflow-wrap:anywhere]">{docId}</span>
               </div>
             ) : null}
             {eventId ? (
               <div className={styles.propertyCard}>
                 <span className="block text-[11px] font-medium text-muted-foreground mb-1">Event</span>
-                <span className="block text-xs font-mono text-foreground break-all">{eventId}</span>
+                <span className="block text-xs font-mono text-foreground [overflow-wrap:anywhere]">{eventId}</span>
               </div>
             ) : null}
             {chunkId ? (
               <div className={styles.propertyCard}>
                 <span className="block text-[11px] font-medium text-muted-foreground mb-1">Chunk</span>
-                <span className="block text-xs font-mono text-foreground break-all">{chunkId}</span>
+                <span className="block text-xs font-mono text-foreground [overflow-wrap:anywhere]">{chunkId}</span>
               </div>
             ) : null}
             {page ? (

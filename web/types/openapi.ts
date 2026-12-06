@@ -3331,6 +3331,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/kg/ontologies/skills/generation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Generation Skill Route */
+        get: operations["read_generation_skill_route_api_v1_kg_ontologies_skills_generation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kg/ontologies/skills/generation/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Generation Skill Route */
+        get: operations["download_generation_skill_route_api_v1_kg_ontologies_skills_generation_download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/draft-documents": {
         parameters: {
             query?: never;
@@ -3374,6 +3408,40 @@ export interface paths {
         };
         /** Export Document Draft Route */
         get: operations["export_document_draft_route_api_v1_kg_ontologies__ontology_id__versions__version_id__draft_documents__draft_id__docx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/skill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Question Skill Route */
+        get: operations["read_question_skill_route_api_v1_kg_ontologies__ontology_id__versions__version_id__skill_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/skill/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Question Skill Route */
+        get: operations["download_question_skill_route_api_v1_kg_ontologies__ontology_id__versions__version_id__skill_download_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3776,6 +3844,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/datasets/{dataset_id}/bind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bind Dataset Route */
+        post: operations["bind_dataset_route_api_v1_kg_ontologies__ontology_id__versions__version_id__datasets__dataset_id__bind_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kg/ontologies/datasets/{dataset_id}/documents/{document_id}/graph": {
         parameters: {
             query?: never;
@@ -3821,7 +3906,8 @@ export interface paths {
         get: operations["dataset_active_route_api_v1_kg_ontologies_datasets__dataset_id__active_get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Clear Dataset Active Route */
+        delete: operations["clear_dataset_active_route_api_v1_kg_ontologies_datasets__dataset_id__active_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9552,6 +9638,53 @@ export interface components {
             available: boolean;
             /** Notes */
             notes?: string | null;
+            /**
+             * Size Role
+             * @default primary
+             * @enum {string}
+             */
+            size_role: "primary" | "threshold" | "cap" | "dynamic" | "ignored";
+            /**
+             * Overlap Role
+             * @default primary
+             * @enum {string}
+             */
+            overlap_role: "primary" | "fallback" | "dynamic" | "ignored";
+            /**
+             * Unit
+             * @default chars
+             * @enum {string}
+             */
+            unit: "chars" | "tokens";
+            /**
+             * Size Min
+             * @default 100
+             */
+            size_min: number;
+            /**
+             * Size Max
+             * @default 4000
+             */
+            size_max: number;
+            /**
+             * Overlap Max
+             * @default 1000
+             */
+            overlap_max: number;
+            /**
+             * Supports By Sha
+             * @default true
+             */
+            supports_by_sha: boolean;
+            /**
+             * Supports Auto Tune
+             * @default true
+             */
+            supports_auto_tune: boolean;
+            /** Size Note */
+            size_note?: string | null;
+            /** Overlap Note */
+            overlap_note?: string | null;
         };
         /**
          * Citation
@@ -11500,6 +11633,44 @@ export interface components {
              */
             status: string;
         };
+        /** DatasetOntologyBindResult */
+        DatasetOntologyBindResult: {
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /** Version Id */
+            version_id: string | null;
+            /** Ontology Id */
+            ontology_id?: string | null;
+            /** Ontology */
+            ontology?: string | null;
+            /** Version Number */
+            version_number?: number | null;
+            /**
+             * Published Document Count
+             * @default 0
+             */
+            published_document_count: number;
+            /**
+             * Prepared Document Count
+             * @default 0
+             */
+            prepared_document_count: number;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Newly Prepared Count
+             * @default 0
+             */
+            newly_prepared_count: number;
+            /**
+             * Already Prepared Count
+             * @default 0
+             */
+            already_prepared_count: number;
+        };
         /** DatasetOntologyView */
         DatasetOntologyView: {
             /**
@@ -11509,6 +11680,24 @@ export interface components {
             dataset_id: string;
             /** Version Id */
             version_id: string | null;
+            /** Ontology Id */
+            ontology_id?: string | null;
+            /** Ontology */
+            ontology?: string | null;
+            /** Version Number */
+            version_number?: number | null;
+            /**
+             * Published Document Count
+             * @default 0
+             */
+            published_document_count: number;
+            /**
+             * Prepared Document Count
+             * @default 0
+             */
+            prepared_document_count: number;
+            /** Updated At */
+            updated_at?: string | null;
         };
         /** DatasetOut */
         DatasetOut: {
@@ -15130,7 +15319,7 @@ export interface components {
             near_dedup_max_bucket_size?: number | null;
             /**
              * Chunk Size
-             * @description Chunk size
+             * @description Chunk size (tokens or characters)
              */
             chunk_size?: number | null;
             /**
@@ -21302,6 +21491,56 @@ export interface components {
             /** Page */
             page: number | null;
             evidence: components["schemas"]["EvidenceSpan"];
+        };
+        /** OntologySkillFile */
+        OntologySkillFile: {
+            /** Path */
+            path: string;
+            /** Content */
+            content: string;
+        };
+        /** OntologySkillPackageView */
+        OntologySkillPackageView: {
+            /** Skill Name */
+            skill_name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "question" | "generation";
+            /** Title */
+            title: string;
+            /** Ontology Id */
+            ontology_id?: string | null;
+            /** Ontology */
+            ontology?: string | null;
+            /** Version Id */
+            version_id?: string | null;
+            /** Version Number */
+            version_number?: number | null;
+            /**
+             * Data Included
+             * @default false
+             */
+            data_included: boolean;
+            summary: components["schemas"]["OntologySkillSummary"];
+            /** Files */
+            files: components["schemas"]["OntologySkillFile"][];
+        };
+        /** OntologySkillSummary */
+        OntologySkillSummary: {
+            /** File Count */
+            file_count: number;
+            /** Object Count */
+            object_count: number;
+            /** Relation Count */
+            relation_count: number;
+            /** Metric Count */
+            metric_count: number;
+            /** Rule Count */
+            rule_count: number;
+            /** Function Count */
+            function_count: number;
         };
         /** OntologySuggestion */
         OntologySuggestion: {
@@ -40826,6 +41065,68 @@ export interface operations {
             };
         };
     };
+    read_generation_skill_route_api_v1_kg_ontologies_skills_generation_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-EDO-Authorization"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OntologySkillPackageView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_generation_skill_route_api_v1_kg_ontologies_skills_generation_download_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-EDO-Authorization"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_document_draft_route_api_v1_kg_ontologies__ontology_id__versions__version_id__draft_documents_post: {
         parameters: {
             query?: never;
@@ -40911,6 +41212,74 @@ export interface operations {
                 ontology_id: string;
                 version_id: string;
                 draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_question_skill_route_api_v1_kg_ontologies__ontology_id__versions__version_id__skill_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-EDO-Authorization"?: string | null;
+            };
+            path: {
+                ontology_id: string;
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OntologySkillPackageView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_question_skill_route_api_v1_kg_ontologies__ontology_id__versions__version_id__skill_download_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-EDO-Authorization"?: string | null;
+            };
+            path: {
+                ontology_id: string;
+                version_id: string;
             };
             cookie?: never;
         };
@@ -41894,6 +42263,41 @@ export interface operations {
             };
         };
     };
+    bind_dataset_route_api_v1_kg_ontologies__ontology_id__versions__version_id__datasets__dataset_id__bind_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-EDO-Authorization"?: string | null;
+            };
+            path: {
+                ontology_id: string;
+                version_id: string;
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetOntologyBindResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_document_graph_route_api_v1_kg_ontologies_datasets__dataset_id__documents__document_id__graph_get: {
         parameters: {
             query?: {
@@ -41970,6 +42374,39 @@ export interface operations {
         };
     };
     dataset_active_route_api_v1_kg_ontologies_datasets__dataset_id__active_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-EDO-Authorization"?: string | null;
+            };
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetOntologyView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_dataset_active_route_api_v1_kg_ontologies_datasets__dataset_id__active_delete: {
         parameters: {
             query?: never;
             header?: {

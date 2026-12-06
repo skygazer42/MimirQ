@@ -9,8 +9,6 @@ import {
   Activity,
   AlertCircle,
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
   Copy,
   Eye,
   FileStack,
@@ -29,6 +27,9 @@ import { KnowledgeInspector } from '@/components/knowledge/knowledge-inspector'
 import type { KnowledgeImportSource } from '@/components/knowledge/knowledge-workbench-actions'
 import { FileTypeBadge } from '@/components/ui/file-type-icon'
 import { Button } from '@/components/ui/button'
+import { Pagination } from '@/components/ui/pagination'
+import { Skeleton, delayedSkeletonClassName } from '@/components/ui/skeleton'
+import { useLoadingPresentation } from '@/hooks/use-loading-presentation'
 import { Checkbox } from '@/components/ui/checkbox'
 import { IconButton } from '@/components/ui/icon-button'
 import { WorkspaceNotice } from '@/components/ui/operational-workspace'
@@ -48,7 +49,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Link } from '@/i18n/navigation'
 import { formatApiError } from '@/lib/api-errors'
@@ -187,6 +187,7 @@ export function KnowledgeDocumentsPanel({
   const returnFocusRef = useRef<HTMLButtonElement | null>(null)
   const moreButtonsRef = useRef(new Map<string, HTMLButtonElement>())
   const tableRef = useRef<HTMLDivElement | null>(null)
+  const showInitialSkeleton = useLoadingPresentation(isLoading)
   const restoreFocus = (event: Event) => {
     event.preventDefault()
     if (returnFocusRef.current?.isConnected) returnFocusRef.current.focus()
@@ -555,7 +556,41 @@ export function KnowledgeDocumentsPanel({
                     </th>
                   </tr>
                 </thead>
-                <tbody>{documents.map(renderRow)}</tbody>
+                <tbody className={showInitialSkeleton ? delayedSkeletonClassName : undefined}>
+                  {showInitialSkeleton
+                    ? Array.from({ length: 6 }, (_, row) => (
+                        <tr key={row} aria-hidden="true">
+                          <td>
+                            <Skeleton className="size-4" />
+                          </td>
+                          <td>
+                            <div className="flex items-center gap-3">
+                              <Skeleton className="size-7 shrink-0" />
+                              <Skeleton className={row % 2 ? 'h-3 w-2/3' : 'h-3 w-4/5'} />
+                            </div>
+                          </td>
+                          <td className={styles.desktopColumn}>
+                            <Skeleton className="h-3 w-16" />
+                          </td>
+                          <td>
+                            <Skeleton className="h-5 w-16" />
+                          </td>
+                          <td className={styles.desktopColumn}>
+                            <Skeleton className="ml-auto h-3 w-8" />
+                          </td>
+                          <td className={styles.desktopColumn}>
+                            <Skeleton className="h-3 w-12" />
+                          </td>
+                          <td className={styles.desktopColumn}>
+                            <Skeleton className="h-3 w-20" />
+                          </td>
+                          <td>
+                            <Skeleton className="size-7" />
+                          </td>
+                        </tr>
+                      ))
+                    : documents.map(renderRow)}
+                </tbody>
               </table>
             ) : null}
             {showImportIntro ? (
@@ -691,6 +726,10 @@ export function KnowledgeDocumentsPanel({
                   },
                 ]}
               />
+            ) : showInitialSkeleton ? (
+              <span role="status" aria-label="加载文档…" className="sr-only">
+                加载文档…
+              </span>
             ) : empty ? (
               <div className={styles.emptyState}>
                 {error && !isLoading ? (
@@ -703,11 +742,6 @@ export function KnowledgeDocumentsPanel({
                         重试
                       </Button>
                     </div>
-                  </div>
-                ) : isLoading ? (
-                  <div className={styles.stateContent} role="status">
-                    <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                    <p>加载文档…</p>
                   </div>
                 ) : (
                   <div className={styles.stateContent}>
@@ -769,50 +803,21 @@ export function KnowledgeDocumentsPanel({
               )}
             </div>
             {totalDocumentsCount > 0 ? (
-              <div className={styles.pagination}>
-                <Select
-                  value={String(pageSize)}
-                  onValueChange={(value) => onPageSizeChange(Number(value))}
-                  disabled={batchWorking}
-                >
-                  <SelectTrigger aria-label="每页文档数" className={styles.pageSize}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {[10, 20, 50].map((size) => (
-                      <SelectItem key={size} value={String(size)}>
-                        {size} 条 / 页
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {pageCount > 1 || totalDocumentsCount > pageSize ? (
-                  <nav className={styles.pageControls} aria-label="文档分页">
-                    <IconButton
-                      label="上一页"
-                      variant="ghost"
-                      className={styles.pageArrow}
-                      disabled={page <= 1 || isLoading || batchWorking}
-                      onClick={() => onPageChange(page - 1)}
-                    >
-                      <ChevronLeft className="size-3.5" />
-                    </IconButton>
-                    <span className={styles.pageNumber} aria-current="page">
-                      {page}
-                    </span>
-                    {isPlaceholderData ? null : <span className={styles.pageOf}>/ {pageCount}</span>}
-                    <IconButton
-                      label="下一页"
-                      variant="ghost"
-                      className={styles.pageArrow}
-                      disabled={page >= pageCount || isLoading || batchWorking}
-                      onClick={() => onPageChange(page + 1)}
-                    >
-                      <ChevronRight className="size-3.5" />
-                    </IconButton>
-                  </nav>
-                ) : null}
-              </div>
+              <Pagination
+                aria-label="文档分页"
+                compact
+                page={page}
+                totalPages={pageCount}
+                pageStatus={isPlaceholderData ? page : undefined}
+                showNavigation={pageCount > 1 || totalDocumentsCount > pageSize}
+                pageSize={pageSize}
+                pageSizeOptions={[10, 20, 50]}
+                pageSizeLabel="每页文档数"
+                disabled={batchWorking}
+                navigationDisabled={isLoading}
+                onPageSizeChange={onPageSizeChange}
+                onPageChange={onPageChange}
+              />
             ) : null}
           </footer>
         ) : null}

@@ -1,6 +1,14 @@
 // @vitest-environment happy-dom
 
-import { act, createRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
+import {
+  act,
+  createRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+} from 'react'
 import { createRoot } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -80,6 +88,16 @@ describe('Tabs shared variants', () => {
 })
 
 describe('Switch event and state ownership', () => {
+  it('keeps its 20×36 visual body, 44px phone hit area and custom travel contract', () => {
+    render(<Switch defaultChecked style={{ '--switch-translate-checked': '20px' } as CSSProperties} />)
+    const button = container.querySelector('button')!
+    expect(button.className).toContain('h-5 w-9')
+    expect(button.className).toContain('max-md:after:-inset-x-1')
+    expect(button.className).toContain('max-md:after:-inset-y-3')
+    expect(button.style.getPropertyValue('--switch-translate-checked')).toBe('20px')
+    expect(button.querySelector('span')!.className).toContain('h-4 w-4')
+    expect(button.querySelector('span')!.className).toContain('var(--switch-translate-checked,1rem)')
+  })
   it('runs a supplied click once and still toggles uncontrolled state', () => {
     const click = vi.fn()
     const change = vi.fn()

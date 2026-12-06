@@ -70,7 +70,7 @@ function HardcaseCandidate({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-xs text-muted-foreground">问题校验值</h3>
-          <div className="mt-0.5 font-mono text-sm break-all">{candidate.question_hash}</div>
+          <div className="mt-0.5 font-mono text-sm [overflow-wrap:anywhere]">{candidate.question_hash}</div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Badge variant="outline" className="font-mono tabular-nums">
@@ -101,7 +101,7 @@ function HardcaseCandidate({
         ))}
         {errors.length === 0 ? <span>未记录检索错误</span> : null}
         {template?.template_key ? (
-          <Badge variant="outline" className="max-w-full break-all whitespace-normal">
+          <Badge variant="outline" className="max-w-full [overflow-wrap:anywhere] whitespace-normal">
             模板 {template.template_key}
           </Badge>
         ) : null}
@@ -144,7 +144,7 @@ function HardcaseCandidate({
                         value={feedbackId}
                         disabled={!selectedSuiteId}
                       >
-                        转为草稿
+                        加入证据集
                       </LoadingButton>
                     </div>
                     {conversionError !== undefined ? (
@@ -233,7 +233,7 @@ export function HardcaseCandidatesDialog({
       <DialogContent className={`${ws.dialog} ${ws.wideDialog}`}>
         <DialogHeader className={ws.dialogHeader}>
           <DialogTitle>难例候选</DialogTitle>
-          <DialogDescription>从低评分反馈中发现候选，选择反馈转为草稿证据条目。</DialogDescription>
+          <DialogDescription>从低评分反馈中选择候选，加入证据集后继续整理。</DialogDescription>
         </DialogHeader>
         <div className={ws.dialogBody}>
           <form

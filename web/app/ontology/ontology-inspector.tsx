@@ -143,15 +143,15 @@ export function OntologyInspector({ controller: c }: { controller: OntologyContr
             </li>
           ))}
         </ul>
-        <p className={styles.help}>发布前请先运行绑定预检。</p>
+        <p className={styles.help}>生成运行版本前请先运行绑定预检。</p>
       </section>
-      <section className={styles.inspectorSection} aria-label="发布状态与版本记录">
+      <section className={styles.inspectorSection} aria-label="运行状态与版本记录">
         <div className={styles.sectionHeading}>
-          <h3>发布状态与版本记录</h3>
-          <span>{c.workspace ? '修订 ' + c.workspace.draft_revision : '未保存'}</span>
+          <h3>运行状态与版本记录</h3>
+          <span>{c.workspace ? '编辑中 v' + c.workspace.draft_revision : '未保存'}</span>
         </div>
-        {c.versions.isFetching && <p className={styles.help}>正在读取发布版本</p>}
-        {c.versions.isError && <p className={styles.error}>发布版本读取失败</p>}
+        {c.versions.isFetching && <p className={styles.help}>正在读取运行版本</p>}
+        {c.versions.isError && <p className={styles.error}>运行版本读取失败</p>}
         {c.versions.data?.map((item) => (
           <button
             key={item.id}
@@ -161,12 +161,12 @@ export function OntologyInspector({ controller: c }: { controller: OntologyContr
               c.changeStage('runtime')
             }}
           >
-            版本 {item.number} · 草稿修订 {item.draft_revision}
+            版本 {item.number}
             <ChevronRight aria-hidden="true" />
           </button>
         ))}
         {(!c.workspace || (c.versions.isSuccess && !c.versions.data.length)) && (
-          <p className={styles.help}>暂无发布版本</p>
+          <p className={styles.help}>暂无运行版本</p>
         )}
         <Button variant="outline" className={styles.inspectorAction} onClick={() => c.changeStage('runtime')}>
           进入运行应用

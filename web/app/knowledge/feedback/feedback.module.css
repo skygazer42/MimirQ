@@ -38,7 +38,7 @@
 }
 .heading h1 {
   font-size: 15px;
-  font-weight: 500;
+  font-weight: var(--workspace-title-weight);
   line-height: 22px;
   white-space: nowrap;
 }
@@ -47,7 +47,7 @@
   align-items: center;
   gap: 2px;
   border: 1px solid hsl(var(--border));
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   padding: 3px;
   background: hsl(var(--surface-2));
   box-shadow: var(--shadow-subtle);
@@ -59,7 +59,7 @@
   gap: 7px;
   border: 0;
   min-height: 28px;
-  border-radius: 999px;
+  border-radius: var(--radius-chip);
   padding: 0 10px;
   color: hsl(var(--muted-foreground));
   font-size: 13px;
@@ -67,8 +67,10 @@
   white-space: nowrap;
   transition: color 150ms ease-out;
 }
-.headerTab:hover {
-  color: hsl(var(--foreground));
+@media (hover: hover) {
+  .headerTab:hover {
+    color: hsl(var(--foreground));
+  }
 }
 .headerTab[aria-pressed='true'] {
   background: hsl(var(--card));
@@ -76,7 +78,6 @@
     var(--shadow-subtle),
     inset 0 0 0 1px hsl(var(--border));
   color: hsl(var(--foreground));
-  font-weight: 500;
 }
 .headerTabCount {
   font-size: 12px;
@@ -92,7 +93,7 @@
 }
 .headerActions button {
   height: 32px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   font-size: 12.5px;
 }
 .headerActions svg {
@@ -151,17 +152,17 @@
   flex: 1;
 }
 .searchInput {
-  height: 30px;
-  border-radius: 6px;
+  height: 32px;
+  border-radius: var(--radius-control);
   background: hsl(var(--background));
   box-shadow: none;
   font-size: 12.5px;
 }
 .filterButton {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   padding: 0;
   color: hsl(var(--muted-foreground));
 }
@@ -182,9 +183,9 @@
 .filterControl {
   width: 100%;
   min-width: 0;
-  height: 30px;
+  height: 32px;
   gap: 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   padding: 0 8px;
   background: hsl(var(--background));
   font-size: 12px;
@@ -217,7 +218,7 @@
   font-size: 13px;
 }
 .clearFilters {
-  height: 26px;
+  height: 28px;
   margin-top: 6px;
   padding: 0 4px;
   color: hsl(var(--muted-foreground));
@@ -243,8 +244,10 @@
   text-align: left;
   transition: background-color 150ms ease-out;
 }
-.queueItem:hover {
-  background: hsl(var(--muted) / 0.45);
+@media (hover: hover) {
+  .queueItem:hover {
+    background: hsl(var(--muted) / 0.45);
+  }
 }
 .queueItem[aria-current='true'] {
   border-left-color: hsl(var(--accent));
@@ -293,7 +296,7 @@
   align-items: center;
   gap: 4px;
   border: 1px solid color-mix(in srgb, var(--rating-ink) 14%, transparent);
-  border-radius: 999px;
+  border-radius: var(--radius-chip);
   padding: 0 6px;
   background: color-mix(in srgb, var(--rating-ink) 8%, hsl(var(--card)));
   box-shadow: var(--shadow-subtle);
@@ -346,16 +349,16 @@
   align-items: center;
   justify-content: center;
   margin-right: 4px;
-  border-radius: 5px;
+  border-radius: var(--radius-chip);
   padding: 0 6px;
   background: hsl(var(--muted));
   color: hsl(var(--foreground));
   font-weight: 500;
 }
 .pagination button {
-  width: 30px;
-  height: 30px;
-  border-radius: 5px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
   padding: 0;
 }
 .pagination svg {
@@ -396,7 +399,7 @@
   align-items: center;
   gap: 5px;
   border: 1px solid color-mix(in srgb, var(--state-ink) 14%, transparent);
-  border-radius: 999px;
+  border-radius: var(--radius-chip);
   padding: 1px 7px;
   background: color-mix(in srgb, var(--state-ink) 8%, hsl(var(--card)));
   box-shadow: var(--shadow-subtle);
@@ -409,6 +412,7 @@
   height: 6px;
   flex-shrink: 0;
   border-radius: 50%;
+  corner-shape: round;
   background: currentColor;
   content: '';
 }
@@ -431,7 +435,7 @@
 .recordNav button {
   width: 28px;
   height: 28px;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   padding: 0;
 }
 .recordNav svg {
@@ -494,6 +498,7 @@
   justify-content: center;
   border: 1px solid hsl(var(--icon-process) / 0.14);
   border-radius: 50%;
+  corner-shape: round;
   background: color-mix(in srgb, hsl(var(--icon-process)) 8%, hsl(var(--card)));
   color: hsl(var(--icon-process));
   font-size: 11px;
@@ -539,7 +544,7 @@
 .feedbackCallout {
   --callout-ink: hsl(var(--muted-foreground));
   border-left: 2px solid var(--callout-ink);
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
   padding: 10px 14px;
   background: color-mix(in srgb, var(--callout-ink) 6%, hsl(var(--surface-2)));
 }
@@ -551,7 +556,7 @@
 }
 .answerSurface {
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 12px 14px;
   background: hsl(var(--card));
   box-shadow: var(--shadow-subtle);
@@ -559,7 +564,7 @@
 .expectedSurface {
   border: 1px solid hsl(var(--success) / 0.25);
   border-left: 2px solid hsl(var(--success));
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
   padding: 12px 14px;
   background: hsl(var(--success) / 0.04);
 }
@@ -570,7 +575,7 @@
   max-width: 45%;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--issue-ink) 14%, transparent);
-  border-radius: 999px;
+  border-radius: var(--radius-chip);
   padding: 1px 7px;
   background: color-mix(in srgb, var(--issue-ink) 8%, hsl(var(--card)));
   color: var(--issue-ink);
@@ -602,7 +607,7 @@
   max-width: 100%;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--domain-ink) 14%, transparent);
-  border-radius: 999px;
+  border-radius: var(--radius-chip);
   padding: 1px 7px;
   background: color-mix(in srgb, var(--domain-ink) 8%, hsl(var(--card)));
   color: var(--domain-ink);
@@ -645,7 +650,7 @@
   align-items: flex-start;
   gap: 10px;
   border: 1px solid hsl(var(--border) / 0.8);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 10px 12px;
   background: hsl(var(--surface-2));
 }
@@ -657,7 +662,7 @@
   font-variant-numeric: tabular-nums;
   line-height: 24px;
   border: 1px solid hsl(var(--border));
-  border-radius: 6px;
+  border-radius: var(--radius-chip);
   background: hsl(var(--card));
   text-align: center;
   font-family: var(--font-mono);
@@ -730,7 +735,7 @@
   gap: 8px;
   margin-bottom: 12px;
   border: 1px solid hsl(var(--border));
-  border-radius: 6px;
+  border-radius: var(--radius);
   padding: 8px 12px;
   background: hsl(var(--surface-2) / 0.5);
   color: hsl(var(--muted-foreground));
@@ -766,7 +771,7 @@
 .actions a {
   height: 32px;
   gap: 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   padding-inline: 11px;
   font-size: 12.5px;
   font-weight: 500;
@@ -779,8 +784,10 @@
   background: hsl(var(--accent));
   color: hsl(var(--accent-foreground));
 }
-.primaryAction:hover {
-  background: hsl(var(--accent) / 0.9);
+@media (hover: hover) {
+  .primaryAction:hover {
+    background: hsl(var(--accent) / 0.9);
+  }
 }
 .actionError {
   display: flex;
@@ -900,7 +907,7 @@
   flex-direction: column;
   gap: 0;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--radius);
   padding: 0;
   background: hsl(var(--card));
   font-family: var(--font-sans);
@@ -935,7 +942,6 @@
 .candidateTabs button[aria-pressed='true'] {
   border-bottom-color: hsl(var(--accent));
   color: hsl(var(--foreground));
-  font-weight: 500;
 }
 .candidateTabs span {
   margin-left: 7px;
@@ -1110,7 +1116,7 @@
     font-size: 13px;
   }
   .clearFilters {
-    height: 36px;
+    height: 44px;
   }
   .queueFooter {
     min-height: 56px;

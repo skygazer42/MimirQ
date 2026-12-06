@@ -1,0 +1,26 @@
+.row {
+  transition: background-color 150ms var(--ease-snappy);
+}
+
+:where(tbody) > .row[data-selected='true'] > *,
+:where(tbody) > .row[data-selected=''] > *,
+:where(tbody) > .row:focus-within > * {
+  background: color-mix(in srgb, hsl(var(--accent)) 5%, hsl(var(--card)));
+}
+
+@media (hover: hover) {
+  :where(tbody) > .row:hover > * {
+    background: color-mix(in srgb, hsl(var(--foreground)) 2.5%, hsl(var(--card)));
+  }
+
+  :where(tbody) > .row[data-selected='true']:hover > *,
+  :where(tbody) > .row[data-selected='']:hover > * {
+    background: color-mix(in srgb, hsl(var(--accent)) 7%, hsl(var(--card)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    transition: none;
+  }
+}

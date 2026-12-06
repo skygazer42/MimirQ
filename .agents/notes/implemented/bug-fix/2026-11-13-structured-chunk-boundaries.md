@@ -18,6 +18,8 @@ POM 的窗口预算、输出终点和字符 overlap 距离都使用当前记录�
 
 JSON／Code／SmartCode 沿用三套有实际状态的类及公开构造参数。JSONDecodeError 只在实际 json.loads 处转换为原 fallback，解码之后的内部同名错误继续传播；SmartCode 直接读取实际 Code 生产者每个块必有的两个 int 偏移，不用猜测缺失值。原始 language metadata 的 None／False／0 保持，两个私有类型注解如实使用 Any，不新增归一化或 Pydantic 包装。
 
+[分块最小长度与参数合同](2026-12-06-chunk-minimum-and-parameter-contract.md)补充短结构记录的过滤保护，并部分替代构造参数保留范围：JSON 的 min_chunk_size 与 Code 的 preserve_functions 确认没有调用者、也未参与实现后退出，其余格式与错误边界继续成立。
+
 本篇补充[既有结构化边界](2026-11-05-structured-chunk-owner-contracts.md)的具体缺陷修复，不改变原始 SDK、构造参数和不同格式的合同。[公共行切片](../simplification/2026-11-08-chunker-source-lines.md)继续持有 span／plain 规则，业务模块直接复用实际所有者。
 
 ## Alternatives considered

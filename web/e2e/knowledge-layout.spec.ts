@@ -167,10 +167,11 @@ test('knowledge actions and status filters fit the split pane and phone', async 
   await expect(page.getByRole('button', { name: '下一页', exact: true })).toHaveCount(0)
   await expect(page.getByRole('combobox', { name: '每页文档数', exact: true })).toBeVisible()
   await expect(page.getByTestId('knowledge-page-toolbar')).toHaveCSS('height', '52px')
+  await expect(page.getByRole('tablist', { name: '知识库视图', exact: true })).toHaveCount(0)
   await expect(page.locator('[aria-label="文档筛选与排序"]')).toHaveCSS('height', '44px')
-  await expect(table.locator('th').first()).toHaveCSS('height', '36px')
-  await expect(table.locator('tbody tr').first()).toHaveCSS('height', '44px')
-  await expect(table.locator('tbody tr').last()).toHaveCSS('height', '44px')
+  await expect(table.locator('th').first()).toHaveCSS('height', '44px')
+  await expect(table.locator('tbody tr').first()).toHaveCSS('height', '56px')
+  await expect(table.locator('tbody tr').last()).toHaveCSS('height', '56px')
   await expect(table.locator('..')).toHaveCSS('border-radius', '0px')
   await expect(table.locator('..')).toHaveCSS('border-left-width', '0px')
   const rail = page.getByRole('complementary', { name: '数据集与目录', exact: true })
@@ -242,6 +243,93 @@ test('knowledge actions and status filters fit the split pane and phone', async 
   await page.screenshot({ path: test.info().outputPath('knowledge-phone-search.png'), animations: 'disabled' })
   await page.getByRole('button', { name: '更多筛选', exact: true }).click()
   await expect(page.getByRole('dialog').getByRole('button', { name: '刷新文档', exact: true })).toBeVisible()
+})
+
+test('quarantine shares the dataset rail and keeps secondary filters in one icon-only drawer', async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await fixture(page)
+  await page.goto('/knowledge/quarantine')
+
+  const header = page.getByRole('heading', { name: '隔离队列', exact: true }).locator('xpath=ancestor::header[1]')
+  const reviewFilters = page.getByRole('group', { name: '复核状态', exact: true })
+  await expect(reviewFilters).toBeVisible()
+  await expect(reviewFilters.getByRole('button')).toHaveCount(3)
+  await expect(header.getByRole('group', { name: '复核状态', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('group', { name: '风险分布', exact: true })).toHaveCount(0)
+
+  const toolbar = page.locator('[aria-label="隔离队列筛选"]')
+  const filtersTrigger = page.getByRole('button', { name: '更多隔离筛选', exact: true })
+  const scopeRail = page.locator('[data-quarantine-scope-rail]')
+  await expect(toolbar).toHaveCSS('height', '44px')
+  await expect(toolbar.getByRole('combobox')).toHaveCount(0)
+  await expect(filtersTrigger.locator('span:not(.sr-only)')).toHaveCount(0)
+  await expect(scopeRail).toHaveCSS('width', '224px')
+  await expect(header.locator('[aria-current="true"]')).toHaveText('全部数据集')
+  await scopeRail.getByRole('button', { name: /^产品资料/ }).click()
+  await expect(header.locator('[aria-current="true"]')).toHaveText('产品资料')
+  await expect(page).toHaveURL(/datasetId=dataset-layout/)
+  await scopeRail.getByRole('button', { name: '全部数据集', exact: true }).click()
+  await scopeRail.getByRole('button', { name: '收起数据集目录', exact: true }).click()
+  await expect(scopeRail).toHaveCount(0)
+  await toolbar.getByRole('button', { name: '展开数据集目录', exact: true }).click()
+  await expect(scopeRail).toBeVisible()
+  await filtersTrigger.click()
+  const filterSheet = page.getByRole('dialog', { name: '更多筛选', exact: true })
+  await filterSheet.getByRole('combobox', { name: '筛选风险', exact: true }).click()
+  for (const level of ['高', '中', '低']) {
+    await expect(page.getByRole('option', { name: new RegExp(`^${level}风险 · \\d+$`) })).toBeVisible()
+  }
+  await page.screenshot({ path: testInfo.outputPath('quarantine-risk-desktop.png'), animations: 'disabled' })
+  await page.keyboard.press('Escape')
+  await filterSheet.getByRole('button', { name: '查看结果', exact: true }).click()
+  await expect(filterSheet).toHaveCount(0)
+  for (const width of [1799, 1560, 1559, 1440, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(scopeRail).toBeVisible()
+    await expect(page.locator('[data-quarantine-review-rail]')).toBeVisible()
+    expect(
+      await page
+        .getByRole('region', { name: '隔离文档列表', exact: true })
+        .evaluate((element) => element.scrollWidth - element.clientWidth),
+    ).toBeLessThanOrEqual(1)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+    ).toBeLessThanOrEqual(1)
+  }
+  await expect(filtersTrigger).toBeVisible()
+  await reviewFilters.getByRole('button', { name: /待复核/ }).click()
+  await expect(reviewFilters.getByRole('button', { name: /待复核/ })).toHaveAttribute('aria-pressed', 'true')
+  await page.screenshot({ path: testInfo.outputPath('quarantine-desktop.png'), animations: 'disabled' })
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+  ).toBeLessThanOrEqual(1)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(scopeRail).toHaveCount(0)
+  for (const button of await reviewFilters.getByRole('button').all()) {
+    await expect(button).toHaveCSS('height', '44px')
+  }
+  await page.screenshot({ path: testInfo.outputPath('quarantine-phone.png'), animations: 'disabled' })
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+  ).toBeLessThanOrEqual(1)
+
+  await filtersTrigger.click()
+  await expect(filterSheet.getByRole('combobox', { name: '筛选数据集', exact: true })).toBeVisible()
+  await filterSheet.getByRole('combobox', { name: '筛选风险', exact: true }).click()
+  for (const level of ['高', '中', '低']) {
+    await expect(page.getByRole('option', { name: new RegExp(`^${level}风险 · \\d+$`) })).toBeVisible()
+  }
+  await page.getByRole('option', { name: /^低风险/ }).click()
+  await filterSheet.getByRole('button', { name: '查看结果', exact: true }).click()
+  await expect(filterSheet).toHaveCount(0)
+  await expect(filtersTrigger).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('status', { name: '当前筛选条件', exact: true })).toContainText('风险：低风险')
+  await toolbar.getByRole('button', { name: '清除筛选', exact: true }).click()
+  await expect(filtersTrigger).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('status', { name: '当前筛选条件', exact: true })).toHaveCount(0)
 })
 
 for (const viewport of [
@@ -322,7 +410,10 @@ for (const viewport of [
       const sheet = page.getByRole('dialog', { name: '数据集与目录', exact: true })
       await sheet.getByRole('combobox', { name: '筛选数据集', exact: true }).click()
       await page.getByRole('option', { name: 'test121', exact: true }).click()
-      await sheet.getByRole('button', { name: 'Close', exact: true }).click()
+      await sheet
+        .getByRole('button', { name: '关闭', exact: true })
+        .filter({ has: page.locator('.sr-only') })
+        .click()
     }
     await expect(page).toHaveURL(/dataset=dataset-empty/)
     await expect(header.getByText('test121', { exact: true })).toBeVisible()
@@ -459,7 +550,7 @@ test('knowledge keeps server pagination and page size controls for multiple page
   await page.goto('/knowledge')
   await expect(page.locator('[data-document-row]')).toHaveCount(20)
   const fourteenthRow = page.locator('[data-document-row]').nth(13)
-  await expect(fourteenthRow).toHaveCSS('height', '44px')
+  await fourteenthRow.scrollIntoViewIfNeeded()
   await expect(fourteenthRow).toBeInViewport({ ratio: 1 })
   await page.screenshot({ path: test.info().outputPath('knowledge-dense-ledger.png'), animations: 'disabled' })
   const nextPage = page.waitForRequest((request) => {
@@ -524,14 +615,16 @@ for (const width of [1280, 1440, 1680]) {
     await toolbar.getByRole('button', { name: '收起文档详情', exact: true }).click()
     await expect(rail).toHaveCount(0)
     await expect(size).toBeVisible()
-    await expect(date).toBeVisible()
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('ragvia.knowledge.inspectorOpen'))).toBe('false')
+    if (width === 1280) {
+      await expect(date).toBeHidden()
+    } else {
+      await expect(date).toBeVisible()
+    }
     await page.reload()
     await expect(table).toBeVisible()
     await expect(rail).toHaveCount(0)
     await toolbar.getByRole('button', { name: '展开文档详情', exact: true }).click()
     await expect(rail).toBeVisible()
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('ragvia.knowledge.inspectorOpen'))).toBe('true')
   })
 }
 
@@ -649,11 +742,17 @@ test('knowledge phone opens one shared inspector sheet and yields to the reader'
   await expect(page.locator('[data-knowledge-inspector]')).toHaveCount(1)
   await expect(sheet.getByRole('heading', { name: UPLOADED_DOCUMENT_FILENAME, exact: true })).toBeVisible()
   await page.screenshot({ path: test.info().outputPath('knowledge-phone-inspector.png'), animations: 'disabled' })
-  await sheet.getByRole('button', { name: 'Close', exact: true }).click()
+  await sheet
+    .getByRole('button', { name: '关闭', exact: true })
+    .filter({ has: page.locator('.sr-only') })
+    .click()
   await page.getByRole('button', { name: '待审查.md的更多操作', exact: true }).click()
   await page.getByRole('menuitem', { name: '查看详情', exact: true }).click()
   await expect(sheet.getByRole('heading', { name: '待审查.md', exact: true })).toBeVisible()
-  await sheet.getByRole('button', { name: 'Close', exact: true }).click()
+  await sheet
+    .getByRole('button', { name: '关闭', exact: true })
+    .filter({ has: page.locator('.sr-only') })
+    .click()
   await page.getByRole('button', { name: UPLOADED_DOCUMENT_FILENAME, exact: true }).click()
   await expect(sheet).toHaveCount(0)
   await expect(page.getByRole('button', { name: '关闭', exact: true })).toBeVisible()

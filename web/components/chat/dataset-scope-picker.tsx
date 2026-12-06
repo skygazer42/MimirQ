@@ -157,7 +157,7 @@ export function DatasetScopePicker({
                     <span className="block break-words font-sans text-sm font-medium leading-5">
                       {datasetName.title}
                       {datasetName.hash !== null && (
-                        <span className="ml-1.5 break-all rounded bg-muted px-1.5 font-mono text-[11px] font-normal text-muted-foreground">
+                        <span className="ml-1.5 [overflow-wrap:anywhere] rounded bg-muted px-1.5 font-mono text-[11px] font-normal text-muted-foreground">
                           {datasetName.hash}
                         </span>
                       )}

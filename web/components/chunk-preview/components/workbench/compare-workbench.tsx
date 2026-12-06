@@ -2,16 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import {
-  Check,
-  ChevronRight,
-  FolderOpen,
-  Loader2,
-  Play,
-  Settings2,
-  Upload,
-  X,
-} from '@/components/icons'
+import { Check, ChevronRight, FolderOpen, Loader2, Play, Settings2, Upload, X } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { PageTitleIcon } from '@/components/ui/page-title-icon'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -113,7 +104,7 @@ export function Workbench() {
             <h1>切块预览</h1>
           </div>
           <div className={styles.headerActions}>
-            <Button variant="outline" onClick={openDocuments} aria-label="管理文档">
+            <Button variant="default" className={styles.ingest} onClick={openDocuments} aria-label="管理文档">
               <FolderOpen />
               管理文档
             </Button>
@@ -297,11 +288,7 @@ export function Workbench() {
                     </span>
                     <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   </button>
-                  <button
-                    type="button"
-                    className={styles.emptyRowButton}
-                    onClick={() => setHelpOpen(true)}
-                  >
+                  <button type="button" className={styles.emptyRowButton} onClick={() => setHelpOpen(true)}>
                     <span className={styles.emptyActionCopy}>
                       <strong>切块指南</strong>
                       <small>查看策略选型与重叠参数建议</small>

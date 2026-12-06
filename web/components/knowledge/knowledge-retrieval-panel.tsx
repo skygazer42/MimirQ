@@ -18,7 +18,7 @@ import {
   ShieldCheck,
 } from '@/components/icons'
 import { useTranslations } from 'next-intl'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 
 import { Panel } from '@/components/ui/panel'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -105,6 +105,7 @@ export function KnowledgeRetrievalPanel({
   aggregateChunks,
 }: Readonly<KnowledgeRetrievalPanelProps>) {
   const t = useTranslations('KnowledgeRetrievalPanel')
+  const reduceMotion = useReducedMotion()
   // t("empty.title")
   // t("empty.description")
   const {
@@ -622,7 +623,7 @@ export function KnowledgeRetrievalPanel({
               {metricCards.map((item) => (
                 <motion.div
                   key={item.key}
-                  whileHover={{ y: -1, scale: 1.01 }}
+                  whileHover={reduceMotion ? undefined : { y: -1, scale: 1.01 }}
                   transition={{ type: 'spring', stiffness: 320, damping: 24 }}
                   className="rounded-[15px] border border-border/70 bg-background px-3 py-3 shadow-[0_12px_20px_-18px_rgba(15,23,42,0.2)]"
                 >
@@ -760,20 +761,24 @@ export function KnowledgeRetrievalPanel({
         className="overflow-hidden rounded-[2.5rem] border border-border/60 bg-background/80 shadow-strong backdrop-blur-2xl relative"
       >
         {/* Dynamic Scanning Glow */}
-        {indexAuditLoading && (
+        {indexAuditLoading && !reduceMotion ? (
           <motion.div
             initial={{ left: '-100%' }}
             animate={{ left: '100%' }}
             transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
             className="absolute top-0 z-20 h-0.5 w-1/3 bg-primary/50"
           />
-        )}
+        ) : null}
 
         <div className="p-8">
           {renderDiagnosticHeader()}
 
           {indexAuditError ? (
-            <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="mb-6">
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="mb-6"
+            >
               <Alert variant="destructive">
                 <AlertCircle className="size-4" />
                 <AlertTitle className="text-xs">审计执行中断</AlertTitle>
@@ -783,7 +788,7 @@ export function KnowledgeRetrievalPanel({
           ) : null}
 
           {indexAudit ? (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8">
+            <motion.div initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {metricCards.map((item) => (
                   <div

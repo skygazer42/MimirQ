@@ -1,5 +1,6 @@
 'use client'
 
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createTwoFilesPatch } from 'diff'
 import { Copy, GitCompare, FileText } from '@/components/icons'
@@ -132,43 +133,49 @@ function ParseComparison({ runs, initialBaseId, initialCompareId, onUseRun }: Re
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor={baseSelectId}>基准版本</Label>
-          <select
-            id={baseSelectId}
-            value={baseId}
-            onChange={(event) => setBaseId(event.target.value)}
-            className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground"
+          <Select
+            value={baseId || '__empty__'}
+            onValueChange={(value) => setBaseId(value === '__empty__' ? '' : value)}
           >
-            {baseRun === undefined ? (
-              <option value={baseId} disabled>
-                所选版本已不可用
-              </option>
-            ) : null}
-            {runs.map((run) => (
-              <option key={run.id} value={run.id}>
-                {formatRunLabel(run)}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger id={baseSelectId}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {baseRun === undefined ? (
+                <SelectItem value={baseId || '__empty__'} disabled>
+                  所选版本已不可用
+                </SelectItem>
+              ) : null}
+              {runs.map((run) => (
+                <SelectItem key={run.id} value={run.id}>
+                  {formatRunLabel(run)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div className="space-y-2">
           <Label htmlFor={compareSelectId}>对比版本</Label>
-          <select
-            id={compareSelectId}
-            value={compareId}
-            onChange={(event) => setCompareId(event.target.value)}
-            className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground"
+          <Select
+            value={compareId || '__empty__'}
+            onValueChange={(value) => setCompareId(value === '__empty__' ? '' : value)}
           >
-            {compareRun === undefined ? (
-              <option value={compareId} disabled>
-                所选版本已不可用
-              </option>
-            ) : null}
-            {runs.map((run) => (
-              <option key={run.id} value={run.id}>
-                {formatRunLabel(run)}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger id={compareSelectId}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {compareRun === undefined ? (
+                <SelectItem value={compareId || '__empty__'} disabled>
+                  所选版本已不可用
+                </SelectItem>
+              ) : null}
+              {runs.map((run) => (
+                <SelectItem key={run.id} value={run.id}>
+                  {formatRunLabel(run)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 

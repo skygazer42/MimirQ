@@ -3,6 +3,7 @@
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { InlineHelp } from '@/components/ui/inline-help'
 import { Label } from '@/components/ui/label'
 import { AlertCircle, BarChart3, Check, Hash, Loader2, Play, Search } from '@/components/icons'
 import {
@@ -56,7 +57,10 @@ export function DriftProbe({ controller: c }: { controller: DiagnosticsControlle
             ) : null}
           </div>
           <div>
-            <Label htmlFor="drift-threshold">距离阈值</Label>
+            <div className="flex items-center">
+              <Label htmlFor="drift-threshold">距离阈值</Label>
+              <InlineHelp label="漂移距离阈值说明">余弦距离达到阈值的样本计入超阈值数量。</InlineHelp>
+            </div>
             <Input
               id="drift-threshold"
               type="number"
@@ -83,11 +87,7 @@ export function DriftProbe({ controller: c }: { controller: DiagnosticsControlle
             {c.drift.status === 'running' ? '检查中' : '运行漂移检查'}
           </Button>
         </form>
-        {!c.canDrift ? (
-          <p className={styles.probeExplanation}>当前索引不支持此检查。</p>
-        ) : (
-          <p className={styles.probeExplanation}>余弦距离达到阈值的样本计入超阈值数量。</p>
-        )}
+        {!c.canDrift ? <p className={styles.probeExplanation}>当前索引不支持此检查。</p> : null}
         <ServiceDependencies controller={c} />
       </aside>
       <div className={styles.workbenchResults}>

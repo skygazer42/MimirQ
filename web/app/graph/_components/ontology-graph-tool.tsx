@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AlertCircle } from '@/components/icons'
 import {
   Dialog,
@@ -21,7 +22,6 @@ import type { OntologyGraphItem, OntologyGraphTarget } from '../graph-page-utils
 import { OntologyChunkEditor } from './ontology-chunk-editor'
 
 const field = 'grid min-w-0 gap-1.5 text-sm'
-const select = 'h-11 w-full min-w-0 rounded-md border border-input bg-background px-2 sm:h-9'
 
 export function OntologyGraphTool({
   datasetId,
@@ -175,45 +175,53 @@ function OntologyGraphDocuments({
         )}
         <label className={field}>
           文档
-          <select
-            className={select}
-            value={documentId}
-            disabled={dirty || documents.isPending}
-            onChange={(event) => {
-              setDocumentId(event.target.value)
+          <Select
+            value={documentId || '__empty__'}
+            onValueChange={(nextValue) => {
+              setDocumentId(nextValue === '__empty__' ? '' : nextValue)
               setChunkId(undefined)
               setInitialItem(undefined)
               setMessage('')
             }}
+            disabled={dirty || documents.isPending}
           >
-            <option value="">{documents.isPending ? '正在读取文档…' : '选择文档'}</option>
-            {documentId && !documentInResults && <option value={documentId}>当前文档</option>}
-            {options.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.filename}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className="min-w-0" aria-label="文档">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={'__empty__'}>{documents.isPending ? '正在读取文档…' : '选择文档'}</SelectItem>
+              {documentId && !documentInResults && <SelectItem value={documentId}>当前文档</SelectItem>}
+              {options.map((item) => (
+                <SelectItem key={item.id} value={item.id}>
+                  {item.filename}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </label>
         {view && (
           <label className={field}>
             原文分块
-            <select
-              className={select}
+            <Select
               value={view.chunk.chunk_id}
-              disabled={dirty || graph.isFetching}
-              onChange={(event) => {
-                setChunkId(event.target.value)
+              onValueChange={(nextValue) => {
+                setChunkId(nextValue)
                 setInitialItem(undefined)
                 setMessage('')
               }}
+              disabled={dirty || graph.isFetching}
             >
-              {view.chunks.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.page === null ? '' : `第 ${item.page} 页 · `}分块 {item.index + 1}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="min-w-0" aria-label="原文分块">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {view.chunks.map((item) => (
+                  <SelectItem key={item.id} value={item.id}>
+                    {item.page === null ? '' : `第 ${item.page} 页 · `}分块 {item.index + 1}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
         )}
       </div>

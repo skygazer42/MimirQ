@@ -403,7 +403,7 @@ export function TaskCenter() {
         variant="outline"
         size="icon"
         className={cn(
-          'group relative size-12 rounded-md border-foreground/15 bg-background transition-colors duration-200 motion-reduce:transition-none hover:border-foreground/30',
+          'group relative size-12 border-foreground/15 bg-background transition-colors duration-200 motion-reduce:transition-none hover:border-foreground/30',
           isOpen && 'bg-muted/40',
         )}
         onClick={() => (isOpen ? closePanel() : setIsOpen(true))}

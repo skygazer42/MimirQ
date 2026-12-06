@@ -168,6 +168,7 @@ vi.mock('@/components/ui/popover', () => ({
 }))
 
 import { Navbar } from './navbar'
+import { TooltipProvider } from '@/components/ui/tooltip'
 
 type NavbarProps = NonNullable<React.ComponentProps<typeof Navbar>>
 
@@ -179,13 +180,13 @@ function renderComponent(element: React.ReactElement) {
   const root = createRoot(container)
 
   act(() => {
-    root.render(element)
+    root.render(React.createElement(TooltipProvider, null, element))
   })
 
   return {
     container,
     rerender(nextElement: React.ReactElement) {
-      act(() => root.render(nextElement))
+      act(() => root.render(React.createElement(TooltipProvider, null, nextElement)))
     },
     unmount() {
       act(() => {

@@ -20,6 +20,7 @@ let documentApi: typeof import('./api/documents').documentApi
 let chatApi: typeof import('./api/chat').chatApi
 let ragApi: typeof import('./api/rag').ragApi
 let connectorApi: typeof import('./api/connectors').connectorApi
+let pipelineApi: typeof import('./api/pipeline').pipelineApi
 
 const SAMPLE_UUID = '00000000-0000-0000-0000-000000000001'
 
@@ -30,6 +31,7 @@ describe('API runtime contracts', () => {
     ;({ chatApi } = await import('./api/chat'))
     ;({ ragApi } = await import('./api/rag'))
     ;({ connectorApi } = await import('./api/connectors'))
+    ;({ pipelineApi } = await import('./api/pipeline'))
   })
 
   beforeEach(() => {
@@ -37,6 +39,51 @@ describe('API runtime contracts', () => {
     apiClientMock.get.mockReset()
     apiClientMock.post.mockReset()
     apiClientMock.patch.mockReset()
+  })
+
+  it('preserves chunk parameter contracts when parsing pipeline capabilities', async () => {
+    apiClientMock.get.mockResolvedValue({
+      data: {
+        default_parser_backend: 'auto',
+        default_chunk_strategy: 'json',
+        pdf_backends: [],
+        chunk_strategies: [
+          {
+            name: 'json',
+            available: true,
+            notes: null,
+            size_role: 'threshold',
+            overlap_role: 'fallback',
+            unit: 'chars',
+            size_min: 100,
+            size_max: 4000,
+            overlap_max: 1000,
+            supports_by_sha: true,
+            supports_auto_tune: false,
+            size_note: '结构拆分阈值，完整字段允许超限',
+            overlap_note: null,
+          },
+        ],
+      },
+    })
+
+    const result = await pipelineApi.getCapabilities()
+
+    expect(result.chunk_strategies[0]).toEqual({
+      name: 'json',
+      available: true,
+      notes: null,
+      size_role: 'threshold',
+      overlap_role: 'fallback',
+      unit: 'chars',
+      size_min: 100,
+      size_max: 4000,
+      overlap_max: 1000,
+      supports_by_sha: true,
+      supports_auto_tune: false,
+      size_note: '结构拆分阈值，完整字段允许超限',
+      overlap_note: null,
+    })
   })
 
   it('passes a runtime response schema for parsing parse/content boundaries', async () => {

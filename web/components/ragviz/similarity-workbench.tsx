@@ -9,6 +9,7 @@ import { downloadBlob } from '@/lib/download'
 import { boundedNumberDraft } from '@/lib/number-draft-schema'
 import type { RagvizSimilarityCollection, RagvizSimilarityRequest } from '@/types'
 import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   OperationalWorkspace,
@@ -773,21 +774,24 @@ export function RagvizSimilarityWorkbench() {
           </DropdownMenu>
           <label className="ml-auto hidden items-center gap-2 text-[13px] sm:flex">
             色阶
-            <select
-              aria-label="矩阵色阶"
+            <Select
               value={colorScheme}
-              onChange={(event) => {
-                const value = event.currentTarget.value
+              onValueChange={(nextValue) => {
+                const value = nextValue
                 if (isColorSchemeKey(value)) setColorScheme(value)
               }}
-              className="h-9 rounded-md border border-input bg-background px-3"
             >
-              {Object.entries(COLOR_SCHEMES).map(([key, scheme]) => (
-                <option key={key} value={key}>
-                  {scheme.label}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="w-auto min-w-0 max-w-full" aria-label="矩阵色阶">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(COLOR_SCHEMES).map(([key, scheme]) => (
+                  <SelectItem key={key} value={key}>
+                    {scheme.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
         </>
       }
@@ -943,22 +947,26 @@ export function RagvizSimilarityWorkbench() {
 
                   <div className="space-y-2">
                     <div className="text-xs font-medium text-foreground/80">选择要导出的图表</div>
-                    <select
-                      className={similarityFieldClass}
+                    <Select
                       value={String(exportIndex)}
-                      onChange={(event) => setExportIndex(Number(event.target.value))}
+                      onValueChange={(nextValue) => setExportIndex(Number(nextValue))}
                       disabled={results.length === 0}
                     >
-                      {results.length === 0 ? (
-                        <option value="0">请先计算相似度</option>
-                      ) : (
-                        results.map((r, idx) => (
-                          <option key={idx} value={idx}>
-                            {idx + 1}. {r.xCollectionLabel} vs {r.yCollectionLabel}
-                          </option>
-                        ))
-                      )}
-                    </select>
+                      <SelectTrigger className="min-w-0" aria-label="选择要导出的图表">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {results.length === 0 ? (
+                          <SelectItem value={'0'}>请先计算相似度</SelectItem>
+                        ) : (
+                          results.map((r, idx) => (
+                            <SelectItem key={idx} value={String(idx)}>
+                              {idx + 1}. {r.xCollectionLabel} vs {r.yCollectionLabel}
+                            </SelectItem>
+                          ))
+                        )}
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
@@ -1243,57 +1251,68 @@ export function RagvizSimilarityWorkbench() {
               <Panel title="">
                 <label className="flex items-center justify-between gap-3 border-b border-border pb-4 text-sm">
                   矩阵色阶
-                  <select
-                    aria-label="矩阵色阶"
+                  <Select
                     value={colorScheme}
-                    onChange={(event) => {
-                      const value = event.currentTarget.value
+                    onValueChange={(nextValue) => {
+                      const value = nextValue
                       if (isColorSchemeKey(value)) setColorScheme(value)
                     }}
-                    className="h-11 max-w-full rounded-md border border-input bg-background px-3 sm:h-9"
                   >
-                    {Object.entries(COLOR_SCHEMES).map(([key, scheme]) => (
-                      <option key={key} value={key}>
-                        {scheme.label}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className="w-auto min-w-0 max-w-full" aria-label="矩阵色阶">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(COLOR_SCHEMES).map(([key, scheme]) => (
+                        <SelectItem key={key} value={key}>
+                          {scheme.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </label>
 
                 {primaryEntry ? (
                   <div className="space-y-5">
                     <div className="space-y-2">
                       <div className="text-xs font-medium text-foreground/80">横坐标显示字段</div>
-                      <select
-                        className={similarityFieldClass}
+                      <Select
                         value={primaryEntry.visualConfig.displayFields.xField}
-                        onChange={(e) =>
-                          updateDisplayFields(e.target.value, primaryEntry.visualConfig.displayFields.yField)
+                        onValueChange={(nextValue) =>
+                          updateDisplayFields(nextValue, primaryEntry.visualConfig.displayFields.yField)
                         }
                       >
-                        {primaryEntry.result.x_available_fields.map((f) => (
-                          <option key={f} value={f}>
-                            {f}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger className="min-w-0" aria-label="横坐标显示字段">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {primaryEntry.result.x_available_fields.map((f) => (
+                            <SelectItem key={f} value={f}>
+                              {f}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
 
                     <div className="space-y-2">
                       <div className="text-xs font-medium text-foreground/80">纵坐标显示字段</div>
-                      <select
-                        className={similarityFieldClass}
+                      <Select
                         value={primaryEntry.visualConfig.displayFields.yField}
-                        onChange={(e) =>
-                          updateDisplayFields(primaryEntry.visualConfig.displayFields.xField, e.target.value)
+                        onValueChange={(nextValue) =>
+                          updateDisplayFields(primaryEntry.visualConfig.displayFields.xField, nextValue)
                         }
                       >
-                        {primaryEntry.result.y_available_fields.map((f) => (
-                          <option key={f} value={f}>
-                            {f}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger className="min-w-0" aria-label="纵坐标显示字段">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {primaryEntry.result.y_available_fields.map((f) => (
+                            <SelectItem key={f} value={f}>
+                              {f}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
 
                     <div className="space-y-2">

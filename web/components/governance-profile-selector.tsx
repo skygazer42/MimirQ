@@ -113,7 +113,7 @@ export function GovernanceProfileSelector({
           <Select value={selectedRef} onValueChange={setSelectedRef} disabled={profilesQuery.isLoading}>
             <SelectTrigger
               aria-label="治理预设"
-              className="h-9 w-full rounded-md border-border bg-card text-[13px] font-normal text-foreground shadow-none"
+              className="h-9 w-full border-border bg-card text-[13px] font-normal text-foreground shadow-none"
             >
               <SelectValue placeholder="选择治理预设" />
             </SelectTrigger>
@@ -131,13 +131,14 @@ export function GovernanceProfileSelector({
           </Select>
         </div>
         <Button
+          type="button"
           variant="outline"
           size="icon"
           onClick={refreshProfiles}
           disabled={profilesQuery.isFetching || selectedResolvedQuery.isFetching || isImporting}
           aria-label="刷新治理预设"
           title="刷新治理预设"
-          className="h-9 w-9 shrink-0 rounded-md border-border bg-card text-muted-foreground shadow-none hover:text-foreground"
+          className="shrink-0 border-border bg-card text-muted-foreground shadow-none hover:text-foreground"
         >
           <RefreshCw className="w-4 h-4" />
         </Button>
@@ -145,10 +146,11 @@ export function GovernanceProfileSelector({
 
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Button
+          type="button"
           onClick={handleApply}
           size="sm"
           variant="outline"
-          className="h-8 gap-1.5 rounded-md border-border bg-card px-3 text-xs font-medium shadow-none sm:h-8"
+          className="gap-1.5 border-border bg-card px-3 text-xs font-medium shadow-none"
           disabled={!canApply}
         >
           <Sparkles className="w-4 h-4" />
@@ -160,16 +162,17 @@ export function GovernanceProfileSelector({
             loading={isImporting}
             onClick={() => fileInputRef.current?.click()}
             size="sm"
-            className="h-8 gap-1.5 rounded-md px-2.5 text-xs text-muted-foreground hover:text-foreground sm:h-8"
+            className="gap-1.5 px-2.5 text-xs text-muted-foreground hover:text-foreground"
           >
             <FileUp className="w-4 h-4" />
             导入脚本
           </LoadingButton>
           <Button
+            type="button"
             variant="ghost"
             onClick={handleExport}
             size="sm"
-            className="h-8 gap-1.5 rounded-md px-2.5 text-xs text-muted-foreground hover:text-foreground sm:h-8"
+            className="gap-1.5 px-2.5 text-xs text-muted-foreground hover:text-foreground"
             disabled={selectedRef === SELECT_NONE}
           >
             <Download className="w-4 h-4" />

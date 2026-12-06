@@ -3,6 +3,7 @@
  */
 'use client'
 
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircle, ChevronLeft, ChevronRight, FileText, RotateCcw } from '@/components/icons'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist'
@@ -797,20 +798,22 @@ function PdfPages({
             >
               <ChevronRight className="size-3.5" />
             </Button>
-            <select
-              aria-label="原文缩放"
+            <Select
               value={zoom}
-              onChange={(event) => {
-                const value = event.currentTarget.value
+              onValueChange={(value) => {
                 if (value === 'fit' || value === '100' || value === '150' || value === '200') setZoom(value)
               }}
-              className="ml-1 max-w-24 rounded border-0 border-l border-border bg-transparent py-1 pl-2 text-xs text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
             >
-              <option value="fit">适合宽度</option>
-              <option value="100">100%</option>
-              <option value="150">150%</option>
-              <option value="200">200%</option>
-            </select>
+              <SelectTrigger controlSize="sm" aria-label="原文缩放" className="ml-1 w-28 shrink-0 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="fit">适合宽度</SelectItem>
+                <SelectItem value="100">100%</SelectItem>
+                <SelectItem value="150">150%</SelectItem>
+                <SelectItem value="200">200%</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
       ) : null}

@@ -218,7 +218,7 @@ export function IndustryRulesSection() {
       try {
         response = await industryRulesApi.getRuleset(name)
       } catch {
-        throw new Error('修改已提交，但暂时无法读回结果。草稿已保留，请重试保存。')
+        throw new Error('修改已提交，但暂时无法读回结果。修改内容已保留，请重试保存。')
       }
       if (!canUpdateCache()) return
       if (!canPublish()) {
@@ -359,7 +359,7 @@ export function IndustryRulesSection() {
                 if (isRuleSection(value)) changeSection(value)
               }}
             >
-              <TabsList className={styles.ruleTabs} aria-label="规则类型">
+              <TabsList variant="underline" className={styles.ruleTabs} aria-label="规则类型">
                 {RULE_SECTIONS.map((section) => (
                   <TabsTrigger key={section} value={section} className={styles.ruleTab} disabled={saving}>
                     <span>{meta[section].title}</span>

@@ -54,6 +54,7 @@
   white-space: nowrap;
   border: 1px solid hsl(var(--border));
   border-radius: 999px;
+  corner-shape: round;
   padding: 1px 8px;
   background: hsl(var(--surface-2));
   font-size: 12px;
@@ -70,7 +71,7 @@
 .headerActions button {
   height: 32px;
   min-width: 32px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   font-size: 13px;
   box-shadow: none;
 }
@@ -85,8 +86,10 @@
   color: hsl(var(--accent-foreground));
   box-shadow: none;
 }
-.primaryAction:hover {
-  background: hsl(var(--accent) / 0.9);
+@media (hover: hover) {
+  .primaryAction:hover {
+    background: hsl(var(--accent) / 0.9);
+  }
 }
 .toolbar {
   display: flex;
@@ -101,9 +104,10 @@
 }
 .toolbar button,
 .comparisonControls button,
-.sectionHead button {
+.sectionHead > button,
+.sectionHead > div > button {
   height: 32px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   font-size: 12px;
   box-shadow: none;
 }
@@ -132,6 +136,7 @@
   gap: 5px;
   border: 1px solid color-mix(in srgb, var(--status-ink) 14%, transparent);
   border-radius: 999px;
+  corner-shape: round;
   padding: 1px 7px;
   background: color-mix(in srgb, var(--status-ink) 8%, hsl(var(--card)));
   color: var(--status-ink);
@@ -218,35 +223,9 @@
   min-width: 0;
 }
 .reportTabList {
-  display: flex;
-  justify-content: flex-start;
+  --tabs-height: 44px;
   gap: 24px;
-  height: 44px;
   padding: 0 20px;
-  border-radius: 0;
-  box-shadow: inset 0 -1px 0 hsl(var(--border));
-  background: transparent;
-}
-.reportTabList button {
-  height: 100%;
-  padding: 0 2px;
-  border-radius: 0;
-  border-bottom: 2px solid transparent;
-  font-size: 13px;
-  color: hsl(var(--muted-foreground));
-}
-.reportTabList button[data-state] {
-  background: transparent;
-  box-shadow: none;
-}
-.reportTabList button:focus-visible {
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: 2px;
-}
-.reportTabList button[data-state='active'] {
-  border-bottom-color: hsl(var(--accent));
-  color: hsl(var(--foreground));
-  font-weight: 600;
 }
 .tabContent {
   margin: 0;
@@ -258,7 +237,7 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   margin-top: 16px;
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: hsl(var(--surface-2));
   overflow: hidden;
 }
@@ -319,7 +298,7 @@
   overflow-x: auto;
   min-width: 0;
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: hsl(var(--card));
 }
 .findings {
@@ -369,7 +348,7 @@
 .policyWarning {
   border: 1px solid hsl(var(--border));
   border-left: 2px solid hsl(var(--icon-code));
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
   padding: 12px 14px;
   background: hsl(var(--surface-2));
 }
@@ -395,7 +374,7 @@
 .policyRules {
   margin-top: 12px;
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: hsl(var(--card));
   overflow: hidden;
 }
@@ -437,7 +416,7 @@
 .ruleMethod > span {
   align-self: flex-start;
   border: 1px solid hsl(var(--border));
-  border-radius: 5px;
+  border-radius: var(--radius-chip);
   padding: 1px 7px;
   background: hsl(var(--surface-2));
   font-size: 12px;
@@ -481,6 +460,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
+  corner-shape: round;
 }
 .chartLegend strong {
   color: hsl(var(--foreground));
@@ -625,7 +605,7 @@
 }
 .dialogFooter button {
   height: 32px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   font-size: 13px;
   box-shadow: none;
 }
@@ -751,7 +731,8 @@
     margin-left: 0;
   }
   .toolbar button,
-  .sectionHead button,
+  .sectionHead > button,
+  .sectionHead > div > button,
   .comparisonControls button,
   .empty button {
     min-height: 44px;

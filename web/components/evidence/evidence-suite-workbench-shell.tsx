@@ -188,7 +188,7 @@ export function EvidenceSuiteWorkbenchShell({
             <div className="space-y-1">
               <div className="text-sm font-semibold text-foreground">导入待处理反馈</div>
               <div className="text-xs text-muted-foreground text-pretty">
-                当前链接关联一条待处理反馈。选择目标证据集后，可将它导入为草稿。
+                当前链接关联一条待处理反馈。选择目标证据集后，可将它导入为待整理条目。
               </div>
               <div className="text-[11px] font-mono text-foreground/80">反馈标识：{pendingFeedbackId}</div>
               {pendingFeedbackError !== undefined ? (

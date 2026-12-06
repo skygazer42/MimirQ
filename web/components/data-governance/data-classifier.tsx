@@ -1,5 +1,6 @@
 'use client'
 
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronRight, FileText, Folder, FolderTree, Loader2, Plus, X } from '@/components/icons'
 import styles from './governance-inbox.module.css'
@@ -205,8 +206,7 @@ export function DataClassifier({
   return (
     <>
       <div className={styles.toolLine}>
-        <div className={styles.toolIdentity}>
-          <strong>分类与标签</strong>
+        <div className={styles.toolMetaRow}>
           <span>{tags.length} 个标签</span>
         </div>
         <div className={styles.toolActions}>
@@ -215,76 +215,84 @@ export function DataClassifier({
             onClick={() => void handleAutoClassify()}
             disabled={isAutoClassifying || !content.trim()}
           >
-            {isAutoClassifying ? <Loader2 className={styles.spinner} /> : <FolderTree className="size-4" />}
+            {isAutoClassifying ? <Loader2 className={styles.spinner} /> : <FolderTree className="size-3.5" />}
             {isAutoClassifying ? '正在分类…' : '自动分类'}
           </Button>
         </div>
       </div>
       <div className={styles.toolBody}>
-        <div className={styles.classifierForm}>
-          <div className={`${styles.fieldGroup} ${styles.classifierCategory}`}>
-            <label htmlFor="governance-category">文档分类</label>
-            <select
-              className={styles.fieldControl}
-              id="governance-category"
-              value={selectedCategory ?? ''}
-              onChange={(event) => {
-                activeClassificationRef.current = null
-                setIsAutoClassifying(false)
-                setSelectedCategory(event.target.value)
-                onClassifyRef.current(event.target.value, tags)
+        <div className={styles.classifierSection}>
+          <div className={styles.classifierForm}>
+            <div className={styles.classifierCategory}>
+              <label htmlFor="governance-category" className={styles.fieldLabel}>
+                文档分类
+              </label>
+              <Select
+                value={selectedCategory || '__empty__'}
+                onValueChange={(value) => {
+                  const nextValue = value === '__empty__' ? '' : value
+                  activeClassificationRef.current = null
+                  setIsAutoClassifying(false)
+                  setSelectedCategory(nextValue)
+                  onClassifyRef.current(nextValue, tags)
+                }}
+              >
+                <SelectTrigger className={styles.fieldControl} id="governance-category">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__empty__">未分类</SelectItem>
+                  {selectedCategory && !categories.some((category) => category.label === selectedCategory) && (
+                    <SelectItem value={selectedCategory}>{selectedCategory}</SelectItem>
+                  )}
+                  {categories.map((category) => (
+                    <SelectItem key={category.id} value={category.label}>
+                      {category.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <form
+              className={styles.classifierTagForm}
+              onSubmit={(event) => {
+                event.preventDefault()
+                if (newTag.trim()) handleAddTag(newTag.trim())
               }}
             >
-              <option value="">未分类</option>
-              {selectedCategory && !categories.some((category) => category.label === selectedCategory) && (
-                <option value={selectedCategory}>{selectedCategory}</option>
-              )}
-              {categories.map((category) => (
-                <option key={category.id} value={category.label}>
-                  {category.label}
-                </option>
-              ))}
-            </select>
+              <label htmlFor="governance-new-tag" className={styles.fieldLabel}>
+                文档标签
+              </label>
+              <div className={styles.classifierTagEntry}>
+                <input
+                  className={styles.fieldControl}
+                  id="governance-new-tag"
+                  value={newTag}
+                  onChange={(event) => setNewTag(event.target.value)}
+                  placeholder="输入标签名称"
+                />
+                <Button variant="outline" type="submit" disabled={!newTag.trim()}>
+                  <Plus className="size-3.5" />
+                  添加
+                </Button>
+              </div>
+            </form>
           </div>
-          <form
-            className={styles.classifierTagForm}
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (newTag.trim()) handleAddTag(newTag.trim())
-            }}
-          >
-            <label htmlFor="governance-new-tag" className={styles.fieldLabel}>
-              文档标签
-            </label>
-            <div className={styles.classifierTagEntry}>
-              <input
-                className={styles.fieldControl}
-                id="governance-new-tag"
-                value={newTag}
-                onChange={(event) => setNewTag(event.target.value)}
-                placeholder="输入标签名称"
-              />
-              <Button variant="outline" type="submit" disabled={!newTag.trim()}>
-                <Plus className="size-4" />
-                添加
-              </Button>
-            </div>
-          </form>
+          {shortTags.length > 0 && (
+            <ul className={`${styles.tags} ${styles.classifierTags}`} aria-label="已添加标签">
+              {shortTags.map((tag) => (
+                <li className={styles.tag} key={tag} data-value={tag} data-domain-tone={getTagDomainTone(tag)}>
+                  <span title={displayTag(tag) !== tag ? tag : undefined}>{displayTag(tag)}</span>
+                  <button type="button" aria-label={'删除标签 ' + tag} onClick={() => handleRemoveTag(tag)}>
+                    <X />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-        {shortTags.length > 0 && (
-          <ul className={`${styles.tags} ${styles.classifierTags}`} aria-label="已添加标签">
-            {shortTags.map((tag) => (
-              <li className={styles.tag} key={tag} data-value={tag} data-domain-tone={getTagDomainTone(tag)}>
-                <span title={displayTag(tag) !== tag ? tag : undefined}>{displayTag(tag)}</span>
-                <button type="button" aria-label={'删除标签 ' + tag} onClick={() => handleRemoveTag(tag)}>
-                  <X />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
         {longTags.length > 0 || availableSuggestions.length > 0 ? (
-          <div className={styles.annotationDetails}>
+          <div className={`${styles.annotationDetails} ${styles.classifierDetails}`}>
             {longTags.length > 0 && (
               <details className={styles.annotationDisclosure}>
                 <summary>

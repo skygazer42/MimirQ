@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import {
   AlertCircle,
-  Calendar,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -12,6 +11,8 @@ import {
   Layers,
   Loader2,
   MoreHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
   Quarantine,
@@ -31,12 +32,12 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
-import { WorkspaceNotice } from '@/components/ui/operational-workspace'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { WorkspaceNotice, WorkspaceStatusFilter } from '@/components/ui/operational-workspace'
 import { SearchInput } from '@/components/ui/search-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { usePanelLayoutPreference } from '@/hooks/use-panel-layout-preference'
 import type { DomainTone } from '@/lib/dataset-domain-tone'
 import { cn } from '@/lib/utils'
 import type { Document } from '@/types'
@@ -64,6 +65,7 @@ type Props = Omit<QuarantineReviewActions, 'acting'> & {
   datasetLabelById: Record<string, string>
   datasetToneById: Record<string, DomainTone>
   datasetOptions: { id: string; label: string }[]
+  countsByDataset: Record<string, number>
   datasetsLoading: boolean
   documentsCount: number
   filteredCount: number
@@ -74,6 +76,7 @@ type Props = Omit<QuarantineReviewActions, 'acting'> & {
   queueError: string | null
   countsReady: boolean
   reviewCounts: { total: number; unreviewed: number; reviewed: number }
+  reviewState: 'all' | 'pending' | 'reviewed'
   severityCounts: Record<QuarantineSeverity, number>
   safePage: number
   search: string
@@ -94,6 +97,7 @@ type Props = Omit<QuarantineReviewActions, 'acting'> & {
   onReviewSheetOpenChange: (open: boolean) => void
   onPageChange: (page: number) => void
   onReasonChange: (value: string) => void
+  onReviewStateChange: (value: 'all' | 'pending' | 'reviewed') => void
   onRefresh: () => void
   onResetFilters: () => void
   onSearchChange: (value: string) => void
@@ -124,9 +128,11 @@ function ReviewStateLabel({ doc }: Readonly<{ doc: Document }>) {
 }
 
 export function QuarantineTableWorkspace(props: Readonly<Props>) {
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [scopeRailOpen, setScopeRailOpen] = usePanelLayoutPreference('quarantine', 'directoryOpen')
   const isBelowRailBreakpoint = useMediaQuery('(max-width: 1279px)')
   const isCompactWithRail = useMediaQuery('(max-width: 1559px)')
+  const isCompactWithBothRails = useMediaQuery('(max-width: 1799px)')
   const isCompactDesktop = useMediaQuery('(max-width: 1279px)')
   const isCompactDate = useMediaQuery('(max-width: 1080px)')
   const isMobile = useMediaQuery('(max-width: 767px)')
@@ -142,6 +148,7 @@ export function QuarantineTableWorkspace(props: Readonly<Props>) {
     datasetLabelById,
     datasetToneById,
     datasetOptions,
+    countsByDataset,
     datasetsLoading,
     documentsCount,
     filteredCount,
@@ -152,6 +159,7 @@ export function QuarantineTableWorkspace(props: Readonly<Props>) {
     queueError,
     countsReady,
     reviewCounts,
+    reviewState,
     severityCounts,
     safePage,
     search,
@@ -172,6 +180,7 @@ export function QuarantineTableWorkspace(props: Readonly<Props>) {
     onReviewSheetOpenChange,
     onPageChange,
     onReasonChange,
+    onReviewStateChange,
     onRefresh,
     onResetFilters,
     onSearchChange,
@@ -188,6 +197,8 @@ export function QuarantineTableWorkspace(props: Readonly<Props>) {
   } = props
 
   const hasRailSpace = !isBelowRailBreakpoint
+  const canShowScopeRail = hasRailSpace && !documentViewerOpen
+  const scopeRailVisible = canShowScopeRail && scopeRailOpen
   const reviewRailVisible = hasRailSpace && !documentViewerOpen && paginated.length > 0 && reviewRailOpen
   const rightReviewVisible = reviewRailVisible || (!hasRailSpace && reviewSheetOpen)
   const inspectedDoc = paginated.find((doc) => doc.id === selectedId) ?? paginated[0] ?? null
@@ -199,8 +210,14 @@ export function QuarantineTableWorkspace(props: Readonly<Props>) {
   const inspectedBusy = Boolean(inspectedActing)
 
   const showDetailColumns = !isMobile
-  const showSourceColumn = showDetailColumns && !isCompactDesktop && !(reviewRailVisible && isCompactWithRail)
-  const showDateColumn = showDetailColumns && !isCompactDate && !(reviewRailVisible && isCompactWithRail)
+  const compactWithReviewRail = reviewRailVisible && (isCompactWithRail || (scopeRailVisible && isCompactWithBothRails))
+  const showDatasetColumn = showDetailColumns && !(scopeRailVisible && reviewRailVisible && isCompactWithRail)
+  const showSourceColumn = showDetailColumns && !isCompactDesktop && !compactWithReviewRail
+  const showDateColumn = showDetailColumns && !isCompactDate && !compactWithReviewRail
+  const scopeDatasetOptions =
+    selectedDataset !== 'all' && !datasetOptions.some((option) => option.id === selectedDataset)
+      ? [...datasetOptions, { id: selectedDataset, label: datasetLabelById[selectedDataset] ?? selectedDataset }]
+      : datasetOptions
 
   const selectForReview = (doc: Document) => {
     onSelectDocument(doc.id)
@@ -211,22 +228,12 @@ export function QuarantineTableWorkspace(props: Readonly<Props>) {
     }
   }
 
-  const dateLabel =
-    dateFrom && dateTo
-      ? `${dateFrom.slice(5)} – ${dateTo.slice(5)}`
-      : dateFrom
-        ? `${dateFrom.slice(5)} 起`
-        : dateTo
-          ? `截至 ${dateTo.slice(5)}`
-          : '全部日期'
-
   const activeFilterLabels = [
-    selectedReason !== 'all' ? reasonLabel(selectedReason) : null,
-    selectedSource !== 'all' ? selectedSource : null,
-    selectedSeverity !== 'all' ? `${selectedSeverity}风险` : null,
-    dateFrom ? `起始 ${dateFrom}` : null,
-    dateTo ? `截至 ${dateTo}` : null,
-  ].filter(Boolean)
+    selectedReason !== 'all' ? `隔离原因：${reasonLabel(selectedReason)}` : null,
+    selectedSource !== 'all' ? `来源：${selectedSource}` : null,
+    selectedSeverity !== 'all' ? `风险：${selectedSeverity}风险` : null,
+    dateFrom || dateTo ? `日期：${dateFrom || '不限'} 至 ${dateTo || '不限'}` : null,
+  ].filter((label) => label !== null)
 
   const reasonFilter = (
     <Select value={selectedReason} onValueChange={onReasonChange}>
@@ -267,9 +274,9 @@ export function QuarantineTableWorkspace(props: Readonly<Props>) {
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="all">全部风险</SelectItem>
-        {['高', '中', '低'].map((level) => (
+        {(['高', '中', '低'] as const).map((level) => (
           <SelectItem key={level} value={level}>
-            {level}风险
+            {level}风险{countsReady ? ` · ${severityCounts[level]}` : ''}
           </SelectItem>
         ))}
       </SelectContent>
@@ -298,25 +305,6 @@ export function QuarantineTableWorkspace(props: Readonly<Props>) {
         清除日期
       </Button>
     </div>
-  )
-
-  const dateFilter = (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          className={`${styles.filterControl} ${styles.dateControl}`}
-          data-active={Boolean(dateFrom || dateTo)}
-          aria-label={`筛选处理日期：${dateLabel}`}
-        >
-          <Calendar aria-hidden="true" />
-          {dateLabel}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-72">
-        {dateFields}
-      </PopoverContent>
-    </Popover>
   )
 
   const reviewOverflowMenu = inspectedDoc ? (
@@ -384,97 +372,43 @@ export function QuarantineTableWorkspace(props: Readonly<Props>) {
   return (
     <div className={styles.workspace}>
       <div className={styles.toolbar} data-filtered={hasActiveFilters} aria-label="隔离队列筛选">
-        <Select value={selectedDataset} onValueChange={onDatasetChange} disabled={datasetsLoading}>
-          <SelectTrigger className={styles.filterControl} aria-label="筛选数据集">
-            <Dataset aria-hidden="true" />
-            <SelectValue placeholder="全部数据集" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">全部数据集</SelectItem>
-            {selectedDataset !== 'all' && !datasetOptions.some((option) => option.id === selectedDataset) ? (
-              <SelectItem value={selectedDataset} disabled>
-                已选数据集：{selectedDataset}
-              </SelectItem>
-            ) : null}
-            {datasetOptions.map((option) => (
-              <SelectItem key={option.id} value={option.id}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <div className={styles.desktopFilters}>
-          {reasonFilter}
-          {sourceFilter}
-          {severityFilter}
-          {dateFilter}
-        </div>
-        <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
-          <SheetTrigger asChild>
-            <Button
-              variant="outline"
-              className={styles.mobileFiltersTrigger}
-              aria-label="更多隔离筛选"
-              data-active={activeFilterLabels.length > 0}
-            >
-              <Filter aria-hidden="true" />
-              更多筛选
-            </Button>
-          </SheetTrigger>
-          <SheetContent className={styles.filterSheet}>
-            <SheetHeader className={styles.filterSheetHeader}>
-              <SheetTitle>更多筛选</SheetTitle>
-              <SheetDescription className="sr-only">
-                按隔离原因、来源、风险和处理日期筛选当前范围内的文档
-              </SheetDescription>
-            </SheetHeader>
-            <div className={styles.filterSheetBody}>
-              <div className={styles.filterSheetField}>
-                <p>隔离原因</p>
-                {reasonFilter}
-              </div>
-              <div className={styles.filterSheetField}>
-                <p>来源</p>
-                {sourceFilter}
-              </div>
-              <div className={styles.filterSheetField}>
-                <p>风险</p>
-                {severityFilter}
-              </div>
-              <div className={styles.filterSheetDateFields}>{dateFields}</div>
-            </div>
-            <div className={styles.filterSheetFooter}>
-              <Button variant="ghost" disabled={!hasActiveFilters} onClick={onResetFilters}>
-                清除筛选
-              </Button>
-              <Button variant="outline" onClick={() => setMobileFiltersOpen(false)}>
-                查看结果
-              </Button>
-            </div>
-          </SheetContent>
-        </Sheet>
+        {!scopeRailVisible ? (
+          <IconButton
+            label="展开数据集目录"
+            variant="ghost"
+            className={styles.toolIcon}
+            aria-expanded={canShowScopeRail ? scopeRailVisible : filtersOpen}
+            onClick={() => (canShowScopeRail ? setScopeRailOpen(true) : setFiltersOpen(true))}
+          >
+            <PanelLeftOpen className="size-4" />
+          </IconButton>
+        ) : null}
+        <WorkspaceStatusFilter
+          className={styles.reviewStatusFilters}
+          label="复核状态"
+          value={reviewState}
+          items={[
+            {
+              value: 'all',
+              label: '全部',
+              count: countsReady && reviewCounts.total > 0 ? reviewCounts.total : undefined,
+            },
+            {
+              value: 'pending',
+              label: '待复核',
+              dotState: 'pending',
+              count: countsReady && reviewCounts.unreviewed > 0 ? reviewCounts.unreviewed : undefined,
+            },
+            {
+              value: 'reviewed',
+              label: '已复核',
+              dotState: 'completed',
+              count: countsReady && reviewCounts.reviewed > 0 ? reviewCounts.reviewed : undefined,
+            },
+          ]}
+          onChange={onReviewStateChange}
+        />
         <div className={styles.toolbarEnd}>
-          {countsReady && (
-            <div className={styles.riskSummary} role="group" aria-label="风险分布">
-              {(['高', '中', '低'] as const).map((level) => {
-                const active = selectedSeverity === level
-                return (
-                  <button
-                    key={level}
-                    type="button"
-                    className={styles.riskChip}
-                    data-severity={level}
-                    aria-pressed={active}
-                    onClick={() => onSeverityChange(active ? 'all' : level)}
-                  >
-                    <span className={styles.riskDot} aria-hidden="true" />
-                    <span>{level}</span>
-                    {severityCounts[level] > 0 ? <strong>{severityCounts[level]}</strong> : null}
-                  </button>
-                )
-              })}
-            </div>
-          )}
           <SearchInput
             value={search}
             onValueChange={onSearchChange}
@@ -483,6 +417,71 @@ export function QuarantineTableWorkspace(props: Readonly<Props>) {
             containerClassName={styles.search}
             inputClassName={styles.searchInput}
           />
+          <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+            <SheetTrigger asChild>
+              <IconButton
+                label="更多隔离筛选"
+                title="更多筛选"
+                variant="ghost"
+                className={styles.toolIcon}
+                aria-pressed={activeFilterLabels.length > 0}
+              >
+                <Filter className="size-4" />
+              </IconButton>
+            </SheetTrigger>
+            <SheetContent className={styles.filterSheet}>
+              <SheetHeader className={styles.filterSheetHeader}>
+                <SheetTitle>更多筛选</SheetTitle>
+                <SheetDescription className="sr-only">
+                  按数据集、隔离原因、来源、风险和处理日期筛选文档
+                </SheetDescription>
+              </SheetHeader>
+              <div className={styles.filterSheetBody}>
+                {!scopeRailVisible ? (
+                  <div className={styles.filterSheetField}>
+                    <p>数据集</p>
+                    <Select value={selectedDataset} onValueChange={onDatasetChange} disabled={datasetsLoading}>
+                      <SelectTrigger className={styles.filterControl} aria-label="筛选数据集">
+                        <SelectValue placeholder="全部数据集" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">全部数据集</SelectItem>
+                        {scopeDatasetOptions.map((option) => (
+                          <SelectItem key={option.id} value={option.id}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ) : null}
+                <div className={styles.filterSheetField}>
+                  <p>隔离原因</p>
+                  {reasonFilter}
+                </div>
+                <div className={styles.filterSheetField}>
+                  <p>来源</p>
+                  {sourceFilter}
+                </div>
+                <div className={styles.filterSheetField}>
+                  <p>风险</p>
+                  {severityFilter}
+                </div>
+                <div className={styles.filterSheetField}>
+                  <p>处理日期</p>
+                  <div className={styles.filterSheetDateFields}>{dateFields}</div>
+                </div>
+              </div>
+              <div className={styles.filterSheetFooter}>
+                <Button variant="ghost" disabled={!hasActiveFilters} onClick={onResetFilters}>
+                  清除筛选
+                </Button>
+                <Button variant="outline" onClick={() => setFiltersOpen(false)}>
+                  查看结果
+                </Button>
+              </div>
+            </SheetContent>
+          </Sheet>
           {hasActiveFilters && (
             <Button variant="ghost" className={styles.clearFilters} onClick={onResetFilters}>
               清除筛选
@@ -503,12 +502,16 @@ export function QuarantineTableWorkspace(props: Readonly<Props>) {
             </IconButton>
           ) : null}
         </div>
-        {activeFilterLabels.length > 0 && (
-          <p className={styles.activeFilterSummary} role="status" aria-label="当前筛选条件">
-            当前：{activeFilterLabels.join(' · ')}
-          </p>
-        )}
       </div>
+      {activeFilterLabels.length > 0 ? (
+        <div className={styles.filterSummary} role="status" aria-label="当前筛选条件">
+          {activeFilterLabels.map((label) => (
+            <span key={label} title={label}>
+              {label}
+            </span>
+          ))}
+        </div>
+      ) : null}
 
       {queueError && paginated.length > 0 && (
         <WorkspaceNotice
@@ -522,7 +525,65 @@ export function QuarantineTableWorkspace(props: Readonly<Props>) {
         </WorkspaceNotice>
       )}
 
-      <div className={styles.workspaceBody}>
+      <div className={styles.content}>
+        {scopeRailVisible ? (
+          <aside className={styles.scopeRail} aria-label="数据集范围" data-quarantine-scope-rail="true">
+            <div className={styles.scopeRailHeader}>
+              <h2>数据集范围</h2>
+              <Button
+                variant="ghost"
+                size="icon"
+                className={styles.scopeRailCollapse}
+                aria-label="收起数据集目录"
+                title="收起数据集目录"
+                aria-expanded={true}
+                onClick={() => setScopeRailOpen(false)}
+              >
+                <PanelLeftClose className="size-4" />
+              </Button>
+            </div>
+            <nav className={styles.datasetList} aria-label="数据集范围">
+              <button
+                type="button"
+                className={styles.datasetRow}
+                data-tone="knowledge"
+                data-active={selectedDataset === 'all'}
+                aria-current={selectedDataset === 'all' ? 'true' : undefined}
+                disabled={datasetsLoading}
+                onClick={() => onDatasetChange('all')}
+              >
+                <Dataset aria-hidden="true" />
+                <span>全部数据集</span>
+                {selectedDataset === 'all' && countsReady && documentsCount > 0 ? (
+                  <span className={styles.datasetDocumentCount} title="已加载隔离记录">
+                    {documentsCount}
+                  </span>
+                ) : null}
+              </button>
+              {scopeDatasetOptions.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={styles.datasetRow}
+                  data-tone={datasetToneById[option.id] ?? 'knowledge'}
+                  title={option.label}
+                  data-active={selectedDataset === option.id}
+                  aria-current={selectedDataset === option.id ? 'true' : undefined}
+                  disabled={datasetsLoading}
+                  onClick={() => onDatasetChange(option.id)}
+                >
+                  <Dataset aria-hidden="true" />
+                  <span>{option.label}</span>
+                  {countsReady && countsByDataset[option.id] > 0 ? (
+                    <span className={styles.datasetDocumentCount} title="已加载隔离记录">
+                      {countsByDataset[option.id]}
+                    </span>
+                  ) : null}
+                </button>
+              ))}
+            </nav>
+          </aside>
+        ) : null}
         <div className={styles.tablePane} data-review-open={reviewRailVisible}>
           <div className={styles.tableArea}>
             <div
@@ -539,7 +600,7 @@ export function QuarantineTableWorkspace(props: Readonly<Props>) {
                 <colgroup>
                   <col className={styles.nameColumn} />
                   {showDetailColumns ? <col className={styles.reasonColumn} /> : null}
-                  {showDetailColumns ? <col className={styles.datasetColumn} /> : null}
+                  {showDatasetColumn ? <col className={styles.datasetColumn} /> : null}
                   {showSourceColumn ? <col className={styles.sourceColumn} /> : null}
                   {showDetailColumns ? <col className={styles.riskColumn} /> : null}
                   {showDetailColumns ? <col className={styles.reviewColumn} /> : null}
@@ -553,7 +614,7 @@ export function QuarantineTableWorkspace(props: Readonly<Props>) {
                         隔离原因
                       </th>
                     ) : null}
-                    {showDetailColumns ? (
+                    {showDatasetColumn ? (
                       <th scope="col" className={styles.datasetCell}>
                         数据集
                       </th>
@@ -641,7 +702,7 @@ export function QuarantineTableWorkspace(props: Readonly<Props>) {
                             )}
                           </td>
                         ) : null}
-                        {showDetailColumns ? (
+                        {showDatasetColumn ? (
                           <td className={styles.datasetCell} title={datasetLabel}>
                             <span className={styles.datasetPill} data-tone={datasetTone}>
                               {datasetLabel}

@@ -30,6 +30,12 @@ const payload: GovernanceProfilePayload = {
   regex_rules: [],
   processing_scripts: [],
 }
+const BRAND_PROFILES = [
+  { key: 'confluence_enterprise', name: 'Confluence 导出', brand: 'confluence' },
+  { key: 'sharepoint_o365', name: 'SharePoint 导出', brand: 'sharepoint' },
+  { key: 'notion_database', name: 'Notion 导出', brand: 'notion' },
+  { key: 'feishu_lark_doc', name: '飞书知识库', brand: 'feishu' },
+] as const
 const builtins: GovernanceProfileOut[] = [
   {
     key: 'builtin:pdf_text',
@@ -56,6 +62,13 @@ const builtins: GovernanceProfileOut[] = [
       },
     },
   },
+  ...BRAND_PROFILES.map(({ key, name }) => ({
+    key: `builtin:${key}`,
+    name,
+    description: `${name}治理规则。`,
+    is_system: true,
+    payload,
+  })),
 ]
 async function json(route: Route, body: unknown, status = 200) {
   await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
@@ -324,6 +337,16 @@ test('directory supports search, retry and mobile back focus, while surfaces fol
 }) => {
   const state = await fixture(page)
   await openProfiles(page)
+  for (const { key, brand } of BRAND_PROFILES) {
+    const mark = page.locator(`[data-profile-ref="builtin:${key}"] [data-brand="${brand}"]`)
+    await expect(mark).toBeVisible()
+    await expect
+      .poll(() => mark.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBeGreaterThan(0)
+  }
+  await page.locator('[data-profile-ref="builtin:feishu_lark_doc"]').click()
+  await expect(page.locator('[data-profile-detail] h2')).toHaveText('飞书知识库')
+  await expect(page.locator('[data-profile-detail] [data-brand="feishu"] img')).toBeVisible()
   await noOverflow(page)
   await page.screenshot({ path: path.join(evidence, 'desktop.png') })
   await page.getByRole('searchbox', { name: '搜索治理配置', exact: true }).fill('不存在的配置')
@@ -335,7 +358,7 @@ test('directory supports search, retry and mobile back focus, while surfaces fol
   await page.locator('[data-profile-ref="builtin:html_web"]').click()
   await expect(page.locator('[data-profile-detail] h2')).toHaveText('网页 HTML')
   await openCleaningPreviewModal(page)
-  await expect(page.getByLabel('预览输入格式', { exact: true })).toHaveValue('html')
+  await expect(page.getByLabel('预览输入格式', { exact: true })).toContainText('HTML')
   await page.keyboard.press('Escape')
   await expect(page.locator('[data-profile-detail] [data-rule-matrix]')).toContainText('移除装饰图片')
   await expect(page.locator('[data-profile-detail] [data-rule-matrix]')).toContainText('网页导航菜单、网页 Cookie 横幅')
@@ -469,13 +492,17 @@ test('source list, content and cleaning failures recover in place; late source a
   await openProfiles(page)
   await openCleaningPreviewModal(page)
   await page.getByRole('button', { name: '选择已解析文档', exact: true }).click()
-  await expect(page.getByRole('dialog', { name: '选择已解析文档', exact: true }).getByRole('alert')).toContainText('解析目录暂不可用')
+  await expect(page.getByRole('dialog', { name: '选择已解析文档', exact: true }).getByRole('alert')).toContainText(
+    '解析目录暂不可用',
+  )
   await expect(page.getByText('还没有已解析文档', { exact: true })).toBeHidden()
   state.failList = false
   await page.getByRole('button', { name: '重试文档列表', exact: true }).click()
   state.failContent = true
   await page.getByRole('button', { name: '使用文档 设备维护手册.pdf', exact: true }).click()
-  await expect(page.getByRole('dialog', { name: '清洗前后对照', exact: true }).getByRole('alert')).toContainText('正文服务暂不可用')
+  await expect(page.getByRole('dialog', { name: '清洗前后对照', exact: true }).getByRole('alert')).toContainText(
+    '正文服务暂不可用',
+  )
   await expect(page.getByRole('button', { name: '重新预览', exact: true })).toBeDisabled()
   state.failContent = false
   preview.failPreview = true

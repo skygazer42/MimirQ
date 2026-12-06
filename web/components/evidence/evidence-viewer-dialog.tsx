@@ -71,6 +71,7 @@ export function EvidenceViewerDialog({
   const activeCopy = React.useRef<object | null>(null)
   const [copying, setCopying] = React.useState<'json' | 'url' | null>(null)
   const [copyError, setCopyError] = React.useState<string | null>(null)
+  const [loadedImageUrl, setLoadedImageUrl] = React.useState<string>()
   React.useLayoutEffect(() => {
     activeCopy.current = null
     setCopying(null)
@@ -217,9 +218,7 @@ export function EvidenceViewerDialog({
           {copyError !== null ? (
             <Alert variant="destructive">
               <AlertCircle className="size-4" />
-              <AlertDescription className="break-words">
-                {copyError}。可重试复制。
-              </AlertDescription>
+              <AlertDescription className="break-words">{copyError}。可重试复制。</AlertDescription>
             </Alert>
           ) : null}
           <ScrollArea className="max-h-[70vh]">
@@ -229,14 +228,25 @@ export function EvidenceViewerDialog({
                   <div className="rounded-xl border border-border/60 bg-muted/20 overflow-hidden">
                     {resolvedImgUrl ? (
                       <div className="relative w-full aspect-video">
+                        {loadedImageUrl !== resolvedImgUrl ? (
+                          <Skeleton
+                            role="status"
+                            aria-label="正在显示证据图片"
+                            className="absolute inset-0 z-10 h-full w-full rounded-none"
+                          />
+                        ) : null}
                         <Image
                           src={resolvedImgUrl}
+                          onLoad={() => setLoadedImageUrl(resolvedImgUrl)}
                           onError={() => reportImageError(resolvedImgUrl)}
                           alt="evidence image"
                           fill
                           unoptimized
                           sizes="(max-width: 768px) 100vw, 900px"
-                          className="object-contain bg-background"
+                          className={cn(
+                            'object-contain bg-background transition-opacity duration-200 motion-reduce:transition-none',
+                            loadedImageUrl === resolvedImgUrl ? 'opacity-100' : 'opacity-0',
+                          )}
                         />
                       </div>
                     ) : imageState.status === 'loading' ? (

@@ -113,24 +113,24 @@ export function useGraphPageActions({
       event.preventDefault()
       event.stopPropagation()
 
-      const rect = graphViewportRef.current?.getBoundingClientRect()
-      if (!rect) return
-
-      const menuWidth = 272
-      const menuHeight = 320
-      const padding = 12
-      let x = event.clientX - rect.left
-      let y = event.clientY - rect.top
-      x = Math.max(padding, Math.min(x, rect.width - menuWidth - padding))
-      y = Math.max(padding, Math.min(y, rect.height - menuHeight - padding))
-      setContextMenu({ x, y, target })
+      if (!graphViewportRef.current) return
+      setContextMenu({ x: event.clientX, y: event.clientY, target })
     },
     [graphViewportRef],
   )
 
   useEffect(() => {
     if (!contextMenu) return
-    const dismiss = () => setContextMenu(null)
+    const dismiss = (event: Event) => {
+      if (
+        event.type === 'scroll' &&
+        event.target instanceof Element &&
+        event.target.closest('[data-graph-context-menu]') !== null
+      ) {
+        return
+      }
+      setContextMenu(null)
+    }
     globalThis.window.addEventListener('mousedown', dismiss)
     globalThis.window.addEventListener('scroll', dismiss, true)
     return () => {

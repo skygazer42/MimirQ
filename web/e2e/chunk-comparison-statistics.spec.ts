@@ -120,16 +120,25 @@ test('distinguishes unavailable baseline statistics from actual current zero val
   if (box === null) throw new Error('Actual comparison dialog is not rendered')
   expect(box.y).toBeGreaterThanOrEqual(0)
   expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height)
-  await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport()
+  await expect(
+    dialog.getByRole('button', { name: '关闭', exact: true }).filter({ has: page.locator('.sr-only') }),
+  ).toBeInViewport()
   await expect(dialog.getByRole('button', { name: '导出 diff.json', exact: true })).toBeInViewport()
-  await expect(dialog.getByRole('button', { name: '关闭', exact: true })).toBeInViewport()
+  await expect(
+    dialog.getByRole('button', { name: '关闭', exact: true }).filter({ hasNot: page.locator('.sr-only') }),
+  ).toBeInViewport()
   await quality.scrollIntoViewIfNeeded()
   await expect(dialog.getByRole('button', { name: '导出 diff.json', exact: true })).toBeInViewport()
-  await expect(dialog.getByRole('button', { name: '关闭', exact: true })).toBeInViewport()
+  await expect(
+    dialog.getByRole('button', { name: '关闭', exact: true }).filter({ hasNot: page.locator('.sr-only') }),
+  ).toBeInViewport()
   await page.screenshot({
     path: '../.frontend-structure/20261112-full-frontend-guidelines/comparison-statistics/missing-and-zero-mobile.png',
     fullPage: true,
   })
-  await dialog.getByRole('button', { name: '关闭', exact: true }).click()
+  await dialog
+    .getByRole('button', { name: '关闭', exact: true })
+    .filter({ hasNot: page.locator('.sr-only') })
+    .click()
   await expect(dialog).toHaveCount(0)
 })

@@ -1,3 +1,4 @@
+import { chooseSelectOption } from './select.helpers'
 import { test, expect } from '@playwright/test'
 import { similarityFixture } from './remaining-similarity.helpers'
 import { openRemaining, remainingShot } from './remaining-pages.helpers'
@@ -24,15 +25,15 @@ for (const variant of [
     await openRemaining(page, '/knowledge/similarity', '向量相似度诊断')
     await page.getByRole('button', { name: '数据源与计算', exact: true }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('combobox', { name: '横轴数据源 1', exact: true }).selectOption('source-a')
-    await dialog.getByRole('combobox', { name: '纵轴数据源 1', exact: true }).selectOption('source-b')
+    await chooseSelectOption(page, dialog.getByRole('combobox', { name: '横轴数据源 1', exact: true }), '设备手册（2 项）')
+    await chooseSelectOption(page, dialog.getByRole('combobox', { name: '纵轴数据源 1', exact: true }), '维护规范（2 项）')
     await dialog.getByRole('spinbutton', { name: '横轴最大项目数', exact: true }).fill('40')
     await remainingShot(page, `after-similarity-source-${variant.name}`)
     await dialog.getByRole('button', { name: '计算相似度', exact: true }).click()
     await expect(page.getByRole('alert').filter({ hasText: '相似度服务暂不可用' })).toBeVisible()
     await page.getByRole('button', { name: '数据源与计算', exact: true }).click()
     await expect(dialog.getByRole('spinbutton', { name: '横轴最大项目数', exact: true })).toHaveValue('40')
-    await expect(dialog.getByRole('combobox', { name: '纵轴数据源 1', exact: true })).toHaveValue('source-b')
+    await expect(dialog.getByRole('combobox', { name: '纵轴数据源 1', exact: true })).toHaveText('维护规范（2 项）')
     state.fail = false
     await dialog.getByRole('button', { name: '计算相似度', exact: true }).click()
     await expect(page.getByText('2 × 2', { exact: true })).toBeVisible()

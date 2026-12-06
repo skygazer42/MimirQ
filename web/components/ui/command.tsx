@@ -37,7 +37,7 @@ export function CommandDialog({ children, shouldFilter, id, ...props }: CommandD
         data-command-dialog="true"
         className={cn(
           styles.dialog,
-          'left-1/2 top-[18dvh] translate-y-0 flex max-h-[calc(82dvh-1rem)] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-xl border border-border/90 bg-popover p-0 shadow-strong ring-1 ring-foreground/[0.06] data-[state=open]:animate-none data-[state=closed]:animate-none sm:max-w-[600px]',
+          'left-1/2 top-[18dvh] translate-y-0 flex max-h-[calc(82dvh-1rem)] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-xl border border-border/90 bg-popover p-0 shadow-strong ring-1 ring-foreground/[0.06] sm:max-w-[600px]',
         )}
         onOpenAutoFocus={(event) => {
           const content = event.currentTarget instanceof HTMLElement ? event.currentTarget : null

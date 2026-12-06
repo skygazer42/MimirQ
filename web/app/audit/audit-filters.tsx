@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger } from '@/components/ui/select'
 import type { AuditLogFilters } from '@/types/audit'
 import {
   FILTER_LABELS,
@@ -93,8 +93,8 @@ export function AuditFiltersBar({ audit, children }: Readonly<{ audit: AuditStat
     setMoreOpen(false)
   }
   return (
-    <>
-      <div className={styles.filters}>
+    <div className={styles.filters}>
+      <div className={styles.filterControls}>
         <Popover
           open={timeOpen}
           onOpenChange={(open) => {
@@ -157,6 +157,7 @@ export function AuditFiltersBar({ audit, children }: Readonly<{ audit: AuditStat
           label="动作"
           value={audit.scope.filters.action}
           options={audit.filterSuggestions.action}
+          presets={QUICK_ACTIONS}
           allLabel="全部动作"
           format={getAuditActionLabel}
           disabled={blocked}
@@ -274,37 +275,10 @@ export function AuditFiltersBar({ audit, children }: Readonly<{ audit: AuditStat
             ))}
           </span>
         ) : null}
-        <div className={styles.tableToolbar}>{children}</div>
       </div>
-    </>
-  )
-}
-
-export function AuditPresets({ audit }: Readonly<{ audit: AuditState }>) {
-  const blocked = audit.busy !== null
-  return (
-    <div className={styles.presets} role="group" aria-label="快捷筛选">
-      <button
-        type="button"
-        aria-pressed={audit.scope.filters.action === ''}
-        disabled={blocked}
-        onClick={() => audit.setFilters((current) => ({ ...current, action: '' }))}
-      >
-        全部
-      </button>
-      {QUICK_ACTIONS.map((action) => (
-        <button
-          key={action.value}
-          type="button"
-          aria-pressed={audit.scope.filters.action === action.value}
-          disabled={blocked}
-          onClick={() =>
-            audit.setFilters((current) => ({ ...current, action: current.action === action.value ? '' : action.value }))
-          }
-        >
-          {action.label}
-        </button>
-      ))}
+      <div className={styles.tableToolbar} data-selection={audit.selected.length > 0 ? true : undefined}>
+        {children}
+      </div>
     </div>
   )
 }
@@ -331,6 +305,7 @@ function FilterSelect({
   label,
   value,
   options,
+  presets = [],
   allLabel,
   format = (value) => value,
   disabled,
@@ -339,12 +314,26 @@ function FilterSelect({
   label: string
   value: string
   options: string[]
+  presets?: readonly { label: string; value: string }[]
   allLabel: string
   format?: (value: string) => string
   disabled: boolean
   onChange: (value: string) => void
 }) {
-  const selectedLabel = value === '' ? allLabel : format(value)
+  const selectedLabel =
+    value === '' ? allLabel : (presets.find((preset) => preset.value === value)?.label ?? format(value))
+  const recentOptions = options.filter((option) => !presets.some((preset) => preset.value === option))
+  const optionItems = recentOptions.map((option) => {
+    const optionLabel = format(option)
+    return (
+      <SelectItem key={option} value={`${FILTER_VALUE_PREFIX}${option}`}>
+        <span className={styles.optionText}>
+          <strong>{optionLabel}</strong>
+          {optionLabel !== option ? <small>{option}</small> : null}
+        </span>
+      </SelectItem>
+    )
+  })
   return (
     <Select
       value={value === '' ? 'all' : `${FILTER_VALUE_PREFIX}${value}`}
@@ -356,17 +345,27 @@ function FilterSelect({
       </SelectTrigger>
       <SelectContent className={styles.filterOptions}>
         <SelectItem value="all">{allLabel}</SelectItem>
-        {options.map((option) => {
-          const optionLabel = format(option)
-          return (
-            <SelectItem key={option} value={`${FILTER_VALUE_PREFIX}${option}`}>
-              <span className={styles.optionText}>
-                <strong>{optionLabel}</strong>
-                {optionLabel !== option ? <small>{option}</small> : null}
-              </span>
-            </SelectItem>
-          )
-        })}
+        {presets.length > 0 ? (
+          <SelectGroup className={styles.optionGroup}>
+            <SelectLabel className={styles.optionGroupLabel}>快捷合规审计</SelectLabel>
+            {presets.map((preset) => (
+              <SelectItem key={preset.value} value={`${FILTER_VALUE_PREFIX}${preset.value}`}>
+                <span className={styles.optionText}>
+                  <strong>{preset.label}</strong>
+                  <small>{preset.value}</small>
+                </span>
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        ) : null}
+        {presets.length > 0 && recentOptions.length > 0 ? (
+          <SelectGroup className={styles.optionGroup}>
+            <SelectLabel className={styles.optionGroupLabel}>近期动作</SelectLabel>
+            {optionItems}
+          </SelectGroup>
+        ) : (
+          optionItems
+        )}
       </SelectContent>
     </Select>
   )

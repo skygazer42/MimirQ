@@ -164,7 +164,7 @@ export function ChunkStrategyDropdown({
                       {option.badge ? (
                         <span
                           className={cn(
-                            'shrink-0 rounded px-1.5 py-px text-[10px] font-medium leading-4',
+                            'shrink-0 rounded-[var(--radius-chip)] px-1.5 py-px text-[10px] font-medium leading-4',
                             isExperimental ? 'bg-warning/10 text-warning' : pipelinePickerTokens.badge,
                           )}
                         >
@@ -194,6 +194,7 @@ export function ChunkStrategyDropdown({
           type="button"
           disabled={disabled}
           aria-label={`选择切块策略，${selectedOption.label}`}
+          title={selectedOption.label}
           aria-haspopup="menu"
           onKeyDown={(event) => {
             if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
@@ -202,10 +203,12 @@ export function ChunkStrategyDropdown({
             setIsOpen(true)
           }}
           className={cn(
-            'w-full flex items-center gap-2.5 border transition-colors duration-150 motion-reduce:transition-none focus-ring disabled:opacity-50',
-            compact ? 'h-[34px] rounded-md px-2' : 'h-[60px] rounded-lg px-3',
+            'w-full flex items-center border transition-colors duration-150 motion-reduce:transition-none focus-ring disabled:opacity-50',
+            compact
+              ? 'h-11 gap-2 rounded-[var(--radius-control)] px-2.5 sm:h-8'
+              : 'h-[60px] gap-2.5 rounded-[var(--radius-control)] px-3',
             pipelinePickerTokens.trigger,
-            isOpen ? 'border-input ring-2 ring-foreground/10' : 'hover:border-border',
+            isOpen ? 'border-foreground/25 bg-card' : 'hover:border-foreground/20',
           )}
         >
           {!compact && (
@@ -229,7 +232,7 @@ export function ChunkStrategyDropdown({
             )}
           </span>
           <ChevronDown
-            className={cn('h-4 w-4 flex-shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-180')}
+            className={cn('size-3.5 flex-shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-180')}
           />
         </button>
       </PopoverTrigger>

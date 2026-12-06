@@ -42,6 +42,7 @@ export async function diagnosticFixture(page: Page, theme: 'light' | 'dark' = 'l
     failPreview: false,
     failExplain: false,
     failServices: false,
+    extraDatasets: false,
     backend: 'milvus',
     preview: structuredClone(previewResponse) as PromptPreviewResponse,
     driftOverride: null as Record<string, unknown> | null,
@@ -70,14 +71,21 @@ export async function diagnosticFixture(page: Page, theme: 'light' | 'dark' = 'l
       })
     if (p === '/api/v1/observability/frontend-vitals' || p === '/api/v1/observability/frontend-traces')
       return route.fulfill({ status: 204 })
-    if (p === '/api/v1/datasets' || p === '/api/v1/datasets/')
-      return json(route, {
-        total: 2,
-        items: [
-          { id: 'dataset-a', name: '工程文档库', document_count: 128, rag_defaults: ragDefaults },
-          { id: 'dataset-b', name: '运维资料', document_count: 2, rag_defaults: {} },
-        ],
-      })
+    if (p === '/api/v1/datasets' || p === '/api/v1/datasets/') {
+      const items = [
+        { id: 'dataset-a', name: '工程文档库', document_count: 128, rag_defaults: ragDefaults },
+        { id: 'dataset-b', name: '运维资料', document_count: 2, rag_defaults: {} },
+        ...(state.extraDatasets
+          ? Array.from({ length: 20 }, (_, index) => ({
+              id: `dataset-archive-${index}`,
+              name: `归档资料 ${index}`,
+              document_count: 1,
+              rag_defaults: {},
+            }))
+          : []),
+      ]
+      return json(route, { total: items.length, items })
+    }
     if (p.startsWith('/api/v1/datasets/'))
       return json(route, {
         id: p.split('/').at(-1),

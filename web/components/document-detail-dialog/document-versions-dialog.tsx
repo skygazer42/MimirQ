@@ -94,7 +94,7 @@ function DocumentVersionsContent({
           <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
             <div className="text-xs text-muted-foreground">{t('currentHash.label')}</div>
             <div className="mt-2 flex items-center justify-between gap-2">
-              <div className="min-w-0 break-all font-mono text-xs text-foreground">
+              <div className="min-w-0 [overflow-wrap:anywhere] font-mono text-xs text-foreground">
                 {hasActivePipeline ? activePipelineHash : t('currentHash.empty')}
               </div>
               {hasActivePipeline ? (
@@ -123,7 +123,9 @@ function DocumentVersionsContent({
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="break-all font-mono text-xs text-foreground">{version.pipeline_hash}</span>
+                    <span className="[overflow-wrap:anywhere] font-mono text-xs text-foreground">
+                      {version.pipeline_hash}
+                    </span>
                     {version.active ? (
                       <span className="rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
                         {t('activeBadge')}

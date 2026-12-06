@@ -1,12 +1,14 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
+import { useRef, useState, type ReactNode } from 'react'
 import { Eye, EyeOff, Parsing } from '@/components/icons'
 import { SettingsNumberInput } from '@/components/settings/settings-number-input'
 import { SettingsSwitch } from '@/components/settings/settings-switch'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { FormField, focusFirstInvalidField } from '@/components/ui/form-field'
 import type {
   DoclingConfig,
   Etl4LlmConfig,
@@ -83,6 +85,8 @@ export function ParserConfigDialog(props: Readonly<ParserConfigDialogProps>) {
     mineru.local_server_url.trim() || !mineru.api_token.trim() ? 'local' : 'online',
   )
   const [showToken, setShowToken] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const metadata = {
     mineru: { name: 'MinerU', description: '配置本地服务或在线 API 的连接方式与参数。' },
     etl4llm: { name: 'ETL4LLM', description: '配置版面、表格与公式解析服务。' },
@@ -92,7 +96,17 @@ export function ParserConfigDialog(props: Readonly<ParserConfigDialogProps>) {
     textIn: { name: 'TextIn xParse', description: '配置多格式文档解析 API 与输出选项。' },
     magicPdf: { name: 'MagicPDF', description: '配置本地解析方法、设备与模型目录。' },
   }[parser]
+  const validateFields = () => {
+    const invalid = Array.from(formRef.current!.querySelectorAll<HTMLInputElement>('input')).filter((input) => !input.validity.valid)
+    setFieldErrors(Object.fromEntries(invalid.map((input) => [input.id, input.validationMessage])))
+    if (invalid.length > 0) {
+      requestAnimationFrame(() => focusFirstInvalidField(formRef.current))
+      return false
+    }
+    return true
+  }
   const save = () => {
+    if (!validateFields()) return
     const commits = {
       mineru: () => commitChanges(initial.mineru, mineru, props.updateMinerU),
       etl4llm: () => commitChanges(initial.etl4llm, etl4llm, props.updateEtl4Llm),
@@ -131,64 +145,88 @@ export function ParserConfigDialog(props: Readonly<ParserConfigDialogProps>) {
           <div className={styles.parserFieldGrid}>
             {mineruMode === 'local' ? (
               <>
-                <label className={styles.parserFieldLabel}>
-                  <span className={styles.parserFieldTitle}>本地 MinerU API 地址</span>
+                <FormField
+                  htmlFor="parser-mineru-local-server-url"
+                  label={<span className={styles.parserFieldTitle}>本地 MinerU API 地址</span>}
+                >
                   <Input
+                    id="parser-mineru-local-server-url"
+                    aria-describedby="parser-mineru-local-server-url-message"
                     className={DENSE_INPUT}
                     value={mineru.local_server_url}
                     onChange={(event) => updateMinerU({ local_server_url: event.target.value })}
                     placeholder="http://localhost:30001"
                   />
-                </label>
+                </FormField>
                 <label className={styles.parserFieldLabel}>
                   <span className={styles.parserFieldTitle}>本地后端模式</span>
-                  <select
+                  <Select
+                    key="mineru-backend"
                     value={mineru.backend}
-                    onChange={(event) => updateMinerU({ backend: event.target.value })}
-                    className={DENSE_SELECT}
+                    onValueChange={(value) => updateMinerU({ backend: value })}
                   >
-                    <option value="pipeline">Pipeline</option>
-                    <option value="vlm-http-client">VLM HTTP</option>
-                  </select>
+                    <SelectTrigger className={DENSE_SELECT}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="pipeline">Pipeline</SelectItem>
+                      <SelectItem value="vlm-http-client">VLM HTTP</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </label>
                 {mineru.backend === 'vlm-http-client' ? (
-                  <label className={cn(styles.parserFieldLabel, styles.parserFieldSpan2)}>
-                    <span className={styles.parserFieldTitle}>VLM 模型服务地址</span>
+                  <FormField
+                    htmlFor="parser-mineru-vl-server"
+                    label={<span className={styles.parserFieldTitle}>VLM 模型服务地址</span>}
+                    className={styles.parserFieldSpan2}
+                  >
                     <Input
+                      id="parser-mineru-vl-server"
+                      aria-describedby="parser-mineru-vl-server-message"
                       className={DENSE_INPUT}
                       value={mineru.vl_server}
                       onChange={(event) => updateMinerU({ vl_server: event.target.value })}
                       placeholder="http://localhost:30002"
                     />
-                  </label>
+                  </FormField>
                 ) : null}
               </>
             ) : (
               <>
-                <label className={styles.parserFieldLabel}>
-                  <span className={styles.parserFieldTitle}>在线 API 地址</span>
+                <FormField
+                  htmlFor="parser-mineru-api-base"
+                  label={<span className={styles.parserFieldTitle}>在线 API 地址</span>}
+                >
                   <Input
+                    id="parser-mineru-api-base"
+                    aria-describedby="parser-mineru-api-base-message"
                     className={DENSE_INPUT}
                     value={mineru.api_base}
                     onChange={(event) => updateMinerU({ api_base: event.target.value })}
                     placeholder="https://mineru.net/api/v4"
                   />
-                </label>
+                </FormField>
                 <label className={styles.parserFieldLabel}>
                   <span className={styles.parserFieldTitle}>模型版本</span>
-                  <select
+                  <Select
+                    key="mineru-model-version"
                     value={mineru.model_version}
-                    onChange={(event) => updateMinerU({ model_version: event.target.value })}
-                    className={DENSE_SELECT}
+                    onValueChange={(value) => updateMinerU({ model_version: value })}
                   >
-                    <option value="vlm">VLM</option>
-                    <option value="pipeline">Pipeline</option>
-                  </select>
+                    <SelectTrigger className={DENSE_SELECT}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="vlm">VLM</SelectItem>
+                      <SelectItem value="pipeline">Pipeline</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </label>
-                <div className={cn(styles.parserField, styles.parserFieldSpan2)}>
-                  <label className={styles.parserFieldLabel} htmlFor="mineru-api-token">
-                    <span className={styles.parserFieldTitle}>在线 API 令牌</span>
-                  </label>
+                <FormField
+                  className={styles.parserFieldSpan2}
+                  htmlFor="mineru-api-token"
+                  label={<span className={styles.parserFieldTitle}>在线 API 令牌</span>}
+                >
                   <div className={styles.parserSecret}>
                     <Input
                       id="mineru-api-token"
@@ -217,7 +255,7 @@ export function ParserConfigDialog(props: Readonly<ParserConfigDialogProps>) {
                       )}
                     </Button>
                   </div>
-                </div>
+                </FormField>
               </>
             )}
           </div>
@@ -228,41 +266,55 @@ export function ParserConfigDialog(props: Readonly<ParserConfigDialogProps>) {
       <>
         <div className={styles.parserFieldGrid}>
           <div className={cn(styles.parserField, styles.parserFieldSpan2)}>
-            <label className={styles.parserFieldLabel}>
-              <span className={styles.parserFieldTitle}>服务地址</span>
+            <FormField
+              htmlFor="parser-etl4llm-api-url"
+              label={<span className={styles.parserFieldTitle}>服务地址</span>}
+            >
               <Input
+                id="parser-etl4llm-api-url"
+                aria-describedby="parser-etl4llm-api-url-message"
                 className={DENSE_INPUT}
                 value={etl4llm.api_url}
                 onChange={(event) => updateEtl4Llm({ api_url: event.target.value })}
                 placeholder="http://localhost:10001/v1/etl4llm/predict"
               />
-            </label>
+            </FormField>
           </div>
 
           <div className={styles.parserField}>
             <label className={styles.parserFieldLabel}>
               <span className={styles.parserFieldTitle}>解析模式</span>
-              <select
-                value={etl4llm.mode}
-                onChange={(event) => updateEtl4Llm({ mode: event.target.value })}
-                className={DENSE_SELECT}
-              >
-                <option value="partition">版面结构</option>
-                <option value="text">纯文本</option>
-              </select>
+              <Select value={etl4llm.mode} onValueChange={(value) => updateEtl4Llm({ mode: value })}>
+                <SelectTrigger className={DENSE_SELECT}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="partition">版面结构</SelectItem>
+                  <SelectItem value="text">纯文本</SelectItem>
+                </SelectContent>
+              </Select>
             </label>
           </div>
 
           <div className={styles.parserField}>
-            <label className={styles.parserFieldLabel}>
-              <span className={styles.parserFieldTitle}>超时（秒）</span>
+            <FormField
+              htmlFor="parser-etl4llm-timeout-sec"
+              label={<span className={styles.parserFieldTitle}>超时（秒）</span>}
+              required
+              error={fieldErrors['parser-etl4llm-timeout-sec']}
+            >
               <SettingsNumberInput
+                preserveInvalidDraft
+                id="parser-etl4llm-timeout-sec"
+                aria-describedby="parser-etl4llm-timeout-sec-message"
+                required
+                aria-invalid={Boolean(fieldErrors['parser-etl4llm-timeout-sec'])}
                 className={DENSE_INPUT}
                 min={10}
                 value={etl4llm.timeout_sec}
                 onValueChange={(seconds) => updateEtl4Llm({ timeout_sec: seconds })}
               />
-            </label>
+            </FormField>
           </div>
         </div>
 
@@ -302,22 +354,30 @@ export function ParserConfigDialog(props: Readonly<ParserConfigDialogProps>) {
       <>
         <div className={styles.parserFieldGrid}>
           <div className={styles.parserField}>
-            <label className={styles.parserFieldLabel}>
-              <span className={styles.parserFieldTitle}>服务基础地址</span>
+            <FormField
+              htmlFor="parser-docling-api-url"
+              label={<span className={styles.parserFieldTitle}>服务基础地址</span>}
+            >
               <Input
+                id="parser-docling-api-url"
+                aria-describedby="parser-docling-api-url-message"
                 className={DENSE_INPUT}
                 value={docling.api_url}
                 onChange={(event) => updateDocling({ api_url: event.target.value })}
                 placeholder="http://mimirq-docling:5001"
               />
-            </label>
+            </FormField>
             <div className={styles.parserFieldHint}>可填基础地址或 /v1/convert/file 完整地址</div>
           </div>
 
           <div className={styles.parserField}>
-            <label className={styles.parserFieldLabel}>
-              <span className={styles.parserFieldTitle}>API Key（可选）</span>
+            <FormField
+              htmlFor="parser-docling-api-key"
+              label={<span className={styles.parserFieldTitle}>API Key（可选）</span>}
+            >
               <Input
+                id="parser-docling-api-key"
+                aria-describedby="parser-docling-api-key-message"
                 className={DENSE_INPUT}
                 type="password"
                 autoComplete="new-password"
@@ -329,33 +389,51 @@ export function ParserConfigDialog(props: Readonly<ParserConfigDialogProps>) {
                 onChange={(event) => updateDocling({ api_key: event.target.value })}
                 placeholder="未启用鉴权时留空"
               />
-            </label>
+            </FormField>
           </div>
 
           <div className={styles.parserField}>
-            <label className={styles.parserFieldLabel}>
-              <span className={styles.parserFieldTitle}>转换超时（秒）</span>
+            <FormField
+              htmlFor="parser-docling-request-timeout-sec"
+              label={<span className={styles.parserFieldTitle}>转换超时（秒）</span>}
+              required
+              error={fieldErrors['parser-docling-request-timeout-sec']}
+            >
               <SettingsNumberInput
+                preserveInvalidDraft
+                id="parser-docling-request-timeout-sec"
+                aria-describedby="parser-docling-request-timeout-sec-message"
+                required
+                aria-invalid={Boolean(fieldErrors['parser-docling-request-timeout-sec'])}
                 className={DENSE_INPUT}
                 min={1}
                 max={86_400}
                 value={docling.request_timeout_sec}
                 onValueChange={(seconds) => updateDocling({ request_timeout_sec: seconds })}
               />
-            </label>
+            </FormField>
           </div>
 
           <div className={styles.parserField}>
-            <label className={styles.parserFieldLabel}>
-              <span className={styles.parserFieldTitle}>健康检查超时（秒）</span>
+            <FormField
+              htmlFor="parser-docling-health-timeout-sec"
+              label={<span className={styles.parserFieldTitle}>健康检查超时（秒）</span>}
+              required
+              error={fieldErrors['parser-docling-health-timeout-sec']}
+            >
               <SettingsNumberInput
+                preserveInvalidDraft
+                id="parser-docling-health-timeout-sec"
+                aria-describedby="parser-docling-health-timeout-sec-message"
+                required
+                aria-invalid={Boolean(fieldErrors['parser-docling-health-timeout-sec'])}
                 className={DENSE_INPUT}
                 min={1}
                 max={120}
                 value={docling.health_timeout_sec}
                 onValueChange={(seconds) => updateDocling({ health_timeout_sec: seconds })}
               />
-            </label>
+            </FormField>
           </div>
         </div>
 
@@ -381,27 +459,40 @@ export function ParserConfigDialog(props: Readonly<ParserConfigDialogProps>) {
       <>
         <div className={styles.parserFieldGrid}>
           <div className={styles.parserField}>
-            <label className={styles.parserFieldLabel}>
-              <span className={styles.parserFieldTitle}>服务地址</span>
+            <FormField
+              htmlFor="parser-marker-api-url"
+              label={<span className={styles.parserFieldTitle}>服务地址</span>}
+            >
               <Input
+                id="parser-marker-api-url"
+                aria-describedby="parser-marker-api-url-message"
                 className={DENSE_INPUT}
                 value={marker.api_url}
                 onChange={(event) => updateMarker({ api_url: event.target.value })}
                 placeholder="http://localhost:2080/convert"
               />
-            </label>
+            </FormField>
           </div>
 
           <div className={styles.parserField}>
-            <label className={styles.parserFieldLabel}>
-              <span className={styles.parserFieldTitle}>超时（秒）</span>
+            <FormField
+              htmlFor="parser-marker-timeout-sec"
+              label={<span className={styles.parserFieldTitle}>超时（秒）</span>}
+              required
+              error={fieldErrors['parser-marker-timeout-sec']}
+            >
               <SettingsNumberInput
+                preserveInvalidDraft
+                id="parser-marker-timeout-sec"
+                aria-describedby="parser-marker-timeout-sec-message"
+                required
+                aria-invalid={Boolean(fieldErrors['parser-marker-timeout-sec'])}
                 className={DENSE_INPUT}
                 min={30}
                 value={marker.timeout_sec}
                 onValueChange={(seconds) => updateMarker({ timeout_sec: seconds })}
               />
-            </label>
+            </FormField>
           </div>
         </div>
       </>
@@ -410,27 +501,40 @@ export function ParserConfigDialog(props: Readonly<ParserConfigDialogProps>) {
       <>
         <div className={styles.parserFieldGrid}>
           <div className={styles.parserField}>
-            <label className={styles.parserFieldLabel}>
-              <span className={styles.parserFieldTitle}>服务地址</span>
+            <FormField
+              htmlFor="parser-paddleVl-api-url"
+              label={<span className={styles.parserFieldTitle}>服务地址</span>}
+            >
               <Input
+                id="parser-paddleVl-api-url"
+                aria-describedby="parser-paddleVl-api-url-message"
                 className={DENSE_INPUT}
                 value={paddleVl.api_url}
                 onChange={(event) => updatePaddleVL({ api_url: event.target.value })}
                 placeholder="http://localhost:9030/convert"
               />
-            </label>
+            </FormField>
           </div>
 
           <div className={styles.parserField}>
-            <label className={styles.parserFieldLabel}>
-              <span className={styles.parserFieldTitle}>超时（秒）</span>
+            <FormField
+              htmlFor="parser-paddleVl-timeout-sec"
+              label={<span className={styles.parserFieldTitle}>超时（秒）</span>}
+              required
+              error={fieldErrors['parser-paddleVl-timeout-sec']}
+            >
               <SettingsNumberInput
+                preserveInvalidDraft
+                id="parser-paddleVl-timeout-sec"
+                aria-describedby="parser-paddleVl-timeout-sec-message"
+                required
+                aria-invalid={Boolean(fieldErrors['parser-paddleVl-timeout-sec'])}
                 className={DENSE_INPUT}
                 min={30}
                 value={paddleVl.timeout_sec}
                 onValueChange={(seconds) => updatePaddleVL({ timeout_sec: seconds })}
               />
-            </label>
+            </FormField>
           </div>
         </div>
       </>
@@ -439,45 +543,63 @@ export function ParserConfigDialog(props: Readonly<ParserConfigDialogProps>) {
       <>
         <div className={styles.parserFieldGrid}>
           <div className={styles.parserField}>
-            <label className={styles.parserFieldLabel}>
-              <span className={styles.parserFieldTitle}>API 地址</span>
+            <FormField
+              htmlFor="parser-textIn-api-url"
+              label={<span className={styles.parserFieldTitle}>API 地址</span>}
+            >
               <Input
+                id="parser-textIn-api-url"
+                aria-describedby="parser-textIn-api-url-message"
                 className={DENSE_INPUT}
                 value={textIn.api_url}
                 onChange={(event) => updateTextIn({ api_url: event.target.value })}
                 placeholder="https://api.textin.com/ai/service/v1/pdf_to_markdown"
               />
-            </label>
+            </FormField>
           </div>
 
           <div className={styles.parserField}>
-            <label className={styles.parserFieldLabel}>
-              <span className={styles.parserFieldTitle}>超时（秒）</span>
+            <FormField
+              htmlFor="parser-textIn-timeout-sec"
+              label={<span className={styles.parserFieldTitle}>超时（秒）</span>}
+              required
+              error={fieldErrors['parser-textIn-timeout-sec']}
+            >
               <SettingsNumberInput
+                preserveInvalidDraft
+                id="parser-textIn-timeout-sec"
+                aria-describedby="parser-textIn-timeout-sec-message"
+                required
+                aria-invalid={Boolean(fieldErrors['parser-textIn-timeout-sec'])}
                 className={DENSE_INPUT}
                 min={10}
                 value={textIn.timeout_sec}
                 onValueChange={(seconds) => updateTextIn({ timeout_sec: seconds })}
               />
-            </label>
+            </FormField>
           </div>
 
           <div className={styles.parserField}>
-            <label className={styles.parserFieldLabel}>
-              <span className={styles.parserFieldTitle}>APP ID</span>
+            <FormField htmlFor="parser-textIn-app-id" label={<span className={styles.parserFieldTitle}>APP ID</span>}>
               <Input
+                id="parser-textIn-app-id"
+                aria-describedby="parser-textIn-app-id-message"
                 className={DENSE_INPUT}
                 value={textIn.app_id}
                 onChange={(event) => updateTextIn({ app_id: event.target.value })}
                 placeholder="TextIn APP ID"
               />
-            </label>
+            </FormField>
           </div>
 
           <div className={styles.parserField}>
-            <label className={styles.parserFieldLabel}>
-              <span className={styles.parserFieldTitle}>Secret Code</span>
+            <FormField
+              htmlFor="parser-textIn-secret-code"
+              label={<span className={styles.parserFieldTitle}>Secret Code</span>}
+            >
               <Input
+                id="parser-textIn-secret-code"
+                aria-describedby="parser-textIn-secret-code-message"
                 className={DENSE_INPUT}
                 type="password"
                 autoComplete="new-password"
@@ -489,62 +611,82 @@ export function ParserConfigDialog(props: Readonly<ParserConfigDialogProps>) {
                 onChange={(event) => updateTextIn({ secret_code: event.target.value })}
                 placeholder="TextIn Secret Code"
               />
-            </label>
+            </FormField>
           </div>
 
           <div className={styles.parserField}>
             <label className={styles.parserFieldLabel}>
               <span className={styles.parserFieldTitle}>解析模式</span>
-              <select
-                value={textIn.parse_mode}
-                onChange={(event) => updateTextIn({ parse_mode: event.target.value })}
-                className={DENSE_SELECT}
-              >
-                <option value="auto">auto</option>
-                <option value="scan">scan</option>
-                <option value="parse">parse</option>
-                <option value="lite">lite</option>
-                <option value="vlm">vlm</option>
-              </select>
+              <Select value={textIn.parse_mode} onValueChange={(value) => updateTextIn({ parse_mode: value })}>
+                <SelectTrigger className={DENSE_SELECT}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="auto">auto</SelectItem>
+                  <SelectItem value="scan">scan</SelectItem>
+                  <SelectItem value="parse">parse</SelectItem>
+                  <SelectItem value="lite">lite</SelectItem>
+                  <SelectItem value="vlm">vlm</SelectItem>
+                </SelectContent>
+              </Select>
             </label>
           </div>
 
           <div className={styles.parserField}>
             <label className={styles.parserFieldLabel}>
               <span className={styles.parserFieldTitle}>表格输出</span>
-              <select
-                value={textIn.table_flavor}
-                onChange={(event) => updateTextIn({ table_flavor: event.target.value })}
-                className={DENSE_SELECT}
-              >
-                <option value="html">html</option>
-                <option value="markdown">markdown</option>
-              </select>
+              <Select value={textIn.table_flavor} onValueChange={(value) => updateTextIn({ table_flavor: value })}>
+                <SelectTrigger className={DENSE_SELECT}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="html">html</SelectItem>
+                  <SelectItem value="markdown">markdown</SelectItem>
+                </SelectContent>
+              </Select>
             </label>
           </div>
 
           <div className={styles.parserField}>
-            <label className={styles.parserFieldLabel}>
-              <span className={styles.parserFieldTitle}>DPI</span>
+            <FormField
+              htmlFor="parser-textIn-dpi"
+              label={<span className={styles.parserFieldTitle}>DPI</span>}
+              required
+              error={fieldErrors['parser-textIn-dpi']}
+            >
               <SettingsNumberInput
+                preserveInvalidDraft
+                id="parser-textIn-dpi"
+                aria-describedby="parser-textIn-dpi-message"
+                required
+                aria-invalid={Boolean(fieldErrors['parser-textIn-dpi'])}
                 className={DENSE_INPUT}
                 min={72}
                 value={textIn.dpi}
                 onValueChange={(dpi) => updateTextIn({ dpi })}
               />
-            </label>
+            </FormField>
           </div>
 
           <div className={styles.parserField}>
-            <label className={styles.parserFieldLabel}>
-              <span className={styles.parserFieldTitle}>页数限制（0=全部）</span>
+            <FormField
+              htmlFor="parser-textIn-page-count"
+              label={<span className={styles.parserFieldTitle}>页数限制（0=全部）</span>}
+              required
+              error={fieldErrors['parser-textIn-page-count']}
+            >
               <SettingsNumberInput
+                preserveInvalidDraft
+                id="parser-textIn-page-count"
+                aria-describedby="parser-textIn-page-count-message"
+                required
+                aria-invalid={Boolean(fieldErrors['parser-textIn-page-count'])}
                 className={DENSE_INPUT}
                 min={0}
                 value={textIn.page_count}
                 onValueChange={(pageCount) => updateTextIn({ page_count: pageCount })}
               />
-            </label>
+            </FormField>
           </div>
         </div>
 
@@ -572,67 +714,86 @@ export function ParserConfigDialog(props: Readonly<ParserConfigDialogProps>) {
           <div className={styles.parserField}>
             <label className={styles.parserFieldLabel}>
               <span className={styles.parserFieldTitle}>解析方法</span>
-              <select
-                value={magicPdf.method}
-                onChange={(event) => updateMagicPDF({ method: event.target.value })}
-                className={DENSE_SELECT}
-              >
-                <option value="auto">自动</option>
-                <option value="txt">文本优先</option>
-                <option value="ocr">OCR 优先</option>
-              </select>
+              <Select value={magicPdf.method} onValueChange={(value) => updateMagicPDF({ method: value })}>
+                <SelectTrigger className={DENSE_SELECT}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="auto">自动</SelectItem>
+                  <SelectItem value="txt">文本优先</SelectItem>
+                  <SelectItem value="ocr">OCR 优先</SelectItem>
+                </SelectContent>
+              </Select>
             </label>
           </div>
 
           <div className={styles.parserField}>
-            <label className={styles.parserFieldLabel}>
-              <span className={styles.parserFieldTitle}>文档语言</span>
+            <FormField htmlFor="parser-magicPdf-lang" label={<span className={styles.parserFieldTitle}>文档语言</span>}>
               <Input
+                id="parser-magicPdf-lang"
+                aria-describedby="parser-magicPdf-lang-message"
                 className={DENSE_INPUT}
                 value={magicPdf.lang}
                 onChange={(event) => updateMagicPDF({ lang: event.target.value })}
                 placeholder='例如 "ch"'
               />
-            </label>
+            </FormField>
           </div>
 
           <div className={styles.parserField}>
-            <label className={styles.parserFieldLabel}>
-              <span className={styles.parserFieldTitle}>超时（秒）</span>
+            <FormField
+              htmlFor="parser-magicPdf-timeout-sec"
+              label={<span className={styles.parserFieldTitle}>超时（秒）</span>}
+              required
+              error={fieldErrors['parser-magicPdf-timeout-sec']}
+            >
               <SettingsNumberInput
+                preserveInvalidDraft
+                id="parser-magicPdf-timeout-sec"
+                aria-describedby="parser-magicPdf-timeout-sec-message"
+                required
+                aria-invalid={Boolean(fieldErrors['parser-magicPdf-timeout-sec'])}
                 className={DENSE_INPUT}
                 min={30}
                 value={magicPdf.timeout_sec}
                 onValueChange={(seconds) => updateMagicPDF({ timeout_sec: seconds })}
               />
-            </label>
+            </FormField>
           </div>
 
           <div className={styles.parserField}>
             <label className={styles.parserFieldLabel}>
               <span className={styles.parserFieldTitle}>设备模式</span>
-              <select
-                className={DENSE_SELECT}
-                value={magicPdf.device_mode}
-                onChange={(event) => updateMagicPDF({ device_mode: event.target.value })}
+              <Select
+                value={magicPdf.device_mode || '__empty__'}
+                onValueChange={(value) => updateMagicPDF({ device_mode: value === '__empty__' ? '' : value })}
               >
-                <option value="">使用默认设备</option>
-                <option value="cpu">CPU</option>
-                <option value="cuda">CUDA / GPU</option>
-              </select>
+                <SelectTrigger className={DENSE_SELECT}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__empty__">使用默认设备</SelectItem>
+                  <SelectItem value="cpu">CPU</SelectItem>
+                  <SelectItem value="cuda">CUDA / GPU</SelectItem>
+                </SelectContent>
+              </Select>
             </label>
           </div>
 
           <div className={cn(styles.parserField, styles.parserFieldSpan2)}>
-            <label className={styles.parserFieldLabel}>
-              <span className={styles.parserFieldTitle}>模型目录</span>
+            <FormField
+              htmlFor="parser-magicPdf-models-dir"
+              label={<span className={styles.parserFieldTitle}>模型目录</span>}
+            >
               <Input
+                id="parser-magicPdf-models-dir"
+                aria-describedby="parser-magicPdf-models-dir-message"
                 className={DENSE_INPUT}
                 value={magicPdf.models_dir}
                 onChange={(event) => updateMagicPDF({ models_dir: event.target.value })}
                 placeholder="/opt/mimirq-model-cache/.../PDF-Extract-Kit-1.0/.../models"
               />
-            </label>
+            </FormField>
             <div className={styles.parserFieldHint}>留空时自动查找模型缓存</div>
           </div>
         </div>
@@ -671,11 +832,8 @@ export function ParserConfigDialog(props: Readonly<ParserConfigDialogProps>) {
             <DialogDescription className={styles.parserDialogDescription}>{metadata.description}</DialogDescription>
           </div>
         </header>
-        <form
-          autoComplete="off"
-          onSubmit={(event) => event.preventDefault()}
-          className={styles.parserDialogBody}
-        >
+        <form ref={formRef} id="parser-config-form" autoComplete="off" noValidate
+          onSubmit={(event) => { event.preventDefault(); validateFields() }} className={styles.parserDialogBody}>
           {fields[parser]}
         </form>
         <DialogFooter className={styles.parserDialogFooter}>

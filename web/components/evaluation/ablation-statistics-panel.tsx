@@ -1,6 +1,7 @@
 'use client'
 
 import { FlaskConical } from '@/components/icons'
+import { InlineHelp } from '@/components/ui/inline-help'
 import { WorkspaceTableScroll } from '@/components/ui/operational-workspace'
 import { cn } from '@/lib/utils'
 import type { RagasRegressionRunDiffResponse } from '@/types'
@@ -16,13 +17,15 @@ export function AblationStatisticsPanel({
     <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <FlaskConical className="size-4 text-success" />
-            统计显著性审查
-          </h3>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            展示本次对比返回的配对样本数、Bootstrap 95% 置信区间和 p 值。显著性结论使用服务端 BH 校正结果。
-          </p>
+          <div className="flex items-center">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <FlaskConical className="size-4 text-success" />
+              统计显著性审查
+            </h3>
+            <InlineHelp label="统计显著性说明">
+              展示本次对比返回的配对样本数、Bootstrap 95% 置信区间和 p 值。显著性结论使用服务端 BH 校正结果。
+            </InlineHelp>
+          </div>
         </div>
         <div className="rounded-full border border-warning/30 bg-warning/10 px-2.5 py-1 text-[11px] font-medium text-warning">
           Bootstrap CI / p-value / BH 校正

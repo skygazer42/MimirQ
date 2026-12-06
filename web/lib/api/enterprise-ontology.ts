@@ -1,4 +1,5 @@
 import { apiClient, type ApiRequestOptions } from './core'
+import { API_LONG_TIMEOUT_MS } from '@/lib/env'
 import type {
   EnterpriseOntologyActionView,
   EnterpriseOntologyActionInput,
@@ -7,6 +8,7 @@ import type {
   EnterpriseOntologyAssetsQuery,
   EnterpriseOntologyBindingPreviewView,
   EnterpriseOntologyDatasetBinding,
+  EnterpriseOntologyDatasetBindResult,
   EnterpriseOntologyDefinitionInput,
   EnterpriseOntologyDefinitionView,
   EnterpriseOntologyDocumentGraph,
@@ -28,6 +30,7 @@ import type {
   EnterpriseOntologyKnowledgeQuestion,
   EnterpriseOntologyKnowledgeAnswer,
   EnterpriseOntologyRuleCandidate,
+  EnterpriseOntologySkillPackage,
   EnterpriseOntologySuggestionRequest,
   EnterpriseOntologySuggestionView,
   EnterpriseOntologyVersionView,
@@ -39,6 +42,39 @@ import type {
 type EnterpriseOntologyRequestOptions = ApiRequestOptions & { headers?: EnterpriseOntologyHeaders }
 
 export const enterpriseOntologyApi = {
+  async getGenerationSkill(options?: EnterpriseOntologyRequestOptions): Promise<EnterpriseOntologySkillPackage> {
+    const { data } = await apiClient.get<EnterpriseOntologySkillPackage>('/kg/ontologies/skills/generation', options)
+    return data
+  },
+  async downloadGenerationSkill(options?: EnterpriseOntologyRequestOptions): Promise<Blob> {
+    const { data } = await apiClient.get<Blob>('/kg/ontologies/skills/generation/download', {
+      ...options,
+      responseType: 'blob',
+    })
+    return data
+  },
+  async getVersionSkill(
+    ontologyId: string,
+    versionId: string,
+    options?: EnterpriseOntologyRequestOptions,
+  ): Promise<EnterpriseOntologySkillPackage> {
+    const { data } = await apiClient.get<EnterpriseOntologySkillPackage>(
+      `/kg/ontologies/${ontologyId}/versions/${versionId}/skill`,
+      options,
+    )
+    return data
+  },
+  async downloadVersionSkill(
+    ontologyId: string,
+    versionId: string,
+    options?: EnterpriseOntologyRequestOptions,
+  ): Promise<Blob> {
+    const { data } = await apiClient.get<Blob>(`/kg/ontologies/${ontologyId}/versions/${versionId}/skill/download`, {
+      ...options,
+      responseType: 'blob',
+    })
+    return data
+  },
   async listWorkspaces(options?: EnterpriseOntologyRequestOptions): Promise<EnterpriseOntologyWorkspaceView[]> {
     const { data } = await apiClient.get<EnterpriseOntologyWorkspaceView[]>('/kg/ontologies', options)
     return data
@@ -183,10 +219,33 @@ export const enterpriseOntologyApi = {
     versionId: string,
     datasetId: string,
     options?: EnterpriseOntologyRequestOptions,
-  ): Promise<EnterpriseOntologyDatasetBinding> {
-    const { data } = await apiClient.put<EnterpriseOntologyDatasetBinding>(
+  ): Promise<Pick<EnterpriseOntologyDatasetBinding, 'dataset_id' | 'version_id'>> {
+    const { data } = await apiClient.put<Pick<EnterpriseOntologyDatasetBinding, 'dataset_id' | 'version_id'>>(
       `/kg/ontologies/${ontologyId}/versions/${versionId}/datasets/${datasetId}`,
       undefined,
+      options,
+    )
+    return data
+  },
+  async bindDataset(
+    ontologyId: string,
+    versionId: string,
+    datasetId: string,
+    options?: EnterpriseOntologyRequestOptions,
+  ): Promise<EnterpriseOntologyDatasetBindResult> {
+    const { data } = await apiClient.post<EnterpriseOntologyDatasetBindResult>(
+      `/kg/ontologies/${ontologyId}/versions/${versionId}/datasets/${datasetId}/bind`,
+      undefined,
+      { ...options, timeout: API_LONG_TIMEOUT_MS },
+    )
+    return data
+  },
+  async unbindDataset(
+    datasetId: string,
+    options?: EnterpriseOntologyRequestOptions,
+  ): Promise<EnterpriseOntologyDatasetBinding> {
+    const { data } = await apiClient.delete<EnterpriseOntologyDatasetBinding>(
+      `/kg/ontologies/datasets/${datasetId}/active`,
       options,
     )
     return data

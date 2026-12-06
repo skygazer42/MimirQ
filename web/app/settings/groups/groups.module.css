@@ -58,7 +58,7 @@
   padding: 0 12px;
   font-size: 13px;
   gap: 7px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 .headerActions svg {
   width: 15px;
@@ -72,7 +72,6 @@
 .membersHeading button:focus-visible,
 .memberSearch:focus-visible,
 .memberTable td:last-child button:focus-visible,
-.footer button:focus-visible,
 .formField input:focus-visible,
 .dialogFooter button:focus-visible,
 .pickerSearch:focus-visible,
@@ -124,14 +123,14 @@
   height: 32px;
   font-size: 13px;
   line-height: 23px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: hsl(var(--card));
   border-color: hsl(var(--input));
   box-shadow: none;
 }
 .externalFilter {
   border: 1px solid hsl(var(--input));
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   box-shadow: none;
   padding: 0 10px;
   width: 100%;
@@ -151,6 +150,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+  scrollbar-gutter: stable;
 }
 .directoryRow {
   display: flex;
@@ -161,7 +161,7 @@
   margin: 2px 12px;
   padding: 7px 11px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
   text-align: left;
   color: hsl(var(--foreground));
@@ -169,8 +169,10 @@
   position: relative;
   transition: background-color 140ms ease;
 }
-.directoryRow:hover {
-  background: hsl(var(--muted) / 0.5);
+@media (hover: hover) {
+  .directoryRow:hover {
+    background: hsl(var(--muted) / 0.5);
+  }
 }
 .directoryRow:focus-visible {
   outline: 2px solid hsl(var(--ring));
@@ -260,9 +262,6 @@
   border-radius: 2px;
   background: hsl(var(--accent));
 }
-.directoryRow.selected strong {
-  font-weight: 500;
-}
 .directoryState {
   padding: 24px 18px;
   font-size: 13px;
@@ -339,7 +338,7 @@
   font-size: 13px;
   height: 32px;
   padding: 0 11px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   box-shadow: none;
   gap: 7px;
   flex: none;
@@ -457,7 +456,7 @@
   font-size: 13px;
   height: 32px;
   gap: 7px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   box-shadow: none;
 }
 .membersHeading svg {
@@ -472,7 +471,7 @@
   font-size: 13px;
   height: 32px;
   box-shadow: none;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: hsl(var(--card));
 }
 .tableWrap {
@@ -528,10 +527,15 @@
 }
 .memberTable tbody tr {
   height: 62px;
+  transition: background-color 120ms ease-out;
 }
-.memberTable tbody tr:hover,
 .memberTable tbody tr:focus-within {
   background: hsl(var(--muted) / 0.3);
+}
+@media (hover: hover) {
+  .memberTable tbody tr:hover {
+    background: hsl(var(--muted) / 0.3);
+  }
 }
 .memberTable td:last-child {
   text-align: right;
@@ -541,7 +545,7 @@
   height: 32px;
   width: 32px;
   box-shadow: none;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
 }
 .memberTable td:last-child svg {
   width: 16px;
@@ -561,6 +565,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
+  corner-shape: round;
   border: 1px solid hsl(var(--icon-source) / 0.14);
   background: hsl(var(--icon-source) / 0.08);
   color: hsl(var(--icon-source));
@@ -606,9 +611,11 @@
   white-space: nowrap;
   font-family: var(--font-mono), monospace;
 }
-.idCopy:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) {
+  .idCopy:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .joined {
   font-size: 12px;
@@ -627,14 +634,6 @@
   font-size: 12px;
   color: hsl(var(--muted-foreground));
   font-variant-numeric: tabular-nums;
-}
-.memberPager button {
-  height: 36px;
-  width: 36px;
-}
-.memberPager svg {
-  height: 14px;
-  width: 14px;
 }
 .footer {
   display: flex;
@@ -655,25 +654,9 @@
   min-width: 0;
   min-height: 0;
 }
-.footer button {
-  height: 36px;
-  width: 36px;
-  padding: 0;
-  box-shadow: none;
-  border-radius: 4px;
-}
 .footer svg {
   width: 13px;
   height: 13px;
-}
-.footer .pageSize {
-  width: 120px;
-  border: 0;
-  box-shadow: none;
-  background: transparent;
-  font-size: 12px;
-  padding: 0 3px;
-  gap: 5px;
 }
 .emptyDetail {
   display: flex;
@@ -753,12 +736,6 @@
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-.fieldError {
-  font-size: 13px;
-  line-height: 24px;
-  color: color-mix(in srgb, hsl(var(--destructive)) 74%, hsl(var(--foreground)));
-  margin: 0;
 }
 .fieldHint {
   font-size: 13px;
@@ -868,7 +845,7 @@
   font-size: 14px;
   line-height: 24px;
   box-shadow: none;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: hsl(var(--card));
 }
 .dialogFooter {
@@ -891,7 +868,7 @@
   height: 36px;
   font-size: 13px;
   padding: 0 13px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   box-shadow: none;
   gap: 7px;
 }
@@ -916,7 +893,7 @@
   font-size: 14px;
   line-height: 24px;
   background: hsl(var(--card));
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   box-shadow: none;
 }
 .pickerList {
@@ -978,7 +955,7 @@
   font-size: 13px;
   line-height: 24px;
   font-family: var(--font-mono), monospace;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   box-shadow: none;
   background: hsl(var(--card));
   margin-bottom: 7px;
@@ -1092,7 +1069,8 @@
     width: 15px;
     height: 15px;
   }
-  .directoryRow {
+  .directoryRow,
+  .memberTable tbody tr {
     min-height: 64px;
   }
   .directoryRow > svg:last-child {
@@ -1173,7 +1151,6 @@
   }
   .detailHeading button,
   .memberTable td:last-child button,
-  .memberPager button,
   .directoryState button,
   .inlineState button,
   .membersHeading button,
@@ -1181,8 +1158,7 @@
     min-height: 44px;
   }
   .detailHeading button,
-  .memberTable td:last-child button,
-  .memberPager button {
+  .memberTable td:last-child button {
     min-width: 44px;
   }
   .membersHeading button {
@@ -1230,15 +1206,6 @@
     justify-content: flex-end;
     padding: 8px 14px;
     min-height: 44px;
-  }
-  .footer button {
-    min-height: 44px;
-    width: 44px;
-  }
-  .footer .pageSize {
-    width: 108px;
-    font-size: 12px;
-    margin-right: auto;
   }
   .footer > span:first-child {
     flex-basis: 100%;
@@ -1304,9 +1271,6 @@
   .footer {
     gap: 5px;
     font-size: 12px;
-  }
-  .footer .pageSize {
-    width: 94px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

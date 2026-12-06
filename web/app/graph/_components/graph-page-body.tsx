@@ -20,6 +20,7 @@ type GraphExplainabilityStep = {
 type GraphPageBodyProps = Readonly<{
   summary?: ReactNode
   canvasLabel?: ReactNode
+  statusBanner?: ReactNode
   analysisOpen: boolean
   onAnalysisOpenChange: (open: boolean) => void
   canvasProps: ComponentProps<typeof GraphCanvas>
@@ -51,6 +52,7 @@ export function GraphPageBody({
   linkDetailPanelProps,
   summary,
   canvasLabel,
+  statusBanner,
   analysisOpen,
   onAnalysisOpenChange,
 }: GraphPageBodyProps) {
@@ -62,9 +64,12 @@ export function GraphPageBody({
     >
       {canvasLabel}
       <div className={styles.graphViewport}>
+        <div data-graph-status-banner className={styles.modeBanner}>
+          {statusBanner}
+        </div>
         <GraphCanvas {...canvasProps} />
       </div>
-      <GraphContextMenu {...contextMenuProps} />
+      <GraphContextMenu {...contextMenuProps} boundaryRef={canvasProps.viewportRef} />
       <GraphExplainabilityPanel
         open={explainabilityOpen}
         explainSteps={explainSteps}

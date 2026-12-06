@@ -1,3 +1,4 @@
+import { chooseSelectOption } from './select.helpers'
 import { test, expect, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -37,11 +38,8 @@ async function record(page: Page, name: string) {
   const selects = await page.getByRole('combobox').evaluateAll((nodes) =>
     nodes.map((node) => ({
       label: node.getAttribute('aria-label'),
-      value: (node as HTMLSelectElement).value,
-      options: Array.from((node as HTMLSelectElement).options ?? []).map((option) => ({
-        text: option.text,
-        value: option.value,
-      })),
+      text: node.textContent,
+      expanded: node.getAttribute('aria-expanded'),
     })),
   )
   const tabs = await page.getByRole('tab').allTextContents()
@@ -91,13 +89,15 @@ test.afterEach(async ({ page }, info) => {
 test('open UX task snapshots compare knowledge revisions', async ({ page }) => {
   await snapshotFixture(page)
   await openTask(page, '/graph/snapshots')
-  await page.getByRole('combobox').first().selectOption({ label: '产品知识库' })
+  await chooseSelectOption(page, page.getByRole('combobox').first(), '产品知识库')
   const earlier = page.getByRole('combobox', { name: '快照 A', exact: true })
   const later = page.getByRole('combobox', { name: '快照 B', exact: true })
-  await expect(earlier.locator('option')).toHaveCount(3)
+  await earlier.click()
+  await expect(page.getByRole('option')).toHaveCount(3)
+  await page.keyboard.press('Escape')
   await record(page, 'snapshots-desktop-select-versions')
-  await earlier.selectOption('version-a')
-  await later.selectOption('version-b')
+  await chooseSelectOption(page, earlier, /version-a$/)
+  await chooseSelectOption(page, later, /version-b$/)
   await page.getByRole('button', { name: '开始对比', exact: true }).click()
   await expect(page.getByRole('table', { name: '快照变更明细' })).toBeVisible({ timeout: 30000 })
   await record(page, 'snapshots-desktop-diff-result')
@@ -163,8 +163,8 @@ test('open UX task similarity inspect related sources', async ({ page }) => {
   await openTask(page, '/knowledge/similarity')
   await page.getByRole('button', { name: '选择数据源', exact: true }).click()
   await record(page, 'similarity-desktop-source-form')
-  await page.getByRole('combobox', { name: '横轴数据源 1', exact: true }).selectOption({ label: '设备手册（2 项）' })
-  await page.getByRole('combobox', { name: '纵轴数据源 1', exact: true }).selectOption({ label: '维护规范（2 项）' })
+  await chooseSelectOption(page, page.getByRole('combobox', { name: '横轴数据源 1', exact: true }), '设备手册（2 项）')
+  await chooseSelectOption(page, page.getByRole('combobox', { name: '纵轴数据源 1', exact: true }), '维护规范（2 项）')
   await page.getByRole('button', { name: '计算相似度', exact: true }).click()
   await expect(page.getByRole('dialog')).toBeHidden({ timeout: 30000 })
   await expect(page.getByText('尚未生成相似度矩阵', { exact: true })).toBeHidden()
@@ -184,8 +184,8 @@ test('open UX risk similarity failed calculation preserves source choices', asyn
   await openTask(page, '/knowledge/similarity')
   await mobile(page)
   await page.getByRole('button', { name: '选择数据源', exact: true }).click()
-  await page.getByRole('combobox', { name: '横轴数据源 1', exact: true }).selectOption({ label: '设备手册（2 项）' })
-  await page.getByRole('combobox', { name: '纵轴数据源 1', exact: true }).selectOption({ label: '维护规范（2 项）' })
+  await chooseSelectOption(page, page.getByRole('combobox', { name: '横轴数据源 1', exact: true }), '设备手册（2 项）')
+  await chooseSelectOption(page, page.getByRole('combobox', { name: '纵轴数据源 1', exact: true }), '维护规范（2 项）')
   let releaseCalculation!: () => void
   const calculationGate = new Promise<void>((resolve) => {
     releaseCalculation = resolve
@@ -209,8 +209,8 @@ test('open UX risk similarity failed calculation preserves source choices', asyn
   await expect(retry).toBeVisible({ timeout: 30000 })
   await record(page, 'similarity-mobile-calculation-failed')
   await page.getByRole('button', { name: '数据源与计算', exact: true }).click()
-  await expect(page.getByRole('combobox', { name: '横轴数据源 1', exact: true })).toHaveValue('source-a')
-  await expect(page.getByRole('combobox', { name: '纵轴数据源 1', exact: true })).toHaveValue('source-b')
+  await expect(page.getByRole('combobox', { name: '横轴数据源 1', exact: true })).toHaveText('设备手册（2 项）')
+  await expect(page.getByRole('combobox', { name: '纵轴数据源 1', exact: true })).toHaveText('维护规范（2 项）')
   await record(page, 'similarity-mobile-failed-source-choices')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toBeHidden()
@@ -251,8 +251,8 @@ test('open UX verification stable similarity cell detail', async ({ page }) => {
   await openTask(page, '/knowledge/similarity')
   await mobile(page)
   await page.getByRole('button', { name: '选择数据源', exact: true }).click()
-  await page.getByRole('combobox', { name: '横轴数据源 1', exact: true }).selectOption({ label: '设备手册（2 项）' })
-  await page.getByRole('combobox', { name: '纵轴数据源 1', exact: true }).selectOption({ label: '维护规范（2 项）' })
+  await chooseSelectOption(page, page.getByRole('combobox', { name: '横轴数据源 1', exact: true }), '设备手册（2 项）')
+  await chooseSelectOption(page, page.getByRole('combobox', { name: '纵轴数据源 1', exact: true }), '维护规范（2 项）')
   await page.getByRole('button', { name: '计算相似度', exact: true }).click()
   await expect(page.locator('svg').getByText('型号说明', { exact: true })).toBeVisible({ timeout: 60000 })
   await record(page, 'similarity-mobile-stable-before-cell')

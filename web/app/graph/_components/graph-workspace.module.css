@@ -1,3 +1,6 @@
+.pageBody {
+  scrollbar-gutter: auto;
+}
 .workspace {
   --graph-ink: var(--icon-source);
   container-type: inline-size;
@@ -70,15 +73,37 @@
   width: 32px;
   padding: 0;
 }
+.headerActions .primaryAction {
+  height: 32px;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--radius-control);
+  background: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
+  box-shadow: 0 1px 1px rgb(24 20 16 / 0.12);
+}
+.headerActions .primaryAction:disabled {
+  background: hsl(var(--muted) / 0.6);
+  color: hsl(var(--muted-foreground));
+  opacity: 0.75;
+  box-shadow: none;
+}
 .scopeButton {
   border-color: hsl(var(--border));
   background: hsl(var(--card));
   color: hsl(var(--foreground));
 }
-.scopeButton:hover {
-  border-color: hsl(var(--border));
-  background: hsl(var(--muted));
-  color: hsl(var(--foreground));
+@media (hover: hover) {
+  .headerActions .primaryAction:hover:not(:disabled) {
+    background: color-mix(in srgb, hsl(var(--accent)) 92%, black);
+  }
+  .scopeButton:hover {
+    border-color: hsl(var(--border));
+    background: hsl(var(--muted));
+    color: hsl(var(--foreground));
+  }
 }
 .columns {
   display: grid;
@@ -164,7 +189,7 @@
   min-width: 22px;
   padding: 0 5px;
   border: 1px solid hsl(var(--border));
-  border-radius: 5px;
+  border-radius: var(--radius-chip);
   background: hsl(var(--card));
   color: hsl(var(--muted-foreground));
   font-size: 11px;
@@ -175,7 +200,7 @@
   height: 36px;
   font-size: 13px;
   background: hsl(var(--card));
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   box-shadow: none;
 }
 .directoryScroll {
@@ -247,18 +272,20 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 35px;
+  min-height: 36px;
   width: 100%;
   padding: 6px 9px 6px 20px;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   font-size: 13px;
   line-height: 20px;
   text-align: left;
   color: hsl(var(--foreground));
   transition: background 150ms ease;
 }
-.directoryGroup li > button:hover {
-  background: hsl(var(--muted) / 0.6);
+@media (hover: hover) {
+  .directoryGroup li > button:hover {
+    background: hsl(var(--muted) / 0.6);
+  }
 }
 .directoryGroup li > button:focus-visible {
   outline: 2px solid hsl(var(--ring));
@@ -266,13 +293,13 @@
 }
 .directoryGroup li > button[aria-pressed='true'] {
   background: color-mix(in srgb, hsl(var(--accent)) 7%, hsl(var(--card)));
-  font-weight: 500;
   box-shadow: inset 2px 0 hsl(var(--accent));
 }
 .directoryGroup li > button > i {
   width: 6px;
   height: 6px;
   border-radius: 50%;
+  corner-shape: round;
   flex: none;
 }
 .directoryGroup li > button > span {
@@ -340,14 +367,14 @@
   gap: 3px;
   border: 1px solid hsl(var(--border));
   height: 32px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   padding: 2px;
   background: hsl(var(--surface-2));
 }
 .viewSwitch button {
-  height: 26px;
+  height: 28px;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   padding: 0 10px;
   font-size: 12px;
   color: hsl(var(--muted-foreground));
@@ -370,12 +397,12 @@
 .toolbar .expandAction {
   background: hsl(var(--accent));
   color: hsl(var(--accent-foreground));
-  box-shadow:
-    0 1px 2px hsl(var(--accent) / 0.28),
-    inset 0 1px 0 hsl(0 0% 100% / 0.2);
+  box-shadow: 0 1px 1px rgb(24 20 16 / 0.12);
 }
-.expandAction:hover {
-  background: hsl(var(--accent) / 0.9);
+@media (hover: hover) {
+  .expandAction:hover {
+    background: color-mix(in srgb, hsl(var(--accent)) 92%, black);
+  }
 }
 .depthSelect {
   width: 112px;
@@ -397,6 +424,7 @@
   background: hsl(var(--muted) / 0.25);
 }
 .graphViewport {
+  position: relative;
   display: flex;
   grid-column: 1/-1;
   grid-row: 1;
@@ -442,7 +470,7 @@
   margin: 0 0 72px;
   padding: 16px 18px;
   border: 1px solid hsl(var(--border));
-  border-radius: 7px;
+  border-radius: var(--radius);
   background: hsl(var(--surface-2));
   color: hsl(var(--foreground));
   box-shadow: var(--shadow-subtle);
@@ -480,7 +508,7 @@
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   color: hsl(var(--muted-foreground));
 }
 .selectionTitle > button svg {
@@ -563,7 +591,15 @@
   display: none;
 }
 .modeBanner {
-  flex: none;
+  position: absolute;
+  inset: 88px 28px auto;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.modeBanner > * {
+  pointer-events: auto;
 }
 .controls {
   position: absolute;
@@ -574,15 +610,15 @@
   align-items: center;
   gap: 0;
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: hsl(var(--popover));
   padding: 2px;
   box-shadow: 0 2px 8px hsl(var(--foreground) / 0.03);
 }
 .controls button {
-  height: 34px;
-  width: 34px;
-  border-radius: 4px;
+  height: 32px;
+  width: 32px;
+  border-radius: var(--radius-control);
   box-shadow: none;
 }
 .controls svg {
@@ -605,13 +641,15 @@
   align-items: center;
   justify-content: flex-start;
   gap: 9px;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   padding: 0 10px;
   text-align: left;
 }
-.toolsMenu > button:hover,
-.toolsMenu > a:hover {
-  background: hsl(var(--muted));
+@media (hover: hover) {
+  .toolsMenu > button:hover,
+  .toolsMenu > a:hover {
+    background: hsl(var(--muted));
+  }
 }
 .toolsMenu svg {
   width: 15px;
@@ -667,7 +705,7 @@
   height: 28px;
   flex: none;
   border: 1px solid hsl(var(--graph-ink) / 0.14);
-  border-radius: 7px;
+  border-radius: var(--radius-chip);
   background: color-mix(in srgb, hsl(var(--graph-ink)) 8%, hsl(var(--card)));
   color: hsl(var(--graph-ink));
 }
@@ -683,7 +721,7 @@
   max-width: 100%;
   padding: 0 6px;
   border: 1px solid hsl(var(--graph-ink) / 0.14);
-  border-radius: 5px;
+  border-radius: var(--radius-chip);
   background: color-mix(in srgb, hsl(var(--graph-ink)) 8%, hsl(var(--card)));
   color: hsl(var(--graph-ink));
   font-size: 11px;
@@ -698,6 +736,7 @@
   height: 6px;
   flex: none;
   border-radius: 50%;
+  corner-shape: round;
 }
 .selectionTitle > .typeBadge {
   font-size: 11px;
@@ -705,7 +744,7 @@
 .selectionSummary > p {
   padding: 8px 10px;
   border-left: 2px solid hsl(var(--graph-ink) / 0.45);
-  border-radius: 4px;
+  border-radius: var(--radius);
   background: hsl(var(--card));
 }
 .filterPanel {
@@ -714,7 +753,7 @@
 .filterGroup {
   padding: 12px;
   border: 1px solid hsl(var(--border));
-  border-radius: 7px;
+  border-radius: var(--radius);
   background: hsl(var(--surface-2));
 }
 .nodeInspector {
@@ -736,7 +775,7 @@
   max-height: inherit;
   overflow: hidden;
   border: 1px solid hsl(var(--border));
-  border-radius: 9px;
+  border-radius: var(--radius);
   background: hsl(var(--surface-2));
   box-shadow: var(--shadow-subtle);
 }
@@ -754,14 +793,16 @@
   color: hsl(var(--foreground));
   box-shadow: var(--shadow-subtle);
 }
-.inspectorAction:hover {
-  background: hsl(var(--surface-2));
+@media (hover: hover) {
+  .inspectorAction:hover {
+    background: hsl(var(--surface-2));
+  }
 }
 .propertyCard {
   min-width: 0;
   padding: 10px;
   border: 1px solid hsl(var(--border));
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: hsl(var(--card));
   box-shadow: var(--shadow-subtle);
 }
@@ -769,7 +810,7 @@
   padding: 10px;
   border: 1px solid hsl(var(--border));
   border-left: 2px solid hsl(var(--icon-source) / 0.45);
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: hsl(var(--card));
   color: hsl(var(--foreground));
   box-shadow: var(--shadow-subtle);
@@ -785,7 +826,7 @@
   margin-top: 6px;
   padding: 9px 10px;
   border-left: 2px solid hsl(var(--icon-source) / 0.45);
-  border-radius: 4px;
+  border-radius: var(--radius);
   background: hsl(var(--surface-2));
   color: hsl(var(--foreground));
   font-size: 12px;
@@ -855,7 +896,8 @@
     gap: 5px;
   }
   .headerActions button,
-  .headerActions a {
+  .headerActions a,
+  .headerActions .primaryAction {
     height: 36px;
     padding: 0 9px;
   }
@@ -880,7 +922,6 @@
   .mobileTabs button[aria-pressed='true'] {
     border-bottom-color: hsl(var(--accent));
     color: hsl(var(--foreground));
-    font-weight: 500;
   }
   .columns {
     display: flex;
@@ -962,6 +1003,9 @@
     flex: none;
     padding: 14px 16px 0;
     margin-bottom: 8px;
+  }
+  .modeBanner {
+    inset: 12px 12px auto;
   }
   .canvasLabel p {
     font-size: 12px;

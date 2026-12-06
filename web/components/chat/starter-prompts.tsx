@@ -33,9 +33,9 @@ export function StarterPrompts({ onSelect }: Readonly<{ onSelect: (prompt: strin
           key={key}
           type="button"
           onClick={() => onSelect(t(`starters.${key}.prompt`))}
-          className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-border/90 bg-card px-4 py-3 text-left shadow-[0_1px_2px_hsl(var(--foreground)/0.04)] transition-[border-color,box-shadow,transform,background-color] duration-150 hover:-translate-y-px hover:border-accent/40 hover:bg-card hover:shadow-[0_4px_12px_-2px_hsl(var(--foreground)/0.08)] focus-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+          className="group flex min-h-11 items-center gap-2.5 rounded-[var(--radius)] border border-border/90 bg-card px-4 py-3 text-left shadow-subtle transition-[border-color,box-shadow,transform,background-color] duration-150 ease-[var(--ease-snappy)] hover:border-foreground/30 hover:bg-card hover:shadow-soft active:translate-y-[0.5px] active:scale-[0.995] active:shadow-subtle focus-ring motion-reduce:transition-none motion-reduce:active:translate-y-0 motion-reduce:active:scale-100"
         >
-          <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-[hsl(var(--surface-2))]">
+          <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-[hsl(var(--surface-2))]">
             <Icon appearance="color" className="size-4" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
@@ -43,7 +43,7 @@ export function StarterPrompts({ onSelect }: Readonly<{ onSelect: (prompt: strin
             <span className="sr-only">{t(`starters.${key}.description`)}</span>
           </span>
           <ArrowRight
-            className="size-3.5 shrink-0 text-muted-foreground/60 transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:text-accent group-focus-visible:text-accent motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+            className="size-3.5 shrink-0 text-muted-foreground/60 transition-[color,transform,translate] duration-150 ease-[var(--ease-snappy)] group-hover:translate-x-[3px] group-focus-visible:translate-x-[3px] group-hover:text-accent group-focus-visible:text-accent motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:group-focus-visible:translate-x-0"
             aria-hidden="true"
           />
         </button>

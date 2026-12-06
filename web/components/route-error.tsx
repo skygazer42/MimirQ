@@ -51,7 +51,7 @@ export function RouteError({ error, title, message, href = '/', hrefLabel }: Rou
       }
       metadata={
         requestId || error.digest ? (
-          <div className="space-y-1 break-all font-mono">
+          <div className="space-y-1 [overflow-wrap:anywhere] font-mono">
             {requestId ? <p>{t('error.requestId', { requestId })}</p> : null}
             {error.digest ? <p>{t('error.errorId', { errorId: error.digest })}</p> : null}
           </div>

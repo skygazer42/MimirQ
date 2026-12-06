@@ -296,7 +296,7 @@ export function GovernanceCommonLinesPage() {
             stage: 'post_governance',
             content,
             enabled: false,
-            description: '待审核的脚本草案',
+            description: '待审核',
             created_at: new Date().toISOString(),
           })
         }
@@ -321,7 +321,7 @@ export function GovernanceCommonLinesPage() {
         })
         if (getAuthSessionKey() !== sessionKey) return
         cacheUpdatedProfile(ref, updated)
-        toast.success(`已导入 ${drafts.length} 个处理脚本草案`)
+        toast.success(`已导入 ${drafts.length} 个处理脚本，等待审核`)
       } catch (err: unknown) {
         if (getAuthSessionKey() === sessionKey) setOperationError(formatApiError(err, '导入处理脚本失败'))
       } finally {
@@ -662,7 +662,7 @@ export function GovernanceCommonLinesPage() {
                 onClick={() => uploadInputRef.current?.click()}
               >
                 <Upload />
-                导入脚本草案
+                导入处理脚本
               </Button>
               <Button
                 variant="ghost"
@@ -685,7 +685,7 @@ export function GovernanceCommonLinesPage() {
       >
         <p className="pt-2 text-[13px] text-muted-foreground">写入目标：{targetProfileLabel}</p>
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className={ws.tabList}>
+          <TabsList variant="underline" className={ws.tabList}>
             <TabsTrigger value="candidates">候选检查 {resp ? ` ${candidates.length}` : ''}</TabsTrigger>
             <TabsTrigger value="saved">已保存规则</TabsTrigger>
           </TabsList>
@@ -817,7 +817,7 @@ export function GovernanceCommonLinesPage() {
                       <tbody>
                         {savedRules.map((rule, index) => (
                           <tr key={index}>
-                            <td className="break-all font-mono">{rule.pattern}</td>
+                            <td className="[overflow-wrap:anywhere] font-mono">{rule.pattern}</td>
                             <td>{rule.repl || '删除匹配内容'}</td>
                             <td>{rule.flags}</td>
                           </tr>
@@ -929,9 +929,7 @@ export function GovernanceCommonLinesPage() {
         <DialogContent className={ws.dialog}>
           <DialogHeader className={ws.dialogHeader}>
             <DialogTitle>从内置模板库选择处理脚本</DialogTitle>
-            <DialogDescription>
-              脚本会保存到当前治理配置，需在自定义服务中执行。
-            </DialogDescription>
+            <DialogDescription>脚本会保存到当前治理配置，需在自定义服务中执行。</DialogDescription>
           </DialogHeader>
 
           <div className={ws.dialogBody}>

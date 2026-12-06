@@ -20,8 +20,10 @@ describe('knowledge navigation', () => {
     expect(serializeKnowledgeQueryState({ ...state, tasksOpen: false })).toBe('dataset=team')
   })
 
-  it('preserves retrieval scope and document filters through navigation', () => {
+  it('recognizes legacy retrieval links and preserves their scope for redirection', () => {
     const params = 'tab=retrieval&q=API&status=failed&dataset=team&folder=manual&order_by=filename&order_dir=asc'
-    expect(serializeKnowledgeQueryState(parseKnowledgeQueryState(new URLSearchParams(params)))).toBe(params)
+    const state = parseKnowledgeQueryState(new URLSearchParams(params))
+    expect(state).toMatchObject({ activeTab: 'retrieval', datasetScope: 'team' })
+    expect(serializeKnowledgeQueryState(state)).toBe(params)
   })
 })

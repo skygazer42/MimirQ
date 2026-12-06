@@ -135,9 +135,9 @@ export function ReportsDashboard(props: ReportsDashboardProps) {
   return (
     <div className={styles.reportBody} data-reports-overview>
       <Tabs value={section} onValueChange={setSection} className={styles.tabsRoot}>
-        <TabsList aria-label="报告内容" className={styles.tabs}>
+        <TabsList variant="underline" aria-label="报告内容" className={styles.tabs}>
           {sections.map(([id, label]) => (
-            <TabsTrigger key={id} value={id} className={styles.tab}>
+            <TabsTrigger key={id} value={id}>
               {label}
             </TabsTrigger>
           ))}

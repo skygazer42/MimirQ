@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { PipelineOptionsPanel } from '@/components/pipeline-options-panel'
 import { SettingsDialogContent } from '@/components/settings/settings-dialog-content'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -8,18 +8,11 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogTrigger } from '@/components/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { usePipelineCapabilities } from '@/contexts/pipeline-capabilities-context'
-import { PARSER_BACKEND_OPTIONS, getParserOption, type ParserBackendOption } from '@/lib/parser-options'
+import { PARSER_BACKEND_OPTIONS, getParserOption } from '@/lib/parser-options'
 import { buildChunkStrategyCatalog, getChunkStrategyOption, type ChunkStrategyOption } from '@/lib/chunk-strategies'
 import { normalizeParserBackendName } from '@/lib/parser-compat'
 import {
   AlertCircle,
-  FileText,
-  Cpu,
-  LayoutGrid,
-  Cloud,
-  ScanLine,
-  ScanText,
-  FileCode,
   Layers,
   Hash,
   AlignLeft,
@@ -29,6 +22,7 @@ import {
   Check,
   type PlatformIcon,
 } from '@/components/icons'
+import { ParserIcon } from '@/components/parser-icon'
 import { cn } from '@/lib/utils'
 import styles from '../settings.module.css'
 
@@ -39,17 +33,6 @@ type FrontendPreferencesSectionProps = {
   setChunkStrategy: (value: string) => void
 }
 
-const PARSER_ICONS: Record<ParserBackendOption['icon'], PlatformIcon> = {
-  auto: FileText,
-  basic: FileText,
-  docling: Cpu,
-  layout: LayoutGrid,
-  mineru: Cloud,
-  deepdoc: ScanLine,
-  deepseekocr: ScanText,
-  markitdown: FileCode,
-  magicpdf: LayoutGrid,
-}
 const CHUNK_ICONS: Record<ChunkStrategyOption['icon'], PlatformIcon> = {
   recursive: Layers,
   token: Hash,
@@ -69,7 +52,7 @@ type PipelineChoice = {
   value: string
   label: string
   description: string
-  icon: PlatformIcon
+  icon: ReactNode
   unavailable?: { label: '待确认' | '不可用'; reason: string }
 }
 
@@ -92,7 +75,6 @@ export function PipelineChoiceList({
   const renderChoice = (choice: PipelineChoice) => {
     const selected = choice.value === value
     const isUnavailable = choice.unavailable !== undefined
-    const Icon = choice.icon
     return (
       <button
         key={choice.value}
@@ -107,7 +89,7 @@ export function PipelineChoiceList({
         title={choice.unavailable?.reason}
         onClick={() => onChange(choice.value)}
       >
-        <Icon className={cn(styles.choiceIcon, 'size-4 shrink-0')} />
+        {choice.icon}
         <span className={styles.choiceCopy}>
           <span className={styles.choiceName}>
             {choice.label}
@@ -158,7 +140,7 @@ function PipelineChoiceSelect({
   label,
   triggerAriaLabel,
   selectedLabel,
-  selectedIcon: SelectedIcon,
+  selectedIcon,
   note,
   choices,
   value,
@@ -170,7 +152,7 @@ function PipelineChoiceSelect({
   label: string
   triggerAriaLabel: string
   selectedLabel: string
-  selectedIcon: PlatformIcon
+  selectedIcon: ReactNode
   note: string
   choices: PipelineChoice[]
   value: string
@@ -194,7 +176,7 @@ function PipelineChoiceSelect({
             data-open={open}
             className={cn(styles.value, 'focus-ring')}
           >
-            <SelectedIcon className="size-4 shrink-0 text-muted-foreground" />
+            {selectedIcon}
             <span className={styles.valueCopy}>{selectedLabel}</span>
             <ChevronDown className={cn(styles.valueChevron, 'size-3.5 shrink-0 text-muted-foreground')} />
           </button>
@@ -248,7 +230,6 @@ export function FrontendPreferencesSection({
 }: Readonly<FrontendPreferencesSectionProps>) {
   const { capabilities, loading, error, refresh, parserBackendAvailable } = usePipelineCapabilities()
   const selectedParser = getParserOption(parserBackend)
-  const ParserIcon = PARSER_ICONS[selectedParser.icon]
   const catalog = buildChunkStrategyCatalog(capabilities?.chunk_strategies)
   const normalizedChunkStrategy = chunkStrategy.trim().toLowerCase()
   const selectedChunk =
@@ -256,10 +237,11 @@ export function FrontendPreferencesSection({
   const ChunkIcon = CHUNK_ICONS[selectedChunk.icon]
 
   const parserChoices: PipelineChoice[] = PARSER_BACKEND_OPTIONS.map((option) => {
-    const choice = {
-      ...option,
+    const choice: PipelineChoice = {
+      value: option.value,
+      label: option.label,
       description: PARSER_DESCRIPTIONS[option.value] ?? option.description,
-      icon: PARSER_ICONS[option.icon],
+      icon: <ParserIcon parser={option.icon} className={cn(styles.choiceIcon, 'size-4')} />,
     }
     if (option.value === 'auto' || option.value === 'basic') return choice
 
@@ -278,14 +260,17 @@ export function FrontendPreferencesSection({
     }
   })
 
-  const chunkChoices: PipelineChoice[] = catalog.map((option) => ({
-    ...option,
-    icon: CHUNK_ICONS[option.icon],
-    unavailable:
-      option.disabled === true || option.available === false
-        ? { label: '不可用', reason: '当前无法使用此切块策略' }
-        : undefined,
-  }))
+  const chunkChoices: PipelineChoice[] = catalog.map((option) => {
+    const Icon = CHUNK_ICONS[option.icon]
+    return {
+      ...option,
+      icon: <Icon className={cn(styles.choiceIcon, 'size-4 shrink-0')} />,
+      unavailable:
+        option.disabled === true || option.available === false
+          ? { label: '不可用', reason: '当前无法使用此切块策略' }
+          : undefined,
+    }
+  })
 
   const selectedParserNote = PARSER_DESCRIPTIONS[selectedParser.value] ?? selectedParser.description
   const selectedChunkNote =
@@ -301,7 +286,7 @@ export function FrontendPreferencesSection({
           label="解析方式"
           triggerAriaLabel="选择解析方式"
           selectedLabel={selectedParser.label}
-          selectedIcon={ParserIcon}
+          selectedIcon={<ParserIcon parser={selectedParser.icon} className="size-4 text-muted-foreground" />}
           note={selectedParserNote}
           choices={parserChoices}
           value={selectedParser.value}
@@ -314,7 +299,7 @@ export function FrontendPreferencesSection({
           label="切块策略"
           triggerAriaLabel="选择切块策略"
           selectedLabel={selectedChunk.label}
-          selectedIcon={ChunkIcon}
+          selectedIcon={<ChunkIcon className="size-4 shrink-0 text-muted-foreground" />}
           note={selectedChunkNote}
           choices={chunkChoices}
           value={selectedChunk.value}

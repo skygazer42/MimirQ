@@ -1,0 +1,30 @@
+.shape {
+  border-radius: var(--radius-chip);
+  background: hsl(var(--foreground) / 0.06);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+.delayed {
+  animation: reveal 0s 300ms both;
+}
+@keyframes reveal {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shape {
+    animation: none;
+  }
+}

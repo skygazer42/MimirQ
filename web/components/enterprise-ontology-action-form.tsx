@@ -102,7 +102,9 @@ export function OntologyActionForm({
               .join('、')}
           </p>
         )}
-        <p className="break-all font-mono text-xs text-muted-foreground">请求 ID · {prepared.request_id}</p>
+        <p className="[overflow-wrap:anywhere] font-mono text-xs text-muted-foreground">
+          请求 ID · {prepared.request_id}
+        </p>
         {prepared.approved_by && <p>已审批 · {prepared.approved_by}</p>}
         {receipt && (
           <p>

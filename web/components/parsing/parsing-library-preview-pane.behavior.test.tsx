@@ -55,6 +55,8 @@ it.each(['missing', 'available', 'unknown'] as const)(
       ),
     )
     expect(container.textContent).toContain('已有解析正文，恢复原文件后可并排核对')
+    expect(container.querySelector('button[aria-label="已有解析正文，恢复原文件后可并排核对。"]')).not.toBeNull()
     expect(container.textContent).not.toContain('等待解析结果')
+    expect(Array.from(container.querySelectorAll('h2'), (heading) => heading.textContent)).toContain('Markdown')
   },
 )

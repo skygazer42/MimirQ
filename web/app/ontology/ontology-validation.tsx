@@ -67,7 +67,7 @@ export function OntologyValidation({ controller: c }: { controller: OntologyCont
       <div className={styles.validationResults} aria-label="预检结果">
         <div className={styles.sectionHeading}>
           <h2>校验结果</h2>
-          <span>当前草稿 · {c.definition.ontology || '未命名'}</span>
+          <span>当前编辑版本 · {c.definition.ontology || '未命名'}</span>
         </div>
         {!c.bindingResults.length && !c.extraction.length && c.ruleCandidates === null && (
           <div className={styles.inlineEmpty}>
@@ -148,7 +148,7 @@ export function OntologyValidation({ controller: c }: { controller: OntologyCont
                   disabled={disabled || Object.hasOwn(c.definition.rules ?? {}, candidate.id)}
                   onClick={() => c.addRule(candidate)}
                 >
-                  {Object.hasOwn(c.definition.rules ?? {}, candidate.id) ? '已加入草稿' : '加入草稿'}
+                  {Object.hasOwn(c.definition.rules ?? {}, candidate.id) ? '已加入编辑版本' : '加入编辑版本'}
                 </Button>
               </article>
             ))}

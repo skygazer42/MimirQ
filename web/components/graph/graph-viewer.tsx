@@ -658,7 +658,8 @@ function drawDiagramNode(ctx: CanvasRenderingContext2D, state: GraphNodeRenderSt
 
   ctx.save()
   ctx.globalAlpha = state.isDimmed ? 0.4 : 1
-  traceRoundRect(ctx, state.nx - halfSize, state.ny - halfSize, size, size, size * 0.27)
+  ctx.beginPath()
+  ctx.arc(state.nx, state.ny, halfSize, 0, Math.PI * 2)
   ctx.fillStyle = state.isSelected ? state.color : mixHexColors(state.color, surface, state.isDark ? 0.7 : 0.8)
   ctx.fill()
   ctx.strokeStyle = nodeStrokeStyle({

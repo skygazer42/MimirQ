@@ -164,7 +164,14 @@ for (const viewport of [
     await shot(page, 'quarantine-empty')
     await page.goto('/knowledge/quarantine?datasetId=starter-dataset', { waitUntil: 'domcontentloaded' })
     await expect(page.getByRole('heading', { name: '没有符合条件的文档', exact: true })).toBeVisible({ timeout: 60000 })
-    await expect(page.getByRole('combobox', { name: '筛选数据集', exact: true })).toBeVisible()
+    if (viewport.width >= 1280) {
+      await expect(page.getByRole('navigation', { name: '数据集范围', exact: true })).toBeVisible()
+    } else {
+      await page.getByRole('button', { name: '展开数据集目录', exact: true }).click()
+      const filters = page.getByRole('dialog', { name: '更多筛选', exact: true })
+      await expect(filters.getByRole('combobox', { name: '筛选数据集', exact: true })).toBeVisible()
+      await filters.getByRole('button', { name: '查看结果', exact: true }).click()
+    }
     await expect(page.getByRole('button', { name: '清除筛选', exact: true }).first()).toBeVisible()
     await shot(page, 'quarantine-scoped-empty')
     state.failQueue = true
@@ -207,8 +214,7 @@ for (const viewport of [
     await page.goto('/knowledge/quarantine', { waitUntil: 'domcontentloaded' })
     const table = page.getByRole('region', { name: '隔离文档列表', exact: true })
     await expect(table).toContainText(document.filename, { timeout: 60000 })
-    await expect(table).toHaveCSS('border-top-width', '1px')
-    await expect(table).toHaveCSS('border-top-left-radius', '10px')
+    expect(await table.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
     await page.getByRole('button', { name: `复核 ${document.filename}`, exact: true }).click()
     await expect(page.getByText('待复核原文', { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: '放行并重试', exact: true })).toBeEnabled()
@@ -216,6 +222,11 @@ for (const viewport of [
     await page.getByRole('button', { name: '调参', exact: true }).click()
     await expect(page.getByRole('dialog', { name: '调参回放', exact: true })).toBeVisible()
     await page.keyboard.press('Escape')
+    if (viewport.width < 1280) {
+      const review = page.getByRole('dialog', { name: '复核详情', exact: true })
+      await review.getByRole('button', { name: '关闭', exact: true }).click()
+      await expect(review).toHaveCount(0)
+    }
     const downloading = page.waitForEvent('download')
     await page.getByRole('button', { name: '导出', exact: true }).click()
     expect((await downloading).suggestedFilename()).toBe('quarantine-documents.json')

@@ -108,12 +108,11 @@ export function TagInput({
           placeholder={placeholder ?? t('tagInput.placeholder')}
           disabled={disabled}
           aria-invalid={preview.issues.length > 0}
-          className={cn('h-10 rounded-xl', inputClassName)}
+          className={inputClassName}
         />
         <Button
           type="button"
           variant="outline"
-          className="h-10 rounded-xl"
           onClick={() => commitText(draft)}
           disabled={disabled || draft.trim().length === 0}
         >

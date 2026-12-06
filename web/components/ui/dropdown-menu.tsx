@@ -22,7 +22,7 @@ const DropdownMenuContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        'z-50 min-w-[8rem] overflow-hidden rounded-lg border border-border/80 bg-popover p-1 text-popover-foreground shadow-strong ring-1 ring-foreground/[0.05] origin-[var(--radix-dropdown-menu-content-transform-origin)] transform-gpu will-change-[opacity,transform] data-[state=open]:animate-popover-in data-[state=closed]:animate-popover-out data-[side=bottom]:[--popover-enter-y:-6px] data-[side=top]:[--popover-enter-y:6px] data-[side=left]:[--popover-enter-y:0px] data-[side=right]:[--popover-enter-y:0px] motion-reduce:animate-none motion-reduce:transition-none',
+        'z-50 min-w-[8rem] overflow-hidden rounded-[var(--radius)] border border-foreground/15 bg-popover p-1 text-popover-foreground shadow-strong origin-[var(--radix-dropdown-menu-content-transform-origin)] data-[state=open]:animate-popover-in data-[state=closed]:animate-popover-out data-[side=bottom]:[--popover-enter-y:-4px] data-[side=top]:[--popover-enter-y:4px] data-[side=left]:[--popover-enter-y:0px] data-[side=right]:[--popover-enter-y:0px] data-[state=open]:motion-reduce:animate-none data-[state=closed]:motion-reduce:animate-none motion-reduce:transition-none',
         className,
       )}
       {...props}
@@ -42,7 +42,7 @@ const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none transition-colors focus:bg-muted/80 focus:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'relative flex min-h-8 cursor-pointer select-none items-center gap-2 rounded-[var(--radius-chip)] px-2 py-1.5 text-sm outline-none transition-colors duration-150 ease-[var(--ease-snappy)] focus:bg-foreground/[0.05] focus:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 motion-reduce:transition-none',
       inset && 'pl-8',
       className,
     )}
@@ -58,7 +58,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
   <DropdownMenuPrimitive.CheckboxItem
     ref={ref}
     className={cn(
-      'relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 pl-8 text-sm outline-none transition-colors focus:bg-muted/80 focus:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'relative flex min-h-8 cursor-pointer select-none items-center rounded-[var(--radius-chip)] py-1.5 pl-8 pr-2 text-sm outline-none transition-colors duration-150 ease-[var(--ease-snappy)] focus:bg-foreground/[0.05] focus:text-foreground data-[state=checked]:font-medium data-[disabled]:pointer-events-none data-[disabled]:opacity-50 motion-reduce:transition-none',
       className,
     )}
     {...props}

@@ -31,7 +31,7 @@ export function CleanPreviewRuleStatsPanel({ ruleStats }: Readonly<CleanPreviewR
           {matchedRules.map((rule) => (
             <div key={rule.index} className="flex items-start justify-between gap-3 rounded-xl bg-muted/20 px-3 py-2">
               <div className="min-w-0">
-                <div className="text-[11px] font-mono text-foreground break-all">{rule.pattern}</div>
+                <div className="text-[11px] font-mono text-foreground [overflow-wrap:anywhere]">{rule.pattern}</div>
                 <div className="mt-1 text-[11px] text-muted-foreground font-mono">
                   {rule.source != null && `来源 ${rule.source}`}
                   {rule.source === 'pack' && rule.pack != null && ` ${rule.pack}`}

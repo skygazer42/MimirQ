@@ -72,7 +72,8 @@ test('independent chosen task first actions', async ({ browser }) => {
     await page.goto('/knowledge/ingestion?mode=execution-monitor', { waitUntil: 'domcontentloaded', timeout: 90_000 })
     await expect(page.getByRole('heading', { name: '入库执行监控', exact: true })).toBeVisible({ timeout: 90_000 })
     if (device === 'mobile') {
-      await page.getByRole('combobox', { name: '任务状态', exact: true }).selectOption('failed')
+      await page.getByRole('combobox', { name: '任务状态', exact: true }).click()
+      await page.getByRole('option', { name: '失败 6', exact: true }).click()
     } else {
       await page.getByRole('button', { name: '失败 6', exact: true }).click()
     }
@@ -333,7 +334,8 @@ test('independent real API read-only surfaces', async ({ browser }) => {
     await page.setViewportSize(viewport)
     await page.goto('/knowledge/ingestion?mode=execution-monitor', { waitUntil: 'domcontentloaded', timeout: 90_000 })
     await expect(page.getByRole('heading', { name: '入库执行监控', exact: true })).toBeVisible({ timeout: 90_000 })
-    await page.getByRole('combobox', { name: '数据集', exact: true }).selectOption(state.dataset_id)
+    await page.getByRole('combobox', { name: '数据集', exact: true }).click()
+    await page.getByRole('option', { name: state.name, exact: true }).click()
     await expect(page.getByRole('button', { name: '重新读取', exact: true })).toBeEnabled()
     await expect(page.getByText(/正在读取执行任务/)).toBeHidden()
     await snapshot(page, `real-${device}-dedicated-ingestion`)

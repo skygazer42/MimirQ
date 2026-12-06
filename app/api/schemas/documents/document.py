@@ -343,7 +343,7 @@ class DocumentPipelineOptions(BaseModel):
     near_dedup_max_bucket_size: int | None = Field(
         default=None, ge=8, le=100_000, description="Max bucket size for near-dup index"
     )
-    chunk_size: int | None = Field(default=None, ge=100, le=4000, description="Chunk size")
+    chunk_size: int | None = Field(default=None, ge=50, le=4000, description="Chunk size (tokens or characters)")
     chunk_overlap: int | None = Field(default=None, ge=0, le=1000, description="Overlap size")
     chunk_merge_small_min_chars: int | None = Field(
         default=None,

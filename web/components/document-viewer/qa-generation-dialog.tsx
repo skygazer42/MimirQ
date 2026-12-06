@@ -4,6 +4,7 @@ import { Loader2, Sparkles } from '@/components/icons'
 
 import type { DocumentQAGenerateResponse } from '@/types/backend'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 
@@ -44,7 +45,7 @@ export function QAGenerationDialog({
 }: Readonly<QAGenerationDialogProps>) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl">
+      <DialogContent className="max-w-xl" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>生成问答切片</DialogTitle>
         </DialogHeader>
@@ -79,23 +80,19 @@ export function QAGenerationDialog({
 
           <label className="flex cursor-pointer select-none items-center justify-between gap-3 rounded-md border border-border bg-muted/20 px-3 py-2 text-sm">
             <span className="text-muted-foreground">替换已有问答切片</span>
-            <input
-              type="checkbox"
+            <Checkbox
               checked={qaReplaceExisting}
               disabled={qaSubmitting}
-              onChange={(event) => onReplaceExistingChange(event.target.checked)}
-              className="accent-primary h-4 w-4"
+              onCheckedChange={(checked) => onReplaceExistingChange(checked === true)}
             />
           </label>
 
           <label className="flex cursor-pointer select-none items-center justify-between gap-3 rounded-md border border-border bg-muted/20 px-3 py-2 text-sm">
             <span className="text-muted-foreground">优先使用已配置的语言模型</span>
-            <input
-              type="checkbox"
+            <Checkbox
               checked={qaPreferLlm}
               disabled={qaSubmitting}
-              onChange={(event) => onPreferLlmChange(event.target.checked)}
-              className="accent-primary h-4 w-4"
+              onCheckedChange={(checked) => onPreferLlmChange(checked === true)}
             />
           </label>
 

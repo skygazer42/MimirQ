@@ -6,6 +6,7 @@ import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from '
 import { CheckCircle2, ChevronRight, FileText, Info, MessageSquare, Sparkles, X } from '@/components/icons'
 import { DatasetSelectField } from '@/components/ops/dataset-select-field'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -650,7 +651,7 @@ function GenerationContent({
                       {type !== undefined ? (
                         <p className="text-xs text-info">{t(`questionTypes.${type.key}.label`)}</p>
                       ) : null}
-                      <p className="break-all text-xs text-muted-foreground">
+                      <p className="[overflow-wrap:anywhere] text-xs text-muted-foreground">
                         {t('preview.source', {
                           source: t(question.source_type === 'document' ? 'sources.document' : 'sources.conversation'),
                         })}
@@ -668,7 +669,7 @@ function GenerationContent({
                 })
               )}
               {result.response.saved_case_ids.length > 0 ? (
-                <p className="break-all font-mono text-xs text-muted-foreground">
+                <p className="[overflow-wrap:anywhere] font-mono text-xs text-muted-foreground">
                   {t('preview.savedIdentities', { ids: result.response.saved_case_ids.join('、') })}
                 </p>
               ) : null}
@@ -799,15 +800,16 @@ function SourcePicker({
               key={choice.id}
               className="flex cursor-pointer items-start gap-3 border-b border-border/60 p-3 last:border-0 hover:bg-muted/30"
             >
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={selected.has(choice.id)}
-                onChange={() => onToggle(choice)}
+                onCheckedChange={() => onToggle(choice)}
                 className="mt-1 size-4 shrink-0"
               />
               <span className="min-w-0 flex-1 space-y-1">
                 <span className="block break-words text-sm">{choice.label}</span>
-                <span className="block break-all font-mono text-[11px] text-muted-foreground">{choice.id}</span>
+                <span className="block [overflow-wrap:anywhere] font-mono text-[11px] text-muted-foreground">
+                  {choice.id}
+                </span>
               </span>
               {choice.description === undefined ? null : (
                 <span className="shrink-0 text-xs text-muted-foreground">{choice.description}</span>
@@ -846,7 +848,9 @@ function SourcePicker({
               <li key={id} className="flex items-start justify-between gap-2 rounded-md bg-muted/40 px-2 py-1">
                 <span className="min-w-0 break-words text-xs">
                   {label}
-                  <span className="block break-all font-mono text-[10px] text-muted-foreground">{id}</span>
+                  <span className="block [overflow-wrap:anywhere] font-mono text-[10px] text-muted-foreground">
+                    {id}
+                  </span>
                 </span>
                 <Button
                   type="button"

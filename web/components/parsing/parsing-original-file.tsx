@@ -5,6 +5,7 @@ import { AlertCircle, Download, FileText } from '@/components/icons'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { FileTypeIcon } from '@/components/ui/file-type-icon'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { formatApiError } from '@/lib/api-errors'
 import { downloadBlob } from '@/lib/download'
 import styles from './parsing-compare.module.css'
@@ -86,11 +87,11 @@ function TextFilePreview({ file, onRetry }: Readonly<OriginalPreviewProps>) {
 }
 
 function ImageFilePreview({ file, onRetry }: Readonly<OriginalPreviewProps>) {
-  const [source, setSource] = useState<{ file: File; url: string; failed: boolean } | null>(null)
+  const [source, setSource] = useState<{ file: File; url: string; failed: boolean; loaded: boolean } | null>(null)
 
   useEffect(() => {
     const url = URL.createObjectURL(file)
-    setSource({ file, url, failed: false })
+    setSource({ file, url, failed: false, loaded: false })
     return () => URL.revokeObjectURL(url)
   }, [file])
 
@@ -109,16 +110,21 @@ function ImageFilePreview({ file, onRetry }: Readonly<OriginalPreviewProps>) {
   }
 
   return (
-    <div className={styles.sourceDocumentBody}>
-      {/* A local Blob URL belongs to this preview, not Next image optimization. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        key={current.url}
-        src={current.url}
-        alt={file.name}
-        className={styles.sourceImage}
-        onError={() => setSource((source) => (source === current ? { ...current, failed: true } : source))}
-      />
+    <div className={styles.sourceImageBody}>
+      <div className={styles.sourceImageFrame} aria-busy={!current.loaded}>
+        {!current.loaded ? <Skeleton className={styles.sourceImageSkeleton} /> : null}
+        {/* A local Blob URL belongs to this preview, not Next image optimization. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          key={current.url}
+          src={current.url}
+          alt={file.name}
+          data-loaded={current.loaded}
+          className={styles.sourceImage}
+          onLoad={() => setSource((source) => (source === current ? { ...current, loaded: true } : source))}
+          onError={() => setSource((source) => (source === current ? { ...current, failed: true } : source))}
+        />
+      </div>
     </div>
   )
 }

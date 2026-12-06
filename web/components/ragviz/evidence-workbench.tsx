@@ -17,6 +17,7 @@ import { resolveSafeCitationImageUrl } from '@/lib/citation-images'
 import { queryKeys } from '@/lib/query-keys'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { LoadingButton } from '@/components/ui/loading-button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -204,32 +205,36 @@ export function EvidenceWorkbench({ tools }: { tools?: ReactNode }) {
       <h2 className={ws.sectionTitle}>检索问题</h2>
       <label className="block space-y-2 text-[13px]">
         数据集
-        <select
-          aria-label="证据数据集"
-          className={inputClass}
+        <Select
           value={datasetScope}
+          onValueChange={(nextValue) => setDatasetScope(nextValue)}
           disabled={datasetsLoading}
-          onChange={(event) => setDatasetScope(event.target.value)}
         >
-          <option value={DATASET_ALL}>{t('controls.allDocuments')}</option>
-          {datasetOptions.map((dataset) => (
-            <option key={dataset.id} value={dataset.id}>
-              {dataset.name}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger className="min-w-0" aria-label="证据数据集">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={DATASET_ALL}>{t('controls.allDocuments')}</SelectItem>
+            {datasetOptions.map((dataset) => (
+              <SelectItem key={dataset.id} value={dataset.id}>
+                {dataset.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </label>
       <label className="block space-y-2 text-[13px]">
         检索预设
-        <select
-          className={inputClass}
-          value={profile}
-          onChange={(event) => setProfile(retrievalProfileSchema.parse(event.target.value))}
-        >
-          <option value="recall50">{t('profiles.recall50')}</option>
-          <option value="coverage80">{t('profiles.coverage80')}</option>
-          <option value="recall20">{t('profiles.recall20')}</option>
-        </select>
+        <Select value={profile} onValueChange={(nextValue) => setProfile(retrievalProfileSchema.parse(nextValue))}>
+          <SelectTrigger className="min-w-0" aria-label="检索预设">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={'recall50'}>{t('profiles.recall50')}</SelectItem>
+            <SelectItem value={'coverage80'}>{t('profiles.coverage80')}</SelectItem>
+            <SelectItem value={'recall20'}>{t('profiles.recall20')}</SelectItem>
+          </SelectContent>
+        </Select>
       </label>
       <label className="block space-y-2 text-[13px]">
         问题

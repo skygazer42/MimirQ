@@ -233,7 +233,7 @@ export function ModelConfigDialog({ provider, open, saving, onClose, onSave }: R
     >
       <DialogContent
         showCloseButton={!saving}
-        className="flex max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] flex-col gap-0 overflow-hidden rounded-lg border border-border bg-popover p-0 shadow-strong sm:max-w-[600px]"
+        className="flex max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] flex-col gap-0 overflow-hidden rounded-lg bg-popover p-0 sm:max-w-[600px]"
       >
         {/* 头部 */}
         <div className="flex shrink-0 items-start gap-3 border-b border-border bg-popover px-5 py-4">
@@ -421,7 +421,7 @@ export function ModelConfigDialog({ provider, open, saving, onClose, onSave }: R
                     <span>实际请求 ID</span>
                     <span>{modelEntryMode === 'preset' ? '推荐项' : '自定义'}</span>
                   </div>
-                  <code className="block break-all text-[12px] font-medium text-foreground">
+                  <code className="block [overflow-wrap:anywhere] text-[12px] font-medium text-foreground">
                     {model === '' ? '尚未填写' : model}
                   </code>
                 </div>
@@ -463,10 +463,16 @@ export function ModelConfigDialog({ provider, open, saving, onClose, onSave }: R
             )}
 
             <FeedbackToast
-              type={testResult?.success ? 'success' : 'error'}
-              message={testResult?.message}
+              type="success"
+              message={testResult?.success ? testResult.message : null}
               id={MODEL_CONNECTION_TOAST_ID}
             />
+            {testResult && !testResult.success ? (
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertDescription className="break-words">{testResult.message}</AlertDescription>
+              </Alert>
+            ) : null}
             {saveError !== null && (
               <Alert variant="destructive">
                 <AlertCircle className="size-4" />

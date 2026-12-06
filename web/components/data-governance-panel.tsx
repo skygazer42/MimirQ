@@ -4,6 +4,7 @@
  */
 'use client'
 import { FeedbackToast } from '@/components/feedback-toast'
+import { Checkbox } from '@/components/ui/checkbox'
 
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -27,9 +28,9 @@ import {
   FileSearch,
   AlertTriangle,
   Check,
-  ArrowLeft,
   ArrowRight,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   ListChecks,
   Loader2,
@@ -42,6 +43,7 @@ import {
 import { useTranslations } from 'next-intl'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { FileTypeIcon } from '@/components/ui/file-type-icon'
 import { PageTitleIcon } from '@/components/ui/page-title-icon'
 import { WorkbenchPanelDialog } from '@/components/workbench'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -1108,7 +1110,7 @@ export function DataGovernancePanel() {
     if (file.governanceStatus === 'ready' || file.chunkStatus === 'ready' || file.chunkStatus === 'submitted')
       return { id: 'done', label: '治理已保存', tone: styles.success, score }
     if (score != null) return { id: 'review', label: '待核对', tone: styles.warning, score }
-    return { id: 'pending', label: '待治理', tone: '', score: null }
+    return { id: 'pending', label: '待治理', tone: styles.neutral, score: null }
   }
   const loadingContent = Boolean(selectedFile && !governanceState?.contentLoaded && !contentQuery.isError)
   const contentError = !governanceState?.contentLoaded && contentQuery.isError
@@ -1276,7 +1278,11 @@ export function DataGovernancePanel() {
           aria-expanded={directoryOpen}
           onClick={() => handleDirectoryOpenChange(true)}
         >
-          {selectedFile ? getFileIcon(selectedFile.filename, 'size-5 shrink-0') : <FolderTree className="size-4" />}
+          {selectedFile ? (
+            <FileTypeIcon filename={selectedFile.filename} className="size-[18px] shrink-0" />
+          ) : (
+            <FolderTree className="size-4 shrink-0 text-muted-foreground" />
+          )}
           <span id="governance-file-name" className={styles.fileIdentity} title={selectedFile?.filename}>
             {selectedFile?.filename ?? '选择文档'}
           </span>
@@ -1285,17 +1291,17 @@ export function DataGovernancePanel() {
               {formatFileSize(selectedFile.fileSize)}
             </span>
           )}
-          {currentStatus && (
-            <span
-              className={cn(styles.status, currentStatus.tone)}
-              title={currentStatus.id === 'pending' ? '解析结果已就绪，尚未保存治理结果。' : undefined}
-            >
-              <i className={styles.dot} aria-hidden="true" />
-              {currentStatus.label}
-            </span>
-          )}
-          <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+          <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
         </button>
+        {currentStatus && (
+          <span
+            className={cn(styles.status, styles.headerStatus, currentStatus.tone)}
+            title={currentStatus.id === 'pending' ? '解析结果已就绪，尚未保存治理结果。' : undefined}
+          >
+            <i className={styles.dot} aria-hidden="true" />
+            {currentStatus.label}
+          </span>
+        )}
         <div className={styles.fileNavigation} aria-label="文档翻页">
           <Button
             variant="ghost"
@@ -1304,7 +1310,7 @@ export function DataGovernancePanel() {
             disabled={currentIndex <= 0 || saving}
             onClick={() => handleSelectFile(queueFiles[currentIndex - 1].id)}
           >
-            <ArrowLeft className="size-3.5" />
+            <ChevronLeft className="size-3.5" />
           </Button>
           <span>
             {currentIndex + 1} / {queueFiles.length}
@@ -1316,7 +1322,7 @@ export function DataGovernancePanel() {
             disabled={currentIndex < 0 || currentIndex >= queueFiles.length - 1 || saving}
             onClick={() => handleSelectFile(queueFiles[currentIndex + 1].id)}
           >
-            <ArrowRight className="size-3.5" />
+            <ChevronRight className="size-3.5" />
           </Button>
         </div>
         <div className={styles.headerActions}>
@@ -1424,12 +1430,11 @@ export function DataGovernancePanel() {
                   return (
                     <div className={styles.queueEntry} key={file.id} style={{ marginLeft: depth * 14 }}>
                       {batchMode && (
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           aria-label={'选择切块文档 ' + file.filename}
                           disabled={file.chunkStatus !== 'ready' || saving}
                           checked={selectedChunkFileIds.has(file.id)}
-                          onChange={() => toggleChunkFileSelection(file.id)}
+                          onCheckedChange={() => toggleChunkFileSelection(file.id)}
                         />
                       )}
                       <button
@@ -1979,12 +1984,11 @@ export function DataGovernancePanel() {
             <div className={styles.footerMeta}>
               {selectedFile && governanceState ? (
                 <>
-                  <span>文件大小 {formatFileSize(selectedFile.fileSize)}</span>
                   {canUseContent && (
                     <>
-                      <span>字数 {governanceState.cleanedContent.length.toLocaleString()}</span>
+                      <span>{governanceState.cleanedContent.length.toLocaleString()} 字</span>
                       <span>
-                        段落数 {governanceState.cleanedContent.split(/\n\s*\n/).filter((value) => value.trim()).length}
+                        {governanceState.cleanedContent.split(/\n\s*\n/).filter((value) => value.trim()).length} 段落
                       </span>
                     </>
                   )}

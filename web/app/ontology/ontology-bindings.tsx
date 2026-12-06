@@ -1,5 +1,6 @@
 'use client'
 
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { CheckCircle2, AlertCircle } from '@/components/icons'
@@ -41,34 +42,46 @@ export function OntologyBindings({ controller: c }: { controller: OntologyContro
             <div className={styles.threeFields}>
               <label className={styles.field}>
                 对象类型
-                <select
+                <Select
                   value={binding.object_type}
-                  onChange={(event) =>
-                    update(index, { ...binding, object_type: event.target.value, columns: {}, identity_columns: [] })
+                  onValueChange={(value) =>
+                    update(index, { ...binding, object_type: value, columns: {}, identity_columns: [] })
                   }
+                  disabled={Boolean(c.busy) || c.unappliedDefinition}
                 >
-                  {c.objectIds.map((id) => (
-                    <option key={id}>{id}</option>
-                  ))}
-                </select>
+                  <SelectTrigger controlSize="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {c.objectIds.map((id) => (
+                      <SelectItem key={id} value={id}>
+                        {id}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </label>
               <label className={styles.field}>
                 来源角色
-                <select
+                <Select
                   value={binding.role}
-                  onChange={(event) => {
-                    const role = (Object.keys(bindingRoles) as Binding['role'][]).find(
-                      (item) => item === event.target.value,
-                    )!
+                  onValueChange={(value) => {
+                    const role = (Object.keys(bindingRoles) as Binding['role'][]).find((item) => item === value)!
                     update(index, { ...binding, role, columns: {}, identity_columns: [], row_access_column: null })
                   }}
+                  disabled={Boolean(c.busy) || c.unappliedDefinition}
                 >
-                  {Object.entries(bindingRoles).map(([id, label]) => (
-                    <option value={id} key={id}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger controlSize="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(bindingRoles).map(([id, label]) => (
+                      <SelectItem value={id} key={id}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </label>
               <label className={styles.field}>
                 资产 ID
@@ -81,17 +94,23 @@ export function OntologyBindings({ controller: c }: { controller: OntologyContro
             {assets.length > 0 && (
               <label className={styles.field}>
                 选择已登记资产
-                <select
-                  value={assets.some((item) => item.id === binding.asset_id) ? binding.asset_id : ''}
-                  onChange={(event) => update(index, { ...binding, asset_id: event.target.value })}
+                <Select
+                  value={(assets.some((item) => item.id === binding.asset_id) ? binding.asset_id : '') || '__empty__'}
+                  onValueChange={(value) => update(index, { ...binding, asset_id: value === '__empty__' ? '' : value })}
+                  disabled={Boolean(c.busy) || c.unappliedDefinition}
                 >
-                  <option value="">选择资产</option>
-                  {assets.map((item) => (
-                    <option value={item.id} key={item.id}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger controlSize="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__empty__">选择资产</SelectItem>
+                    {assets.map((item) => (
+                      <SelectItem value={item.id} key={item.id}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </label>
             )}
             {binding.role !== 'document_evidence' && (
@@ -131,7 +150,7 @@ export function OntologyBindings({ controller: c }: { controller: OntologyContro
             )}
             {binding.edo_binding && (
               <p className={styles.help}>
-                EDO 数据源 · <code>{JSON.stringify(binding.edo_binding)}</code> · 连接与修订可在高级定义中编辑。
+                EDO 数据源 · <code>{JSON.stringify(binding.edo_binding)}</code> · 连接与版本可在高级定义中编辑。
               </p>
             )}
             <Button

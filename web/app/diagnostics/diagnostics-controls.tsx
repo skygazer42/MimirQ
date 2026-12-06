@@ -5,7 +5,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { SearchInput } from '@/components/ui/search-input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { AlertCircle, ChevronDown, Loader2, Play } from '@/components/icons'
 import { ALL_DATASETS, type DiagnosticsController } from './use-diagnostics'
@@ -52,23 +52,19 @@ export function ScopeControls({
     <div className={cn(styles.scopeBar, stacked && styles.scopeStack)}>
       <div className={styles.scopeField}>
         <span>数据集</span>
-        <Select
+        <SearchableSelect
           value={c.scopeSelected && c.datasetId === '' ? ALL_DATASETS : c.datasetId}
           disabled={c.scopeBusy || c.datasetsQuery.isPending}
           onValueChange={c.changeDataset}
-        >
-          <SelectTrigger aria-label="诊断数据集" className={styles.datasetSelect}>
-            <SelectValue placeholder="选择数据集" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL_DATASETS}>全部数据集</SelectItem>
-            {c.datasets.map((d) => (
-              <SelectItem key={d.id} value={d.id}>
-                {d.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          aria-label="诊断数据集"
+          triggerClassName={styles.datasetSelect}
+          placeholder="选择数据集"
+          searchPlaceholder="搜索数据集"
+          options={[
+            { value: ALL_DATASETS, label: '全部数据集' },
+            ...c.datasets.map((dataset) => ({ value: dataset.id, label: dataset.name })),
+          ]}
+        />
       </div>
       {c.tab === 'retrieval' ? (
         <div className={styles.scopeField}>

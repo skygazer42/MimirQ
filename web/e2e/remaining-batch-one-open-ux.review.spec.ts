@@ -98,6 +98,10 @@ test('独立 UX：手机检查空图谱的节点搜索，不运行抽取', async
   await expect(page.getByRole('dialog', { name: '搜索节点' })).toBeVisible()
   await page.getByRole('dialog').getByPlaceholder('搜索实体或事件').fill('资料')
   await evidence(page, 'mobile-isolated-kg-search')
-  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).tap()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: '关闭', exact: true })
+    .filter({ has: page.locator('.sr-only') })
+    .tap()
   await expect(page.getByRole('dialog')).toBeHidden()
 })

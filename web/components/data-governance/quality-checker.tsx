@@ -4,6 +4,7 @@ import { FeedbackToast } from '@/components/feedback-toast'
 import { useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react'
 import {
   AlertTriangle,
+  CheckCircle2,
   ChevronRight,
   FileText,
   ListChecks,
@@ -16,6 +17,7 @@ import { useTranslations } from 'next-intl'
 import { pipelineApi } from '@/lib/api/pipeline'
 import { reportClientError } from '@/lib/client-logging'
 import { Button } from '@/components/ui/button'
+import { InlineHelp } from '@/components/ui/inline-help'
 import styles from './governance-inbox.module.css'
 
 type QualityIssue = {
@@ -251,53 +253,56 @@ export function QualityChecker({
       <div className={styles.healthStrip}>
         <div className={styles.qualityCard} data-tone={checked ? scoreTone : 'pending'}>
           {checked && (
-            <div className={styles.scoreRing} aria-label={`数据质量评分 ${initialScore} / 100`}>
-              <svg viewBox="0 0 100 100" aria-hidden="true">
-                <circle className={styles.ringTrack} cx="50" cy="50" r="41" />
-                {checked && (
+            <>
+              <div className={styles.scoreRing} aria-label={`数据质量评分 ${initialScore} / 100`}>
+                <svg viewBox="0 0 100 100" aria-hidden="true">
+                  <circle className={styles.ringTrack} cx="50" cy="50" r="42" />
                   <circle
                     className={styles.ringProgress}
                     cx="50"
                     cy="50"
-                    r="41"
+                    r="42"
                     pathLength="100"
                     strokeDasharray={`${initialScore} 100`}
                   />
-                )}
-              </svg>
-              <span className={styles.scoreValue}>
-                <strong>{initialScore}</strong>
-                <small>/ 100</small>
-              </span>
-            </div>
+                </svg>
+                <span className={styles.scoreValue}>
+                  <strong>{initialScore}</strong>
+                  <small>/ 100</small>
+                </span>
+              </div>
+              <div className={styles.healthCopy}>
+                <strong>{`文档健康度：${initialScore >= 80 ? '良好' : '需关注'}`}</strong>
+                <p>
+                  {initialIssues.length
+                    ? `发现 ${initialIssues.length} 项待核对问题，建议处理后入库`
+                    : '未发现需要处理的问题，可保存后继续切块'}
+                </p>
+              </div>
+            </>
           )}
-          <div className={styles.healthCopy}>
-            <strong>{checked ? `文档健康度：${initialScore >= 80 ? '良好' : '需关注'}` : '尚未检测'}</strong>
-            <p>
-              {checked
-                ? initialIssues.length
-                  ? `发现 ${initialIssues.length} 项待核对问题，建议处理后入库`
-                  : '未发现需要处理的问题，可保存后继续切块'
-                : '尚未执行质量检测，检测后查看分数与问题'}
-            </p>
-          </div>
           <div className={styles.scanActions}>
-            <label className={styles.checkControl}>
-              <input
-                type="checkbox"
-                checked={backendScanEnabled}
-                disabled={isScanning || disabled}
-                onChange={(event) => setBackendScanEnabled(event.target.checked)}
-              />
-              完整检测
-            </label>
+            <span className={styles.switchGroup}>
+              <label className={styles.switchControl}>
+                <input
+                  type="checkbox"
+                  checked={backendScanEnabled}
+                  disabled={isScanning || disabled}
+                  onChange={(event) => setBackendScanEnabled(event.target.checked)}
+                />
+                完整检测
+              </label>
+              <InlineHelp label="完整检测说明" align="start">
+                同时调用服务端规则检测 PII、密钥与建议规则；关闭后仅运行本地基础检查。
+              </InlineHelp>
+            </span>
             <Button
               ref={scanButtonRef}
               variant="outline"
               disabled={isScanning || disabled}
               onClick={() => void handleScan()}
             >
-              {isScanning ? <Loader2 className={styles.spinner} /> : <ScanLine className="size-4" />}
+              {isScanning ? <Loader2 className={styles.spinner} /> : <ScanLine className="size-3.5" />}
               {isScanning ? '正在检测…' : checked ? '重新检测' : '开始检测'}
             </Button>
           </div>
@@ -307,10 +312,12 @@ export function QualityChecker({
       <div className={styles.toolBody}>
         {checked && (
           <section className={styles.issueSection} aria-label="问题清单">
-            <h3>
-              <ListChecks className="size-4" />
-              问题清单 <span className={styles.count}>({initialIssues.length})</span>
-            </h3>
+            {initialIssues.length > 0 && (
+              <h3>
+                <ListChecks className="size-3.5" />
+                问题清单 <span className={styles.count}>{initialIssues.length}</span>
+              </h3>
+            )}
             {initialIssues.length > 0 ? (
               <div className={styles.issueNav} aria-label="检测问题">
                 {initialIssues.map((issue) => (
@@ -383,16 +390,19 @@ export function QualityChecker({
                 ))}
               </div>
             ) : (
-              <p className={styles.fieldHint}>未发现需要处理的问题</p>
+              <p className={styles.issueEmpty}>
+                <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                未发现需要处理的问题
+              </p>
             )}
           </section>
         )}
         <details className={styles.toolSection} aria-label="字符统计">
           <summary>
-            <FileText />
+            <FileText className="size-3.5" />
+            <span>文本统计</span>
             <span className={styles.statsSummary}>
-              {stats.chars.toLocaleString()} 字 · {stats.lines.toLocaleString()} 行 ·{' '}
-              {stats.paragraphs.toLocaleString()} 段落 · 中文 {stats.chinese.toLocaleString()}
+              {stats.lines.toLocaleString()} 行 · 中文 {stats.chinese.toLocaleString()}
             </span>
             <ChevronRight />
           </summary>

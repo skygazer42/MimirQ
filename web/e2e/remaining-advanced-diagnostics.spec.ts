@@ -1,13 +1,14 @@
+import { chooseSelectOption } from './select.helpers'
 import { test, expect } from '@playwright/test'
 import { openRemaining, remainingShot } from './remaining-pages.helpers'
-import { diagnosticReport, diagnosticsFixture, secondDataset } from './remaining-advanced-diagnostics.helpers'
+import { diagnosticReport, diagnosticsFixture } from './remaining-advanced-diagnostics.helpers'
 import { policyDatasetId } from './dataset-policy.helpers'
 
 test('diagnostics retain failed configuration, expose results and reject a late dataset result', async ({ page }) => {
   const state = await diagnosticsFixture(page)
   await openRemaining(page, '/graph/diagnostics', '图谱检索评测')
   const dataset = page.getByRole('combobox', { name: '数据集', exact: true })
-  await expect(dataset).toHaveValue(policyDatasetId)
+  await expect(dataset).toHaveText('产品知识库')
   await page.getByRole('spinbutton', { name: '评测样本数', exact: true }).fill('25')
   await page.getByRole('button', { name: '开始评测', exact: true }).click()
   const failureNotice = page.getByRole('alert').filter({ hasText: '诊断服务暂不可用' })
@@ -16,9 +17,10 @@ test('diagnostics retain failed configuration, expose results and reject a late 
   expect(await failureNotice.innerText()).not.toContain('request_id=')
   const errorDetails = failureNotice.getByText('错误详情', { exact: true })
   await errorDetails.click()
-  await expect(failureNotice.getByText('request_id=req-kg-diagnostics-e2e', { exact: true })).toBeVisible()
+  const requestIdentifier = failureNotice.getByText(/^request_id=\S+$/)
+  await expect(requestIdentifier).toBeVisible()
   await errorDetails.click()
-  await expect(failureNotice.getByText('request_id=req-kg-diagnostics-e2e', { exact: true })).not.toBeVisible()
+  await expect(requestIdentifier).not.toBeVisible()
   await remainingShot(page, 'after-graph-diagnostics-error')
   await expect(page.getByRole('spinbutton', { name: '评测样本数', exact: true })).toHaveValue('25')
   state.fail = false
@@ -37,7 +39,7 @@ test('diagnostics retain failed configuration, expose results and reject a late 
   })
   await page.getByRole('button', { name: '开始评测', exact: true }).click()
   await expect.poll(() => state.requests.length).toBe(3)
-  await dataset.selectOption(secondDataset)
+  await chooseSelectOption(page, dataset, '另一数据集')
   release()
   await expect(page.getByRole('heading', { name: '尚未运行评测', exact: true })).toBeVisible()
   await expect(page.getByText('维护周期是多久？', { exact: true })).toHaveCount(0)

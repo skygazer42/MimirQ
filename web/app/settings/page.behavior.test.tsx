@@ -74,7 +74,7 @@ function select(container: HTMLElement, label: string) {
     ...container.querySelectorAll<HTMLButtonElement>('[role="tablist"][aria-label="设置分组"] button'),
   ].find((item) => item.textContent === label)
   expect(button).toBeDefined()
-  act(() => button!.click())
+  act(() => button!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })))
 }
 function fill(field: HTMLInputElement, value: string) {
   act(() => {
@@ -292,16 +292,19 @@ it('clears cross-category filtering when selecting a tab or following a section 
   expect(window.location.hash).toBe('#sec-rag')
 })
 
-it('supports arrow and endpoint keyboard navigation between category tabs', () => {
+it('supports arrow and endpoint keyboard navigation between category tabs', async () => {
   const view = mount()
   const general = view.container.querySelector<HTMLButtonElement>('#tab-general')!
-  act(() => general.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })))
-  expect(document.activeElement?.id).toBe('tab-pipeline')
+  act(() => {
+    general.focus()
+    general.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+  })
+  await act(async () => vi.waitFor(() => expect(document.activeElement?.id).toBe('tab-pipeline')))
   expect(shownSections(view.container)).toEqual(['sec-frontend', 'sec-rag', 'sec-parsers'])
   act(() => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })))
-  expect(document.activeElement?.id).toBe('tab-operations')
+  await act(async () => vi.waitFor(() => expect(document.activeElement?.id).toBe('tab-operations')))
   act(() => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })))
-  expect(document.activeElement?.id).toBe('tab-general')
+  await act(async () => vi.waitFor(() => expect(document.activeElement?.id).toBe('tab-general')))
 })
 
 it('opens retrieval settings from model settings without creating a save error', () => {
@@ -329,7 +332,10 @@ it('keeps save feedback local, retains the mounted editor and retries the failed
   expect(view.container.querySelector('[aria-label="处理草稿"]')).toBe(field)
   boundary.state = { ...boundary.state, saving: false, saveError: 'write denied' }
   view.render()
-  expect(view.container.querySelector('[role="alert"]')?.textContent).toContain('write denied')
+  expect(view.container.textContent).toContain('设置未保存，修改已保留。')
+  expect(
+    [...view.container.querySelectorAll('[role="alert"]')].some((item) => item.textContent?.includes('write denied')),
+  ).toBe(true)
   const retry = [...view.container.querySelectorAll('button')].find((item) => item.textContent === '重试保存')!
   act(() => retry.click())
   expect(boundary.retry).toHaveBeenCalledOnce()

@@ -1,5 +1,6 @@
 'use client'
 
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Box, Network, Plus, Upload, Save, Loader2, AlertCircle } from '@/components/icons'
 import { Button } from '@/components/ui/button'
@@ -7,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { PageTitleIcon } from '@/components/ui/page-title-icon'
 import { SplitEmptyStudio } from '@/components/ui/split-empty-studio'
-import { useOntologyWorkspace } from './use-ontology-workspace'
+import { useOntologyWorkspace, type OntologyEntryOptions } from './use-ontology-workspace'
 import { ontologyErrorText } from './ontology-model'
 import { OntologyModeling } from './ontology-modeling'
 import { OntologyValidation } from './ontology-validation'
@@ -15,8 +16,8 @@ import { OntologyRuntime } from './ontology-runtime'
 import { OntologyImport } from './ontology-import'
 import styles from './ontology.module.css'
 
-export function OntologyWorkspace({ sessionKey }: { sessionKey: string }) {
-  const c = useOntologyWorkspace(sessionKey)
+export function OntologyWorkspace({ sessionKey, ...entry }: OntologyEntryOptions & { sessionKey: string }) {
+  const c = useOntologyWorkspace(sessionKey, entry)
   const loading = c.workspaces.isPending || (c.workspaces.isSuccess && c.workspaces.data.length > 0 && !c.started)
   const empty = c.workspaces.isSuccess && c.workspaces.data.length === 0 && !c.started
   const showVersionError = c.versions.isError && c.stage !== 'runtime'
@@ -47,9 +48,9 @@ export function OntologyWorkspace({ sessionKey }: { sessionKey: string }) {
   }
   function saveButton() {
     return (
-      <Button variant="outline" aria-label="保存草稿" disabled={saveDisabled} onClick={() => void c.save()}>
+      <Button variant="outline" aria-label="保存修改" disabled={saveDisabled} onClick={() => void c.save()}>
         <Save aria-hidden="true" />
-        保存草稿{c.dirty && <span className={styles.unsavedDot} aria-label="有未保存更改" />}
+        保存修改{c.dirty && <span className={styles.unsavedDot} aria-label="有未保存更改" />}
       </Button>
     )
   }
@@ -57,7 +58,7 @@ export function OntologyWorkspace({ sessionKey }: { sessionKey: string }) {
     return (
       <Button className={styles.primary} disabled={publishDisabled} onClick={() => void c.publish()}>
         <Upload aria-hidden="true" />
-        发布版本
+        生成运行版本
       </Button>
     )
   }
@@ -74,29 +75,32 @@ export function OntologyWorkspace({ sessionKey }: { sessionKey: string }) {
             <PageTitleIcon name="ontology" />
             <h1>企业本体</h1>
           </div>
-          <select
-            aria-label="本体草稿"
-            className={styles.draftSelect}
-            value={c.workspace?.id ?? ''}
+          <Select
+            value={c.workspace?.id ?? '__empty__'}
             disabled={loading || c.workspaces.isError || Boolean(c.busy)}
-            onChange={(event) => c.openWorkspace(event.target.value)}
+            onValueChange={(value) => c.openWorkspace(value === '__empty__' ? '' : value)}
           >
-            <option value="">{loading ? '读取本体…' : empty ? '选择或新建本体' : '新建本体'}</option>
-            {c.workspaces.data?.map((item) => (
-              <option value={item.id} key={item.id}>
-                {item.code}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger controlSize="sm" aria-label="选择本体" className={styles.draftSelect}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__empty__">{loading ? '读取本体…' : empty ? '选择或新建本体' : '新建本体'}</SelectItem>
+              {c.workspaces.data?.map((item) => (
+                <SelectItem value={item.id} key={item.id}>
+                  {item.code}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           {!c.workspace && <div className={styles.desktopCode}>{draftCode()}</div>}
           <span className={styles.draftStatus} data-published={Boolean(published)}>
             {c.dirty || c.unappliedDefinition
               ? '未保存'
               : c.workspace
                 ? c.publishedVersion?.draft_revision === c.workspace.draft_revision
-                  ? '已发布 v' + c.publishedVersion.number
-                  : '草稿 · 修订 ' + c.workspace.draft_revision
-                : '新草稿'}
+                  ? '运行版 v' + c.publishedVersion.number
+                  : '编辑中 v' + c.workspace.draft_revision
+                : '未保存'}
           </span>
           <TabsList variant="underline" className={styles.lifecycleTabs} aria-label="本体生命周期">
             <TabsTrigger value="model">建模</TabsTrigger>
@@ -126,8 +130,30 @@ export function OntologyWorkspace({ sessionKey }: { sessionKey: string }) {
             {publishButton()}
           </div>
         )}
-        {(c.issue || c.busy || c.notice || c.unappliedDefinition || c.hasEdo || showVersionError) && (
+        {(c.issue ||
+          c.busy ||
+          c.notice ||
+          c.unappliedDefinition ||
+          c.hasEdo ||
+          showVersionError ||
+          c.pendingBindDataset) && (
           <div className={styles.feedback}>
+            {c.pendingBindDataset && (
+              <Alert>
+                <AlertDescription className="flex flex-wrap items-center gap-2 break-words">
+                  <span>
+                    {c.bindableVersion
+                      ? `已生成运行版本 ${c.bindableVersion.number}，可以绑定到知识库「${c.pendingBindDataset.name}」。`
+                      : `正在为知识库「${c.pendingBindDataset.name}」构建本体，生成运行版本后可一键绑定。`}
+                  </span>
+                  {c.bindableVersion && (
+                    <Button size="sm" variant="outline" disabled={Boolean(c.busy)} onClick={c.bindGeneratedVersion}>
+                      绑定到知识库「{c.pendingBindDataset.name}」
+                    </Button>
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
             {c.issue && (
               <Alert variant="destructive">
                 <AlertCircle className="size-4" />
@@ -136,14 +162,14 @@ export function OntologyWorkspace({ sessionKey }: { sessionKey: string }) {
             )}
             {(c.busy || c.notice) && <p role="status">{c.busy || c.notice}</p>}
             {c.unappliedDefinition && (
-              <p className={styles.help}>高级定义有未应用的修改。校验并应用后才能保存或发布。</p>
+              <p className={styles.help}>高级定义有未应用的修改。校验并应用后才能保存修改或生成运行版本。</p>
             )}
             {showVersionError && (
               <Alert variant="destructive">
                 <AlertCircle className="size-4" />
                 <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
                   <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                    发布版本读取失败 · {ontologyErrorText(c.versions.error)}
+                    运行版本读取失败 · {ontologyErrorText(c.versions.error)}
                   </span>
                   <Button variant="outline" onClick={() => void c.versions.refetch()}>
                     重试读取版本
@@ -205,7 +231,7 @@ export function OntologyWorkspace({ sessionKey }: { sessionKey: string }) {
               },
               {
                 index: '03',
-                title: '发布版本并用于问数、问答与执行',
+                title: '生成运行版本并用于问数、问答与执行',
                 description: '固定业务定义，连接知识库证据并保留执行回执。',
               },
             ]}

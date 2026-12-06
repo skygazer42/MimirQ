@@ -194,10 +194,10 @@ const documentsMessages = {
       retry: '重新读取',
       fields: {
         publicationStatus: {
-          label: '发布状态',
+          label: '检索状态',
           options: {
-            published: '已发布（参与检索）',
-            draft: '草稿（不参与检索）',
+            published: '参与检索',
+            draft: '不参与检索',
             deprecated: '已停用（不参与检索）',
           },
         },

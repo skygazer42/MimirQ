@@ -222,8 +222,10 @@
   transition: background-color 150ms ease-out;
 }
 
-.shortcutRow:hover {
-  background: hsl(var(--muted) / 0.45);
+@media (hover: hover) {
+  .shortcutRow:hover {
+    background: hsl(var(--muted) / 0.45);
+  }
 }
 
 .shortcutIcon {
@@ -272,9 +274,11 @@
   transition: transform 150ms ease-out;
 }
 
-.shortcutRow:hover .shortcutChevron {
-  transform: translateX(2px);
-  color: hsl(var(--foreground));
+@media (hover: hover) {
+  .shortcutRow:hover .shortcutChevron {
+    transform: translateX(2px);
+    color: hsl(var(--foreground));
+  }
 }
 
 .footerNote {

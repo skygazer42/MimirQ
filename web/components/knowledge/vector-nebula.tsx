@@ -8,6 +8,7 @@ import type { ForceGraphMethods } from 'react-force-graph-3d'
 import type { Document, DocumentChunk } from '@/types/backend'
 
 import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { OperationalWorkspace, WorkspaceNotice, workspaceStyles as ws } from '@/components/ui/operational-workspace'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { fitNebulaCamera } from './nebula-camera'
@@ -475,7 +476,7 @@ export function VectorNebula() {
                 <p className="mt-5 whitespace-pre-wrap break-words text-sm leading-7">{selectedNode.content}</p>
                 <details className="mt-5 border-t border-border pt-4 text-[13px]">
                   <summary className="cursor-pointer">文档与切片标识</summary>
-                  <p className="mt-3 break-all font-mono text-xs leading-6">
+                  <p className="mt-3 [overflow-wrap:anywhere] font-mono text-xs leading-6">
                     {selectedNode.documentId}
                     <br />
                     {selectedNode.chunkId}
@@ -504,22 +505,26 @@ export function VectorNebula() {
                 </dl>
                 <label className="block space-y-2 text-sm">
                   定位切片
-                  <select
-                    className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 text-[13px] max-sm:h-11 max-sm:text-base"
-                    value=""
-                    disabled={!data.nodes.length}
-                    onChange={(event) => {
-                      const node = data.nodes.find((item) => item.id === event.target.value)
+                  <Select
+                    value="__empty__"
+                    onValueChange={(nextValue) => {
+                      const node = data.nodes.find((item) => item.id === (nextValue === '__empty__' ? '' : nextValue))
                       if (node) selectNode(node)
                     }}
+                    disabled={!data.nodes.length}
                   >
-                    <option value="">选择文档与切片</option>
-                    {data.nodes.map((node) => (
-                      <option value={node.id} key={node.id}>
-                        {node.documentName} · 切片 {node.chunkIndex}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className="min-w-0" aria-label="定位切片">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={'__empty__'}>选择文档与切片</SelectItem>
+                      {data.nodes.map((node) => (
+                        <SelectItem key={node.id} value={node.id}>
+                          {node.documentName} · 切片 {node.chunkIndex}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </label>
               </div>
             ) : null}

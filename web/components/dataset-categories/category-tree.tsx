@@ -6,13 +6,13 @@ import {
   AlertCircle,
   ChevronDown,
   ChevronRight,
-  FolderOpen,
   FolderPlus,
   FolderTree,
   Loader2,
   Plus,
   Trash2,
 } from '@/components/icons'
+import { CategoryFolderIcon } from './category-folder-icon'
 import { toast } from 'sonner'
 
 import {
@@ -104,7 +104,7 @@ function DatasetCategoryTreeView({ items, selectedId, onSelect }: Readonly<Datas
                       : 'border-border/60 bg-muted/50 text-muted-foreground',
                   )}
                 >
-                  <FolderOpen className="h-3 w-3" />
+                  <CategoryFolderIcon name={node.name} className="size-3.5" />
                 </span>
                 <span className="truncate text-[11px]" title={node.name}>
                   {node.name}

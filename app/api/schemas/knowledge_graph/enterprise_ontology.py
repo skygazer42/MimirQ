@@ -88,6 +88,33 @@ class OntologyVersionView(BaseModel):
     created_by: str
 
 
+class OntologySkillFile(BaseModel):
+    path: str
+    content: str
+
+
+class OntologySkillSummary(BaseModel):
+    file_count: int
+    object_count: int
+    relation_count: int
+    metric_count: int
+    rule_count: int
+    function_count: int
+
+
+class OntologySkillPackageView(BaseModel):
+    skill_name: str
+    kind: Literal["question", "generation"]
+    title: str
+    ontology_id: UUID | None = None
+    ontology: str | None = None
+    version_id: UUID | None = None
+    version_number: int | None = None
+    data_included: bool = False
+    summary: OntologySkillSummary
+    files: list[OntologySkillFile]
+
+
 class OntologyDocumentRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -105,6 +132,17 @@ class OntologyDocumentView(BaseModel):
 class DatasetOntologyView(BaseModel):
     dataset_id: UUID
     version_id: UUID | None
+    ontology_id: UUID | None = None
+    ontology: str | None = None
+    version_number: int | None = None
+    published_document_count: int = 0
+    prepared_document_count: int = 0
+    updated_at: datetime | None = None
+
+
+class DatasetOntologyBindResult(DatasetOntologyView):
+    newly_prepared_count: int = 0
+    already_prepared_count: int = 0
 
 
 class OntologyGraphChanges(BaseModel):

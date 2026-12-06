@@ -4,6 +4,7 @@ import { Copy, Download, ChevronLeft, ChevronRight, Loader2, SlidersHorizontal }
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { WorkspaceTableScroll, workspaceStyles as ws } from '@/components/ui/operational-workspace'
@@ -182,33 +183,39 @@ export function SnapshotDiffView({
                 }}
                 placeholder="搜索变更"
               />
-              <select
-                aria-label="变更对象类别"
-                className="h-11 min-w-0 rounded-md border border-border bg-background px-3 text-sm md:h-9"
+              <Select
                 value={kind}
-                onChange={(event) => {
-                  setKind(event.target.value)
+                onValueChange={(nextValue) => {
+                  setKind(nextValue)
                   setPage(1)
                 }}
               >
-                <option value="全部">全部类别</option>
-                <option>节点</option>
-                <option>关系</option>
-              </select>
-              <select
-                aria-label="变更类型"
-                className="h-11 min-w-0 rounded-md border border-border bg-background px-3 text-sm md:h-9"
+                <SelectTrigger className="min-w-0" aria-label="变更对象类别">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={'全部'}>全部类别</SelectItem>
+                  <SelectItem value={'节点'}>节点</SelectItem>
+                  <SelectItem value={'关系'}>关系</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select
                 value={change}
-                onChange={(event) => {
-                  setChange(event.target.value)
+                onValueChange={(nextValue) => {
+                  setChange(nextValue)
                   setPage(1)
                 }}
               >
-                <option value="全部">全部变更</option>
-                <option>新增</option>
-                <option>移除</option>
-                <option>更新</option>
-              </select>
+                <SelectTrigger className="min-w-0" aria-label="变更类型">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={'全部'}>全部变更</SelectItem>
+                  <SelectItem value={'新增'}>新增</SelectItem>
+                  <SelectItem value={'移除'}>移除</SelectItem>
+                  <SelectItem value={'更新'}>更新</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           ) : null}
           <div className="ml-auto flex shrink-0 gap-1">
@@ -392,7 +399,7 @@ export function SnapshotDiffView({
         <DialogContent className={ws.dialog}>
           <DialogHeader className={ws.dialogHeader}>
             <DialogTitle>变更详情</DialogTitle>
-            <DialogDescription className="break-all">{selected?.name}</DialogDescription>
+            <DialogDescription className="[overflow-wrap:anywhere]">{selected?.name}</DialogDescription>
           </DialogHeader>
           <div className={ws.dialogBody}>
             {selected ? (

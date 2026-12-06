@@ -1,4 +1,5 @@
 'use client'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { FeedbackToast } from '@/components/feedback-toast'
 
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
@@ -11,7 +12,6 @@ import { Button } from '@/components/ui/button'
 import { pipelineApi } from '@/lib/api/pipeline'
 import { promptTemplateApi } from '@/lib/api/prompts'
 import { formatApiError } from '@/lib/api-errors'
-import { coerceOneOf } from '@/lib/one-of'
 import { queryKeys } from '@/lib/query-keys'
 import type { CleanPreviewRequest, CleanPreviewResponse, LLMCleanPreviewRequest } from '@/types/processing'
 import type { DocumentPipelineOptions } from '@/types/backend'
@@ -306,16 +306,26 @@ export function DataCleaner({
     [setEnabled, updateOption],
   )
 
+  const enabledRuleCount =
+    2 +
+    activeRules.length +
+    (typeof options.governance_max_blank_lines === 'number' ? 1 : 0) +
+    (options.governance_remove_images && options.governance_remove_images !== 'none' ? 1 : 0)
+
   return (
     <>
       <div className={styles.toolLine}>
-        <div className={styles.toolIdentity}>
-          <strong>规则清洗</strong>
-          <span>按当前规则生成清洗结果</span>
+        <div className={styles.toolMetaRow}>
+          <span>已启用 {enabledRuleCount} 项规则</span>
+          {onConfigure && (
+            <Button size="sm" variant="ghost" disabled={isApplying || disabled} onClick={onConfigure}>
+              调整规则
+            </Button>
+          )}
         </div>
         <div className={styles.toolActions}>
           <Button className={styles.primaryAction} onClick={() => void handleApply()} disabled={isApplying || disabled}>
-            {isApplying ? <Loader2 className={styles.spinner} /> : <Wrench className="size-4" />}
+            {isApplying ? <Loader2 className={styles.spinner} /> : <Wrench className="size-3.5" />}
             {isApplying ? '正在清洗…' : '运行清洗'}
           </Button>
         </div>
@@ -323,14 +333,6 @@ export function DataCleaner({
       <FeedbackToast type="error" message={backendError} id="governance-cleaning-feedback" />
       <div className={styles.toolBody}>
         <section className={styles.rulesCard} aria-label="当前已启用规则">
-          <div className={styles.rulesHeading}>
-            <h3>当前已启用规则</h3>
-            {onConfigure && (
-              <Button size="sm" variant="ghost" disabled={isApplying || disabled} onClick={onConfigure}>
-                调整规则
-              </Button>
-            )}
-          </div>
           <ul className={styles.rulesList}>
             <li>统一换行</li>
             <li>清理行尾空格</li>
@@ -343,46 +345,55 @@ export function DataCleaner({
             {options.governance_remove_images && options.governance_remove_images !== 'none' && <li>图片清理</li>}
           </ul>
         </section>
-        <div className={styles.formRow}>
-          <div className={styles.fieldGroup}>
-            <label htmlFor="governance-clean-format">输入格式</label>
-            <select
-              className={styles.fieldControl}
-              id="governance-clean-format"
-              value={inputFormat}
-              disabled={isApplying || disabled}
-              onChange={(event) =>
-                setInputFormat(coerceOneOf(DATA_CLEANER_INPUT_FORMAT_VALUES, event.target.value, 'markdown'))
-              }
-            >
-              <option value="markdown">Markdown</option>
-              <option value="html">HTML</option>
-            </select>
+        <div className={styles.optionsSection}>
+          <div className={styles.propRow}>
+            <span className={styles.fieldLabel}>输入格式</span>
+            <div className={styles.inlineSegment} role="group" aria-label="输入格式" id="governance-clean-format">
+              {DATA_CLEANER_INPUT_FORMAT_VALUES.map((format) => (
+                <button
+                  key={format}
+                  type="button"
+                  aria-pressed={inputFormat === format}
+                  disabled={isApplying || disabled}
+                  onClick={() => setInputFormat(format)}
+                >
+                  {format === 'markdown' ? 'Markdown' : 'HTML'}
+                </button>
+              ))}
+            </div>
           </div>
-          <label className={styles.checkControl}>
+          <label className={`${styles.switchControl} ${styles.switchRow}`}>
+            <span>模型二次清洗</span>
             <input
               type="checkbox"
               checked={llmEnabled}
               disabled={isApplying || disabled}
               onChange={(event) => setLlmEnabled(event.target.checked)}
             />
-            模型二次清洗
           </label>
           {llmEnabled && (
-            <select
-              className={styles.fieldControl}
-              aria-label="清洗提示词模板"
-              value={promptTemplateId}
-              disabled={isApplying || disabled}
-              onChange={(event) => setPromptTemplateId(event.target.value)}
-            >
-              <option value="">默认提示词</option>
-              {promptTemplates.map((template) => (
-                <option key={template.id} value={template.id}>
-                  {template.name}
-                </option>
-              ))}
-            </select>
+            <div className={styles.propRow}>
+              <label className={styles.fieldLabel} htmlFor="governance-clean-prompt">
+                提示词模板
+              </label>
+              <Select
+                value={promptTemplateId || '__empty__'}
+                disabled={isApplying || disabled}
+                onValueChange={(value) => setPromptTemplateId(value === '__empty__' ? '' : value)}
+              >
+                <SelectTrigger className={styles.fieldControl} id="governance-clean-prompt" aria-label="清洗提示词模板">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__empty__">默认提示词</SelectItem>
+                  {promptTemplates.map((template) => (
+                    <SelectItem key={template.id} value={template.id}>
+                      {template.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           )}
           {llmEnabled && promptTemplatesQuery.isError && (
             <Alert variant="destructive">

@@ -81,9 +81,9 @@ export function TenantPermissionGate({ permission, pageName, children }: Readonl
               <summary className="cursor-pointer py-1 text-[13px]">权限信息</summary>
               <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
                 <dt>需要权限</dt>
-                <dd className="break-all font-mono text-foreground">{permission}</dd>
+                <dd className="[overflow-wrap:anywhere] font-mono text-foreground">{permission}</dd>
                 <dt>最近读取的角色</dt>
-                <dd className="break-all text-foreground">{access.data?.role ?? '未读取'}</dd>
+                <dd className="[overflow-wrap:anywhere] text-foreground">{access.data?.role ?? '未读取'}</dd>
               </dl>
             </details>
           }

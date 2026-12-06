@@ -3,8 +3,24 @@
 @import '../public/icons/ragvia/colors.css';
 @config "../tailwind.config.ts";
 
+@utility animate-select-content-in {
+  animation: select-content-in 150ms var(--ease-out-expo) forwards;
+}
+@utility animate-select-content-out {
+  animation: select-content-out 100ms var(--ease-exit) forwards;
+}
+@utility animate-popover-in {
+  animation: popover-content-in 150ms var(--ease-out-expo) forwards;
+}
+@utility animate-popover-out {
+  animation: popover-content-out 100ms var(--ease-exit) forwards;
+}
+
 @layer base {
   :root {
+    --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-exit: cubic-bezier(0.4, 0, 1, 1);
     /* Reuse the approved settings typefaces throughout the workbench. */
     --font-sans:
       'Ragvia Manrope', 'Ragvia Sans SC', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei',
@@ -92,6 +108,8 @@
 
     /* Radius - Consistent Curves */
     --radius: 0.75rem;
+    --radius-control: 0.5rem;
+    --radius-chip: 0.375rem;
     --radius-xl: 1rem;
     --radius-2xl: 1.25rem;
     --radius-3xl: 1.5rem;
@@ -105,8 +123,8 @@
     --sidebar-border: 34 12% 85.5%;
 
     /* Custom Shadows for depth */
-    --shadow-subtle: 0 1px 2px rgba(41, 35, 28, 0.055), 0 1px 1px rgba(41, 35, 28, 0.03);
-    --shadow-soft: 0 4px 12px -2px rgba(41, 35, 28, 0.08), 0 1px 3px rgba(41, 35, 28, 0.045);
+    --shadow-subtle: 0 1px 1px rgba(24, 20, 16, 0.06);
+    --shadow-soft: 0 2px 4px -1px rgba(24, 20, 16, 0.09), 0 1px 1px rgba(24, 20, 16, 0.04);
     --shadow-strong: 0 18px 40px -8px rgba(41, 35, 28, 0.14), 0 4px 14px -2px rgba(41, 35, 28, 0.06);
 
     /* Surfaces: 0=canvas, 1=card, 2=secondary chrome, 3=popover. */
@@ -395,8 +413,8 @@
     --sidebar-border: 220 10% 24%;
 
     /* Shadows */
-    --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-    --shadow-soft: 0 4px 14px -2px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --shadow-soft: 0 3px 6px -2px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     --shadow-strong: 0 20px 44px -8px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 
     /* Surface hierarchy (dark) */
@@ -421,6 +439,54 @@
   body {
     /* Prevent scroll chaining to the window; all pages use internal scroll containers. */
     overscroll-behavior: none;
+  }
+
+  html {
+    /* Safari's tap rectangle obscures enlarged touch targets. */
+    -webkit-tap-highlight-color: transparent;
+    font-synthesis: none;
+  }
+
+  :where(:lang(zh)):not(
+    :where(
+      code,
+      pre,
+      kbd,
+      samp,
+      input,
+      textarea,
+      [class*='font-mono'],
+      .tabular,
+      .num,
+      code *,
+      pre *,
+      kbd *,
+      samp *,
+      [class*='font-mono'] *,
+      .tabular *,
+      .num *
+    )
+  ) {
+    text-autospace: normal;
+    text-spacing-trim: trim-start;
+  }
+
+  :where(code, pre, kbd, samp, input, textarea, [class*='font-mono'], .tabular, .num) {
+    text-autospace: no-autospace;
+    text-spacing-trim: space-all;
+  }
+
+  :where(a[href], button, [role='button'], summary):active {
+    filter: brightness(0.96);
+  }
+
+  :where(a[href], button, [role='button'], summary):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  :where(.overflow-y-auto, .overflow-y-scroll, [data-page-scroll-container]) {
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -502,6 +568,73 @@
   }
 }
 
+@supports (corner-shape: superellipse(1.25)) {
+  :where(*) {
+    corner-shape: superellipse(1.25);
+  }
+  :where(.rounded-full, [role='switch'], [role='switch'] > span) {
+    corner-shape: round;
+  }
+}
+
+.ragvia-tooltip[data-state='delayed-open'],
+.ragvia-tooltip[data-state='instant-open'] {
+  animation: tooltip-in 140ms var(--ease-snappy) both;
+}
+.ragvia-tooltip[data-state='closed'] {
+  animation: tooltip-out 60ms var(--ease-exit) both;
+}
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes tooltip-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ragvia-tooltip {
+    transform: none;
+  }
+  .ragvia-tooltip[data-state='delayed-open'],
+  .ragvia-tooltip[data-state='instant-open'] {
+    animation-name: tooltip-fade-in;
+    animation-duration: 140ms !important;
+  }
+  .ragvia-tooltip[data-state='closed'] {
+    animation-name: tooltip-fade-out;
+    animation-duration: 60ms !important;
+  }
+}
+@keyframes tooltip-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes tooltip-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 @layer utilities {
   /* Icon Scale: size-3(12px) meta/badge | size-3.5(14px) inline | size-4(16px) default | size-5(20px) section-header | size-6(24px) hero */
 
@@ -542,47 +675,33 @@
   @keyframes select-content-in {
     0% {
       opacity: 0;
-      clip-path: inset(0 0 100% 0 round 0.75rem);
-      transform: translate3d(var(--select-enter-x, 0px), var(--select-enter-y, -6px), 0) scaleY(0.98);
+      transform: translate3d(var(--select-enter-x, 0px), var(--select-enter-y, -4px), 0) scale(0.975);
     }
     100% {
       opacity: 1;
-      clip-path: inset(0 0 0 0 round 0.75rem);
-      transform: translate3d(0, 0, 0) scaleY(1);
+      transform: translate3d(0, 0, 0) scale(1);
     }
   }
 
   @keyframes select-content-out {
     0% {
       opacity: 1;
-      clip-path: inset(0 0 0 0 round 0.75rem);
-      transform: translate3d(0, 0, 0) scaleY(1);
+      transform: translate3d(0, 0, 0) scale(1);
     }
     100% {
       opacity: 0;
-      clip-path: inset(0 0 100% 0 round 0.75rem);
-      transform: translate3d(var(--select-exit-x, 0px), var(--select-exit-y, -4px), 0) scaleY(0.985);
+      transform: translate3d(var(--select-exit-x, 0px), var(--select-exit-y, -4px), 0) scale(0.975);
     }
   }
 
-  .animate-select-content-in {
-    animation: select-content-in 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-
-  .animate-select-content-out {
-    animation: select-content-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
-  }
-
-  /* Unified popover / dropdown / dialog keyframes (Task 1) */
+  /* Anchored surfaces enter from their trigger without clipping their contents. */
   @keyframes popover-content-in {
     0% {
       opacity: 0;
-      clip-path: inset(0 0 100% 0 round 0.75rem);
-      transform: translate3d(0, var(--popover-enter-y, -6px), 0) scale(0.98);
+      transform: translate3d(0, var(--popover-enter-y, -4px), 0) scale(0.975);
     }
     100% {
       opacity: 1;
-      clip-path: inset(0 0 0 0 round 0.75rem);
       transform: translate3d(0, 0, 0) scale(1);
     }
   }
@@ -590,22 +709,12 @@
   @keyframes popover-content-out {
     0% {
       opacity: 1;
-      clip-path: inset(0 0 0 0 round 0.75rem);
       transform: translate3d(0, 0, 0) scale(1);
     }
     100% {
       opacity: 0;
-      clip-path: inset(0 0 100% 0 round 0.75rem);
-      transform: translate3d(0, var(--popover-exit-y, -4px), 0) scale(0.985);
+      transform: translate3d(0, var(--popover-enter-y, -4px), 0) scale(0.975);
     }
-  }
-
-  .animate-popover-in {
-    animation: popover-content-in 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-
-  .animate-popover-out {
-    animation: popover-content-out 160ms cubic-bezier(0.4, 0, 1, 1) forwards;
   }
 
   /* Row highlight for data updates (Task 34) */

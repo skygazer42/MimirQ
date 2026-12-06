@@ -53,7 +53,7 @@
 .headerActions button {
   height: 32px;
   padding: 0 11px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   gap: 7px;
   font-size: 13px;
 }
@@ -78,13 +78,13 @@
   flex: none;
   gap: 2px;
   padding: 2px;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   background: hsl(var(--surface-2));
 }
 .windowPresets button {
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   font-family: inherit;
   font-size: 12px;
   line-height: 24px;
@@ -97,15 +97,16 @@
     background-color 140ms ease,
     color 140ms ease;
 }
-.windowPresets button:hover {
-  color: hsl(var(--foreground));
-  background: hsl(var(--muted) / 0.65);
+@media (hover: hover) {
+  .windowPresets button:hover {
+    color: hsl(var(--foreground));
+    background: hsl(var(--muted) / 0.65);
+  }
 }
 .windowPresets button[aria-pressed='true'] {
   background: hsl(var(--card));
   border-color: hsl(var(--border));
   color: hsl(var(--foreground));
-  font-weight: 500;
   box-shadow: 0 1px 3px hsl(var(--foreground) / 0.08);
 }
 .windowPresets button:focus-visible {
@@ -161,7 +162,7 @@
   min-width: 0;
   padding: 14px 16px;
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: hsl(var(--card));
 }
 .metrics > div {
@@ -172,11 +173,13 @@
     border-color 150ms ease-out,
     box-shadow 150ms ease-out;
 }
-.metrics > div:hover {
-  border-color: hsl(var(--foreground) / 0.22);
-  box-shadow:
-    inset 0 3px 0 hsl(var(--tone) / 0.85),
-    var(--shadow-soft);
+@media (hover: hover) {
+  .metrics > div:hover {
+    border-color: hsl(var(--foreground) / 0.22);
+    box-shadow:
+      inset 0 3px 0 hsl(var(--tone) / 0.85),
+      var(--shadow-soft);
+  }
 }
 .metrics > div[data-tone='knowledge'] {
   --tone: var(--icon-knowledge);
@@ -285,7 +288,7 @@
 .quotaActions button {
   width: 28px;
   height: 28px;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   color: hsl(var(--muted-foreground));
 }
 .quotaActions svg {
@@ -400,6 +403,7 @@
   height: 6px;
   overflow: hidden;
   border-radius: 999px;
+  corner-shape: round;
   margin-top: 8px;
   background: hsl(var(--muted) / 0.8);
 }
@@ -457,21 +461,11 @@
   height: 44px;
   padding: 0;
   border-radius: 0;
-  border-bottom: 2px solid transparent;
   font-size: 13px;
   line-height: 24px;
   font-weight: 450;
   color: hsl(var(--muted-foreground));
-  transition:
-    color 140ms ease,
-    border-color 140ms ease;
-}
-.tab[data-state='active'] {
-  background: transparent;
-  border-color: hsl(var(--accent));
-  color: hsl(var(--foreground));
-  font-weight: 600;
-  box-shadow: none;
+  transition: color 140ms ease;
 }
 .detailHint {
   font-size: 11.5px;
@@ -496,7 +490,7 @@
   scrollbar-width: thin;
   isolation: isolate;
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: hsl(var(--card));
   box-shadow: var(--shadow-subtle);
 }
@@ -537,10 +531,6 @@
   background: hsl(var(--card));
   font-variant-numeric: tabular-nums;
 }
-.table tbody tr:hover td,
-.table tbody tr:hover th {
-  background: hsl(var(--surface-2));
-}
 .table td {
   text-align: right;
   white-space: nowrap;
@@ -570,6 +560,7 @@
   min-width: 0;
 }
 .datasetIdentity strong {
+  max-width: 18rem;
   display: block;
   font-size: 14px;
   line-height: 24px;
@@ -613,6 +604,7 @@
   height: 5px;
   margin-right: 5px;
   border-radius: 50%;
+  corner-shape: round;
   background: currentColor;
   content: '';
 }
@@ -636,6 +628,7 @@
   display: block;
   overflow: hidden;
   border-radius: 999px;
+  corner-shape: round;
   background: hsl(var(--muted));
 }
 .share i {
@@ -655,10 +648,12 @@
   text-decoration: none;
   border-radius: 3px;
 }
-.datasetLink:hover {
-  color: hsl(var(--foreground));
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) {
+  .datasetLink:hover {
+    color: hsl(var(--foreground));
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .datasetLink:focus-visible {
   outline: 2px solid hsl(var(--ring));
@@ -832,6 +827,7 @@
   width: 5px;
   background: currentColor;
   border-radius: 50%;
+  corner-shape: round;
   flex: none;
 }
 .quotaDetailBody {
@@ -945,7 +941,7 @@
   height: 36px;
   gap: 7px;
   font-size: 13px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   box-shadow: none;
 }
 .dialogActions svg {

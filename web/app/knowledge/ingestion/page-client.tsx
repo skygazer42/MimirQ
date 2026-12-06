@@ -1,9 +1,10 @@
 'use client'
 
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { skipToken, useQuery } from '@tanstack/react-query'
-import { Activity, Clock, RefreshCcw } from '@/components/icons'
+import { Activity, Clock, Dataset as DatasetIcon, RefreshCcw, Search } from '@/components/icons'
 import type { EChartsOption } from 'echarts'
 import { datasetApi } from '@/lib/api/datasets'
 import { documentApi } from '@/lib/api/documents'
@@ -20,11 +21,15 @@ import type {
 import { formatFileSize } from '@/lib/utils'
 import { useDatasets } from '@/hooks/use-datasets'
 import { usePathname, useRouter } from '@/i18n/navigation'
-import { WorkspaceNotice, WorkspaceNoticeStack } from '@/components/ui/operational-workspace'
+import { WorkspaceNotice, WorkspaceNoticeStack, WorkspaceStatusFilter } from '@/components/ui/operational-workspace'
 import { PageLoading } from '@/components/ui/page-loading'
 import { PageTitleIcon } from '@/components/ui/page-title-icon'
 import { Button } from '@/components/ui/button'
-import { ExecutionMonitorPanel } from '@/components/knowledge/ingestion/execution-monitor-panel'
+import { Input } from '@/components/ui/input'
+import {
+  EXECUTION_MONITOR_STATUS_VIEWS,
+  ExecutionMonitorPanel,
+} from '@/components/knowledge/ingestion/execution-monitor-panel'
 import monitorStyles from '@/components/knowledge/ingestion/execution-monitor.module.css'
 import { IngestionDetailDialog } from '@/components/ingestion/ingestion-detail-dialog'
 import { IngestionViewSwitch } from './view-switch'
@@ -94,6 +99,9 @@ export default function KnowledgeIngestionPageClient() {
 
   const [activeDetailId, setActiveDetailId] = useState<string | null>(null)
   const [monitorDetail, setMonitorDetail] = useState<'analysis' | 'logs' | null>(null)
+  const [taskStatus, setTaskStatus] = useState('all')
+  const [taskQuery, setTaskQuery] = useState('')
+  const [taskPage, setTaskPage] = useState(1)
 
   const selectedDatasetId = datasetScope === DATASET_ALL ? null : datasetScope
 
@@ -807,6 +815,7 @@ export default function KnowledgeIngestionPageClient() {
     (value: string) => {
       setDatasetScope(value)
       setActiveDetailId(null)
+      setTaskPage(1)
 
       const params = new URLSearchParams(searchParams.toString())
       if (value === DATASET_ALL) {
@@ -818,6 +827,29 @@ export default function KnowledgeIngestionPageClient() {
       router.replace(`${pathname}?${params.toString()}`)
     },
     [pathname, router, searchParams],
+  )
+
+  const handleResetTaskFilters = useCallback(() => {
+    setTaskStatus('all')
+    setTaskQuery('')
+    setTaskPage(1)
+  }, [])
+
+  const showTaskFilters = !documentsQuery.isLoading && !documentsQuery.isError && executionTaskRows.length > 0
+
+  const statusFilters = useMemo(
+    () =>
+      EXECUTION_MONITOR_STATUS_VIEWS.map(([value, label]) => {
+        const count =
+          value === 'all' ? executionTaskRows.length : executionTaskRows.filter((doc) => doc.status === value).length
+        return {
+          value,
+          label,
+          count: count > 0 ? count : undefined,
+          dotState: value === 'all' ? undefined : value,
+        }
+      }),
+    [executionTaskRows],
   )
 
   const handleOpenIngestionOperation = useCallback(() => {
@@ -843,60 +875,107 @@ export default function KnowledgeIngestionPageClient() {
         </div>
         <IngestionViewSwitch className={monitorStyles.viewSwitch} />
         <div className={monitorStyles.headerActions}>
-          <Button
-            variant="ghost"
-            className={monitorStyles.quietButton}
-            onClick={() => setMonitorDetail('logs')}
-          >
+          <Button variant="ghost" className={monitorStyles.quietButton} onClick={() => setMonitorDetail('logs')}>
             <Clock className="size-3.5" aria-hidden="true" />
             最近事件
           </Button>
-          <span className={monitorStyles.headerDivider} aria-hidden="true" />
-          <Button
-            variant="ghost"
-            className={monitorStyles.quietButton}
-            onClick={() => setMonitorDetail('analysis')}
-          >
+          <Button variant="ghost" className={monitorStyles.quietButton} onClick={() => setMonitorDetail('analysis')}>
             <Activity className="size-3.5" aria-hidden="true" />
             阶段与统计
           </Button>
+          <span className={monitorStyles.headerDivider} aria-hidden="true" />
+          <div className={monitorStyles.syncCluster}>
+            <span className={monitorStyles.pollingHint}>每 25 秒自动更新</span>
+            <Button
+              variant="outline"
+              className={monitorStyles.refreshButton}
+              onClick={handleRefreshAll}
+              disabled={documentsQuery.isFetching}
+            >
+              <RefreshCcw className="size-3.5" aria-hidden="true" />
+              重新读取
+            </Button>
+          </div>
         </div>
       </header>
       <div className={monitorStyles.toolbar}>
-        <div className={monitorStyles.scopeGroup}>
-          <label htmlFor="execution-dataset" className={monitorStyles.scopeLabel}>
-            数据集
-          </label>
-          <select
-            id="execution-dataset"
+        <div className={monitorStyles.filterCluster}>
+          <Select
             value={datasetScope}
             disabled={datasetsLoading}
-            onChange={(event) => handleDatasetScopeChange(event.target.value)}
-            className={monitorStyles.scopeSelect}
+            onValueChange={(value) => handleDatasetScopeChange(value)}
           >
-            <option value={DATASET_ALL}>全部数据集</option>
-            {selectedDatasetId !== null && !datasets.some((dataset) => dataset.id === selectedDatasetId) ? (
-              <option value={selectedDatasetId} disabled>
-                已选数据集：{selectedDatasetId}
-              </option>
-            ) : null}
-            {datasets.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name === '' ? item.id : item.name}
-              </option>
-            ))}
-          </select>
-          <span className={monitorStyles.pollingHint}>每 25 秒自动更新</span>
+            <SelectTrigger id="execution-dataset" aria-label="数据集" className={monitorStyles.scopeSelect}>
+              <span className={monitorStyles.scopeSelectInner}>
+                <DatasetIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <SelectValue />
+              </span>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={DATASET_ALL}>全部数据集</SelectItem>
+              {selectedDatasetId !== null && !datasets.some((dataset) => dataset.id === selectedDatasetId) ? (
+                <SelectItem value={selectedDatasetId} disabled>
+                  已选数据集：{selectedDatasetId}
+                </SelectItem>
+              ) : null}
+              {datasets.map((item) => (
+                <SelectItem key={item.id} value={item.id}>
+                  {item.name === '' ? item.id : item.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {showTaskFilters ? (
+            <>
+              <span className={monitorStyles.toolbarDivider} aria-hidden="true" />
+              <Select
+                value={taskStatus}
+                onValueChange={(value) => {
+                  setTaskStatus(value)
+                  setTaskPage(1)
+                }}
+              >
+                <SelectTrigger controlSize="sm" aria-label="任务状态" className="w-auto sm:hidden">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {statusFilters.map(({ value, label, count }) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                      {value === 'all' || count === undefined ? '' : ` ${count}`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <WorkspaceStatusFilter
+                className={monitorStyles.taskStatusFilter}
+                label="任务状态"
+                value={taskStatus}
+                items={statusFilters}
+                onChange={(value) => {
+                  setTaskStatus(value)
+                  setTaskPage(1)
+                }}
+              />
+            </>
+          ) : null}
         </div>
-        <Button
-          variant="outline"
-          className={monitorStyles.refreshButton}
-          onClick={handleRefreshAll}
-          disabled={documentsQuery.isFetching}
-        >
-          <RefreshCcw className="size-3.5" aria-hidden="true" />
-          重新读取
-        </Button>
+        {showTaskFilters ? (
+          <div className={monitorStyles.taskSearch}>
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              controlSize="sm"
+              aria-label="搜索执行任务"
+              placeholder="搜索文件名"
+              className={monitorStyles.taskSearchInput}
+              value={taskQuery}
+              onChange={(e) => {
+                setTaskQuery(e.target.value)
+                setTaskPage(1)
+              }}
+            />
+          </div>
+        ) : null}
       </div>
       {datasetFetchingNotice ? <div className={monitorStyles.notices}>{datasetFetchingNotice}</div> : null}
       {datasetsError !== null || summaryQuery.isError || taskQueueQuery.isError ? (
@@ -957,18 +1036,25 @@ export default function KnowledgeIngestionPageClient() {
             executionPipelineCards={executionPipelineCards}
             executionPipelineEstimateLabel={executionPipelineState.estimateLabel}
             executionPipelineWarning={
-              taskQueueSnapshot?.enabled && !taskQueueSnapshot.broker_up ? taskQueueSnapshot.error || 'Broker 异常' : null
+              taskQueueSnapshot?.enabled && !taskQueueSnapshot.broker_up
+                ? taskQueueSnapshot.error || 'Broker 异常'
+                : null
             }
             executionRecentLogs={executionRecentLogs}
             executionTaskRows={executionTaskRows}
             isRefreshing={documentsQuery.isFetching}
+            page={taskPage}
             predictionOption={predictionOption}
+            query={taskQuery}
             radarOption={radarOption}
             selectedDatasetId={selectedDatasetId}
+            status={taskStatus}
             onDetailChange={setMonitorDetail}
             onOpenAuditSnapshot={handleOpenAuditSnapshot}
             onOpenIngestionOperation={handleOpenIngestionOperation}
+            onPageChange={setTaskPage}
             onRefresh={handleRefreshAll}
+            onResetFilters={handleResetTaskFilters}
             onScopeAllProjects={() => handleDatasetScopeChange(DATASET_ALL)}
           />
         )}

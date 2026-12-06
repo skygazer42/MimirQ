@@ -319,7 +319,7 @@ describe('feedback inbox', () => {
     expect(container.querySelectorAll('[data-feedback-item]')).toHaveLength(1)
     await act(async () => {
       await vi.waitFor(() =>
-        expect(container.querySelector('[data-feedback-reader]')?.textContent).toContain('原回答 201'),
+        expect(container.querySelector('[data-feedback-reader]')?.textContent).toContain('会话答复 conversation-201'),
       )
     })
   })

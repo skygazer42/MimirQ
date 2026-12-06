@@ -1,5 +1,6 @@
+import { chooseSelectOption } from './select.helpers'
 import { expect, test } from '@playwright/test'
-import { auditDocumentId, lastBatchFixture } from './remaining-last-batch.helpers'
+import { lastBatchFixture } from './remaining-last-batch.helpers'
 
 test('nebula distinguishes unavailable counts from confirmed empty chunks and retains the last read', async ({
   page,
@@ -22,7 +23,7 @@ test('nebula distinguishes unavailable counts from confirmed empty chunks and re
     .click()
   await expect(workspace.getByText('1 文档 · 4 切片', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: '图例与定位', exact: true }).click()
-  await page.getByRole('combobox', { name: '定位切片', exact: true }).selectOption(`${auditDocumentId}:chunk-1`)
+  await chooseSelectOption(page, page.getByRole('combobox', { name: '定位切片', exact: true }), /切片 1$/)
   await expect(page.getByRole('dialog', { name: '切片详情', exact: true })).toContainText('设备维护第 2 节')
   await page.keyboard.press('Escape')
 

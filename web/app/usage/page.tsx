@@ -244,7 +244,7 @@ function UsageOverview({ sessionKey }: Readonly<{ sessionKey: string }>) {
                 className={styles.tabsRoot}
               >
                 <div className={styles.detailHeader}>
-                  <TabsList aria-label="用量视图" className={styles.tabs}>
+                  <TabsList aria-label="用量视图" variant="underline" className={styles.tabs}>
                     <TabsTrigger value="attribution" className={styles.tab}>
                       用量归因
                     </TabsTrigger>

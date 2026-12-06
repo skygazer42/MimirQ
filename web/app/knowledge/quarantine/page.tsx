@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Download, Ingestion, Quarantine, RefreshCw, Settings2 } from '@/components/icons'
+import { Download, Ingestion, RefreshCw, Settings2 } from '@/components/icons'
 import { useSearchParams } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -10,6 +10,7 @@ import { QuarantineTableWorkspace } from '@/components/knowledge/quarantine/quar
 import { QuarantineTuneDialog } from '@/components/knowledge/quarantine/quarantine-tune-dialog'
 import { Button } from '@/components/ui/button'
 import { WorkspaceNotice } from '@/components/ui/operational-workspace'
+import { PageTitleIcon } from '@/components/ui/page-title-icon'
 import { SplitEmptyStudio } from '@/components/ui/split-empty-studio'
 import { Switch } from '@/components/ui/switch'
 import { cn, detachPromise } from '@/lib/utils'
@@ -262,6 +263,17 @@ export default function QuarantineQueuePage() {
     () => Object.fromEntries(datasetOptions.map(({ id, label }) => [id, label])),
     [datasetOptions],
   )
+  const selectedDatasetLabel =
+    selectedDataset === 'all' ? '全部数据集' : (datasetLabelById[selectedDataset] ?? selectedDataset)
+  const countsByDataset = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const doc of documents) {
+      if (doc.dataset_id && (selectedDataset === 'all' || doc.dataset_id === selectedDataset)) {
+        counts[doc.dataset_id] = (counts[doc.dataset_id] ?? 0) + 1
+      }
+    }
+    return counts
+  }, [documents, selectedDataset])
   const datasetToneById = useMemo<Record<string, DomainTone>>(
     () => Object.fromEntries(datasets.map((dataset) => [dataset.id, getDatasetDomainTone(dataset)])),
     [datasets],
@@ -655,36 +667,20 @@ export default function QuarantineQueuePage() {
     !hasActiveFilters &&
     datasetFromQuery === 'all'
 
-  const headerViews = [
-    { id: 'all' as const, label: '全部', count: stats.total },
-    { id: 'pending' as const, label: '待复核', count: stats.unreviewed },
-    { id: 'reviewed' as const, label: '已复核', count: stats.reviewed },
-  ]
-
   return (
     <AppFrame rightPanel={<DocumentViewerPanel />} withDocumentViewerPadding>
       <div data-quarantine-page-root="true" className={styles.shell}>
         <header className={styles.header}>
-          <div className={styles.heading}>
-            <Quarantine appearance="color" data-quarantine-title-mark="true" aria-hidden="true" />
+          <div className={styles.heading} data-quarantine-title-mark="true">
+            <PageTitleIcon name="quarantine-queue" />
             <h1>隔离队列</h1>
+            <span className={styles.breadcrumbSeparator} aria-hidden="true">
+              /
+            </span>
+            <span className={styles.currentDataset} title={selectedDatasetLabel} aria-current="true">
+              {selectedDatasetLabel}
+            </span>
           </div>
-          {!showEmptyQueue ? (
-            <div className={styles.tabs} role="group" aria-label="复核状态">
-              {headerViews.map((view) => (
-                <button
-                  key={view.id}
-                  type="button"
-                  className={styles.tab}
-                  aria-pressed={reviewState === view.id}
-                  onClick={() => setReviewState(view.id)}
-                >
-                  {view.label}
-                  {countsReady && view.count > 0 ? <span className={styles.tabCount}>{view.count}</span> : null}
-                </button>
-              ))}
-            </div>
-          ) : null}
           <div className={styles.headerActions}>
             {demoMode && (
               <Button size="sm" variant="ghost" onClick={handleExitDemoMode}>
@@ -712,7 +708,7 @@ export default function QuarantineQueuePage() {
               <span>同步</span>
             </Button>
             <Button
-              variant="outline"
+              variant="default"
               className={styles.export}
               disabled={!filtered.length}
               onClick={handleExportFiltered}
@@ -815,6 +811,7 @@ export default function QuarantineQueuePage() {
             datasetLabelById={datasetLabelById}
             datasetToneById={datasetToneById}
             datasetOptions={datasetOptions}
+            countsByDataset={countsByDataset}
             datasetsLoading={datasetsLoading}
             documentsCount={documents.length}
             filteredCount={filtered.length}
@@ -825,6 +822,7 @@ export default function QuarantineQueuePage() {
             queueError={queueErrorMessage}
             countsReady={countsReady}
             reviewCounts={stats}
+            reviewState={reviewState}
             severityCounts={severityCounts}
             safePage={safePage}
             search={search}
@@ -851,6 +849,7 @@ export default function QuarantineQueuePage() {
             onSelectDocument={setSelectedId}
             onPageChange={setPage}
             onReasonChange={setSelectedReason}
+            onReviewStateChange={setReviewState}
             onRefresh={() => detachPromise(refreshQueue({ notify: true }))}
             onResetFilters={resetFilters}
             onSearchChange={setSearch}

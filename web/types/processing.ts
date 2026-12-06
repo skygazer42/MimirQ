@@ -542,6 +542,16 @@ export type ChunkStrategyInfo = {
   name: string
   available: boolean
   notes?: string | null
+  size_role?: 'primary' | 'threshold' | 'cap' | 'dynamic' | 'ignored'
+  overlap_role?: 'primary' | 'fallback' | 'dynamic' | 'ignored'
+  unit?: 'chars' | 'tokens'
+  size_min?: number
+  size_max?: number
+  overlap_max?: number
+  supports_by_sha?: boolean
+  supports_auto_tune?: boolean
+  size_note?: string | null
+  overlap_note?: string | null
 }
 
 export type PipelineCapabilitiesResponse = {

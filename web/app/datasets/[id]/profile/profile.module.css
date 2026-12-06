@@ -7,8 +7,10 @@
   background: hsl(var(--accent));
   color: hsl(var(--accent-foreground));
 }
-.primaryAction:hover {
-  background: hsl(var(--accent) / 0.9);
+@media (hover: hover) {
+  .primaryAction:hover {
+    background: hsl(var(--accent) / 0.9);
+  }
 }
 .guide {
   min-height: 320px;
@@ -55,33 +57,13 @@
   font-weight: 400;
 }
 .segmentedTabs {
-  display: flex;
+  --tabs-height: 40px;
   width: fit-content;
   max-width: 100%;
-  height: auto;
   gap: 24px;
   margin: 20px 0;
   overflow-x: auto;
-  box-shadow: inset 0 -1px 0 hsl(var(--border));
-  border-radius: 0;
   padding: 0;
-  background: transparent;
-}
-.segmentedTabs > button {
-  min-height: 36px;
-  flex-shrink: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  padding: 0;
-  color: hsl(var(--muted-foreground));
-  font-size: 13px;
-}
-.segmentedTabs > button[data-state='active'] {
-  border-bottom-color: hsl(var(--accent));
-  background: transparent;
-  color: hsl(var(--foreground));
-  font-weight: 500;
-  box-shadow: none;
 }
 .charts {
   display: grid;
@@ -159,6 +141,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  corner-shape: round;
 }
 .compositionName {
   overflow: hidden;
@@ -205,8 +188,10 @@ button.histogramRow {
   background: transparent;
   cursor: pointer;
 }
-button.histogramRow:hover .histogramTrack {
-  background: hsl(var(--muted));
+@media (hover: hover) {
+  button.histogramRow:hover .histogramTrack {
+    background: hsl(var(--muted));
+  }
 }
 button.histogramRow:focus-visible {
   outline: 2px solid hsl(var(--ring));
@@ -222,6 +207,7 @@ button.histogramRow:focus-visible {
   height: 5px;
   overflow: hidden;
   border-radius: 999px;
+  corner-shape: round;
   background: hsl(var(--muted) / 0.72);
 }
 .histogramFill {

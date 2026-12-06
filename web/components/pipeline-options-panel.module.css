@@ -132,9 +132,11 @@
     background-color 150ms,
     color 150ms;
 }
-.governanceSummary:hover {
-  background: hsl(var(--surface-2) / 0.45);
-  color: hsl(var(--foreground));
+@media (hover: hover) {
+  .governanceSummary:hover {
+    background: hsl(var(--surface-2) / 0.45);
+    color: hsl(var(--foreground));
+  }
 }
 .governanceSummary::-webkit-details-marker {
   display: none;

@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, ChevronLeft, ChevronRight, Database, Dataset } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { Table, TableBody, TableCell, TableContainer, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SplitEmptyStudio } from '@/components/ui/split-empty-studio'
 import { Link } from '@/i18n/navigation'
@@ -68,61 +69,61 @@ export function UsageTable({ rows, mode, page, onPageChange, pending, failed, wi
         左右滑动查看全部字段
         <ChevronRight />
       </p>
-      <div className={styles.tableScroll} tabIndex={0} role="region" aria-label="数据集用量表，可横向滚动">
-        <table className={cn(styles.table, pending && styles.pendingTable)}>
+      <TableContainer loading={pending} className={styles.tableScroll} tabIndex={0} role="region" aria-label="数据集用量表，可横向滚动">
+        <Table className={cn(styles.table, pending && styles.pendingTable)}>
           <caption className="sr-only">
             {pending
               ? '正在读取用量。'
               : `按${resourceMode ? '模型 token' : '助手 token'}从高到低排列；未取得的字段显示为破折号。`}
           </caption>
-          <thead>
-            <tr>
-              <th scope="col" className={styles.datasetColumn}>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col" className={styles.datasetColumn}>
                 数据集
-              </th>
+              </TableHead>
               {resourceMode ? (
                 <>
-                  <th scope="col">LLM token</th>
-                  <th scope="col">向量 token</th>
-                  <th scope="col">向量字符</th>
-                  <th scope="col" title="每条助手消息平均检索耗时">
+                  <TableHead scope="col" sortDirection="desc">LLM token</TableHead>
+                  <TableHead scope="col">向量 token</TableHead>
+                  <TableHead scope="col">向量字符</TableHead>
+                  <TableHead scope="col" title="每条助手消息平均检索耗时">
                     平均检索耗时
-                  </th>
-                  <th scope="col">重排总耗时</th>
+                  </TableHead>
+                  <TableHead scope="col">重排总耗时</TableHead>
                 </>
               ) : (
                 <>
-                  <th scope="col">助手消息</th>
-                  <th scope="col">助手 token</th>
-                  <th scope="col">占比</th>
-                  <th scope="col">向量 token</th>
-                  <th scope="col" title="每条助手消息平均检索耗时">
+                  <TableHead scope="col">助手消息</TableHead>
+                  <TableHead scope="col" sortDirection="desc">助手 token</TableHead>
+                  <TableHead scope="col">占比</TableHead>
+                  <TableHead scope="col">向量 token</TableHead>
+                  <TableHead scope="col" title="每条助手消息平均检索耗时">
                     平均检索耗时
-                  </th>
+                  </TableHead>
                 </>
               )}
-              <th scope="col" className={styles.actionColumn}>
+              <TableHead scope="col" className={styles.actionColumn}>
                 入口
-              </th>
-            </tr>
-          </thead>
-          <tbody aria-hidden={pending ? true : undefined}>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody aria-hidden={pending ? true : undefined}>
             {pending
               ? Array.from({ length: 4 }, (_, rowIndex) => (
-                  <tr key={rowIndex}>
-                    <th scope="row">
+                  <TableRow key={rowIndex}>
+                    <TableHead scope="row">
                       <Skeleton className="h-4 w-24" />
-                    </th>
+                    </TableHead>
                     {Array.from({ length: 6 }, (_, columnIndex) => (
-                      <td key={columnIndex}>
+                      <TableCell key={columnIndex}>
                         <Skeleton className="h-4 w-12" />
-                      </td>
+                      </TableCell>
                     ))}
-                  </tr>
+                  </TableRow>
                 ))
               : items.map((row) => (
-                  <tr key={row.key}>
-                    <th scope="row" className={styles.datasetColumn}>
+                  <TableRow key={row.key}>
+                    <TableHead scope="row" className={styles.datasetColumn}>
                       <div className={styles.datasetIdentity}>
                         <span className={styles.datasetIcon}>
                           <Dataset appearance="color" />
@@ -143,26 +144,26 @@ export function UsageTable({ rows, mode, page, onPageChange, pending, failed, wi
                           ) : null}
                         </div>
                       </div>
-                    </th>
+                    </TableHead>
                     {resourceMode ? (
                       <>
-                        <td>{formatCount(row.cost?.llm_total_tokens)}</td>
-                        <td>{formatCount(row.cost?.embedding_query_tokens)}</td>
-                        <td>{formatCount(row.cost?.embedding_query_chars)}</td>
-                        <td>
+                        <TableCell>{formatCount(row.cost?.llm_total_tokens)}</TableCell>
+                        <TableCell>{formatCount(row.cost?.embedding_query_tokens)}</TableCell>
+                        <TableCell>{formatCount(row.cost?.embedding_query_chars)}</TableCell>
+                        <TableCell>
                           {formatDuration(
                             averageRetrievalMs(row.cost?.retrieval_elapsed_sec_sum, row.cost?.assistant_messages),
                           )}
-                        </td>
-                        <td>
+                        </TableCell>
+                        <TableCell>
                           {formatDuration(row.cost === null ? undefined : row.cost.rerank_elapsed_sec_sum * 1000)}
-                        </td>
+                        </TableCell>
                       </>
                     ) : (
                       <>
-                        <td>{formatCount(row.messages)}</td>
-                        <td className={styles.emphasized}>{formatCount(row.assistantTokens)}</td>
-                        <td>
+                        <TableCell>{formatCount(row.messages)}</TableCell>
+                        <TableCell className={styles.emphasized}>{formatCount(row.assistantTokens)}</TableCell>
+                        <TableCell>
                           {row.share === null ? (
                             '—'
                           ) : (
@@ -173,16 +174,16 @@ export function UsageTable({ rows, mode, page, onPageChange, pending, failed, wi
                               {formatCount(row.share, 1)}%
                             </span>
                           )}
-                        </td>
-                        <td>{formatCount(row.cost?.embedding_query_tokens)}</td>
-                        <td>
+                        </TableCell>
+                        <TableCell>{formatCount(row.cost?.embedding_query_tokens)}</TableCell>
+                        <TableCell>
                           {formatDuration(
                             averageRetrievalMs(row.cost?.retrieval_elapsed_sec_sum, row.cost?.assistant_messages),
                           )}
-                        </td>
+                        </TableCell>
                       </>
                     )}
-                    <td className={styles.actionColumn}>
+                    <TableCell className={styles.actionColumn}>
                       {row.href !== null ? (
                         <Link href={row.href} className={styles.datasetLink} aria-label={`查看${row.name}知识库`}>
                           查看知识库
@@ -193,12 +194,12 @@ export function UsageTable({ rows, mode, page, onPageChange, pending, failed, wi
                           —
                         </span>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </TableContainer>
       {rows.length > 0 ? (
         <div className={styles.pagination}>
           <span>共 {rows.length} 项归因</span>

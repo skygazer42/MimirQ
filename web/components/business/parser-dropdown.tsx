@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { FileText, Cpu, LayoutGrid, Cloud, ScanLine, ScanText, FileCode, ChevronDown, Check } from '@/components/icons'
+import { ChevronDown, Check } from '@/components/icons'
+import { ParserIcon } from '@/components/parser-icon'
 import { cn, detachPromise } from '@/lib/utils'
 import { PARSER_BACKEND_OPTIONS, getParserOption } from '@/lib/parser-options'
 import { usePipelineCapabilities } from '@/contexts/pipeline-capabilities-context'
@@ -11,18 +12,6 @@ import { settingsApi } from '@/lib/api/settings'
 import { queryKeys } from '@/lib/query-keys'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { pipelinePickerTokens } from '@/components/ui/system-page-tokens'
-
-const ICON_MAP = {
-  auto: FileText,
-  basic: FileText,
-  docling: Cpu,
-  layout: LayoutGrid,
-  mineru: Cloud,
-  deepdoc: ScanLine,
-  deepseekocr: ScanText,
-  markitdown: FileCode,
-  magicpdf: LayoutGrid,
-}
 
 type ParserDropdownProps = {
   value: string
@@ -66,18 +55,19 @@ export function ParserDropdown({
     }
   }
 
-  const SelectedIcon = ICON_MAP[selectedOption.icon]
-
   return (
     <Popover modal open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <button
           type="button"
+          title={selectedOption.label}
           className={cn(
             'w-full flex cursor-pointer items-center border transition-colors duration-150 motion-reduce:transition-none focus-ring',
-            compact ? 'h-11 gap-2 rounded-md px-2.5 py-1.5 sm:h-9' : 'h-[60px] gap-2.5 rounded-lg px-3 py-2',
+            compact
+              ? 'h-11 gap-2 rounded-[var(--radius-control)] px-2.5 py-1.5 sm:h-8'
+              : 'h-[60px] gap-2.5 rounded-[var(--radius-control)] px-3 py-2',
             pipelinePickerTokens.trigger,
-            isOpen ? 'border-input ring-2 ring-foreground/10' : 'hover:border-border',
+            isOpen ? 'border-foreground/25 bg-card' : 'hover:border-foreground/20',
           )}
         >
           <span
@@ -87,13 +77,13 @@ export function ParserDropdown({
               pipelinePickerTokens.iconFrame,
             )}
           >
-            <SelectedIcon className="size-3.5 text-muted-foreground" />
+            <ParserIcon parser={selectedOption.icon} className="size-4 text-muted-foreground" />
           </span>
           <span className="min-w-0 flex-1 text-left">
             <span className="flex items-center gap-2">
               <span className={cn('font-medium text-foreground truncate', 'text-[13px]')}>{selectedOption.label}</span>
               {selectedOption.value === 'paddle_vl' && paddleVlVersionBadge ? (
-                <span className="rounded bg-success/10 px-1.5 py-px text-[9px] font-medium leading-4 text-success">
+                <span className="rounded-[var(--radius-chip)] bg-success/10 px-1.5 py-px text-[9px] font-medium leading-4 text-success">
                   {paddleVlVersionBadge}
                 </span>
               ) : null}
@@ -138,9 +128,7 @@ export function ParserDropdown({
             )}
           >
             <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                {loading ? '正在加载解析器…' : '无法读取解析器状态，部分选项可能不可用'}
-              </div>
+              <div className="min-w-0">{loading ? '正在加载解析器…' : '无法读取解析器状态，部分选项可能不可用'}</div>
               {error ? (
                 <button
                   type="button"
@@ -162,7 +150,6 @@ export function ParserDropdown({
         )}
         <div className="p-1">
           {PARSER_BACKEND_OPTIONS.map((option) => {
-            const Icon = ICON_MAP[option.icon]
             const isSelected = option.value === selectedOption.value
             const availability = parserBackendAvailable(option.value)
             const isDisabledByFile =
@@ -174,9 +161,7 @@ export function ParserDropdown({
               option.value !== 'auto' && option.value !== 'basic' && availability !== true
             const isDisabled = isDisabledByFile || isDisabledByCapabilities
             const notes = parserNotesByName.get(normalizeParserBackendName(option.value))
-            const disabledTitle = isDisabledByFile
-              ? '该文件类型不支持此解析器'
-              : (notes ?? '请在设置中启用此解析器')
+            const disabledTitle = isDisabledByFile ? '该文件类型不支持此解析器' : (notes ?? '请在设置中启用此解析器')
             const disabledLabel = isDisabledByFile ? '不适用' : '未启用'
 
             return (
@@ -199,7 +184,7 @@ export function ParserDropdown({
                 <span
                   className={cn('grid size-7 shrink-0 place-items-center rounded-md', pipelinePickerTokens.iconFrame)}
                 >
-                  <Icon className="size-3.5 text-muted-foreground" />
+                  <ParserIcon parser={option.icon} className="size-4 text-muted-foreground" />
                 </span>
                 <span className="min-w-0 flex-1 text-left">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -214,7 +199,7 @@ export function ParserDropdown({
                     {option.badge && (
                       <span
                         className={cn(
-                          'rounded px-1.5 py-px text-[10px] font-medium leading-4',
+                          'rounded-[var(--radius-chip)] px-1.5 py-px text-[10px] font-medium leading-4',
                           pipelinePickerTokens.badge,
                         )}
                       >
@@ -224,7 +209,7 @@ export function ParserDropdown({
                     {option.value === 'paddle_vl' && availability === true && paddleVlVersionBadge ? (
                       <span
                         className={cn(
-                          'text-[11px] font-medium px-1.5 py-0.5 rounded',
+                          'text-[11px] font-medium px-1.5 py-0.5 rounded-[var(--radius-chip)]',
                           isSelected ? 'bg-success/10 text-success' : 'bg-success/8 text-success',
                         )}
                       >

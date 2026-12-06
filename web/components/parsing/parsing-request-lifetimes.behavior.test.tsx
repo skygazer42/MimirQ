@@ -89,6 +89,51 @@ afterEach(() => {
 })
 
 describe('extraction document ownership', () => {
+  it('restores automatic source filters without sending picker sentinels and disables both pickers while running', async () => {
+    const response = deferred<ParsingExtractResponse>()
+    api.parsing.extract.mockReturnValue(response.promise)
+    const view = mount(
+      <ParsingExtractPanel
+        documentId="current"
+        activeElements={[{ id: 'chart', kind: 'image', visual_kind: 'chart' }]}
+        onSelectEvidence={() => {}}
+      />,
+    )
+    click(view, '展开')
+
+    async function choose(label: string, value: string) {
+      const fieldLabel = [...view.container.querySelectorAll<HTMLLabelElement>('label')].find(
+        (item) => item.textContent === label,
+      )!
+      const trigger = view.container.querySelector<HTMLButtonElement>(`[id="${fieldLabel.htmlFor}"]`)!
+      expect(fieldLabel.control).toBe(trigger)
+      await act(async () => trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })))
+      const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+        (item) => item.textContent === value,
+      )!
+      expect(option).toBeDefined()
+      await act(async () => {
+        option.focus()
+        option.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      })
+    }
+
+    await choose('来源类型', '表格')
+    await choose('来源类型', '图片')
+    await choose('图片子类', 'chart')
+    await choose('来源类型', '自动')
+    await choose('图片子类', '自动')
+    click(view, '运行抽取')
+    expect(api.parsing.extract.mock.calls[0][1].schema_.chart_summary).toEqual({
+      type: 'string',
+      aliases: ['图表', 'chart'],
+    })
+    for (const picker of view.container.querySelectorAll<HTMLButtonElement>('[role="combobox"]')) {
+      expect(picker.disabled).toBe(true)
+    }
+    await act(async () => response.resolve(extraction('current', 'current value')))
+  })
+
   it('does not publish an older document result under the replacement document', async () => {
     const response = deferred<ParsingExtractResponse>()
     api.parsing.extract.mockReturnValue(response.promise)

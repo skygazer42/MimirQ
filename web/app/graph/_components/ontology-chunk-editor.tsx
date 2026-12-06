@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
@@ -18,7 +19,6 @@ const GraphViewer = dynamic(() => import('@/components/graph/graph-viewer').then
   ssr: false,
 })
 const field = 'grid min-w-0 gap-1.5 text-sm'
-const select = 'h-11 w-full min-w-0 rounded-md border border-input bg-background px-2 sm:h-9'
 
 type Changes = EnterpriseOntologyGraphChanges
 type Entity = Changes['entities'][number]
@@ -172,7 +172,7 @@ export function OntologyChunkEditor({
   return (
     <section aria-label="文档图谱与修正" className="grid min-w-0 gap-3 border-t pt-3">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-        <strong className="break-all">{documentName ?? '当前文档'}</strong>
+        <strong className="[overflow-wrap:anywhere]">{documentName ?? '当前文档'}</strong>
         <span className="text-muted-foreground">本体版本 {view.version_number}</span>
         {view.corrected && <span className="text-muted-foreground">已人工修正</span>}
         {!view.can_edit && <span className="text-muted-foreground">只读</span>}
@@ -228,23 +228,29 @@ export function OntologyChunkEditor({
           <TabsContent value="entities" className="grid gap-2">
             <label className={field}>
               选择实体
-              <select
-                className={select}
-                value={selectedEntity?.id ?? ''}
-                disabled={pending || formDirty}
-                onChange={(event) => {
-                  const index = draft.entities.findIndex((item) => item.id === event.target.value)
+              <Select
+                value={(selectedEntity?.id ?? '') || '__empty__'}
+                onValueChange={(nextValue) => {
+                  const index = draft.entities.findIndex(
+                    (item) => item.id === (nextValue === '__empty__' ? '' : nextValue),
+                  )
                   if (index < 0) setSelection(null)
                   else choose('entity', index)
                 }}
+                disabled={pending || formDirty}
               >
-                <option value="">选择画布节点或实体</option>
-                {draft.entities.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name} · {view.object_types[item.object_type]?.label || item.object_type}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger className="min-w-0" aria-label="选择实体">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={'__empty__'}>选择画布节点或实体</SelectItem>
+                  {draft.entities.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {item.name} · {view.object_types[item.object_type]?.label || item.object_type}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
             {selection?.kind === 'entity' ? (
               <EntityForm
@@ -285,22 +291,28 @@ export function OntologyChunkEditor({
           <TabsContent value="relations" className="grid gap-2">
             <label className={field}>
               选择关系
-              <select
-                className={select}
-                value={selectedRelation && selection ? String(selection.index) : ''}
-                disabled={pending || formDirty}
-                onChange={(event) =>
-                  event.target.value === '' ? setSelection(null) : choose('relation', Number(event.target.value))
+              <Select
+                value={(selectedRelation && selection ? String(selection.index) : '') || '__empty__'}
+                onValueChange={(nextValue) =>
+                  (nextValue === '__empty__' ? '' : nextValue) === ''
+                    ? setSelection(null)
+                    : choose('relation', Number(nextValue === '__empty__' ? '' : nextValue))
                 }
+                disabled={pending || formDirty}
               >
-                <option value="">选择画布连线或关系</option>
-                {draft.relations.map((item, index) => (
-                  <option key={index} value={index}>
-                    {entityName(item.subject_id)} · {view.relations[item.predicate]?.label || item.predicate} ·{' '}
-                    {entityName(item.object_id)}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger className="min-w-0" aria-label="选择关系">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={'__empty__'}>选择画布连线或关系</SelectItem>
+                  {draft.relations.map((item, index) => (
+                    <SelectItem key={index} value={String(index)}>
+                      {entityName(item.subject_id)} · {view.relations[item.predicate]?.label || item.predicate} ·{' '}
+                      {entityName(item.object_id)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
             {selection?.kind === 'relation' ? (
               <RelationForm
@@ -465,13 +477,25 @@ function EntityForm({
       </label>
       <label className={field}>
         对象类型
-        <select className={select} value={type} onChange={(event) => setType(event.target.value)}>
-          {Object.entries(view.object_types).map(([id, item]) => (
-            <option key={id} value={id}>
-              {item.label || id}
-            </option>
-          ))}
-        </select>
+        <Select
+          value={type}
+          disabled={disabled}
+          onValueChange={(nextValue) => {
+            onEdit()
+            setType(nextValue)
+          }}
+        >
+          <SelectTrigger className="min-w-0" aria-label="对象类型">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {Object.entries(view.object_types).map(([id, item]) => (
+              <SelectItem key={id} value={id}>
+                {item.label || id}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </label>
       <label className={field}>
         实体证据
@@ -615,43 +639,73 @@ function RelationForm({
     <fieldset disabled={disabled} onChange={onEdit} className="grid min-w-0 gap-2">
       <label className={field}>
         关系类型
-        <select
-          className={select}
+        <Select
           value={predicate}
-          onChange={(event) => {
-            setPredicate(event.target.value)
+          disabled={disabled}
+          onValueChange={(nextValue) => {
+            onEdit()
+            setPredicate(nextValue)
             setSubject('')
             setObject('')
           }}
         >
-          {Object.entries(view.relations).map(([id, item]) => (
-            <option key={id} value={id}>
-              {item.label || id}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger className="min-w-0" aria-label="关系类型">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {Object.entries(view.relations).map(([id, item]) => (
+              <SelectItem key={id} value={id}>
+                {item.label || id}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </label>
       <label className={field}>
         起点实体
-        <select className={select} value={subject} onChange={(event) => setSubject(event.target.value)}>
-          <option value="">选择起点</option>
-          {starts.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
+        <Select
+          value={subject || '__empty__'}
+          disabled={disabled}
+          onValueChange={(nextValue) => {
+            onEdit()
+            setSubject(nextValue === '__empty__' ? '' : nextValue)
+          }}
+        >
+          <SelectTrigger className="min-w-0" aria-label="起点实体">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={'__empty__'}>选择起点</SelectItem>
+            {starts.map((item) => (
+              <SelectItem key={item.id} value={item.id}>
+                {item.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </label>
       <label className={field}>
         终点实体
-        <select className={select} value={object} onChange={(event) => setObject(event.target.value)}>
-          <option value="">选择终点</option>
-          {ends.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
+        <Select
+          value={object || '__empty__'}
+          disabled={disabled}
+          onValueChange={(nextValue) => {
+            onEdit()
+            setObject(nextValue === '__empty__' ? '' : nextValue)
+          }}
+        >
+          <SelectTrigger className="min-w-0" aria-label="终点实体">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={'__empty__'}>选择终点</SelectItem>
+            {ends.map((item) => (
+              <SelectItem key={item.id} value={item.id}>
+                {item.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </label>
       <label className={field}>
         关系证据

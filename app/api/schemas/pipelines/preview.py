@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.api.schemas.documents import DocumentPipelineOptions
 from app.infrastructure.model_policy import reject_retired_provider
+from app.rag.ingestion.chunking.capabilities import ChunkOverlapRole, ChunkParameterUnit, ChunkSizeRole
 
 PipelinePluginStage = Literal["governance", "chunk", "kg"]
 PipelinePluginParamValue = str | int | float | bool | None
@@ -444,6 +445,16 @@ class ChunkStrategyInfo(BaseModel):
     name: str
     available: bool
     notes: str | None = None
+    size_role: ChunkSizeRole = "primary"
+    overlap_role: ChunkOverlapRole = "primary"
+    unit: ChunkParameterUnit = "chars"
+    size_min: int = 100
+    size_max: int = 4000
+    overlap_max: int = 1000
+    supports_by_sha: bool = True
+    supports_auto_tune: bool = True
+    size_note: str | None = None
+    overlap_note: str | None = None
 
 
 class PipelineCapabilitiesResponse(BaseModel):

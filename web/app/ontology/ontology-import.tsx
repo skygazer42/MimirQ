@@ -1,7 +1,11 @@
 'use client'
 
+import { useRef, useState } from 'react'
+import { EnterpriseOntologySkillDrawer } from '@/components/enterprise-ontology-skill-drawer'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { AlertCircle } from '@/components/icons'
@@ -13,21 +17,34 @@ export function OntologyAssetScope({ controller: c }: { controller: OntologyCont
     <div className={styles.formGroup}>
       <label className={styles.field}>
         资产知识库
-        <select
-          value={c.assetDatasetId}
-          onChange={(event) => {
-            c.setAssetDatasetId(event.target.value)
+        <Select
+          value={c.assetDatasetId || '__empty__'}
+          onValueChange={(value) => {
+            c.setAssetDatasetId(value === '__empty__' ? '' : value)
             c.setSuggestionAssets([])
             c.setSuggestion(null)
           }}
+          disabled={Boolean(c.busy) || c.unappliedDefinition}
         >
-          <option value="">{c.datasets.isPending ? '正在读取知识库' : '选择资产所在的知识库'}</option>
-          {c.datasets.data?.map((dataset) => (
-            <option value={dataset.id} key={dataset.id}>
-              {dataset.name}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger controlSize="sm">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="__empty__">
+              {c.datasets.isPending ? '正在读取知识库' : '选择资产所在的知识库'}
+            </SelectItem>
+            {c.datasets.data?.map((dataset) => (
+              <SelectItem value={dataset.id} key={dataset.id}>
+                {dataset.name}
+              </SelectItem>
+            ))}
+            {c.pendingBindDataset &&
+              c.assetDatasetId === c.pendingBindDataset.id &&
+              !c.datasets.data?.some((dataset) => dataset.id === c.pendingBindDataset?.id) && (
+                <SelectItem value={c.pendingBindDataset.id}>{c.pendingBindDataset.name}</SelectItem>
+              )}
+          </SelectContent>
+        </Select>
       </label>
       {c.assetDatasetId && c.assets.isFetching && <p className={styles.help}>正在读取登记资产</p>}
       {c.assetDatasetId && c.assets.isSuccess && !c.assets.data.length && (
@@ -50,17 +67,22 @@ export function OntologyAssetScope({ controller: c }: { controller: OntologyCont
 }
 
 export function OntologyImport({ controller: c }: { controller: OntologyController }) {
+  const [skillOpen, setSkillOpen] = useState(false)
+  const skillTrigger = useRef<HTMLButtonElement>(null)
   return (
     <Dialog
       open={c.importOpen}
       onOpenChange={(open) => {
-        if (!c.busy) c.setImportOpen(open)
+        if (!c.busy) {
+          if (!open) setSkillOpen(false)
+          c.setImportOpen(open)
+        }
       }}
     >
       <DialogContent className={styles.importDialog}>
         <DialogHeader>
           <DialogTitle>导入与生成</DialogTitle>
-          <DialogDescription>导入 YAML/JSON 定义，或基于资产与样本生成本体草案。</DialogDescription>
+          <DialogDescription>导入 YAML/JSON 定义，或基于资产与样本生成本体定义建议。</DialogDescription>
         </DialogHeader>
         <div className={styles.importBody}>
           {c.issue && (
@@ -98,28 +120,53 @@ export function OntologyImport({ controller: c }: { controller: OntologyControll
             </Button>
           </fieldset>
           <fieldset disabled={Boolean(c.busy) || c.unappliedDefinition} className={styles.suggestion}>
-            <h3 className={styles.sectionTitle}>从资产与样本生成</h3>
+            <div className={styles.suggestionHeading}>
+              <h3 className={styles.sectionTitle}>从资产与样本生成</h3>
+              <Button ref={skillTrigger} type="button" variant="ghost" size="sm" onClick={() => setSkillOpen(true)}>
+                查看生成 Skill
+              </Button>
+            </div>
+            {c.pendingBindDataset && !c.workspace && (
+              <label className={styles.field}>
+                本体标识
+                <Input
+                  value={c.definition.ontology}
+                  pattern="[A-Za-z][A-Za-z0-9_]{0,63}"
+                  maxLength={64}
+                  placeholder="例如 equipment"
+                  onChange={(event) => c.mutate({ ...c.definition, ontology: event.target.value })}
+                />
+              </label>
+            )}
             <OntologyAssetScope controller={c} />
             {Boolean(c.assets.data?.length) && (
               <label className={styles.field}>
                 添加参考资产
-                <select
-                  value=""
-                  disabled={c.suggestionAssets.length >= 8}
-                  onChange={(event) => {
-                    c.setSuggestionAssets([...c.suggestionAssets, event.target.value])
+                <Select
+                  value="__empty__"
+                  disabled={c.suggestionAssets.length >= 8 || Boolean(c.busy) || c.unappliedDefinition}
+                  onValueChange={(value) => {
+                    if (value === '__empty__') return
+                    c.setSuggestionAssets([...c.suggestionAssets, value])
                     c.setSuggestion(null)
                   }}
                 >
-                  <option value="">{c.suggestionAssets.length >= 8 ? '最多选择 8 个资产' : '选择参考资产'}</option>
-                  {c.assets.data
-                    ?.filter((item) => !c.suggestionAssets.includes(item.id))
-                    .map((asset) => (
-                      <option value={asset.id} key={asset.id}>
-                        {asset.label}
-                      </option>
-                    ))}
-                </select>
+                  <SelectTrigger controlSize="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__empty__">
+                      {c.suggestionAssets.length >= 8 ? '最多选择 8 个资产' : '选择参考资产'}
+                    </SelectItem>
+                    {c.assets.data
+                      ?.filter((item) => !c.suggestionAssets.includes(item.id))
+                      .map((asset) => (
+                        <SelectItem value={asset.id} key={asset.id}>
+                          {asset.label}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
               </label>
             )}
             {c.suggestionAssets.length > 0 && (
@@ -159,13 +206,13 @@ export function OntologyImport({ controller: c }: { controller: OntologyControll
               variant="outline"
               className={styles.startAction}
               disabled={
-                !c.definition.ontology.trim() ||
+                !/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(c.definition.ontology) ||
                 !c.assetDatasetId ||
                 (!c.suggestionAssets.length && !c.suggestionSample.trim())
               }
               onClick={c.generateSuggestion}
             >
-              生成草案
+              生成定义建议
             </Button>
             {c.suggestion && (
               <div className={styles.formGroup}>
@@ -180,10 +227,10 @@ export function OntologyImport({ controller: c }: { controller: OntologyControll
                   </ul>
                 )}
                 <details>
-                  <summary>查看草案定义</summary>
+                  <summary>查看生成的定义</summary>
                   <pre className={styles.jsonPreview}>{JSON.stringify(c.suggestion.definition, null, 2)}</pre>
                 </details>
-                <p className={styles.help}>应用将替换当前草稿。</p>
+                <p className={styles.help}>应用将替换当前编辑内容。</p>
                 <Button
                   variant="outline"
                   className={styles.startAction}
@@ -199,6 +246,17 @@ export function OntologyImport({ controller: c }: { controller: OntologyControll
           </fieldset>
         </div>
       </DialogContent>
+      <EnterpriseOntologySkillDrawer
+        target={{ kind: 'generation' }}
+        open={c.importOpen && skillOpen}
+        onOpenChange={setSkillOpen}
+        onCloseAutoFocus={(event) => {
+          if (skillTrigger.current?.isConnected) {
+            event.preventDefault()
+            skillTrigger.current.focus()
+          }
+        }}
+      />
     </Dialog>
   )
 }

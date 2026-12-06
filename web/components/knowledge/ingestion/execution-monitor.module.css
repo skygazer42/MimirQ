@@ -13,12 +13,12 @@
 
 .header {
   display: flex;
-  min-height: 56px;
+  min-height: 52px;
   flex-shrink: 0;
   align-items: center;
   gap: 28px;
   border-bottom: 1px solid hsl(var(--border));
-  padding: 0 24px;
+  padding: 0 20px;
   background: hsl(var(--card));
 }
 
@@ -56,14 +56,20 @@
 .headerDivider {
   width: 1px;
   height: 14px;
-  margin-inline: 4px;
+  margin-inline: 8px;
   background: hsl(var(--border));
+}
+
+.syncCluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .quietButton {
   height: 32px;
   gap: 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   padding: 0 9px;
   color: hsl(var(--muted-foreground));
   font-size: 12.5px;
@@ -71,63 +77,78 @@
   box-shadow: none;
 }
 
-.quietButton:hover {
-  background: hsl(var(--surface-2));
-  color: hsl(var(--foreground));
+@media (hover: hover) {
+  .quietButton:hover {
+    background: hsl(var(--surface-2));
+    color: hsl(var(--foreground));
+  }
 }
 
 .toolbar {
   display: flex;
   min-width: 0;
-  min-height: 60px;
+  min-height: 44px;
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   border-bottom: 1px solid hsl(var(--border));
-  padding: 12px 24px;
+  padding: 6px 20px;
+  background: hsl(var(--surface-2));
 }
 
-.scopeGroup {
+.filterCluster {
   display: flex;
   min-width: 0;
-  flex-wrap: wrap;
+  flex: 1 1 auto;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
 }
 
-.scopeLabel {
-  color: hsl(var(--muted-foreground));
-  font-size: 13px;
-  white-space: nowrap;
+.toolbarDivider {
+  width: 1px;
+  height: 16px;
+  flex-shrink: 0;
+  background: hsl(var(--border));
 }
 
 .scopeSelect {
-  height: 36px;
-  min-width: 168px;
-  max-width: 280px;
+  height: 32px;
+  min-height: 32px;
+  min-width: 140px;
+  max-width: 240px;
+  flex-shrink: 0;
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: hsl(var(--card));
-  padding: 0 28px 0 10px;
+  padding: 0 10px;
   color: hsl(var(--foreground));
   font-size: 13px;
   box-shadow: var(--shadow-subtle);
+  width: auto;
+}
+
+.scopeSelectInner {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
 }
 
 .pollingHint {
   color: hsl(var(--muted-foreground));
-  font-size: 12.5px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
 .refreshButton {
-  height: 36px;
+  height: 32px;
   gap: 6px;
-  border-radius: 6px;
-  padding-inline: 12px;
-  font-size: 12.5px;
-  font-weight: 400;
+  border-radius: var(--radius-control);
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .notices {
@@ -135,7 +156,7 @@
   flex-shrink: 0;
   flex-direction: column;
   gap: 6px;
-  padding: 10px 24px 0;
+  padding: 10px 20px 0;
 }
 
 .notices:empty {
@@ -222,8 +243,10 @@
   font-weight: 500;
 }
 
-.primaryAction:hover:not(:disabled) {
-  background: color-mix(in srgb, hsl(var(--accent)) 88%, hsl(var(--foreground)));
+@media (hover: hover) {
+  .primaryAction:hover:not(:disabled) {
+    background: color-mix(in srgb, hsl(var(--accent)) 88%, hsl(var(--foreground)));
+  }
 }
 
 .secondaryAction {
@@ -328,8 +351,10 @@
   transition: background-color 150ms;
 }
 
-.summaryRowButton:hover {
-  background: hsl(var(--surface-2) / 0.6);
+@media (hover: hover) {
+  .summaryRowButton:hover {
+    background: hsl(var(--surface-2) / 0.6);
+  }
 }
 
 .summaryValue {
@@ -344,7 +369,36 @@
 .activeBody {
   width: 100%;
   min-width: 0;
-  padding: 16px 24px 20px;
+  padding: 12px 20px 20px;
+}
+.taskStatusFilter {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.taskStatusFilter button[aria-pressed='true'] {
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-subtle);
+}
+@media (hover: hover) {
+  .taskStatusFilter button:hover:not(:disabled):not([aria-pressed='true']) {
+    background: hsl(var(--card) / 0.65);
+  }
+}
+.taskStatusFilter [data-state='cancelled'] {
+  background: hsl(var(--muted-foreground));
+}
+.taskSearch {
+  position: relative;
+  width: 220px;
+  min-width: 150px;
+  flex: 0 1 220px;
+}
+.taskSearchInput {
+  border-radius: var(--radius-control);
+  background: hsl(var(--card));
+  padding-left: 34px;
+  font-size: 13px;
+  box-shadow: var(--shadow-subtle);
 }
 .taskTable {
   table-layout: auto;
@@ -431,6 +485,35 @@
   .titleIcon {
     display: none;
   }
+  .headerActions > button,
+  .refreshButton,
+  .scopeSelect,
+  .taskSearch input {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 639px) {
+  .toolbar .taskStatusFilter,
+  .toolbarDivider {
+    display: none;
+  }
+  .toolbar {
+    flex-wrap: wrap;
+  }
+  .filterCluster {
+    width: 100%;
+  }
+  .taskSearch {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+}
+
+@container monitor (max-width: 960px) {
+  .pollingHint {
+    display: none;
+  }
 }
 
 @container monitor (max-width: 650px) {
@@ -450,19 +533,23 @@
     gap: 2px;
   }
 
+  .headerDivider {
+    margin-inline: 4px;
+  }
+
   .toolbar {
     flex-wrap: wrap;
     padding: 8px 16px;
   }
 
   .scopeSelect {
-    height: 40px;
+    height: 44px;
     min-width: 0;
     flex: 1;
   }
 
   .refreshButton {
-    height: 40px;
+    height: 44px;
   }
 
   .activeBody {

@@ -4,6 +4,10 @@ const DATASET_LIST_KEY = ['datasets', 'list'] as const
 const DATASET_CATEGORY_ASSIGNMENTS_KEY = ['datasets', 'categories'] as const
 
 export const queryKeys = {
+  ontology: {
+    datasetBinding: (sessionKey: string, datasetId: string) =>
+      ['enterprise-ontology', 'dataset-active', sessionKey, datasetId] as const,
+  },
   parsing: {
     librarySource: (id: string | undefined) => ['parsing', 'library-source', id] as const,
   },

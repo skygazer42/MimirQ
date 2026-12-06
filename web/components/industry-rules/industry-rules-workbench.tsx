@@ -252,7 +252,7 @@ function IndustryRulesWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
       try {
         await rulesetDetailQuery.refetch({ throwOnError: true })
       } catch {
-        if (isCurrent()) setOperationError('修改已提交，但暂时无法读回结果。草稿已保留。')
+        if (isCurrent()) setOperationError('修改已提交，但暂时无法读回结果。修改内容已保留。')
         return
       }
       if (!isCurrent()) return
@@ -413,7 +413,7 @@ function IndustryRulesWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
           if (isRuleSection(value)) setActiveTab(value)
         }}
       >
-        <TabsList className={ws.tabList}>
+        <TabsList variant="underline" className={ws.tabList}>
           <TabsTrigger value="glossary">术语 {currentRows?.glossary.length}</TabsTrigger>
           <TabsTrigger value="patterns">问题模式 {currentRows?.patterns.length}</TabsTrigger>
           <TabsTrigger value="intents">意图分类 {currentRows?.intents.length}</TabsTrigger>

@@ -2,7 +2,7 @@ import { coerceOneOf } from '@/lib/one-of'
 import { readDocumentWorkflowContext } from '@/lib/document-workflow-links'
 
 export const DATASET_ALL = '__all__'
-export const TABS = ['documents', 'retrieval'] as const
+const TABS = ['documents', 'retrieval'] as const
 export const STATUS_FILTERS = ['all', 'completed', 'processing', 'failed', 'quarantined'] as const
 const LIFECYCLE_FILTERS = ['active', 'archived', 'disabled', 'all'] as const
 const SORT_KEYS = ['created_at', 'filename', 'file_size'] as const

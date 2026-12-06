@@ -34,6 +34,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 import { useChunkPreview } from '@/components/chunk-preview/context'
 import styles from '../compare.module.css'
 import { ChunkCard } from '../../chunk-card'
@@ -702,7 +703,7 @@ export function ChunkList({ mobileView }: Readonly<{ mobileView?: 'original' | '
   const listSurfaceKey = `chunk-list-surface:${viewMode}:${groupMode}`
   const surfaceTransition = useMemo(
     () => ({
-      duration: reduceMotion ? 0 : 0.22,
+      duration: reduceMotion ? 0 : 0.15,
       ease: [0.16, 1, 0.3, 1] as const,
     }),
     [reduceMotion],
@@ -968,47 +969,45 @@ export function ChunkList({ mobileView }: Readonly<{ mobileView?: 'original' | '
                       <SelectItem value="length_asc">{sortLengthAscLabel}</SelectItem>
                     </SelectContent>
                   </Select>
-                  <Select value={pageFilter} onValueChange={(value) => setPageFilter(value)}>
-                    <SelectTrigger
-                      aria-label={t('chunkList.page.placeholder')}
-                      className="h-[28px] w-[98px] rounded-lg border-border/60 bg-background text-[13px]"
-                    >
-                      <SelectValue placeholder={t('chunkList.page.placeholder')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={PAGE_ALL_VALUE}>{t('chunkList.page.all')}</SelectItem>
-                      {pageOptions.hasUnknown ? (
-                        <SelectItem value={PAGE_UNKNOWN_VALUE}>{t('chunkList.page.unknown')}</SelectItem>
-                      ) : null}
-                      {pageOptions.list.map((p) => (
-                        <SelectItem key={p} value={String(p)}>
-                          P.{p}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SearchableSelect
+                    value={pageFilter}
+                    onValueChange={setPageFilter}
+                    aria-label={t('chunkList.page.placeholder')}
+                    triggerClassName="h-[28px] w-[98px] rounded-lg border-border/60 bg-background text-[13px]"
+                    placeholder={t('chunkList.page.placeholder')}
+                    searchPlaceholder={t('chunkList.page.search')}
+                    options={[
+                      { value: PAGE_ALL_VALUE, label: t('chunkList.page.all') },
+                      ...(pageOptions.hasUnknown
+                        ? [{ value: PAGE_UNKNOWN_VALUE, label: t('chunkList.page.unknown') }]
+                        : []),
+                      ...pageOptions.list.map((page) => ({ value: String(page), label: `P.${page}` })),
+                    ]}
+                  />
                   {sectionOptions.list.length > 0 || sectionOptions.hasNone ? (
-                    <Select value={sectionFilter} onValueChange={(value) => setSectionFilter(value)}>
-                      <SelectTrigger
-                        aria-label={t('chunkList.section.placeholder')}
-                        className="h-[28px] w-[138px] rounded-lg border-border/60 bg-background text-[13px]"
-                      >
-                        <SelectValue placeholder={t('chunkList.section.placeholder')} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={SECTION_ALL_VALUE}>{t('chunkList.section.all')}</SelectItem>
-                        {sectionOptions.hasNone ? (
-                          <SelectItem value={SECTION_NONE_VALUE}>{t('chunkList.section.none')}</SelectItem>
-                        ) : null}
-                        {sectionOptions.list.map((sec) => (
-                          <SelectItem key={sec} value={getSectionFilterValue(sec)}>
-                            <span className="block max-w-[520px] truncate" title={sec}>
-                              {sec}
+                    <SearchableSelect
+                      value={sectionFilter}
+                      onValueChange={setSectionFilter}
+                      aria-label={t('chunkList.section.placeholder')}
+                      triggerClassName="h-[28px] w-[138px] rounded-lg border-border/60 bg-background text-[13px]"
+                      placeholder={t('chunkList.section.placeholder')}
+                      searchPlaceholder={t('chunkList.section.search')}
+                      options={[
+                        { value: SECTION_ALL_VALUE, label: t('chunkList.section.all') },
+                        ...(sectionOptions.hasNone
+                          ? [{ value: SECTION_NONE_VALUE, label: t('chunkList.section.none') }]
+                          : []),
+                        ...sectionOptions.list.map((section) => ({
+                          value: getSectionFilterValue(section),
+                          label: section,
+                          content: (
+                            <span className="block max-w-[520px] truncate" title={section}>
+                              {section}
                             </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                          ),
+                        })),
+                      ]}
+                    />
                   ) : null}
                   <div className="flex items-center gap-1 text-[13px] text-muted-foreground">
                     <span className="mr-1">{lengthFilterLabel}</span>
@@ -1287,10 +1286,10 @@ export function ChunkList({ mobileView }: Readonly<{ mobileView?: 'original' | '
         <AnimatePresence initial={false} mode="wait">
           <motion.div
             key={listSurfaceKey}
-            layout={!reduceMotion}
-            initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+            layout={reduceMotion ? false : 'position'}
+            initial={reduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduceMotion ? undefined : { opacity: 0 }}
             transition={surfaceTransition}
             className={styles.chunkSurface}
             style={{
@@ -1512,11 +1511,7 @@ export function ChunkList({ mobileView }: Readonly<{ mobileView?: 'original' | '
               } else if (error) {
                 return (
                   <div className="h-full flex flex-col items-center justify-center text-muted-foreground gap-3 px-5 py-12">
-                    <Alert
-                      variant="destructive"
-                      aria-live="polite"
-                      className="w-full max-w-[34rem] text-left"
-                    >
+                    <Alert variant="destructive" aria-live="polite" className="w-full max-w-[34rem] text-left">
                       <AlertCircle className="size-4" />
                       <AlertTitle>{t('chunkList.states.error')}</AlertTitle>
                       <AlertDescription className="flex flex-wrap items-center justify-between gap-3">

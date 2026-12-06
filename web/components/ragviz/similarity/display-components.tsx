@@ -1,6 +1,7 @@
 'use client'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
+import { InlineHelp } from '@/components/ui/inline-help'
 import { cn } from '@/lib/utils'
 import { SimilarityDiagnosticsGraph } from '@/components/ragviz/similarity-diagnostics-graph'
 import type { DiagnosticDecision, SimilarityDiagnosticsResult } from '@/components/ragviz/similarity-diagnostics'
@@ -98,10 +99,12 @@ export function SimilarityDiagnosticsView({
           <section className="min-w-0 border-t border-border pt-4">
             <div className="flex flex-col gap-3 border-b border-border/32 pb-3 md:flex-row md:items-start md:justify-between">
               <div>
-                <h3 className="text-sm font-medium">3D 投影预览</h3>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  基于当前相似度矩阵重建局部向量邻域，帮助观察高分簇、孤立点和异常连线。
-                </p>
+                <div className="flex items-center">
+                  <h3 className="text-sm font-medium">3D 投影预览</h3>
+                  <InlineHelp label="3D 投影预览说明">
+                    基于当前相似度矩阵重建局部向量邻域，帮助观察高分簇、孤立点和异常连线。
+                  </InlineHelp>
+                </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <LegendPill className="border-info/30 bg-info/10 text-info dark:bg-info/10">X 侧项目</LegendPill>
@@ -119,10 +122,12 @@ export function SimilarityDiagnosticsView({
 
         <section className="min-w-0 border-t border-border">
           <div className="border-b border-border/32 p-4">
-            <h3 className="text-sm font-medium">异常点标注</h3>
-            <p className="mt-1 text-xs text-muted-foreground">
-              高分但词面支撑偏弱的候选会列在这里，可直接禁用候选或标记待审。
-            </p>
+            <div className="flex items-center">
+              <h3 className="text-sm font-medium">异常点标注</h3>
+              <InlineHelp label="异常点标注说明">
+                高分但词面支撑偏弱的候选会列在这里，可直接禁用候选或标记待审。
+              </InlineHelp>
+            </div>
           </div>
 
           <div className="space-y-3 overflow-auto p-4">

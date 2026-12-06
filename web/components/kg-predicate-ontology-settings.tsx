@@ -199,7 +199,9 @@ export function KgPredicateOntologySettings() {
           <Alert variant="destructive">
             <AlertCircle className="size-4" />
             <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-xs">
-              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{formatApiError(loadError, '读取谓词失败')}</span>
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                {formatApiError(loadError, '读取谓词失败')}
+              </span>
               <Button type="button" variant="outline" size="sm" onClick={refreshStatus}>
                 重试
               </Button>
@@ -223,7 +225,7 @@ export function KgPredicateOntologySettings() {
                 variant="outline"
                 onClick={refreshStatus}
                 disabled={loading || saving}
-                className="h-7 shrink-0 gap-1.5 rounded-md border-warning/30 bg-card px-2.5 text-[11px] text-warning hover:bg-warning/10"
+                className="h-7 shrink-0 gap-1.5 border-warning/30 bg-card px-2.5 text-[11px] text-warning hover:bg-warning/10"
               >
                 <RefreshCw className="w-3 h-3" />
                 检查状态
@@ -249,7 +251,7 @@ export function KgPredicateOntologySettings() {
                 variant="outline"
                 onClick={refreshStatus}
                 disabled={loading || saving}
-                className="h-7 gap-1.5 rounded-md px-2.5 text-[11px]"
+                className="h-7 gap-1.5 px-2.5 text-[11px]"
               >
                 <RefreshCw className="w-3 h-3" />
                 刷新
@@ -266,7 +268,7 @@ export function KgPredicateOntologySettings() {
                     variant="outline"
                     onClick={resetForm}
                     disabled={saving}
-                    className="h-7 rounded-md px-2.5 text-[11px]"
+                    className="h-7 px-2.5 text-[11px]"
                   >
                     重置
                   </Button>
@@ -275,7 +277,7 @@ export function KgPredicateOntologySettings() {
                     size="sm"
                     onClick={saveForm}
                     disabled={saving || !hasForm}
-                    className="h-7 gap-1.5 rounded-md px-2.5 text-[11px]"
+                    className="h-7 gap-1.5 px-2.5 text-[11px]"
                   >
                     {editingId ? <Save className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
                     保存

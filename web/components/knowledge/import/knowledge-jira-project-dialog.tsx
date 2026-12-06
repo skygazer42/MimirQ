@@ -69,6 +69,7 @@ export function KnowledgeJiraProjectDialog({
 }: Readonly<KnowledgeJiraProjectDialogProps>) {
   const { parserBackend, setParserBackend } = useParserBackendPreference()
   const { chunkStrategy, setChunkStrategy } = useChunkStrategyPreference()
+  const [localChunkStrategy, setLocalChunkStrategy] = useState<string | null>(null)
   const { enabled: pipelineOverridesEnabled, options: pipelineOptions } = usePipelineOptions()
 
   const [baseUrl, setBaseUrl] = useState('')
@@ -104,7 +105,11 @@ export function KnowledgeJiraProjectDialog({
     }
   }, [open, selectedDatasetId, datasetDefaultValue])
 
-  const effectiveChunkStrategy = chunkStrategy === 'langchain_recursive' ? 'jira_ticket' : chunkStrategy
+  useLayoutEffect(() => {
+    if (!open) setLocalChunkStrategy(null)
+  }, [open])
+  const effectiveChunkStrategy =
+    localChunkStrategy ?? (!chunkStrategy || chunkStrategy === 'langchain_recursive' ? 'jira_ticket' : chunkStrategy)
   const hasManualAccessOverride = accessMode !== 'inherit'
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -242,9 +247,7 @@ export function KnowledgeJiraProjectDialog({
       >
         <DialogHeader className="shrink-0 border-b border-border/75 bg-popover px-6 pt-6 pb-4 text-left">
           <DialogTitle>Jira Project (Connector)</DialogTitle>
-          <DialogDescription>
-            导入 Jira Cloud 项目的问题，支持增量更新。
-          </DialogDescription>
+          <DialogDescription>导入 Jira Cloud 项目的问题，支持增量更新。</DialogDescription>
         </DialogHeader>
 
         <div
@@ -627,7 +630,13 @@ export function KnowledgeJiraProjectDialog({
                 </div>
                 <div className="space-y-2">
                   <div className="text-sm font-medium text-foreground/80">Chunk strategy</div>
-                  <ChunkStrategyDropdown value={effectiveChunkStrategy} onChange={setChunkStrategy} />
+                  <ChunkStrategyDropdown
+                    value={effectiveChunkStrategy}
+                    onChange={(strategy) => {
+                      setLocalChunkStrategy(strategy)
+                      setChunkStrategy(strategy)
+                    }}
+                  />
                 </div>
               </div>
             </form>

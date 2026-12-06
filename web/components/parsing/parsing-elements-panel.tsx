@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 
 import { AuthImage } from '@/components/auth-image'
 import { Blocks } from '@/components/icons'
+import { InlineHelp } from '@/components/ui/inline-help'
 import type { ParsingElement } from '@/lib/api/parsing'
 import { cn } from '@/lib/utils'
 import {
@@ -89,16 +90,12 @@ export function ParsingElementsPanel({ elements, onSelectElement, className }: R
           <div className="flex flex-wrap items-center gap-2">
             <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
               结构元素列表
+              <InlineHelp label="结构元素列表说明">直接筛选并审阅印章、公式、表格、图片等结构元素。</InlineHelp>
             </div>
             <span className="rounded-full border border-border/60 bg-card px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
               {elements.length} items
             </span>
           </div>
-          {isCollapsed ? null : (
-            <div className="mt-1 text-[12px] leading-5 text-muted-foreground/80">
-              直接筛选并审阅印章、公式、表格、图片等结构元素。
-            </div>
-          )}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-1.5">
           {isCollapsed
@@ -184,7 +181,9 @@ export function ParsingElementsPanel({ elements, onSelectElement, className }: R
                   </div>
                 ) : null}
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={styles.resultIcon} aria-hidden="true"><Blocks className="size-3.5" /></span>
+                  <span className={styles.resultIcon} aria-hidden="true">
+                    <Blocks className="size-3.5" />
+                  </span>
                   <span className="text-[11px] font-medium text-foreground">{kindLabel(element.kind)}</span>
                   {pageLabel ? <span className={styles.countBadge}>{pageLabel}</span> : null}
                   <span className="font-mono text-[11px] text-muted-foreground">{element.id}</span>

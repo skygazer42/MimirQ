@@ -10,7 +10,10 @@ import { TenantPermissionGate } from '@/components/auth/tenant-permission-gate'
 import { AppFrame } from '@/components/app-frame'
 import { ModelConfigDialog } from '@/components/model-config-dialog'
 import { Button } from '@/components/ui/button'
+import { Skeleton, SkeletonRegion } from '@/components/ui/skeleton'
+import { useLoadingPresentation } from '@/hooks/use-loading-presentation'
 import { Input } from '@/components/ui/input'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useChunkStrategyPreference } from '@/contexts/chunk-strategy-context'
 import { useParserBackendPreference } from '@/contexts/parser-backend-context'
 import { FeatureFlagsSection } from './_sections/feature-flags-section'
@@ -286,6 +289,7 @@ function SettingsContent({
   chunkStrategy,
   setChunkStrategy,
 }: Readonly<SettingsContentProps>) {
+  const showInitialSkeleton = useLoadingPresentation(state.loading && !state.hasLoadedSettings)
   const [activeGroup, setActiveGroup] = useState<SettingsGroupId>('general')
   const [query, setQuery] = useState('')
   const [targetSectionId, setTargetSectionId] = useState<string | null>(null)
@@ -348,6 +352,7 @@ function SettingsContent({
 
   const hasFloatingSettingsError = state.hasLoadedSettings && state.loadError !== null
   const hasFloatingStatusError = shownSectionIds.has('sec-status') && Boolean(state.status) && state.statusError != null
+  const visibleSaveError = state.saveError?.replace(/\s*\(request_id=[^)]+\)/g, '') ?? null
   const initialLoadErrorNotice =
     !state.hasLoadedSettings && state.loadError !== null ? (
       <div className={styles.alerts}>
@@ -469,47 +474,31 @@ function SettingsContent({
   }
 
   return (
-    <div className={styles.layout} data-settings-workspace>
+    <Tabs
+      value={activeGroup}
+      onValueChange={(value) => selectTab(value as SettingsGroupId)}
+      className={styles.layout}
+      data-settings-workspace
+    >
       <div className={styles.main}>
         <header className={styles.toolbar}>
           <div className={styles.heading}>
             <SlidersHorizontal aria-hidden="true" className="size-5 text-muted-foreground" />
             <h1>系统设置</h1>
           </div>
-          <div role="tablist" aria-label="设置分组" className={styles.tabs}>
-            {SETTINGS_SECTION_GROUPS.map((group, index) => (
-              <button
+          <TabsList variant="underline" aria-label="设置分组" className={styles.tabs}>
+            {SETTINGS_SECTION_GROUPS.map((group) => (
+              <TabsTrigger
                 key={group.id}
+                value={group.id}
                 id={`tab-${group.id}`}
-                type="button"
-                role="tab"
-                aria-selected={activeGroup === group.id}
                 aria-controls={`settings-panel-${group.id}`}
-                tabIndex={activeGroup === group.id ? 0 : -1}
                 className={cn(styles.tab, 'focus-ring')}
-                onClick={() => selectTab(group.id)}
-                onKeyDown={(event) => {
-                  const nextIndex =
-                    event.key === 'ArrowRight'
-                      ? (index + 1) % SETTINGS_SECTION_GROUPS.length
-                      : event.key === 'ArrowLeft'
-                        ? (index - 1 + SETTINGS_SECTION_GROUPS.length) % SETTINGS_SECTION_GROUPS.length
-                        : event.key === 'Home'
-                          ? 0
-                          : event.key === 'End'
-                            ? SETTINGS_SECTION_GROUPS.length - 1
-                            : null
-                  if (nextIndex === null) return
-                  event.preventDefault()
-                  const nextGroup = SETTINGS_SECTION_GROUPS[nextIndex]
-                  selectTab(nextGroup.id)
-                  document.getElementById(`tab-${nextGroup.id}`)?.focus()
-                }}
               >
                 {group.label}
-              </button>
+              </TabsTrigger>
             ))}
-          </div>
+          </TabsList>
           <form role="search" autoComplete="off" onSubmit={(event) => event.preventDefault()} className={styles.search}>
             <Search
               aria-hidden="true"
@@ -579,15 +568,16 @@ function SettingsContent({
         <FeedbackToast
           type="error"
           id="settings-save-error"
-          message={
-            state.saveError
-              ? `自动保存失败：${state.saveError.replace(/\s*\(request_id=[^)]+\)/g, '')}。修改已保留，可重试。`
-              : null
-          }
+          message={visibleSaveError === null ? null : '设置未保存，修改已保留。'}
         />
         <div ref={scrollRef} className={styles.scroll} data-page-scroll-container>
-          {hasFloatingSettingsError || hasFloatingStatusError ? (
+          {hasFloatingSettingsError || hasFloatingStatusError || visibleSaveError !== null ? (
             <WorkspaceNoticeStack ariaLabel="系统设置同步提示">
+              {visibleSaveError !== null ? (
+                <WorkspaceNotice tone="error" titleAs="h5" title="设置未保存">
+                  {visibleSaveError}
+                </WorkspaceNotice>
+              ) : null}
               {hasFloatingSettingsError ? (
                 <WorkspaceNotice
                   tone="warning"
@@ -613,10 +603,66 @@ function SettingsContent({
               ) : null}
             </WorkspaceNoticeStack>
           ) : null}
-          {state.loading && !state.hasLoadedSettings ? (
-            <div className={styles.loading}>
-              <RefreshCw className="size-7 animate-spin motion-reduce:animate-none" aria-label="正在加载设置" />
-            </div>
+          {showInitialSkeleton ? (
+            <SkeletonRegion label="正在加载设置" className={styles.modules}>
+              <div
+                className={cn(
+                  styles.sectionGrid,
+                  activeGroup === 'governance' && styles.governanceGrid,
+                  activeGroup === 'operations' && !isAdmin && styles.singleColumn,
+                )}
+              >
+                {(['full', 'left', 'right'] as const).map((column) => {
+                  const sections = visibleSections.filter(
+                    (section) => section.group === activeGroup && section.column === column,
+                  )
+                  return sections.length ? (
+                    <div key={column} className={styles.gridCol} data-settings-column={column}>
+                      {sections.map((section) => (
+                        <section
+                          key={section.id}
+                          className={styles.section}
+                          data-column={column}
+                          data-settings-skeleton={section.id}
+                        >
+                          <header className={styles.sectionHeader}>
+                            <Skeleton className={cn(styles.sectionIcon, 'size-7 shrink-0')} />
+                            <div className={styles.sectionHeading}>
+                              <div className={styles.sectionTitle}>{section.label}</div>
+                              <Skeleton className={cn(styles.sectionHint, 'mt-2 h-3 w-36 max-w-full')} />
+                            </div>
+                          </header>
+                          <div className={styles.sectionBody}>
+                            {column === 'full' ? (
+                              <div className="flex min-h-8 flex-wrap items-center gap-5">
+                                {[0, 1, 2, 3].map((key) => (
+                                  <Skeleton key={key} className="h-3 w-28" />
+                                ))}
+                              </div>
+                            ) : section.id === 'sec-models' ? (
+                              <div className="grid grid-cols-2 gap-2">
+                                {Array.from({ length: 14 }, (_, row) => (
+                                  <Skeleton key={row} className="h-11 w-full" />
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="grid grid-cols-2 gap-x-5">
+                                {Array.from({ length: 8 }, (_, row) => (
+                                  <div key={row} className="flex min-h-14 items-center justify-between gap-3">
+                                    <Skeleton className="h-3 w-2/3" />
+                                    <Skeleton className="h-5 w-9 rounded-full" />
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </section>
+                      ))}
+                    </div>
+                  ) : null
+                })}
+              </div>
+            </SkeletonRegion>
           ) : state.loadError !== null && !state.hasLoadedSettings ? (
             initialLoadErrorNotice
           ) : (
@@ -669,6 +715,6 @@ function SettingsContent({
           )}
         </div>
       </div>
-    </div>
+    </Tabs>
   )
 }

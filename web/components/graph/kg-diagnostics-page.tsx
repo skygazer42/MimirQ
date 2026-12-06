@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { BarChart3, ChevronDown, Download, FileSearch, History, Loader2 } from '@/components/icons'
 import { AppFrame } from '@/components/app-frame'
 import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -241,8 +242,6 @@ function buildKgDiagnosticsDiff(
   }
 }
 
-const selectClass =
-  'h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9'
 const primaryActionClass = 'bg-accent px-3 text-accent-foreground hover:bg-accent/90'
 
 function NumberSetting({
@@ -566,25 +565,28 @@ function KGDiagnosticsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
       <h2 className={ws.sectionTitle}>评测配置</h2>
       <label className="block space-y-2 text-[13px]">
         数据集
-        <select
-          aria-label="数据集"
-          className={selectClass}
-          value={datasetId}
+        <Select
+          value={datasetId || '__empty__'}
+          onValueChange={(nextValue) => setDatasetId(nextValue === '__empty__' ? '' : nextValue)}
           disabled={datasetsQuery.isLoading}
-          onChange={(event) => setDatasetId(event.target.value)}
         >
-          <option value="" disabled>
-            选择数据集
-          </option>
-          {datasetId !== '' && !datasets.some((dataset) => dataset.id === datasetId) ? (
-            <option value={datasetId}>已选数据集：{datasetId}</option>
-          ) : null}
-          {datasets.map((dataset) => (
-            <option key={dataset.id} value={dataset.id}>
-              {dataset.name}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger className="min-w-0" aria-label="数据集">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem disabled value={'__empty__'}>
+              选择数据集
+            </SelectItem>
+            {datasetId !== '' && !datasets.some((dataset) => dataset.id === datasetId) ? (
+              <SelectItem value={datasetId}>已选数据集：{datasetId}</SelectItem>
+            ) : null}
+            {datasets.map((dataset) => (
+              <SelectItem key={dataset.id} value={dataset.id}>
+                {dataset.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </label>
       <fieldset disabled={running} className="min-w-0 space-y-5">
         <legend className="sr-only">本轮评测参数</legend>
@@ -609,39 +611,42 @@ function KGDiagnosticsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
           <div className="mt-4 space-y-5">
             <label className="block space-y-2 text-[13px]">
               技能抽取
-              <select
-                className={selectClass}
-                value={extractSkills}
-                onChange={(event) => setExtractSkills(event.target.value)}
-              >
-                <option value="auto">自动</option>
-                <option value="on">开启</option>
-                <option value="off">关闭</option>
-              </select>
+              <Select value={extractSkills} onValueChange={(nextValue) => setExtractSkills(nextValue)}>
+                <SelectTrigger className="min-w-0" aria-label="技能抽取">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={'auto'}>自动</SelectItem>
+                  <SelectItem value={'on'}>开启</SelectItem>
+                  <SelectItem value={'off'}>关闭</SelectItem>
+                </SelectContent>
+              </Select>
             </label>
             <label className="block space-y-2 text-[13px]">
               关系抽取
-              <select
-                className={selectClass}
-                value={extractRelations}
-                onChange={(event) => setExtractRelations(event.target.value)}
-              >
-                <option value="auto">自动</option>
-                <option value="on">开启</option>
-                <option value="off">关闭</option>
-              </select>
+              <Select value={extractRelations} onValueChange={(nextValue) => setExtractRelations(nextValue)}>
+                <SelectTrigger className="min-w-0" aria-label="关系抽取">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={'auto'}>自动</SelectItem>
+                  <SelectItem value={'on'}>开启</SelectItem>
+                  <SelectItem value={'off'}>关闭</SelectItem>
+                </SelectContent>
+              </Select>
             </label>
             <label className="block space-y-2 text-[13px]">
               难例生成方式
-              <select
-                className={selectClass}
-                value={hardcaseMode}
-                onChange={(event) => setHardcaseMode(event.target.value)}
-              >
-                <option value="off">关闭</option>
-                <option value="deterministic">规则生成</option>
-                <option value="llm">模型生成</option>
-              </select>
+              <Select value={hardcaseMode} onValueChange={(nextValue) => setHardcaseMode(nextValue)}>
+                <SelectTrigger className="min-w-0" aria-label="难例生成方式">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={'off'}>关闭</SelectItem>
+                  <SelectItem value={'deterministic'}>规则生成</SelectItem>
+                  <SelectItem value={'llm'}>模型生成</SelectItem>
+                </SelectContent>
+              </Select>
             </label>
             <NumberSetting
               label="每条失败样本的难例数"
@@ -785,7 +790,7 @@ function KGDiagnosticsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
               if (nextView === 'compare' && runsResult === null && !runsLoading) detachPromise(refreshRuns())
             }}
           >
-            <TabsList className={ws.tabList}>
+            <TabsList variant="underline" className={ws.tabList}>
               <TabsTrigger value="run">本次评测</TabsTrigger>
               <TabsTrigger value="quality">抽取质量</TabsTrigger>
               <TabsTrigger value="compare">运行历史与比较</TabsTrigger>
@@ -992,7 +997,7 @@ function KGDiagnosticsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
                           {Object.entries(qualityReport[group]).map(([key, value]) => (
                             <div key={key} className={ws.formRow}>
                               <dt className="shrink-0 text-muted-foreground">{formatDiagnosticsMetricLabel(key)}</dt>
-                              <dd className="min-w-0 text-right font-mono text-xs leading-5 break-all">
+                              <dd className="min-w-0 text-right font-mono text-xs leading-5 [overflow-wrap:anywhere]">
                                 {formatMetricValue(value)}
                               </dd>
                             </div>
@@ -1006,7 +1011,7 @@ function KGDiagnosticsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
                               typeof value === 'number' ? (
                                 formatMetricValue(value)
                               ) : (
-                                <span className="block break-all text-sm leading-6 font-normal">
+                                <span className="block [overflow-wrap:anywhere] text-sm leading-6 font-normal">
                                   {formatMetricValue(value)}
                                 </span>
                               ),
@@ -1068,7 +1073,7 @@ function KGDiagnosticsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
                     <tbody>
                       {runs.map((run) => (
                         <tr key={run.id}>
-                          <td className="break-all font-mono">{run.id}</td>
+                          <td className="[overflow-wrap:anywhere] font-mono">{run.id}</td>
                           <td>{run.created_at.replace('T', ' ').slice(0, 19)}</td>
                           <td>{formatMetricValue(run.summary.baseline_hit_rate)}</td>
                           <td>{formatMetricValue(run.summary.baseline_mrr)}</td>
@@ -1121,11 +1126,9 @@ function KGDiagnosticsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
                             运行 {which.toUpperCase()}
                           </label>
                           <div className="flex gap-2">
-                            <select
-                              id={`kg-run-${which}`}
-                              className={selectClass}
-                              value={which === 'a' ? selectedRunA : selectedRunB}
-                              onChange={(event) => {
+                            <Select
+                              value={(which === 'a' ? selectedRunA : selectedRunB) || '__empty__'}
+                              onValueChange={(nextValue) => {
                                 requests.current[which]++
                                 selectionInitialized.current = true
                                 setDetailLoading((current) => {
@@ -1135,25 +1138,30 @@ function KGDiagnosticsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
                                 })
                                 setDetailErrors((current) => ({ ...current, [which]: null }))
                                 if (which === 'a') {
-                                  setSelectedRunA(event.target.value)
+                                  setSelectedRunA(nextValue === '__empty__' ? '' : nextValue)
                                 } else {
-                                  setSelectedRunB(event.target.value)
+                                  setSelectedRunB(nextValue === '__empty__' ? '' : nextValue)
                                 }
                               }}
                             >
-                              <option value="">选择运行 {which.toUpperCase()}</option>
-                              {(which === 'a' ? selectedRunA : selectedRunB) !== '' &&
-                              !runs.some((run) => run.id === (which === 'a' ? selectedRunA : selectedRunB)) ? (
-                                <option value={which === 'a' ? selectedRunA : selectedRunB}>
-                                  已选运行：{which === 'a' ? selectedRunA : selectedRunB}
-                                </option>
-                              ) : null}
-                              {runs.map((run) => (
-                                <option key={run.id} value={run.id}>
-                                  {run.created_at.slice(0, 19)} · {run.id.slice(0, 8)}
-                                </option>
-                              ))}
-                            </select>
+                              <SelectTrigger className="min-w-0" id={`kg-run-${which}`}>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value={'__empty__'}>选择运行 {which.toUpperCase()}</SelectItem>
+                                {(which === 'a' ? selectedRunA : selectedRunB) !== '' &&
+                                !runs.some((run) => run.id === (which === 'a' ? selectedRunA : selectedRunB)) ? (
+                                  <SelectItem value={which === 'a' ? selectedRunA : selectedRunB}>
+                                    已选运行：{which === 'a' ? selectedRunA : selectedRunB}
+                                  </SelectItem>
+                                ) : null}
+                                {runs.map((run) => (
+                                  <SelectItem key={run.id} value={run.id}>
+                                    {run.created_at.slice(0, 19)} · {run.id.slice(0, 8)}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                             <Button
                               variant="outline"
                               disabled={
@@ -1167,7 +1175,7 @@ function KGDiagnosticsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
                             </Button>
                           </div>
                           {loaded !== null ? (
-                            <p className="break-all text-xs text-muted-foreground">
+                            <p className="[overflow-wrap:anywhere] text-xs text-muted-foreground">
                               当前已加载：{loaded.run.id}；新选择在读取成功后才替换。
                             </p>
                           ) : null}
@@ -1177,7 +1185,7 @@ function KGDiagnosticsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
                   </div>
                   {diff ? (
                     <>
-                      <p className="my-3 break-all text-xs text-muted-foreground">
+                      <p className="my-3 [overflow-wrap:anywhere] text-xs text-muted-foreground">
                         当前比较：A {diff.run_a.id} · B {diff.run_b.id}
                       </p>
                       <WorkspaceMetrics
@@ -1207,7 +1215,7 @@ function KGDiagnosticsWorkspace({ sessionKey }: Readonly<{ sessionKey: string }>
                             {diff.changed_cases.map((item) => (
                               <tr key={item.case_id}>
                                 <td>
-                                  <span className="block break-all font-mono text-[11px] text-muted-foreground">
+                                  <span className="block [overflow-wrap:anywhere] font-mono text-[11px] text-muted-foreground">
                                     {item.case_id}
                                   </span>
                                   {item.question}

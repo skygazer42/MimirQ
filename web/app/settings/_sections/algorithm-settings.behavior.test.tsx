@@ -6,6 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { normalizeRerankerProvider } from '@/lib/reranker-provider-options'
 import { RagSection } from './rag-section'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import type { ChunkStrategyInfo } from '@/types/processing'
+
+const capabilities = vi.hoisted(() => ({ chunk_strategies: null as ChunkStrategyInfo[] | null }))
+vi.mock('@/contexts/pipeline-capabilities-context', () => ({
+  usePipelineCapabilities: () => ({ capabilities: capabilities.chunk_strategies === null ? null : capabilities }),
+}))
 
 type Rag = React.ComponentProps<typeof RagSection>['rag']
 const cleanup: Array<() => void> = []
@@ -33,7 +40,7 @@ function mount(children: React.ReactNode) {
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
-  const render = (content: React.ReactNode) => act(() => root.render(content))
+  const render = (content: React.ReactNode) => act(() => root.render(<TooltipProvider>{content}</TooltipProvider>))
   render(children)
   cleanup.push(() => {
     act(() => root.unmount())
@@ -78,6 +85,7 @@ function fill(input: HTMLInputElement, value: string, parsed?: number) {
 }
 
 beforeEach(() => {
+  capabilities.chunk_strategies = null
   ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 })
 afterEach(() => {
@@ -86,6 +94,46 @@ afterEach(() => {
 })
 
 describe('persisted RAG settings', () => {
+  it('uses token contracts and clamps overlap when lowering the chunk size', () => {
+    const view = mountRag({ default_chunk_strategy: 'langchain_token', chunk_size: 400, chunk_overlap: 200 })
+    const size = field(view.container, '分块大小')
+    const overlap = field(view.container, '分块重叠')
+    expect([size.min, size.max, overlap.max]).toEqual(['50', '4000', '399'])
+    expect(view.container.textContent).toContain('Token')
+    fill(size, '100', 100)
+    expect(view.onPatch).toHaveBeenLastCalledWith({ chunk_size: 100, chunk_overlap: 99 })
+    expect(overlap.max).toBe('99')
+  })
+
+  it('uses live bounds and notes and hides ignored controls without writing settings', () => {
+    capabilities.chunk_strategies = [
+      {
+        name: 'custom',
+        available: true,
+        size_min: 300,
+        size_max: 1200,
+        overlap_max: 40,
+        size_note: '按记录聚合',
+        overlap_note: '仅回退时使用',
+      },
+    ]
+    const view = mountRag({ default_chunk_strategy: 'custom' })
+    expect([
+      field(view.container, '分块大小').min,
+      field(view.container, '分块大小').max,
+      field(view.container, '分块重叠').max,
+    ]).toEqual(['300', '1200', '40'])
+    expect(view.container.textContent).toContain('按记录聚合')
+    expect(view.container.textContent).toContain('仅回退时使用')
+    const ignored = mountRag({ default_chunk_strategy: 'markdown_hierarchy' })
+    capabilities.chunk_strategies = null
+    ignored.render(
+      <RagSection rag={ragConfig({ default_chunk_strategy: 'markdown_hierarchy' })} updateRag={ignored.onPatch} />,
+    )
+    expect(ignored.container.querySelector('[aria-label="分块大小"]')).toBeNull()
+    expect(ignored.container.querySelector('[aria-label="分块重叠"]')).toBeNull()
+    expect(ignored.onPatch).not.toHaveBeenCalled()
+  })
   it.each(['ltr', 'xgboost_ltr', 'colbert', 'late_interaction'])(
     'keeps retired %s visible without silently changing the model',
     (provider) => {
@@ -138,15 +186,15 @@ describe('persisted RAG settings', () => {
     expect(ranges.map((input) => [input.min, input.max, input.getAttribute('step')])).toEqual([
       ['1', '20', null],
       ['0', '1', '0.1'],
-      ['200', '4000', '100'],
-      ['0', '1000', '50'],
+      ['100', '4000', '100'],
+      ['0', '999', '50'],
     ])
     fill(ranges[1], '0', 0)
     expect(view.onPatch).toHaveBeenLastCalledWith({ similarity_threshold: 0 })
   })
 
   it('keeps slider fills synchronized with their complete numeric domains', () => {
-    const view = mountRag({ retrieval_top_k: 1, similarity_threshold: 0, chunk_size: 200, chunk_overlap: 0 })
+    const view = mountRag({ retrieval_top_k: 1, similarity_threshold: 0, chunk_size: 100, chunk_overlap: 0 })
     const ranges = [...view.container.querySelectorAll<HTMLInputElement>('input[type="range"]')]
     for (const range of ranges) {
       expect(range.style.getPropertyValue('--range-pct')).toBe('0%')

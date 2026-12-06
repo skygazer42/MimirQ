@@ -18,6 +18,13 @@ from app.rag.ingestion.chunking.base import BaseChunker
 from app.rag.ingestion.chunking.utils.hierarchical import apply_sibling_hierarchy_links
 
 
+def normalize_min_child_size(min_child_size: int, *, chunk_size: int) -> int:
+    """Keep an explicit child floor within the parent budget in preview and ingestion."""
+    if not 50 <= min_child_size <= 4000:
+        raise ValueError("min_child_size must be between 50 and 4000")
+    return min(min_child_size, chunk_size)
+
+
 class ParentChildChunker(BaseChunker):
     """
     Two-level parent-child chunking strategy.

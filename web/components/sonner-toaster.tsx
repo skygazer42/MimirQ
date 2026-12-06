@@ -11,26 +11,6 @@ export function SonnerToaster() {
   // Toast actions must not trigger a dialog's outside-press dismissal.
   return (
     <div onPointerDownCapture={(event) => event.stopPropagation()}>
-      <style>{`
-        @media (max-width: 640px) {
-          body:has([data-sonner-toast][data-visible='true']) {
-            --feedback-safe-height: calc(max(8px, env(safe-area-inset-top)) + 64px);
-          }
-          body:has([data-sonner-toast][data-visible='true']) #main-content {
-            padding-top: var(--feedback-safe-height);
-          }
-          body:has([data-sonner-toast][data-visible='true']) #mimirq-sidebar {
-            top: var(--feedback-safe-height);
-          }
-          body:has([data-sonner-toast][data-visible='true']) [aria-controls='mimirq-sidebar'][aria-expanded='false'] {
-            top: calc(var(--feedback-safe-height) + 1rem);
-          }
-          body:has([data-sonner-toast][data-visible='true']) [role='dialog'][data-state='open'] {
-            top: calc(50% + var(--feedback-safe-height) / 2);
-            max-height: calc(100dvh - var(--feedback-safe-height) - 32px);
-          }
-        }
-      `}</style>
       <Toaster
         theme={resolvedTheme === 'dark' ? 'dark' : 'light'}
         position="top-center"
@@ -55,17 +35,17 @@ export function SonnerToaster() {
         toastOptions={{
           className: 'app-feedback-toast',
           classNames: {
-            content: 'min-w-0 max-h-10 overflow-y-auto pointer-events-auto',
+            content: 'min-w-0 pointer-events-auto',
             closeButton: 'pointer-events-auto',
             actionButton: 'pointer-events-auto',
             cancelButton: 'pointer-events-auto',
           },
           style: {
-            pointerEvents: 'none',
+            pointerEvents: 'auto',
             background: 'hsl(var(--popover))',
             color: 'hsl(var(--popover-foreground))',
             border: '1px solid hsl(var(--border))',
-            borderRadius: '8px',
+            borderRadius: 'var(--radius)',
             boxShadow: '0 8px 28px hsl(var(--foreground) / 0.12)',
             fontFamily: 'var(--font-sans)',
             fontSize: '13px',

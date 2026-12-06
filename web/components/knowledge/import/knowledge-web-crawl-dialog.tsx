@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import { PipelineOptionsPanel } from '@/components/pipeline-options-panel'
 import { GroupChipsInput } from '@/components/groups/group-chips-input'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { ChunkStrategyDropdown } from '@/components/business/chunk-strategy-dropdown'
 import {
   Dialog,
@@ -340,12 +341,7 @@ export function KnowledgeWebCrawlDialog({
                 <div className="space-y-2">
                   <div className="text-sm font-medium text-foreground/80">Constraints</div>
                   <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={sameHostOnly}
-                      onChange={(e) => setSameHostOnly(e.target.checked)}
-                      className="accent-primary h-4 w-4"
-                    />
+                    <Checkbox checked={sameHostOnly} onCheckedChange={(checked) => setSameHostOnly(checked === true)} />
                     <span>Same host only</span>
                   </label>
                 </div>
@@ -386,29 +382,20 @@ export function KnowledgeWebCrawlDialog({
                 <div className="text-sm font-medium text-foreground/80">Discovery options</div>
                 <div className="space-y-2">
                   <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={useSitemaps}
-                      onChange={(e) => setUseSitemaps(e.target.checked)}
-                      className="accent-primary h-4 w-4"
-                    />
+                    <Checkbox checked={useSitemaps} onCheckedChange={(checked) => setUseSitemaps(checked === true)} />
                     <span>Use sitemap.xml / robots Sitemap hints (faster)</span>
                   </label>
                   <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer select-none">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={respectRobots}
-                      onChange={(e) => setRespectRobots(e.target.checked)}
-                      className="accent-primary h-4 w-4"
+                      onCheckedChange={(checked) => setRespectRobots(checked === true)}
                     />
                     <span>Respect robots.txt (best-effort)</span>
                   </label>
                   <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer select-none">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={dedupCanonical}
-                      onChange={(e) => setDedupCanonical(e.target.checked)}
-                      className="accent-primary h-4 w-4"
+                      onCheckedChange={(checked) => setDedupCanonical(checked === true)}
                     />
                     <span>Dedup by canonical link (best-effort)</span>
                   </label>

@@ -7,7 +7,8 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { WorkspaceNotice } from '@/components/ui/operational-workspace'
@@ -594,7 +595,7 @@ export function ProfileEditorDrawer({
   }
 
   return (
-    <Dialog
+    <Sheet
       open={open}
       onOpenChange={(next) => {
         if (!next && saveRequestRef.current !== null) return
@@ -602,13 +603,10 @@ export function ProfileEditorDrawer({
         if (!next) resetDraft()
       }}
     >
-      <DialogContent
+      <SheetContent
+        side="right"
         showCloseButton={!saving}
-        className={cn(
-          // Drawer layout: right-aligned, full height.
-          'fixed right-0 top-0 left-auto bottom-0 h-dvh w-full max-w-3xl translate-x-0 translate-y-0 rounded-none sm:rounded-none',
-          styles.editor,
-        )}
+        className={cn('h-dvh w-full max-w-3xl rounded-none sm:max-w-3xl', styles.editor)}
       >
         <Tabs
           value={activeTab}
@@ -819,7 +817,7 @@ export function ProfileEditorDrawer({
                             onValueChange={(v) => updatePatchValue('governance_remove_images', v)}
                             disabled={patchControlsDisabled}
                           >
-                            <SelectTrigger className="mt-3 h-9 rounded-md border-border/60 bg-card">
+                            <SelectTrigger className="mt-3 h-9 border-border/60 bg-card">
                               <SelectValue placeholder="保留图片" />
                             </SelectTrigger>
                             <SelectContent>
@@ -840,7 +838,7 @@ export function ProfileEditorDrawer({
                           <Input
                             type="number"
                             min={0}
-                            className="mt-3 h-9 rounded-md border-border/60 bg-card"
+                            className="mt-3 h-9 border-border/60 bg-card"
                             value={String(maxBlankLines)}
                             onChange={(event) => {
                               const value = event.currentTarget.valueAsNumber
@@ -943,14 +941,12 @@ export function ProfileEditorDrawer({
                       </summary>
                       <div className="border-t border-border/45 px-4 pb-4 pt-3">
                         <div className="flex items-center justify-between gap-3">
-                          <div className="text-[12px] text-muted-foreground">
-                            解析失败不会覆盖当前配置。
-                          </div>
+                          <div className="text-[12px] text-muted-foreground">解析失败不会覆盖当前配置。</div>
                           <Button
                             type="button"
                             size="sm"
                             variant="outline"
-                            className="rounded-md"
+
                             onClick={applyPatchJson}
                             disabled={isReadOnly}
                           >
@@ -1000,7 +996,7 @@ export function ProfileEditorDrawer({
                             type="button"
                             size="sm"
                             variant="outline"
-                            className="rounded-md"
+
                             onClick={addRule}
                             disabled={isReadOnly}
                           >
@@ -1049,7 +1045,7 @@ export function ProfileEditorDrawer({
                                     type="button"
                                     size="sm"
                                     variant="ghost"
-                                    className="rounded-md"
+
                                     onClick={() => removeRule(r.rowId)}
                                     disabled={isReadOnly}
                                   >
@@ -1081,7 +1077,7 @@ export function ProfileEditorDrawer({
                               setTestInputFormat(coerceOneOf(PROFILE_INPUT_FORMAT_VALUES, value, 'markdown'))
                             }
                           >
-                            <SelectTrigger className="h-10 rounded-md">
+                            <SelectTrigger className="h-10 ">
                               <SelectValue placeholder="markdown" />
                             </SelectTrigger>
                             <SelectContent>
@@ -1194,7 +1190,7 @@ export function ProfileEditorDrawer({
             )}
           </footer>
         </Tabs>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   )
 }

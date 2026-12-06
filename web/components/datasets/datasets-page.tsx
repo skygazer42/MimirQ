@@ -20,7 +20,6 @@ import {
   DatasetProfile,
   Check,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   Copy,
   Database,
@@ -46,17 +45,24 @@ import {
   Plus,
   RefreshCw,
   Search,
+  SearchX,
   Settings2,
   Table2,
   Trash2,
   Users,
   type PlatformIcon,
 } from '@/components/icons'
+import { CategoryFolderIcon } from '@/components/dataset-categories/category-folder-icon'
 
 import { AppFrame } from '@/components/app-frame'
 import { Link } from '@/i18n/navigation'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Pagination } from '@/components/ui/pagination'
+import { FormField, focusFirstInvalidField } from '@/components/ui/form-field'
+import { LoadingButton } from '@/components/ui/loading-button'
+import { Skeleton, SkeletonRegion, delayedSkeletonClassName } from '@/components/ui/skeleton'
+import { useLoadingPresentation } from '@/hooks/use-loading-presentation'
 import { Checkbox } from '@/components/ui/checkbox'
 import { EmptyState } from '@/components/ui/empty-state'
 import {
@@ -89,7 +95,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { WorkspaceNotice } from '@/components/ui/operational-workspace'
+import { WorkspaceNotice, WorkspaceStatusFilter } from '@/components/ui/operational-workspace'
 import { SplitEmptyStudio } from '@/components/ui/split-empty-studio'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
@@ -300,6 +306,7 @@ export function DatasetsPage() {
   }
   const rowButtons = useRef(new Map<string, HTMLButtonElement>())
   const returnDatasetId = useRef<string | null>(null)
+  const actionDialogOpening = useRef(false) // The exiting menu must not refocus beneath its dialog.
   const inspectorInteractedOutside = useRef(false)
   const [pageSize, setPageSize] = useState(20)
   const [currentPage, setCurrentPage] = useState(1)
@@ -312,6 +319,7 @@ export function DatasetsPage() {
   const [editOpen, setEditOpen] = useState(false)
   const [editing, setEditing] = useState<Dataset | null>(null)
   const [savingDataset, setSavingDataset] = useState(false)
+  const [validateName, setValidateName] = useState(false)
   const datasetSaveRef = useRef<symbol | null>(null)
   useLayoutEffect(
     () => () => {
@@ -333,6 +341,7 @@ export function DatasetsPage() {
   })
 
   const resetForm = () => {
+    setValidateName(false)
     setForm({
       name: '',
       description: '',
@@ -390,6 +399,7 @@ export function DatasetsPage() {
     [response?.facets?.status_counts],
   )
   const isLoading = datasetsQuery.isPending
+  const showInitialSkeleton = useLoadingPresentation(isLoading)
   const isRefreshing = datasetsQuery.isFetching
 
   useEffect(() => {
@@ -533,7 +543,12 @@ export function DatasetsPage() {
   }
 
   function handleCreate() {
-    if (canSubmit) detachPromise(submitDataset('create', () => datasetApi.create(buildPayload('create'))))
+    setValidateName(true)
+    if (!canSubmit) {
+      requestAnimationFrame(() => focusFirstInvalidField(document.getElementById('dataset-create-form')))
+      return
+    }
+    detachPromise(submitDataset('create', () => datasetApi.create(buildPayload('create'))))
   }
 
   const openEdit = useCallback(
@@ -541,6 +556,7 @@ export function DatasetsPage() {
       returnDatasetId.current = dataset.id
       setEditSection(section)
       setEditing(dataset)
+      setValidateName(false)
       const mergedPipeline = mergePipelineOptions(defaultPipelineOptions, dataset.pipeline)
       setForm({
         name: dataset.name,
@@ -557,6 +573,11 @@ export function DatasetsPage() {
   )
 
   function handleUpdate() {
+    setValidateName(true)
+    if (!canSubmit) {
+      requestAnimationFrame(() => focusFirstInvalidField(document.getElementById('dataset-edit-form')))
+      return
+    }
     if (editing === null || !canUpdate) return
     const { name, permission, partial_member_list, partial_group_list, pipeline } = buildPayload('update')
     const updates =
@@ -692,17 +713,32 @@ export function DatasetsPage() {
           collisionPadding={8}
           className={styles.menu}
           onCloseAutoFocus={(event) => {
-            if (editOpen || inspectorOpen || deleteTarget) event.preventDefault()
+            if (actionDialogOpening.current || editOpen || inspectorOpen || deleteTarget) event.preventDefault()
+            actionDialogOpening.current = false
           }}
         >
-          <DropdownMenuItem onSelect={() => openEdit(dataset)}>
+          <DropdownMenuItem
+            onPointerLeave={(event) => {
+              if (actionDialogOpening.current) event.preventDefault()
+            }}
+            onSelect={() => {
+              actionDialogOpening.current = true
+              openEdit(dataset)
+            }}
+          >
             <Pencil className="size-4" />
             编辑基础信息
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-            onSelect={() => requestDelete(dataset)}
+            onPointerLeave={(event) => {
+              if (actionDialogOpening.current) event.preventDefault()
+            }}
+            onSelect={() => {
+              actionDialogOpening.current = true
+              requestDelete(dataset)
+            }}
           >
             <Trash2 className="size-4" />
             删除数据集
@@ -744,7 +780,7 @@ export function DatasetsPage() {
           </span>
           <h2 title={selectedDataset.name}>{selectedDataset.name}</h2>
         </div>
-        <DatasetStatus dataset={selectedDataset} />
+        {getDatasetAnomalyCount(selectedDatasetStats) > 0 ? null : <DatasetStatus dataset={selectedDataset} />}
         <div className={styles.idRow}>
           <span>ID</span>
           <code className={styles.datasetId} title={selectedDataset.id}>
@@ -782,13 +818,6 @@ export function DatasetsPage() {
               </div>
             ))}
           </dl>
-          {getDatasetAnomalyCount(selectedDatasetStats) > 0 ? (
-            <Link className={styles.anomalyLink} href={`/knowledge?dataset=${selectedDataset.id}`}>
-              <AlertCircle className="size-3.5" />
-              异常文档 {getDatasetAnomalyCount(selectedDatasetStats)} 篇
-              <ChevronRight className="ml-auto size-3.5" />
-            </Link>
-          ) : null}
         </div>
         <section className={styles.configuration} aria-labelledby="dataset-configuration-title">
           <div className={styles.configurationHeading}>
@@ -894,7 +923,7 @@ export function DatasetsPage() {
                 description: '验证召回效果与原文引用',
                 icon: Retrieval,
                 tone: 'source' as const,
-                href: `/knowledge?tab=retrieval&dataset=${selectedDataset.id}`,
+                href: `/evaluations?tab=retrieval&dataset=${selectedDataset.id}`,
               },
               {
                 label: '文档预检',
@@ -973,7 +1002,6 @@ export function DatasetsPage() {
                 <PopoverContent align="start" className={styles.categoryPopover} aria-label="数据分类">
                   <DatasetCategoryNavigation
                     selectedId={selectedCategoryId}
-                    scopeTotal={scopeTotal}
                     onSelect={(id) => {
                       setSelectedCategoryId(id)
                       setCategoryOpen(false)
@@ -1021,23 +1049,29 @@ export function DatasetsPage() {
                 <DialogTitle className="text-[15px] font-medium">新建数据集</DialogTitle>
                 <DialogDescription>为文档分组并设置访问权限</DialogDescription>
               </DialogHeader>
-              <div
+              <form
+                id="dataset-create-form"
+                noValidate
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  handleCreate()
+                }}
                 data-dataset-dialog-body="true"
                 className="min-h-0 flex-1 overflow-y-auto overscroll-contain custom-scrollbar px-6 py-5"
               >
                 <fieldset disabled={savingDataset} className="m-0 min-w-0 border-0 p-0">
-                  <DatasetForm form={form} setForm={setForm} />
+                  <DatasetForm form={form} setForm={setForm} validateName={validateName} />
                 </fieldset>
-              </div>
+              </form>
               <DialogFooter className="shrink-0 gap-2 border-t border-border/75 bg-popover px-6 py-4 sm:space-x-0">
                 <DialogClose asChild>
                   <Button variant="ghost" disabled={savingDataset}>
                     取消
                   </Button>
                 </DialogClose>
-                <Button onClick={handleCreate} disabled={!canSubmit || savingDataset}>
-                  {savingDataset ? '正在创建…' : '确认创建'}
-                </Button>
+                <LoadingButton type="submit" form="dataset-create-form" loading={savingDataset}>
+                  确认创建
+                </LoadingButton>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -1049,7 +1083,6 @@ export function DatasetsPage() {
               <DatasetCategoryNavigation
                 selectedId={selectedCategoryId}
                 onSelect={setSelectedCategoryId}
-                scopeTotal={scopeTotal}
                 onClose={() => setCategoryCollapsed(true)}
                 onManage={() => setCategoryManagerOpen(true)}
               />
@@ -1058,40 +1091,31 @@ export function DatasetsPage() {
           <div className={styles.canvas}>
             {!showEmptyWorkspace ? (
               <div className={styles.toolbar} data-testid="datasets-command-toolbar">
-                <div className={styles.filters} role="group" aria-label="数据集状态">
-                  {(
+                <WorkspaceStatusFilter
+                  className={styles.filters}
+                  label="数据集状态"
+                  value={collectionFilter}
+                  items={(
                     [
                       { value: 'all', label: '全部', count: scopeTotal },
-                      { value: 'active', label: '常规', count: statusCounts.active },
-                      { value: 'anomaly', label: '异常', count: statusCounts.anomaly },
-                      { value: 'pending', label: '待处理', count: statusCounts.pending },
-                      { value: 'testing', label: '测试集', count: statusCounts.testing },
+                      { value: 'active', label: '常规', count: statusCounts.active, dotState: 'completed' },
+                      { value: 'anomaly', label: '异常', count: statusCounts.anomaly, dotState: 'abnormal' },
+                      { value: 'pending', label: '待处理', count: statusCounts.pending, dotState: 'pending' },
+                      { value: 'testing', label: '测试集', count: statusCounts.testing, dotState: 'test' },
                     ] as const
-                  ).map((filter) => (
-                    <Button
-                      key={filter.value}
-                      variant="ghost"
-                      size="sm"
-                      className={styles.filter}
-                      aria-pressed={collectionFilter === filter.value}
-                      aria-label={filter.label}
-                      onClick={() => setCollectionFilter(filter.value)}
-                    >
-                      {filter.value === 'anomaly' && filter.count > 0 ? (
-                        <span className={styles.filterDot} data-state={filter.value} aria-hidden="true" />
-                      ) : null}
-                      {filter.label}
-                      {!isLoading && (filter.value === 'all' || filter.count > 0) ? (
-                        <span className={styles.filterCount}>{filter.count.toLocaleString()}</span>
-                      ) : null}
-                    </Button>
-                  ))}
+                  ).map((filter) => ({
+                    ...filter,
+                    ariaLabel: filter.label,
+                    count: !isLoading && (filter.value === 'all' || filter.count > 0) ? filter.count : undefined,
+                  }))}
+                  onChange={setCollectionFilter}
+                >
                   {hasActiveFilters ? (
                     <Button variant="ghost" size="sm" className={styles.resetFilters} onClick={clearFilters}>
                       重置筛选
                     </Button>
                   ) : null}
-                </div>
+                </WorkspaceStatusFilter>
                 <div className={styles.toolsEnd}>
                   <div className={styles.search}>
                     <Search className="size-4" aria-hidden="true" />
@@ -1165,16 +1189,16 @@ export function DatasetsPage() {
               className={cn(styles.catalogScroll, 'custom-scrollbar')}
               data-dataset-catalog-scroll="true"
               data-empty={showEmptyWorkspace}
+              data-filtered-empty={
+                items.length === 0 && hasActiveFilters && !showInitialSkeleton && !datasetsQuery.isLoadingError
+              }
               tabIndex={0}
               role="region"
               aria-label="数据集列表"
-              aria-busy={isRefreshing}
+              aria-busy={isLoading || isRefreshing}
             >
-              {isLoading ? (
-                <div className={styles.loading} role="status">
-                  <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
-                  加载数据集…
-                </div>
+              {showInitialSkeleton ? (
+                <DatasetCatalogSkeleton viewMode={viewMode} />
               ) : datasetsQuery.isLoadingError ? (
                 <EmptyState
                   icon={AlertCircle}
@@ -1195,11 +1219,16 @@ export function DatasetsPage() {
                 </EmptyState>
               ) : items.length === 0 && hasActiveFilters ? (
                 <div className={styles.emptyCatalog} role="status" data-dataset-empty-band="true">
+                  <span className={styles.emptyCatalogIcon} aria-hidden="true">
+                    <SearchX className="size-4" />
+                  </span>
                   <div className={styles.emptyCatalogCopy}>
                     <h2>未找到匹配的数据集</h2>
-                    <span aria-hidden="true">·</span>
-                    <p>换个关键词或清除筛选。</p>
+                    <p>当前筛选条件下暂无结果，可调整关键词或清除筛选条件。</p>
                   </div>
+                  <Button variant="outline" size="sm" onClick={clearFilters}>
+                    清除筛选条件
+                  </Button>
                 </div>
               ) : items.length === 0 ? (
                 <SplitEmptyStudio
@@ -1496,58 +1525,54 @@ export function DatasetsPage() {
                     </>
                   )}
                 </span>
-                {displayedTotal > 0 ? (
-                  <div className={styles.pagination}>
-                    <Select
-                      value={String(pageSize)}
-                      onValueChange={(value) => {
-                        setPageSize(Number(value))
-                        setCurrentPage(1)
-                      }}
-                    >
-                      <SelectTrigger className={styles.pageSize} aria-label="每页数据集数量">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="10">10 条 / 页</SelectItem>
-                        <SelectItem value="20">20 条 / 页</SelectItem>
-                        <SelectItem value="50">50 条 / 页</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <div className={styles.pageControls}>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="上一页"
-                        className={styles.pageArrow}
-                        disabled={isLoading || currentPage <= 1}
-                        onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
-                      >
-                        <ChevronLeft className="size-4" />
-                      </Button>
-                      <span className={styles.pageNumber} aria-label={`第 ${currentPage} 页，共 ${totalPages} 页`}>
-                        {currentPage}
-                      </span>
-                      <span className={styles.pageOf}>/ {totalPages}</span>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="下一页"
-                        className={styles.pageArrow}
-                        disabled={isLoading || totalPages === 0 || currentPage >= totalPages}
-                        onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
-                      >
-                        <ChevronRight className="size-4" />
-                      </Button>
-                    </div>
-                  </div>
+                {totalPages > 1 ? (
+                  <Pagination
+                    aria-label="数据集分页"
+                    className={styles.pagination}
+                    compact
+                    page={currentPage}
+                    totalPages={totalPages}
+                    pageSize={pageSize}
+                    pageSizeOptions={[10, 20, 50]}
+                    pageSizeLabel="每页数据集数量"
+                    navigationDisabled={isLoading}
+                    onPageSizeChange={(size) => {
+                      setPageSize(size)
+                      setCurrentPage(1)
+                    }}
+                    onPageChange={setCurrentPage}
+                  />
                 ) : null}
               </footer>
             ) : null}
           </div>
-          {inspectorDocked && selectedDataset ? (
+          {inspectorDocked && (selectedDataset || showInitialSkeleton) ? (
             <aside ref={inspectorRef} tabIndex={-1} className={styles.inspector} aria-label="数据集详情">
-              {inspectorContent}
+              {showInitialSkeleton ? (
+                <div aria-hidden="true" className={cn(delayedSkeletonClassName, 'space-y-6 p-5')}>
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="size-7" />
+                    <Skeleton className="h-4 w-3/5" />
+                  </div>
+                  <Skeleton className="h-3 w-4/5" />
+                  <div className="flex gap-6 rounded-md border border-border p-4">
+                    {[0, 1, 2].map((key) => (
+                      <div key={key} className="flex-1 space-y-3">
+                        <Skeleton className="h-3 w-full" />
+                        <Skeleton className="h-4 w-3/4" />
+                      </div>
+                    ))}
+                  </div>
+                  {[0, 1, 2, 3].map((key) => (
+                    <div key={key} className="flex min-h-14 items-center gap-3">
+                      <Skeleton className="size-7" />
+                      <Skeleton className="h-3 w-3/5" />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                inspectorContent
+              )}
             </aside>
           ) : null}
         </div>
@@ -1591,7 +1616,6 @@ export function DatasetsPage() {
             </SheetHeader>
             <DatasetCategoryNavigation
               selectedId={selectedCategoryId}
-              scopeTotal={scopeTotal}
               onSelect={(id) => {
                 setSelectedCategoryId(id)
                 setCategoryOpen(false)
@@ -1656,21 +1680,15 @@ export function DatasetsPage() {
           ) : null}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={deletePending}>取消</AlertDialogCancel>
-            <Button
+            <LoadingButton
               variant="destructive"
               size="sm"
               onClick={handleDelete}
+              loading={deletePending}
               disabled={deletePending || (deleteRequiresDocumentPurge && !deleteIncludingDocuments)}
             >
-              {deletePending ? (
-                <>
-                  <Loader2 className="mr-2 size-4 animate-spin" />
-                  删除中
-                </>
-              ) : (
-                '删除'
-              )}
-            </Button>
+              删除
+            </LoadingButton>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -1710,31 +1728,122 @@ export function DatasetsPage() {
                   : '调整该数据集的默认治理与索引配置，保存后生效'}
             </DialogDescription>
           </DialogHeader>
-          <div
+          <form
+            id="dataset-edit-form"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault()
+              handleUpdate()
+            }}
             data-dataset-dialog-body="true"
             className="min-h-0 flex-1 overflow-y-auto overscroll-contain custom-scrollbar px-6 py-5"
           >
             <fieldset disabled={savingDataset} className="m-0 min-w-0 border-0 p-0">
-              <DatasetForm form={form} setForm={setForm} section={editSection} nameInputRef={editNameInput} />
+              <DatasetForm
+                form={form}
+                setForm={setForm}
+                validateName={validateName}
+                section={editSection}
+                nameInputRef={editNameInput}
+              />
             </fieldset>
-          </div>
+          </form>
           <DialogFooter className="shrink-0 gap-2 border-t border-border/75 bg-popover px-6 py-4 sm:space-x-0">
             <DialogClose asChild>
               <Button variant="ghost" disabled={savingDataset}>
                 取消
               </Button>
             </DialogClose>
-            <Button
+            <LoadingButton
               className="bg-accent text-accent-foreground hover:bg-accent/90"
-              onClick={handleUpdate}
-              disabled={!canUpdate || savingDataset}
+              type="submit"
+              form="dataset-edit-form"
+              loading={savingDataset}
+              disabled={canSubmit && !canUpdate}
             >
-              {savingDataset ? '正在保存…' : '保存变更'}
-            </Button>
+              保存变更
+            </LoadingButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </AppFrame>
+  )
+}
+
+function DatasetCatalogSkeleton({ viewMode }: Readonly<{ viewMode: 'cards' | 'list' }>) {
+  return (
+    <SkeletonRegion label="加载数据集…" className={viewMode === 'cards' ? styles.cardGrid : undefined}>
+      {viewMode === 'cards' ? (
+        Array.from({ length: 6 }, (_, row) => (
+          <article key={row} className={styles.card}>
+            <div className={styles.cardHeader}>
+              <Skeleton className="size-7 shrink-0" />
+              <Skeleton className={row % 2 ? 'h-3.5 w-2/5' : 'h-3.5 w-3/5'} />
+            </div>
+            <div className={styles.cardDescription}>
+              <Skeleton className="h-3 w-4/5" />
+            </div>
+            <div className={styles.capabilities}>
+              <Skeleton className="h-[22px] w-20" />
+              <Skeleton className="h-[22px] w-16" />
+            </div>
+            <div className={styles.cardMetrics}>
+              {[0, 1, 2].map((column) => (
+                <div key={column} className="min-h-[22px]">
+                  <Skeleton className="h-3 w-14" />
+                </div>
+              ))}
+            </div>
+          </article>
+        ))
+      ) : (
+        <table className={styles.table}>
+          <colgroup>
+            <col className={styles.nameColumn} />
+            <col className={styles.statusColumn} />
+            <col className={styles.numericColumn} />
+            <col className={styles.chunksColumn} />
+            <col className={styles.accessColumn} />
+            <col className={styles.updatedColumn} />
+            <col className={styles.actionsColumn} />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>数据集名称</th>
+              <th>状态</th>
+              <th className={styles.desktopColumn}>文档量</th>
+              <th className={styles.desktopColumn}>切块量</th>
+              <th className={styles.desktopColumn}>访问权限</th>
+              <th className={styles.desktopColumn}>最近处理</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: 6 }, (_, row) => (
+              <tr key={row}>
+                <td>
+                  <div className={styles.dataset}>
+                    <Skeleton className="size-7 shrink-0" />
+                    <Skeleton className="h-3.5 w-3/5" />
+                  </div>
+                </td>
+                <td>
+                  <Skeleton className="h-5 w-16" />
+                </td>
+                {[0, 1, 2, 3].map((column) => (
+                  <td key={column} className={styles.desktopColumn}>
+                    <Skeleton className="h-3 w-3/5" />
+                  </td>
+                ))}
+                <td>
+                  <Skeleton className="size-6" />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </SkeletonRegion>
   )
 }
 
@@ -1750,13 +1859,11 @@ function DatasetDetailRow({ label, children }: Readonly<{ label: string; childre
 function DatasetCategoryNavigation({
   selectedId,
   onSelect,
-  scopeTotal,
   onClose,
   onManage,
 }: Readonly<{
   selectedId: string | null
   onSelect: (id: string | null) => void
-  scopeTotal: number
   onClose?: () => void
   onManage: () => void
 }>) {
@@ -1807,7 +1914,7 @@ function DatasetCategoryNavigation({
             onClick={() => onSelect(node.id)}
             title={node.name}
           >
-            <FolderOpen appearance="color" className={cn('size-3.5 shrink-0', styles.categoryIcon)} data-tone={tone} />
+            <CategoryFolderIcon name={node.name} className={cn('size-4 shrink-0', styles.categoryIcon)} />
             <span>{node.name}</span>
             <span className={styles.categoryCount}>{node.datasets}</span>
           </button>
@@ -1844,7 +1951,6 @@ function DatasetCategoryNavigation({
         >
           <DatasetIcon appearance="color" className="size-3.5" />
           <span>全部数据集</span>
-          <span className={styles.categoryCount}>{scopeTotal.toLocaleString()}</span>
         </button>
         {categories.isPending ? (
           <p className={styles.categoryMessage} role="status">
@@ -1887,30 +1993,38 @@ function DatasetForm({
   setForm,
   section = 'all',
   nameInputRef,
+  validateName,
 }: Readonly<{
   form: DatasetFormState
   setForm: Dispatch<SetStateAction<DatasetFormState>>
   section?: DatasetEditSection | 'all'
   nameInputRef?: Ref<HTMLInputElement>
+  validateName: boolean
 }>) {
   return (
     <div className="grid min-w-0 gap-5">
       {section === 'all' || section === 'basics' ? (
         <>
-          <div className="grid gap-2">
-            <Label htmlFor="ds-name">名称</Label>
+          <FormField
+            label="名称"
+            htmlFor="ds-name"
+            required
+            error={validateName && !form.name.trim() ? '请填写数据集名称。' : undefined}
+          >
             <Input
               id="ds-name"
+              required
+              aria-invalid={validateName && !form.name.trim()}
+              aria-describedby="ds-name-message"
               ref={nameInputRef}
               className="bg-card"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="例如：产品文档 / 技术周报 / 合同资料"
             />
-          </div>
+          </FormField>
 
-          <div className="grid gap-2">
-            <Label htmlFor="ds-desc">描述（可选）</Label>
+          <FormField label="描述（可选）" htmlFor="ds-desc">
             <Textarea
               id="ds-desc"
               value={form.description}
@@ -1918,7 +2032,7 @@ function DatasetForm({
               placeholder="文档范围或用途"
               className="resize-none bg-card"
             />
-          </div>
+          </FormField>
         </>
       ) : null}
 

@@ -1,8 +1,10 @@
 'use client'
 
 import { useRef } from 'react'
-import { ChevronLeft, ChevronRight, Copy, FileJson, MoreHorizontal, ScrollText, Trash2 } from '@/components/icons'
+import { ChevronRight, Copy, FileJson, MoreHorizontal, ScrollText, Trash2 } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { Pagination } from '@/components/ui/pagination'
+import { Table, TableBody, TableCell, TableContainer, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -12,7 +14,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import type { AuditLogItem } from '@/types/audit'
 import type { AuditState } from './use-audit'
@@ -22,7 +23,9 @@ import {
   getAuditActionTone,
   abbreviateAuditIdentifier,
   createAuditFilterDraft,
+  getAuditDetailsSummary,
   getAuditResourceLabel,
+  getAuditResourceTypeLabel,
   formatAuditTimestamp,
   formatAuditJson,
 } from './audit-model'
@@ -66,13 +69,19 @@ export function AuditTable({ audit }: Readonly<{ audit: AuditState }>) {
         </p>
       )}
       <p className={styles.scrollHint}>左右滑动查看表格，更多信息见明细</p>
-      <div className={styles.tableScroll} role="region" aria-label="审计记录表，可横向滚动" tabIndex={0}>
-        <table className={styles.table} data-manage={audit.canManage}>
+      <TableContainer
+        loading={audit.logs.isFetching}
+        className={cn(styles.tableScroll, 'rounded-none border-0')}
+        role="region"
+        aria-label="审计记录表，可横向滚动"
+        tabIndex={0}
+      >
+        <Table className={styles.table} data-manage={audit.canManage}>
           <caption className="sr-only">按时间倒序排列的审计日志。查看明细可读取完整标识与原始数据。</caption>
-          <thead>
-            <tr>
+          <TableHeader>
+            <TableRow>
               {audit.canManage ? (
-                <th scope="col" className={styles.checkColumn}>
+                <TableHead scope="col" className={styles.checkColumn}>
                   <Checkbox
                     className={styles.rowCheckbox}
                     aria-label="选择当前页审计日志"
@@ -86,78 +95,96 @@ export function AuditTable({ audit }: Readonly<{ audit: AuditState }>) {
                     }
                     onCheckedChange={(checked) => audit.togglePage(checked === true)}
                   />
-                </th>
+                </TableHead>
               ) : null}
-              <th scope="col" className={styles.timeColumn}>
+              <TableHead scope="col" className={styles.timeColumn}>
                 时间
-              </th>
-              <th scope="col" className={styles.actorColumn}>
-                操作者
-              </th>
-              <th scope="col" className={styles.eventColumn}>
+              </TableHead>
+              <TableHead scope="col" className={styles.eventColumn}>
                 动作
-              </th>
-              <th scope="col" className={styles.resourceColumn}>
+              </TableHead>
+              <TableHead scope="col" className={styles.resourceColumn}>
                 资源
-              </th>
-              <th scope="col" className={styles.requestColumn}>
+              </TableHead>
+              <TableHead scope="col" className={styles.summaryColumn}>
+                变更摘要
+              </TableHead>
+              <TableHead scope="col" className={styles.actorColumn}>
+                操作者
+              </TableHead>
+              <TableHead scope="col" className={styles.requestColumn}>
                 请求 ID
-              </th>
-              <th scope="col" className={styles.actionsColumn}>
+              </TableHead>
+              <TableHead scope="col" className={styles.actionsColumn}>
                 记录
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {loading
               ? [0, 1, 2, 3].map((index) => (
-                  <tr key={index} aria-hidden="true">
+                  <TableRow key={index} aria-hidden="true">
                     {audit.canManage && (
-                      <td className={styles.checkColumn}>
+                      <TableCell className={styles.checkColumn}>
                         <Skeleton className="size-4" />
-                      </td>
+                      </TableCell>
                     )}
-                    <td className={styles.timeColumn}>
-                      <Skeleton className="h-4 w-20" />
-                      <Skeleton className="mt-2 h-3 w-16" />
-                    </td>
-                    <td className={styles.actorColumn}>
+                    <TableCell className={styles.timeColumn}>
+                      <Skeleton className="h-4 w-36" />
+                    </TableCell>
+                    <TableCell className={styles.eventColumn}>
                       <Skeleton className="h-4 w-24" />
-                    </td>
-                    <td className={styles.eventColumn}>
+                    </TableCell>
+                    <TableCell className={styles.resourceColumn}>
                       <Skeleton className="h-4 w-24" />
-                      <Skeleton className="mt-2 h-3 w-32" />
-                    </td>
-                    <td className={styles.resourceColumn}>
+                    </TableCell>
+                    <TableCell className={styles.summaryColumn}>
+                      <Skeleton className="h-4 w-4/5" />
+                    </TableCell>
+                    <TableCell className={styles.actorColumn}>
                       <Skeleton className="h-4 w-24" />
-                      <Skeleton className="mt-2 h-3 w-32" />
-                    </td>
-                    <td className={styles.requestColumn}>
+                    </TableCell>
+                    <TableCell className={styles.requestColumn}>
                       <Skeleton className="h-4 w-24" />
-                    </td>
-                    <td className={styles.actionsColumn}>
+                    </TableCell>
+                    <TableCell className={styles.actionsColumn}>
                       <Skeleton className="h-8 w-20" />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               : audit.rows.map((row) => <AuditRow key={row.id} row={row} audit={audit} />)}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </TableContainer>
     </div>
   )
 }
 
 function AuditRow({ row, audit }: Readonly<{ row: AuditLogItem; audit: AuditState }>) {
+  const detailRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLButtonElement>(null)
   const time = formatAuditTimestamp(row.created_at)
   const resource = getAuditResourceLabel(row)
   const actionLabel = getAuditActionLabel(row.action)
+  const summary = getAuditDetailsSummary(row)
   const selected = audit.selectedSet.has(row.id)
   return (
-    <tr className={cn(selected && styles.selectedRow)} aria-selected={audit.canManage ? selected : undefined}>
+    <TableRow
+      className={styles.recordRow}
+      data-selected={selected ? true : undefined}
+      aria-selected={audit.canManage ? selected : undefined}
+      onClick={(event) => {
+        if (
+          (event.target instanceof Element &&
+            event.target.closest('button, a, input, [role="checkbox"], [role="menuitem"], [data-row-interactive]')) ||
+          window.getSelection()?.isCollapsed === false
+        )
+          return
+        audit.openRecord(row, detailRef.current!)
+      }}
+    >
       {audit.canManage ? (
-        <td className={styles.checkColumn}>
+        <TableCell className={styles.checkColumn}>
           <Checkbox
             className={styles.rowCheckbox}
             aria-label={`选择审计日志 ${row.id}`}
@@ -165,45 +192,53 @@ function AuditRow({ row, audit }: Readonly<{ row: AuditLogItem; audit: AuditStat
             checked={selected}
             onCheckedChange={(checked) => audit.toggle(row.id, checked === true)}
           />
-        </td>
+        </TableCell>
       ) : null}
-      <td className={styles.timeColumn}>
+      <TableCell className={styles.timeColumn}>
         <time dateTime={row.created_at}>
-          <span>{time.date}</span>
-          <small>{time.time}</small>
+          {time.date} {time.time}
         </time>
-      </td>
-      <td className={styles.actorColumn}>
-        <span title={row.actor_id === null ? '未记录操作者' : row.actor_id}>
-          <span className={styles.avatar} aria-hidden="true">
-            {row.actor_id ? Array.from(row.actor_id)[0].toUpperCase() : '—'}
-          </span>
-          <span>{row.actor_id === null ? '未记录操作者' : abbreviateAuditIdentifier(row.actor_id)}</span>
-        </span>
-      </td>
-      <td className={styles.eventColumn}>
+      </TableCell>
+      <TableCell className={styles.eventColumn}>
         <div className={cn(styles.eventTitle, styles[getAuditActionTone(row.action)])}>
           <i aria-hidden="true" />
           <strong title={row.action}>{actionLabel}</strong>
         </div>
-        {actionLabel !== row.action ? (
-          <small className={styles.eventCode} title={row.action}>
-            {row.action}
-          </small>
-        ) : null}
-      </td>
-      <td className={styles.resourceColumn}>
-        <strong title={resource.name}>{resource.name}</strong>
-        {resource.detail ? <small title={resource.detail}>{resource.detail}</small> : null}
-      </td>
-      <td className={styles.requestColumn}>
+        {actionLabel !== row.action ? <span className="sr-only">{row.action}</span> : null}
+      </TableCell>
+      <TableCell className={styles.resourceColumn}>
+        <div className={styles.resourceCell}>
+          <strong title={resource.name}>{resource.name}</strong>
+          {resource.detail ? (
+            <span
+              className={styles.resourceMeta}
+              title={`${getAuditResourceTypeLabel(row.resource_type)} · ${row.resource_id}`}
+            >
+              {resource.detail}
+            </span>
+          ) : null}
+        </div>
+      </TableCell>
+      <TableCell className={styles.summaryColumn}>
+        {summary === null ? <span className={styles.missing}>—</span> : <span title={summary}>{summary}</span>}
+      </TableCell>
+      <TableCell className={styles.actorColumn}>
+        <span
+          className={row.actor_id === null ? styles.missing : undefined}
+          title={row.actor_id === null ? '未记录操作者' : row.actor_id}
+        >
+          {abbreviateAuditIdentifier(row.actor_id)}
+        </span>
+      </TableCell>
+      <TableCell className={styles.requestColumn}>
         <span title={row.request_id === null ? undefined : row.request_id}>
           {abbreviateAuditIdentifier(row.request_id)}
         </span>
-      </td>
-      <td className={styles.actionsColumn}>
+      </TableCell>
+      <TableCell className={styles.actionsColumn}>
         <div className={styles.rowActions}>
           <Button
+            ref={detailRef}
             variant="ghost"
             aria-label={`查看审计记录 ${row.id}`}
             onClick={(event) => audit.openRecord(row, event.currentTarget)}
@@ -223,7 +258,7 @@ function AuditRow({ row, audit }: Readonly<{ row: AuditLogItem; audit: AuditStat
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" data-row-interactive>
               <DropdownMenuItem
                 onSelect={() => {
                   void audit.copy(formatAuditJson(row.details))
@@ -256,8 +291,8 @@ function AuditRow({ row, audit }: Readonly<{ row: AuditLogItem; audit: AuditStat
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   )
 }
 
@@ -272,65 +307,34 @@ export function AuditPagination({ audit }: Readonly<{ audit: AuditState }>) {
             : `本页 ${audit.rows.length} 条 · 统计 ${audit.total} 条`}
       </span>
       <span className={styles.spacer} />
-      <span className={styles.pageSizeLabel}>每页</span>
-      <Select
-        value={String(audit.scope.limit)}
-        onValueChange={(value) => audit.setPageSize(Number(value))}
-        disabled={audit.busy !== null || audit.showingPrevious}
-      >
-        <SelectTrigger aria-label="审计每页条数" className={styles.pageSize}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {PAGE_SIZES.map((size) => (
-            <SelectItem key={size} value={String(size)}>
-              {size} 条
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="审计上一页"
-        disabled={
-          audit.snapshot === undefined ||
-          audit.snapshot.scope.page <= 1 ||
-          audit.showingPrevious ||
-          audit.logs.isFetching ||
-          audit.busy !== null
-        }
-        onClick={() => audit.changePage(-1)}
-      >
-        <ChevronLeft />
-      </Button>
-      <span className={styles.pageNumber}>
-        {audit.snapshot === undefined
-          ? '页数未取得'
-          : audit.pageCount === undefined
-            ? `第 ${audit.snapshot.scope.page} 页，页数待核对`
-            : audit.pageCount === 0
-              ? '0 / 0'
-              : audit.snapshot.scope.page > audit.pageCount
-                ? '请求页超过统计页数'
-                : `${audit.snapshot.scope.page} / ${audit.pageCount}`}
-      </span>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="审计下一页"
-        disabled={
-          audit.pageCount === undefined ||
-          audit.snapshot === undefined ||
-          audit.snapshot.scope.page >= audit.pageCount ||
-          audit.showingPrevious ||
-          audit.logs.isFetching ||
-          audit.busy !== null
-        }
-        onClick={() => audit.changePage(1)}
-      >
-        <ChevronRight />
-      </Button>
+      {audit.total !== 0 ? (
+        <Pagination
+          aria-label="审计分页"
+          page={audit.snapshot?.scope.page ?? audit.scope.page}
+          totalPages={audit.pageCount}
+          compact
+          summary={<span className="hidden md:inline">每页</span>}
+          pageStatus={
+            audit.snapshot === undefined
+              ? '页数未取得'
+              : audit.pageCount === undefined
+                ? `第 ${audit.snapshot.scope.page} 页，页数待核对`
+                : audit.snapshot.scope.page > audit.pageCount && audit.pageCount > 0
+                  ? '请求页超过统计页数'
+                  : `${audit.pageCount === 0 ? 0 : audit.snapshot.scope.page} / ${audit.pageCount}`
+          }
+          pageSize={audit.scope.limit}
+          pageSizeOptions={PAGE_SIZES}
+          pageSizeLabel="审计每页条数"
+          pageSizeOptionLabel={(size) => `${size} 条`}
+          previousLabel="审计上一页"
+          nextLabel="审计下一页"
+          disabled={audit.busy !== null || audit.showingPrevious}
+          navigationDisabled={audit.snapshot === undefined || audit.logs.isFetching}
+          onPageSizeChange={audit.setPageSize}
+          onPageChange={(page) => audit.changePage(page < (audit.snapshot?.scope.page ?? audit.scope.page) ? -1 : 1)}
+        />
+      ) : null}
     </footer>
   )
 }

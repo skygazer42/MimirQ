@@ -126,6 +126,57 @@ export function WorkspaceEmptyCard({
   )
 }
 
+export type WorkspaceStatusFilterItem<T extends string> = {
+  value: T
+  label: string
+  count?: number
+  dotState?: string
+  ariaLabel?: string
+}
+
+export function WorkspaceStatusFilter<T extends string>({
+  label,
+  value,
+  items,
+  onChange,
+  disabled = false,
+  className,
+  children,
+}: {
+  label: string
+  value: T
+  items: ReadonlyArray<WorkspaceStatusFilterItem<T>>
+  onChange: (value: T) => void
+  disabled?: boolean
+  className?: string
+  children?: ReactNode
+}) {
+  return (
+    <div className={cn(styles.statusFilter, className)} role="group" aria-label={label}>
+      {items.map((item) => (
+        <button
+          key={item.value}
+          type="button"
+          className={styles.statusFilterItem}
+          aria-label={item.ariaLabel}
+          aria-pressed={item.value === value}
+          disabled={disabled}
+          onClick={() => onChange(item.value)}
+        >
+          {item.dotState ? (
+            <span className={styles.statusFilterDot} data-state={item.dotState} aria-hidden="true" />
+          ) : null}
+          <span>{item.label}</span>
+          {typeof item.count === 'number' ? (
+            <span className={styles.statusFilterCount}>{item.count.toLocaleString()}</span>
+          ) : null}
+        </button>
+      ))}
+      {children}
+    </div>
+  )
+}
+
 export function WorkspaceStatPill({ children, className }: { children: ReactNode; className?: string }) {
   return <span className={cn(styles.statPill, className)}>{children}</span>
 }
@@ -520,7 +571,7 @@ function WorkspaceNoticeCard({
           >
             <summary>错误详情</summary>
             <div className={styles.noticeDetailRow}>
-              <p className="break-all font-mono">request_id={requestId}</p>
+              <p className="[overflow-wrap:anywhere] font-mono">request_id={requestId}</p>
               <button
                 type="button"
                 className={styles.noticeCopy}

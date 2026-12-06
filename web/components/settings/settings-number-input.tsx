@@ -11,7 +11,11 @@ type SettingsNumberInputProps = {
   max?: number
   step?: 1 | 'any'
   onValueChange: (value: number) => void
-} & Pick<ComponentProps<typeof Input>, 'id' | 'aria-label' | 'disabled' | 'className'>
+  preserveInvalidDraft?: boolean
+} & Pick<
+  ComponentProps<typeof Input>,
+  'id' | 'aria-label' | 'aria-invalid' | 'aria-describedby' | 'required' | 'disabled' | 'className'
+>
 
 export function SettingsNumberInput({
   value,
@@ -19,6 +23,7 @@ export function SettingsNumberInput({
   max,
   step = 1,
   onValueChange,
+  preserveInvalidDraft = false,
   className = settingsLayoutTokens.input,
   ...inputProps
 }: Readonly<SettingsNumberInputProps>) {
@@ -26,6 +31,7 @@ export function SettingsNumberInput({
 
   function commitValue(input: HTMLInputElement) {
     const nextValue = input.valueAsNumber
+    if (preserveInvalidDraft && input.value !== '' && !input.validity.valid) return
     setDraft(null)
     if (input.validity.valid && Number.isFinite(nextValue) && nextValue !== value) {
       onValueChange(nextValue)

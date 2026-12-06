@@ -23,7 +23,7 @@ const CATEGORY_INFO: Record<ConfigurableCategory, { title: string; description: 
   },
   embedding: {
     title: '嵌入模型',
-    description: '向量化检索，更换后需重新入库',
+    description: '向量化检索',
     icon: Cpu,
   },
 }
@@ -152,8 +152,12 @@ export function ModelProvidersSection({
           <Layers className="size-3.5 shrink-0 text-muted-foreground" />
           <h3 className={styles.providerGroupTitle}>重排序模型</h3>
           <span className={styles.providerGroupHint}>提升召回精排准确度</span>
-          <span className={styles.providerGroupHint}>
-            {reranker.enable_reranker ? `已启用 · ${rerankerLabel}` : '未启用'}
+          <span className={`${styles.providerGroupHint} inline-flex items-center gap-1.5`}>
+            {reranker.enable_reranker ? (
+              <span className="size-1.5 shrink-0 rounded-full bg-success" aria-hidden="true" />
+            ) : null}
+            <span className="sr-only">{reranker.enable_reranker ? '已启用' : '未启用'}</span>
+            {reranker.enable_reranker ? rerankerLabel : null}
           </span>
         </div>
         <Button type="button" variant="outline" aria-controls="sec-rag" onClick={onConfigureReranker}>

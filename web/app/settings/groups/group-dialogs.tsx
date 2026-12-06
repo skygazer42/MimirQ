@@ -18,6 +18,9 @@ import {
   AlertDialogCancel,
 } from '@/components/ui/alert-dialog'
 import { AlertCircle, Loader2 } from '@/components/icons'
+import { FieldMessage } from '@/components/ui/field-message'
+import { LoadingButton } from '@/components/ui/loading-button'
+import { FormField, focusFirstInvalidField } from '@/components/ui/form-field'
 import { memberIdentity, memberIds } from './groups-model'
 import type { GroupDirectoryController } from './use-group-directory'
 import styles from './groups.module.css'
@@ -55,33 +58,43 @@ export function GroupDialogs({ controller: c }: { controller: GroupDirectoryCont
               <form
                 onSubmit={(event) => {
                   event.preventDefault()
+                  const form = event.currentTarget
                   void c.saveEditor()
+                  requestAnimationFrame(() => focusFirstInvalidField(form))
                 }}
                 noValidate
                 className={styles.dialogForm}
               >
                 <div className={styles.dialogBody}>
-                  <div className={styles.formField}>
-                    <Label htmlFor="group-edit-name">组名称</Label>
+                  <FormField
+                    label="组名称"
+                    htmlFor="group-edit-name"
+                    required
+                    errorId="group-name-error"
+                    error={edit.errors.name}
+                  >
                     <Input
                       id="group-edit-name"
+                      required
                       value={edit.name}
                       autoComplete="off"
                       disabled={disabled}
                       onChange={(event) => c.changeEditor({ name: event.target.value })}
                       aria-invalid={Boolean(edit.errors.name)}
-                      aria-describedby={edit.errors.name ? 'group-name-error' : undefined}
+                      aria-describedby="group-name-error"
                     />
-                    {edit.errors.name ? (
-                      <p role="alert" id="group-name-error" className={styles.fieldError}>
-                        {edit.errors.name}
-                      </p>
-                    ) : null}
-                  </div>
-                  <div className={styles.formField}>
-                    <Label htmlFor="group-edit-external">
-                      外部组 ID <span>选填</span>
-                    </Label>
+                  </FormField>
+                  <FormField
+                    label={
+                      <>
+                        外部组 ID <span>选填</span>
+                      </>
+                    }
+                    htmlFor="group-edit-external"
+                    errorId="group-external-hint"
+                    error={edit.errors.external}
+                    hint="外部标识不代表同步已完成。"
+                  >
                     <Input
                       id="group-edit-external"
                       value={edit.external}
@@ -89,17 +102,9 @@ export function GroupDialogs({ controller: c }: { controller: GroupDirectoryCont
                       disabled={disabled}
                       onChange={(event) => c.changeEditor({ external: event.target.value })}
                       aria-invalid={Boolean(edit.errors.external)}
-                      aria-describedby={edit.errors.external ? 'group-external-error' : 'group-external-hint'}
+                      aria-describedby="group-external-hint"
                     />
-                    <p id="group-external-hint" className={styles.fieldHint}>
-                      外部标识不代表同步已完成。
-                    </p>
-                    {edit.errors.external ? (
-                      <p role="alert" id="group-external-error" className={styles.fieldError}>
-                        {edit.errors.external}
-                      </p>
-                    ) : null}
-                  </div>
+                  </FormField>
                   {edit.error ? (
                     <Alert variant="destructive">
                       <AlertCircle className="size-4" />
@@ -108,7 +113,7 @@ export function GroupDialogs({ controller: c }: { controller: GroupDirectoryCont
                         {edit.error.requestId ? (
                           <details className="text-xs text-muted-foreground">
                             <summary className="cursor-pointer">错误详情</summary>
-                            <p className="mt-1 break-all font-mono">request_id={edit.error.requestId}</p>
+                            <p className="mt-1 [overflow-wrap:anywhere] font-mono">request_id={edit.error.requestId}</p>
                           </details>
                         ) : null}
                       </AlertDescription>
@@ -119,16 +124,9 @@ export function GroupDialogs({ controller: c }: { controller: GroupDirectoryCont
                   <Button type="button" variant="outline" disabled={Boolean(c.busy)} onClick={c.closeEditor}>
                     取消
                   </Button>
-                  <Button type="submit" disabled={disabled}>
-                    {c.busy ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : null}
-                    {c.busy
-                      ? edit.mode === 'create'
-                        ? '创建中'
-                        : '保存中'
-                      : edit.mode === 'create'
-                        ? '创建组'
-                        : '保存修改'}
-                  </Button>
+                  <LoadingButton type="submit" loading={Boolean(c.busy)} disabled={disabled}>
+                    {edit.mode === 'create' ? '创建组' : '保存修改'}
+                  </LoadingButton>
                 </div>
               </form>
             </>
@@ -185,7 +183,9 @@ export function GroupDialogs({ controller: c }: { controller: GroupDirectoryCont
                   <Alert variant="destructive">
                     <AlertCircle className="size-4" />
                     <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">成员目录获取失败，仍可使用成员 ID 添加。</span>
+                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                        成员目录获取失败，仍可使用成员 ID 添加。
+                      </span>
                       <button
                         type="button"
                         onClick={() => {
@@ -267,10 +267,9 @@ export function GroupDialogs({ controller: c }: { controller: GroupDirectoryCont
                 <Button type="button" variant="outline" disabled={Boolean(c.busy)} onClick={c.closeAddition}>
                   取消
                 </Button>
-                <Button type="submit" disabled={disabled}>
-                  {c.busy ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : null}
-                  {c.busy ? '添加中' : '添加成员'}
-                </Button>
+                <LoadingButton type="submit" loading={Boolean(c.busy)} disabled={disabled}>
+                  添加成员
+                </LoadingButton>
               </div>
             </form>
           ) : null}

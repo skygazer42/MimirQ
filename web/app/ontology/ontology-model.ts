@@ -129,7 +129,7 @@ const bindingIssues: Record<string, string> = {
   relation_cardinality: '实际数据与关系基数不符',
   relation_source_unavailable: '关系映射列不可用',
   asset_schema_changed: '资产结构已变化，需复核绑定',
-  edo_revision_drift: 'EDO 工作修订已变化，需复核绑定',
+  edo_revision_drift: 'EDO 数据源版本已变化，需复核绑定',
   unavailable_asset: '数据资产不可用',
   edo_column_type_mismatch: 'EDO 字段类型与声明不符',
   edo_partial_coverage: 'EDO 数据覆盖不足',

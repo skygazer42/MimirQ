@@ -78,7 +78,7 @@
 .securityOverview {
   padding: 16px;
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: hsl(var(--card));
   box-shadow: var(--shadow-subtle);
 }
@@ -126,7 +126,7 @@
   width: 100%;
   padding: 10px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: hsl(var(--foreground));
   font-size: 13px;
@@ -135,8 +135,10 @@
   cursor: pointer;
   transition: background-color 140ms ease;
 }
-.roleSummary:hover {
-  background: hsl(var(--muted) / 0.55);
+@media (hover: hover) {
+  .roleSummary:hover {
+    background: hsl(var(--muted) / 0.55);
+  }
 }
 .roleSummary[aria-pressed='true'] {
   background: hsl(var(--muted));
@@ -166,6 +168,7 @@
   height: 6px;
   background: hsl(var(--tone) / 0.1);
   border-radius: 999px;
+  corner-shape: round;
   overflow: hidden;
 }
 .roleTrack > span {
@@ -261,7 +264,7 @@
   gap: 7px;
   font-size: 13px;
   line-height: 24px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 .filters button {
   box-shadow: none;
@@ -302,9 +305,9 @@
   height: 32px;
   font-size: 13px;
   line-height: 24px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   box-shadow: none;
-  background: hsl(var(--background));
+  background: hsl(var(--card));
 }
 .filters .filter {
   width: 142px;
@@ -399,9 +402,13 @@
 .table tbody tr {
   transition: background-color 140ms ease;
 }
-.table tbody tr:hover,
 .table tbody tr:focus-within {
   background: hsl(var(--muted) / 0.3);
+}
+@media (hover: hover) {
+  .table tbody tr:hover {
+    background: hsl(var(--muted) / 0.3);
+  }
 }
 .table tbody tr[data-current] {
   background: hsl(var(--muted) / 0.24);
@@ -412,7 +419,7 @@
 .table td:last-child > button {
   height: 32px;
   width: 32px;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   box-shadow: none;
   color: hsl(var(--muted-foreground));
 }
@@ -440,6 +447,7 @@
   border: 1px solid hsl(var(--tone) / 0.14);
   background: hsl(var(--tone) / 0.08);
   border-radius: 50%;
+  corner-shape: round;
   font-size: 13px;
   font-weight: 550;
   color: hsl(var(--tone));
@@ -509,13 +517,19 @@
   opacity: 0;
   vertical-align: middle;
 }
-.idCopy:hover > svg,
 .idCopy:focus-visible > svg {
   opacity: 1;
 }
-.idCopy:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) {
+  .idCopy:hover > svg {
+    opacity: 1;
+  }
+}
+@media (hover: hover) {
+  .idCopy:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .statusColumn {
   color: hsl(var(--muted-foreground));
@@ -540,6 +554,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
+  corner-shape: round;
   background: currentColor;
 }
 .memberStatus[data-active='true'] {
@@ -561,7 +576,7 @@
   height: 36px;
   padding: 0 8px;
   border: 1px solid hsl(var(--tone) / 0.14);
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   box-shadow: none;
   font-size: 13px;
   line-height: 24px;
@@ -569,9 +584,11 @@
   color: hsl(var(--tone));
   text-align: left;
 }
-.roleTrigger:hover {
-  background: hsl(var(--muted) / 0.55);
-  border-color: hsl(var(--border));
+@media (hover: hover) {
+  .roleTrigger:hover {
+    background: hsl(var(--muted) / 0.55);
+    border-color: hsl(var(--border));
+  }
 }
 .roleTrigger > span:nth-child(2) {
   margin-right: auto;
@@ -596,6 +613,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
+  corner-shape: round;
   display: inline-block;
   flex: none;
   background: hsl(var(--tone, var(--icon-neutral)));
@@ -644,23 +662,6 @@
   font-size: 12px;
   line-height: 22px;
   font-variant-numeric: tabular-nums;
-}
-.footer .pageSize {
-  width: 115px;
-  height: 36px;
-  padding: 0 4px;
-  gap: 5px;
-  border: 0;
-  background: transparent;
-  font-size: 12px;
-  box-shadow: none;
-}
-.footer > button:not(.pageSize) {
-  height: 36px;
-  width: 36px;
-  padding: 0;
-  border-radius: 4px;
-  box-shadow: none;
 }
 .footer svg {
   width: 13px;
@@ -835,7 +836,7 @@
   height: 36px;
   font-size: 14px;
   line-height: 24px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   box-shadow: none;
   background: hsl(var(--card));
 }
@@ -879,7 +880,7 @@
   padding: 0 13px;
   gap: 7px;
   font-size: 13px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   box-shadow: none;
 }
 .dialogFooter button:last-child {
@@ -896,44 +897,22 @@
   flex: 1;
 }
 .identityTabList {
-  justify-content: flex-start;
+  --tabs-height: 46px;
   flex: none;
   width: 100%;
-  height: 46px;
   padding: 0 26px;
   gap: 24px;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: inset 0 -1px 0 hsl(var(--border));
-}
-.identityTabList button {
-  padding: 10px 0;
-  font-size: 13px;
-  line-height: 24px;
-  border-radius: 0;
-  color: hsl(var(--muted-foreground));
-  border: 0;
-  border-bottom: 2px solid transparent;
-  box-shadow: none;
 }
 .headerActions button:focus-visible,
 .filters button:focus-visible,
 .search:focus-visible,
 .table td:last-child > button:focus-visible,
 .roleTrigger:focus-visible,
-.footer button:focus-visible,
 .empty button:focus-visible,
 .field input:focus-visible,
-.dialogFooter button:focus-visible,
-.identityTabList button:focus-visible {
+.dialogFooter button:focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
-}
-.identityTabList button[data-state='active'] {
-  color: hsl(var(--foreground));
-  border-bottom-color: hsl(var(--accent));
-  box-shadow: none;
-  background: transparent;
 }
 .tabContent {
   min-height: 0;
@@ -1199,15 +1178,6 @@
     justify-content: flex-end;
     min-height: 48px;
   }
-  .footer .pageSize {
-    width: 98px;
-    min-height: 44px;
-    margin-right: auto;
-  }
-  .footer > button:not(.pageSize) {
-    min-height: 44px;
-    width: 44px;
-  }
   .pageRange {
     display: none;
   }
@@ -1289,9 +1259,6 @@
   .footer {
     gap: 5px;
     padding: 6px 10px;
-  }
-  .footer .pageSize {
-    width: 94px;
   }
   .heading h1 {
     font-size: 15px;

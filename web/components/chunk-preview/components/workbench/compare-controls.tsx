@@ -6,8 +6,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ChunkStrategyDropdown } from '@/components/business/chunk-strategy-dropdown'
 import { useChunkPreview } from '@/components/chunk-preview/context'
+import { usePipelineCapabilities } from '@/contexts/pipeline-capabilities-context'
 import { applyChunkEdits } from '@/components/chunk-preview/utils/chunk-edits'
 import { chunkIsReviewed, chunkNeedsReview, isChunkOverrideDisabled } from '@/components/chunk-preview/utils/metadata'
+import { resolveChunkStrategyContract } from '@/lib/chunk-strategies'
 import styles from './compare.module.css'
 
 export function CompareParameters({ variant = 'toolbar' }: Readonly<{ variant?: 'toolbar' | 'form' }>) {
@@ -23,16 +25,20 @@ export function CompareParameters({ variant = 'toolbar' }: Readonly<{ variant?: 
     cancelPreview,
     toggleSettingsPanel,
   } = useChunkPreview()
+  const { capabilities } = usePipelineCapabilities()
   const [sizeDraft, setSizeDraft] = useState(String(chunkSize))
   const [overlapDraft, setOverlapDraft] = useState(String(chunkOverlap))
   const [expanded, setExpanded] = useState(false)
   useEffect(() => setSizeDraft(String(chunkSize)), [chunkSize])
   useEffect(() => setOverlapDraft(String(chunkOverlap)), [chunkOverlap])
-  const tokenBased = chunkStrategy === 'langchain_token'
-  const sizeMin = tokenBased ? 50 : 100
-  const sizeMax = tokenBased ? 2000 : 4000
-  const overlapMax = Math.min(tokenBased ? 500 : 1000, Math.max(0, chunkSize - sizeMin))
-  const unit = tokenBased ? 'Token' : '字符'
+  const contract = resolveChunkStrategyContract(chunkStrategy, capabilities?.chunk_strategies)
+  const { size_min: sizeMin, size_max: sizeMax, overlap_role: overlapRole } = contract
+  const showSize = contract.size_role !== 'ignored'
+  const showOverlap =
+    showSize &&
+    (overlapRole === 'primary' || overlapRole === 'dynamic' || (overlapRole === 'fallback' && variant === 'form'))
+  const overlapMax = Math.min(contract.overlap_max, Math.max(0, chunkSize - 1))
+  const unit = contract.unit === 'tokens' ? 'Token' : '字符'
   const setSize = (raw: string, commit = false) => {
     setSizeDraft(raw)
     const parsed = Number(raw)
@@ -44,7 +50,7 @@ export function CompareParameters({ variant = 'toolbar' }: Readonly<{ variant?: 
     const next = Math.max(sizeMin, Math.min(sizeMax, Math.trunc(parsed)))
     updateSettings({
       chunkSize: next,
-      chunkOverlap: Math.min(chunkOverlap, Math.min(tokenBased ? 500 : 1000, Math.max(0, next - sizeMin))),
+      chunkOverlap: Math.min(chunkOverlap, Math.min(contract.overlap_max, Math.max(0, next - 1))),
     })
     if (commit) setSizeDraft(String(next))
   }
@@ -76,7 +82,7 @@ export function CompareParameters({ variant = 'toolbar' }: Readonly<{ variant?: 
         >
           <span>切块参数</span>
           <span className={styles.metadata}>
-            {chunkSize} / {chunkOverlap} {unit}
+            {!showSize ? '内置规则' : showOverlap ? `${chunkSize} / ${chunkOverlap} ${unit}` : `${chunkSize} ${unit}`}
           </span>
           <ChevronDown />
         </button>
@@ -91,39 +97,60 @@ export function CompareParameters({ variant = 'toolbar' }: Readonly<{ variant?: 
             onChange={(strategy) => updateSettings({ strategy })}
           />
         </div>
-        <label className={styles.parameter}>
-          <span>目标长度</span>
-          <span className={styles.numberInput}>
-            <Input
-              aria-label={`目标长度（${unit}）`}
-              type="number"
-              min={sizeMin}
-              max={sizeMax}
-              step={1}
-              value={sizeDraft}
-              onChange={(event) => setSize(event.target.value)}
-              onBlur={(event) => setSize(event.target.value, true)}
-            />
-            <small>{unit}</small>
-          </span>
-        </label>
-        <label className={styles.parameter}>
-          <span>重叠长度</span>
-          <span className={styles.numberInput}>
-            <Input
-              aria-label={`重叠长度（${unit}）`}
-              type="number"
-              min={0}
-              max={overlapMax}
-              step={1}
-              value={overlapDraft}
-              disabled={chunkStrategy === 'separator'}
-              onChange={(event) => setOverlap(event.target.value)}
-              onBlur={(event) => setOverlap(event.target.value, true)}
-            />
-            <small>{unit}</small>
-          </span>
-        </label>
+        {showSize ? (
+          <label
+            className={styles.parameter}
+            title={variant === 'toolbar' ? (contract.size_note ?? undefined) : undefined}
+          >
+            <span>目标长度</span>
+            <span className={styles.numberInput}>
+              <Input
+                controlSize="sm"
+                aria-label={`目标长度（${unit}）`}
+                type="number"
+                min={sizeMin}
+                max={sizeMax}
+                step={1}
+                value={sizeDraft}
+                onChange={(event) => setSize(event.target.value)}
+                onBlur={(event) => setSize(event.target.value, true)}
+              />
+              <small>{unit}</small>
+            </span>
+            {variant === 'form' && contract.size_note && (
+              <span className={styles.parameterNote}>{contract.size_note}</span>
+            )}
+          </label>
+        ) : (
+          <span className={styles.parameterNote}>{contract.size_note ?? '此策略按内置规则切分，无需设置长度'}</span>
+        )}
+        {showOverlap && (
+          <label
+            className={styles.parameter}
+            title={variant === 'toolbar' ? (contract.overlap_note ?? undefined) : undefined}
+          >
+            <span>
+              {overlapRole === 'fallback' ? (chunkStrategy === 'json' ? '回退重叠' : '超长细分重叠') : '重叠长度'}
+            </span>
+            <span className={styles.numberInput}>
+              <Input
+                controlSize="sm"
+                aria-label={`重叠长度（${unit}）`}
+                type="number"
+                min={0}
+                max={overlapMax}
+                step={1}
+                value={overlapDraft}
+                onChange={(event) => setOverlap(event.target.value)}
+                onBlur={(event) => setOverlap(event.target.value, true)}
+              />
+              <small>{unit}</small>
+            </span>
+            {variant === 'form' && contract.overlap_note && (
+              <span className={styles.parameterNote}>{contract.overlap_note}</span>
+            )}
+          </label>
+        )}
       </fieldset>
       {variant === 'toolbar' && (
         <div className={styles.parameterActions}>

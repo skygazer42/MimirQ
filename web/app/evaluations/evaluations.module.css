@@ -73,7 +73,7 @@
   --tabs-height: auto;
   align-self: stretch;
   min-width: 0;
-  flex: none;
+  flex: 0 1 auto;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -94,6 +94,72 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+.retrievalTab,
+.retrievalWorkspace {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.retrievalTab {
+  flex-direction: column;
+}
+.retrievalWorkspace {
+  container: knowledge / inline-size;
+}
+.retrievalScopeBar {
+  display: flex;
+  min-height: 44px;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid hsl(var(--border));
+  padding: 5px 20px;
+  background: hsl(var(--surface-2));
+}
+.retrievalDatasetTrigger {
+  width: auto;
+  min-width: 140px;
+  flex-shrink: 1;
+  max-width: 280px;
+  height: 32px;
+  gap: 8px;
+  font-size: 13px;
+}
+.retrievalDatasetTrigger > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.retrievalDatasetTrigger > svg,
+.retrievalDocumentsLink svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.retrievalScopeSummary {
+  min-width: 0;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.retrievalUtilities {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+.retrievalDocumentsLink {
+  height: 32px;
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 0 8px;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+}
 .matrixTable tr[data-sample-row] {
   height: 72px;
 }
@@ -104,6 +170,9 @@
   min-height: 0;
   min-width: 0;
   animation: workspace-enter 180ms ease-out;
+}
+.conversation .starterAction {
+  border-radius: var(--radius-control);
 }
 .runbar {
   background: hsl(var(--surface-2));
@@ -117,10 +186,10 @@
   flex-wrap: wrap;
 }
 .runbar button {
-  height: 30px;
+  height: 32px;
   gap: 7px;
   font-size: 13px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   box-shadow: none;
 }
 .runbar svg {
@@ -134,7 +203,7 @@
   font-weight: 500;
   min-width: 0;
   max-width: 300px;
-  height: 30px;
+  height: 32px;
 }
 .conversationPicker > span {
   overflow: hidden;
@@ -167,8 +236,9 @@
   flex: none;
 }
 .runbar .parameterSummary {
-  height: 30px;
+  height: 32px;
   border-radius: 999px;
+  corner-shape: round;
   padding-inline: 10px;
   color: hsl(var(--muted-foreground));
   font-size: 12px;
@@ -299,7 +369,7 @@
   gap: 2px;
   padding: 3px;
   border: 1px solid hsl(var(--border));
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   background: hsl(var(--surface-2));
   flex: none;
 }
@@ -308,7 +378,7 @@
   font-size: 13px;
   line-height: 24px;
   color: hsl(var(--muted-foreground));
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   min-height: 28px;
   padding: 0 8px;
   white-space: nowrap;
@@ -319,7 +389,6 @@
 .viewFilters button[aria-pressed='true'] {
   border-color: hsl(var(--border));
   background: hsl(var(--card));
-  font-weight: 500;
   color: hsl(var(--foreground));
 }
 .viewFilters button:focus-visible {
@@ -344,7 +413,7 @@
 .sampleSearch input {
   height: 32px;
   padding-left: 31px;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   font-size: 13px;
   box-shadow: none;
   background: hsl(var(--background));
@@ -442,8 +511,10 @@
 .matrixTable tr[data-selected='true'] button {
   font-weight: 550;
 }
-.matrixTable tr[data-sample-row]:not([data-selected='true']):hover {
-  background: hsl(var(--surface-2) / 0.6);
+@media (hover: hover) {
+  .matrixTable tr[data-sample-row]:not([data-selected='true']):hover {
+    background: hsl(var(--surface-2) / 0.6);
+  }
 }
 .matrixTable .meanRow {
   background: hsl(var(--surface-2));
@@ -597,7 +668,7 @@
   grid-auto-columns: minmax(82px, 1fr);
   margin-bottom: 17px;
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: hsl(var(--card));
   box-shadow: var(--shadow-subtle);
   overflow-x: auto;
@@ -778,7 +849,7 @@
   margin-top: 10px;
   padding: 10px 0;
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: hsl(var(--surface-2));
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -843,7 +914,7 @@
   max-width: 600px;
   max-height: min(720px, 88dvh);
   padding: 0;
-  border-radius: 9px;
+  border-radius: var(--radius);
   font-family: var(--font-sans);
   width: calc(100% - 32px);
 }
@@ -887,7 +958,7 @@
   font-size: 13px;
   padding-left: 34px;
   box-shadow: none;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 .dialogToolbar button {
   height: 36px;
@@ -919,9 +990,13 @@
   text-align: left;
   transition: background 150ms ease;
 }
-.listItem:hover,
 .listItem[aria-pressed='true'] {
   background: hsl(var(--muted) / 0.6);
+}
+@media (hover: hover) {
+  .listItem:hover {
+    background: hsl(var(--muted) / 0.6);
+  }
 }
 .listItem[aria-pressed='true'] {
   box-shadow: inset 2px 0 hsl(var(--accent));
@@ -1015,7 +1090,7 @@
   width: 110px;
   height: 36px;
   font-size: 14px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   box-shadow: none;
 }
 .checkboxField {
@@ -1191,6 +1266,24 @@
     order: 2;
     flex-basis: 100%;
   }
+  .retrievalScopeBar {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding-inline: 16px;
+  }
+  .retrievalDatasetTrigger {
+    min-width: 0;
+    max-width: 100%;
+    flex: 1;
+  }
+  .retrievalScopeSummary {
+    margin-left: auto;
+  }
+  .retrievalUtilities {
+    flex-basis: 100%;
+    justify-content: flex-end;
+    border-top: 1px solid hsl(var(--border) / 0.7);
+  }
 }
 @media (max-width: 768px) {
   .header {
@@ -1198,6 +1291,10 @@
   }
   .heading h1 {
     font-size: 18px;
+  }
+  .retrievalDatasetTrigger,
+  .retrievalDocumentsLink {
+    height: 44px;
   }
   .headerActions button {
     width: 44px;

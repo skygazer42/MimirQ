@@ -33,7 +33,12 @@ import { useChunkStrategyPreference } from '@/contexts/chunk-strategy-context'
 import { usePipelineOptions } from '@/contexts/pipeline-options-context'
 import { useParsedFiles } from '@/store/use-parsed-files-store'
 import type { ParsedFileData } from '@/store/use-parsed-files-store'
-import { getChunkStrategyLabel, isRetiredChunkStrategy } from '@/lib/chunk-strategies'
+import {
+  clampChunkStrategySettings,
+  getChunkStrategyLabel,
+  isRetiredChunkStrategy,
+  resolveChunkStrategyContract,
+} from '@/lib/chunk-strategies'
 import { isRetiredParserBackend } from '@/lib/parser-compat'
 import { getParserLabel } from '@/lib/parser-options'
 import { assertCompleteDocumentContent, hasParsedFileMemoryContent } from '@/lib/document-library'
@@ -60,7 +65,8 @@ import {
   type FileWorkspaceState,
 } from './file-workspace'
 import { scanFiles } from './utils/file-scanner'
-import { decodeSeparatorInput } from './utils/separators'
+import { decodeSeparatorInput, encodeSeparatorInput } from './utils/separators'
+import { chunkStrategyParamsFromSettings, readChunkStrategySettings } from './utils/strategy-settings'
 import {
   getStoredOriginalPreviewMode,
   shouldRevealPdfPreviewOnChunkSelect,
@@ -831,26 +837,44 @@ function ChunkPreviewWorkspace({ children, onConfirm, onClose }: Readonly<ChunkP
     }
   }, [datasetId, datasetScopeLoaded, requestedDocumentId, scopeReloadRequest])
 
-  // 同步 pipeline options
+  // Normalize shared settings on pipeline imports and external strategy changes too.
   useEffect(() => {
-    if (typeof pipelineOptions.chunk_size === 'number' && pipelineOptions.chunk_size !== chunkSize) {
-      setChunkSize(pipelineOptions.chunk_size)
-    }
-  }, [pipelineOptions.chunk_size, chunkSize])
+    const next = clampChunkStrategySettings(
+      chunkStrategy,
+      pipelineOptions.chunk_size ?? chunkSize,
+      pipelineOptions.chunk_overlap ?? chunkOverlap,
+      capabilities?.chunk_strategies,
+    )
+    if (next.chunkSize !== chunkSize) setChunkSize(next.chunkSize)
+    if (next.chunkOverlap !== chunkOverlap) setChunkOverlap(next.chunkOverlap)
+    if (pipelineOptions.chunk_size !== undefined && pipelineOptions.chunk_size !== next.chunkSize)
+      updateOption('chunk_size', next.chunkSize)
+    if (pipelineOptions.chunk_overlap !== undefined && pipelineOptions.chunk_overlap !== next.chunkOverlap)
+      updateOption('chunk_overlap', next.chunkOverlap)
+  }, [
+    capabilities,
+    chunkSize,
+    chunkOverlap,
+    chunkStrategy,
+    pipelineOptions.chunk_size,
+    pipelineOptions.chunk_overlap,
+    updateOption,
+  ])
 
   useEffect(() => {
-    if (typeof pipelineOptions.chunk_overlap === 'number' && pipelineOptions.chunk_overlap !== chunkOverlap) {
-      setChunkOverlap(pipelineOptions.chunk_overlap)
-    }
-  }, [pipelineOptions.chunk_overlap, chunkOverlap])
-
-  // Keep overlap consistent for separator strategy (no overlap).
-  useEffect(() => {
-    if (chunkStrategy !== 'separator') return
-    if (chunkOverlap === 0) return
-    setChunkOverlap(0)
-    updateOption('chunk_overlap', 0)
-  }, [chunkOverlap, chunkStrategy, updateOption])
+    if (!pipelineOverridesEnabled || !pipelineOptions.chunk_strategy_params) return
+    const settings = readChunkStrategySettings(pipelineOptions.chunk_strategy_params)
+    if (settings.separatorPreset !== undefined) setSeparatorPreset(settings.separatorPreset)
+    if (
+      settings.separatorCustom !== undefined &&
+      decodeSeparatorInput(settings.separatorCustom) !== decodeSeparatorInput(separatorCustom)
+    )
+      setSeparatorCustom(settings.separatorCustom)
+    if (settings.keepSeparator !== undefined) setKeepSeparator(settings.keepSeparator)
+    if (settings.separatorMaxChunkSize !== undefined) setSeparatorMaxChunkSize(settings.separatorMaxChunkSize)
+    if (settings.parentChildRatio !== undefined) setParentChildRatio(settings.parentChildRatio)
+    if (settings.parentChildMinChildSize !== undefined) setParentChildMinChildSize(settings.parentChildMinChildSize)
+  }, [pipelineOverridesEnabled, pipelineOptions.chunk_strategy_params, separatorCustom])
 
   useEffect(() => {
     if (isRetiredParserBackend(parserBackend)) {
@@ -1070,13 +1094,21 @@ function ChunkPreviewWorkspace({ children, onConfirm, onClose }: Readonly<ChunkP
   const buildChunkPreviewRequestParams = useCallback(
     (settings: ChunkPreviewRunSettings = {}) => {
       const strategy = settings.strategy ?? chunkStrategy
+      const contract = resolveChunkStrategyContract(strategy, capabilities?.chunk_strategies)
       const isSeparator = strategy === 'separator'
       const isParentChild = strategy === 'parent_child'
-      const separator = isSeparator && separatorPreset === 'custom' ? decodeSeparatorInput(separatorCustom) : undefined
+      const strategySettings = readChunkStrategySettings(
+        pipelineOverridesEnabled ? (pipelineOptions.chunk_strategy_params ?? {}) : {},
+      )
+      const effectiveSeparatorPreset = strategySettings.separatorPreset ?? separatorPreset
+      const separator =
+        isSeparator && effectiveSeparatorPreset === 'custom'
+          ? decodeSeparatorInput(strategySettings.separatorCustom ?? separatorCustom)
+          : undefined
 
       return {
         chunk_size: settings.chunkSize ?? chunkSize,
-        chunk_overlap: isSeparator ? 0 : (settings.chunkOverlap ?? chunkOverlap),
+        chunk_overlap: contract.overlap_role === 'ignored' ? 0 : (settings.chunkOverlap ?? chunkOverlap),
         include_original_text: includeOriginalText,
         include_review_signals: true,
         original_text_max_chars: originalTextMaxChars,
@@ -1084,17 +1116,22 @@ function ChunkPreviewWorkspace({ children, onConfirm, onClose }: Readonly<ChunkP
         use_parse_cache: useParseCache,
         parser_backend: settings.parserBackend ?? parserBackend,
         chunk_strategy: strategy,
-        child_ratio: isParentChild ? parentChildRatio : undefined,
-        min_child_size: isParentChild ? parentChildMinChildSize : undefined,
+        child_ratio: isParentChild ? (strategySettings.parentChildRatio ?? parentChildRatio) : undefined,
+        min_child_size: isParentChild
+          ? (strategySettings.parentChildMinChildSize ?? parentChildMinChildSize)
+          : undefined,
         dataset_id: datasetId === '' ? undefined : datasetId,
         pipeline: pipelineOverridesEnabled ? pipelineOptions : undefined,
-        separator_preset: isSeparator ? separatorPreset : undefined,
+        separator_preset: isSeparator ? effectiveSeparatorPreset : undefined,
         separator: separator === '' ? '\n\n' : separator,
-        keep_separator: isSeparator ? keepSeparator : undefined,
-        separator_max_chunk_size: isSeparator ? separatorMaxChunkSize : undefined,
+        keep_separator: isSeparator ? (strategySettings.keepSeparator ?? keepSeparator) : undefined,
+        separator_max_chunk_size: isSeparator
+          ? (strategySettings.separatorMaxChunkSize ?? separatorMaxChunkSize)
+          : undefined,
       } satisfies ChunkPreviewRequestParams
     },
     [
+      capabilities,
       chunkOverlap,
       chunkSize,
       chunkStrategy,
@@ -1208,6 +1245,7 @@ function ChunkPreviewWorkspace({ children, onConfirm, onClose }: Readonly<ChunkP
         let data: ChunkPreviewResponse
         const sha = previewSnapshot?.data.file_sha256
         if (
+          resolveChunkStrategyContract(baseParams.chunk_strategy, capabilities?.chunk_strategies).supports_by_sha &&
           useParseCache &&
           sha &&
           previewSnapshot?.file === file &&
@@ -1277,6 +1315,7 @@ function ChunkPreviewWorkspace({ children, onConfirm, onClose }: Readonly<ChunkP
     [
       file,
       currentFileItem,
+      capabilities,
       chunkStrategyAvailable,
       buildChunkPreviewRequestParams,
       retirePreview,
@@ -1318,21 +1357,40 @@ function ChunkPreviewWorkspace({ children, onConfirm, onClose }: Readonly<ChunkP
         throw new Error('没有可入库的切块')
       }
 
-      const pipeline = pipelineOverridesEnabled
-        ? {
-            ...pipelineOptions,
-            chunk_size: chunkSize,
-            chunk_overlap: chunkOverlap,
-          }
-        : undefined
+      const { chunk_size, chunk_overlap, unit, strategy_params } = data.params
+      const pipelineStrategyParams =
+        strategy_params === undefined
+          ? undefined
+          : data.chunk_strategy === 'separator'
+            ? {
+                separator_preset: strategy_params.preset,
+                separator: strategy_params.separator,
+                keep_separator: strategy_params.keep_separator,
+                separator_max_chunk_size: strategy_params.separator_max_chunk_size,
+              }
+            : data.chunk_strategy === 'parent_child'
+              ? { child_ratio: strategy_params.child_ratio, min_child_size: strategy_params.min_child_size }
+              : strategy_params
+      const pipeline =
+        pipelineOverridesEnabled || pipelineStrategyParams !== undefined
+          ? {
+              ...(pipelineOverridesEnabled ? pipelineOptions : {}),
+              chunk_size,
+              chunk_overlap,
+              chunk_strategy_params: pipelineStrategyParams,
+            }
+          : undefined
 
       const separatorMeta =
         data.chunk_strategy === 'separator'
           ? {
-              separator_preset: separatorPreset,
-              separator_custom: separatorCustom,
-              keep_separator: keepSeparator,
-              separator_max_chunk_size: separatorMaxChunkSize,
+              separator_preset: strategy_params?.preset,
+              separator_custom:
+                typeof strategy_params?.separator === 'string'
+                  ? encodeSeparatorInput(strategy_params.separator)
+                  : undefined,
+              keep_separator: strategy_params?.keep_separator,
+              separator_max_chunk_size: strategy_params?.separator_max_chunk_size,
             }
           : {}
 
@@ -1344,8 +1402,10 @@ function ChunkPreviewWorkspace({ children, onConfirm, onClose }: Readonly<ChunkP
         chunks,
         dataset_id: targetDatasetId,
         metadata: {
-          chunk_size: chunkSize,
-          chunk_overlap: chunkOverlap,
+          chunk_size,
+          chunk_overlap,
+          unit,
+          chunk_strategy_params: strategy_params,
           chunk_strategy: data.chunk_strategy,
           chunk_strategy_label: getChunkStrategyLabel(data.chunk_strategy),
           parser_backend: data.parser_backend,
@@ -1357,17 +1417,7 @@ function ChunkPreviewWorkspace({ children, onConfirm, onClose }: Readonly<ChunkP
         pipeline,
       }
     },
-    [
-      chunkOverlap,
-      chunkSize,
-      datasetId,
-      keepSeparator,
-      pipelineOptions,
-      pipelineOverridesEnabled,
-      separatorCustom,
-      separatorMaxChunkSize,
-      separatorPreset,
-    ],
+    [datasetId, pipelineOptions, pipelineOverridesEnabled],
   )
 
   const captureIngestDocumentLists = useCallback(
@@ -1733,26 +1783,19 @@ function ChunkPreviewWorkspace({ children, onConfirm, onClose }: Readonly<ChunkP
   const updateSettings = useCallback(
     (settings: Partial<Pick<ChunkPreviewState, 'chunkSize' | 'chunkOverlap' | 'strategy'>>) => {
       const nextStrategy = settings.strategy ?? chunkStrategy
-
-      if (settings.chunkSize !== undefined) {
-        setChunkSize(settings.chunkSize)
-        updateOption('chunk_size', settings.chunkSize)
-      }
-      if (settings.chunkOverlap !== undefined) {
-        const nextOverlap = nextStrategy === 'separator' ? 0 : settings.chunkOverlap
-        setChunkOverlap(nextOverlap)
-        updateOption('chunk_overlap', nextOverlap)
-      }
-      if (settings.strategy !== undefined) {
-        setChunkStrategy(settings.strategy)
-        if (settings.strategy === 'separator') {
-          // separator does not use overlap; keep state consistent so validation/API stay clean.
-          setChunkOverlap(0)
-          updateOption('chunk_overlap', 0)
-        }
-      }
+      const next = clampChunkStrategySettings(
+        nextStrategy,
+        settings.chunkSize ?? chunkSize,
+        settings.chunkOverlap ?? chunkOverlap,
+        capabilities?.chunk_strategies,
+      )
+      setChunkSize(next.chunkSize)
+      setChunkOverlap(next.chunkOverlap)
+      updateOption('chunk_size', next.chunkSize)
+      updateOption('chunk_overlap', next.chunkOverlap)
+      if (settings.strategy !== undefined) setChunkStrategy(settings.strategy)
     },
-    [chunkStrategy, updateOption, setChunkStrategy],
+    [capabilities, chunkSize, chunkOverlap, chunkStrategy, updateOption, setChunkStrategy],
   )
 
   const updatePerfSettings = useCallback(
@@ -1786,8 +1829,14 @@ function ChunkPreviewWorkspace({ children, onConfirm, onClose }: Readonly<ChunkP
       if (settings.separatorCustom !== undefined) setSeparatorCustom(settings.separatorCustom)
       if (settings.keepSeparator !== undefined) setKeepSeparator(settings.keepSeparator)
       if (settings.separatorMaxChunkSize !== undefined) setSeparatorMaxChunkSize(settings.separatorMaxChunkSize)
+      if (pipelineOverridesEnabled) {
+        updateOption('chunk_strategy_params', {
+          ...pipelineOptions.chunk_strategy_params,
+          ...chunkStrategyParamsFromSettings(settings),
+        })
+      }
     },
-    [],
+    [pipelineOverridesEnabled, pipelineOptions.chunk_strategy_params, updateOption],
   )
 
   // Actions: 重置
@@ -1802,8 +1851,15 @@ function ChunkPreviewWorkspace({ children, onConfirm, onClose }: Readonly<ChunkP
         if (Number.isFinite(minimumSize))
           setParentChildMinChildSize(Math.max(50, Math.min(4000, Math.trunc(minimumSize))))
       }
+      if (pipelineOverridesEnabled) {
+        const normalized = readChunkStrategySettings(chunkStrategyParamsFromSettings(settings))
+        updateOption('chunk_strategy_params', {
+          ...pipelineOptions.chunk_strategy_params,
+          ...chunkStrategyParamsFromSettings(normalized),
+        })
+      }
     },
-    [],
+    [pipelineOverridesEnabled, pipelineOptions.chunk_strategy_params, updateOption],
   )
 
   const reset = useCallback(() => {

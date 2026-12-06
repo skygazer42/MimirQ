@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { enterpriseOntologyApi } from '@/lib/api/enterprise-ontology'
 import { datasetApi } from '@/lib/api/datasets'
+import { queryKeys } from '@/lib/query-keys'
 import type {
   EnterpriseOntologyDefinitionView as Definition,
   EnterpriseOntologyWorkspaceView as Workspace,
@@ -11,25 +12,40 @@ import type {
   EnterpriseOntologyBindingPreviewView as BindingPreview,
   EnterpriseOntologyExtractionPreviewView as ExtractionPreview,
   EnterpriseOntologyPreviewInput,
+  EnterpriseOntologyVersionView as Version,
   EnterpriseOntologyRuleCandidate as RuleCandidate,
 } from '@/types/enterprise-ontology'
 import { assetObjectId, emptyDefinition, getAssets, ontologyErrorText, type AssetCategory } from './ontology-model'
 
-export function useOntologyWorkspace(sessionKey: string) {
+export type OntologyEntryOptions = {
+  targetOntologyId?: string
+  startInRuntime?: boolean
+  pendingBindDataset?: { id: string; name: string } | null
+}
+
+export function useOntologyWorkspace(
+  sessionKey: string,
+  { targetOntologyId, startInRuntime, pendingBindDataset: initialDataset = null }: OntologyEntryOptions = {},
+) {
   const client = useQueryClient()
   const [workspace, setWorkspace] = useState<Workspace | null>(null)
-  const [definition, setDefinition] = useState<Definition>(emptyDefinition)
-  const [started, setStarted] = useState(false)
-  const [stage, setStage] = useState('model')
-  const [visitedRuntime, setVisitedRuntime] = useState(false)
+  const [definition, setDefinition] = useState<Definition>(() => ({
+    ...emptyDefinition(),
+    ontology: initialDataset && /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(initialDataset.name) ? initialDataset.name : '',
+  }))
+  const [started, setStarted] = useState(Boolean(initialDataset))
+  const [stage, setStage] = useState(startInRuntime && !initialDataset ? 'runtime' : 'model')
+  const [visitedRuntime, setVisitedRuntime] = useState(stage === 'runtime')
   const [category, setCategory] = useState<AssetCategory>('object_types')
   const [objectTab, setObjectTab] = useState('properties')
   const [selectedAsset, setSelectedAsset] = useState('')
   const [selected, setSelected] = useState('')
   const [versionId, setVersionId] = useState('')
-  const [importOpen, setImportOpen] = useState(false)
-  const [assetDatasetId, setAssetDatasetId] = useState('')
-  const [suggestionAssets, setSuggestionAssets] = useState<string[]>([])
+  const [importOpen, setImportOpen] = useState(Boolean(initialDataset))
+  const [assetDatasetId, setAssetDatasetId] = useState(initialDataset?.id ?? '')
+  const [manualSuggestionAssets, setSuggestionAssets] = useState<string[] | null>(null)
+  const [pendingBindDataset, setPendingBindDataset] = useState(initialDataset)
+  const [bindableVersion, setBindableVersion] = useState<Version | null>(null)
   const [suggestionSample, setSuggestionSample] = useState('')
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null)
   const [definitionText, setDefinitionText] = useState<string | null>(null)
@@ -49,8 +65,9 @@ export function useOntologyWorkspace(sessionKey: string) {
     queryFn: ({ signal }) => enterpriseOntologyApi.listWorkspaces({ signal }),
     retry: false,
   })
+  const versionKey = ['enterprise-ontology', 'versions', sessionKey, workspace?.id]
   const versions = useQuery({
-    queryKey: ['enterprise-ontology', 'versions', sessionKey, workspace?.id],
+    queryKey: versionKey,
     queryFn: ({ signal }) => enterpriseOntologyApi.listVersions(workspace!.id, { signal }),
     enabled: Boolean(workspace),
     retry: false,
@@ -75,15 +92,18 @@ export function useOntologyWorkspace(sessionKey: string) {
     enabled: browseAssets && Boolean(assetDatasetId),
     retry: false,
   })
+  const suggestionAssets =
+    manualSuggestionAssets ??
+    (initialDataset?.id === assetDatasetId ? (assets.data?.slice(0, 8).map((asset) => asset.id) ?? []) : [])
 
   useEffect(() => {
     if (started || !workspaces.isSuccess || !workspaces.data.length) return
-    const record = workspaces.data[0]
+    const record = workspaces.data.find((item) => item.id === targetOntologyId) ?? workspaces.data[0]
     setWorkspace(record)
     setDefinition(record.draft)
     setSelected(Object.keys(record.draft.object_types)[0] ?? '')
     setStarted(true)
-  }, [started, workspaces.data, workspaces.isSuccess])
+  }, [started, targetOntologyId, workspaces.data, workspaces.isSuccess])
 
   function mutate(next: Definition) {
     setDefinition(next)
@@ -117,6 +137,8 @@ export function useOntologyWorkspace(sessionKey: string) {
     setImportText('')
     setSuggestionSample('')
     setSuggestionAssets([])
+    setPendingBindDataset(null)
+    setBindableVersion(null)
     setIssue('')
   }
   async function run(action: string, task: () => Promise<void>) {
@@ -132,7 +154,7 @@ export function useOntologyWorkspace(sessionKey: string) {
     }
   }
   async function save() {
-    await run('保存草稿', async () => {
+    await run('保存修改', async () => {
       const updated = workspace
         ? await enterpriseOntologyApi.updateDraft(workspace.id, {
             definition,
@@ -145,20 +167,37 @@ export function useOntologyWorkspace(sessionKey: string) {
         ...items.filter((item) => item.id !== updated.id),
         updated,
       ])
-      setNotice('草稿已保存 · 修订 ' + updated.draft_revision)
+      setNotice('修改已保存（v' + updated.draft_revision + '）')
     })
   }
   async function publish() {
     if (!workspace) return
-    await run('发布版本', async () => {
+    await run('生成运行版本', async () => {
       const data = await enterpriseOntologyApi.publishVersion(
         workspace.id,
         { expected_revision: workspace.draft_revision },
         { headers: edoHeaders },
       )
-      await versions.refetch({ throwOnError: true })
+      await client.cancelQueries({ queryKey: versionKey })
+      client.setQueryData<Version[]>(versionKey, (items = []) => [data, ...items.filter((item) => item.id !== data.id)])
       setVersionId(data.id)
-      setNotice('已发布版本 ' + data.number)
+      if (pendingBindDataset) setBindableVersion(data)
+      setNotice('已生成运行版本 ' + data.number)
+    })
+  }
+  function bindGeneratedVersion() {
+    if (!pendingBindDataset || !bindableVersion || workspace?.id !== bindableVersion.ontology_id) return
+    const { id, name } = pendingBindDataset
+    void run('绑定知识库', async () => {
+      const result = await enterpriseOntologyApi.bindDataset(workspace.id, bindableVersion.id, id, {
+        headers: edoHeaders,
+      })
+      const key = queryKeys.ontology.datasetBinding(sessionKey, id)
+      await client.cancelQueries({ queryKey: key })
+      client.setQueryData(key, result)
+      setPendingBindDataset(null)
+      setBindableVersion(null)
+      setNotice('已绑定到知识库「' + name + '」')
     })
   }
   function loadDefinition(next: Definition) {
@@ -173,7 +212,7 @@ export function useOntologyWorkspace(sessionKey: string) {
       content,
       format: content.trimStart().startsWith('{') ? 'json' : 'yaml',
     })
-    if (workspace && data.ontology !== workspace.code) throw new Error('定义的本体标识与当前草稿不同')
+    if (workspace && data.ontology !== workspace.code) throw new Error('定义的本体标识与当前编辑版本不同')
     loadDefinition(data)
   }
   function previewBindings() {
@@ -189,6 +228,7 @@ export function useOntologyWorkspace(sessionKey: string) {
     setRuleCandidates(null)
   }
   return {
+    sessionKey,
     workspaces,
     workspace,
     definition,
@@ -230,7 +270,7 @@ export function useOntologyWorkspace(sessionKey: string) {
     setSuggestion,
     generateSuggestion: () => {
       setSuggestion(null)
-      void run('生成草案', async () =>
+      void run('生成定义建议', async () =>
         setSuggestion(
           await enterpriseOntologyApi.suggestDefinition({
             ontology: definition.ontology,
@@ -246,6 +286,9 @@ export function useOntologyWorkspace(sessionKey: string) {
     openWorkspace,
     save,
     publish,
+    pendingBindDataset,
+    bindableVersion,
+    bindGeneratedVersion,
     run,
     busy,
     issue,
@@ -280,7 +323,7 @@ export function useOntologyWorkspace(sessionKey: string) {
       }),
     addRule: (candidate: RuleCandidate) => {
       setDefinition({ ...definition, rules: { ...definition.rules, [candidate.id]: candidate.rule } })
-      setNotice('规则已加入当前草稿。')
+      setNotice('规则已加入当前编辑版本。')
     },
   }
 }

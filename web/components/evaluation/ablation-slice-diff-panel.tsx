@@ -1,5 +1,7 @@
 'use client'
 
+import { InlineHelp } from '@/components/ui/inline-help'
+
 import { Layers3 } from '@/components/icons'
 
 import { cn } from '@/lib/utils'
@@ -46,13 +48,15 @@ export function AblationSliceDiffPanel({
     <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Layers3 className="size-4 text-primary" />
-            切片差异
-          </h3>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            按 {metricKey} 的变化幅度排列全部已返回分组，未提供该指标的分组排在末尾；同时展示关键检索指标。
-          </p>
+          <div className="flex items-center">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <Layers3 className="size-4 text-primary" />
+              切片差异
+            </h3>
+            <InlineHelp label="切片差异说明">
+              按 {metricKey} 的变化幅度排列全部已返回分组，未提供该指标的分组排在末尾；同时展示关键检索指标。
+            </InlineHelp>
+          </div>
         </div>
         <div className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">
           Slice-based eval

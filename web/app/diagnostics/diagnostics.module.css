@@ -52,7 +52,7 @@
   height: 32px;
   font-size: 13px;
   padding: 0 11px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   gap: 7px;
   box-shadow: none;
 }
@@ -109,6 +109,7 @@
   flex: none;
   background: currentColor;
   border-radius: 50%;
+  corner-shape: round;
 }
 .neutral {
   --tone: var(--icon-neutral);
@@ -148,7 +149,7 @@
   height: 34px;
   padding: 2px;
   background: hsl(var(--surface-2));
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -159,7 +160,7 @@
   gap: 6px;
   height: 28px;
   padding: 0 10px;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   border: 1px solid transparent;
   font-size: 12px;
   color: hsl(var(--muted-foreground));
@@ -177,6 +178,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
+  corner-shape: round;
   background: hsl(var(--muted-foreground));
 }
 .tabSignal[data-tone='info'] {
@@ -206,7 +208,6 @@
   background: hsl(var(--card));
   border-color: hsl(var(--border));
   color: hsl(var(--foreground));
-  font-weight: 500;
   box-shadow: 0 1px 3px hsl(var(--foreground) / 0.08);
 }
 .tabBody {
@@ -308,7 +309,7 @@
   font-size: 13px;
   padding: 0 4px;
   gap: 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
 }
 .datasetSelect {
   width: 205px;
@@ -370,7 +371,7 @@
   border: 1px solid hsl(var(--border));
   background: hsl(var(--card));
   padding: 0 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   justify-content: space-between;
 }
 .scopeStack .scopeCount {
@@ -384,7 +385,7 @@
 }
 .documentPopover input {
   font-size: 13px;
-  height: 35px;
+  height: 36px;
 }
 .documentPopover > small {
   display: block;
@@ -432,7 +433,7 @@
 }
 .queryInput {
   border: 1px solid hsl(var(--border));
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: hsl(var(--card));
   padding: 8px 10px;
 }
@@ -469,7 +470,7 @@
   padding: 0 10px;
   gap: 7px;
   font-size: 13px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 .queryActions button[type='submit'] {
   flex: 1;
@@ -605,7 +606,7 @@
   display: none;
   margin-left: auto;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: hsl(var(--muted-foreground));
   font-size: 13px;
@@ -624,7 +625,7 @@
   min-width: 0;
   padding: 14px 16px;
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: hsl(var(--card));
   box-shadow:
     inset 0 2px 0 hsl(var(--tone) / 0.24),
@@ -711,7 +712,7 @@
   gap: 8px;
   padding: 16px;
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: hsl(var(--surface-2));
 }
 .chainNode {
@@ -726,7 +727,7 @@
   text-align: left;
   color: hsl(var(--foreground));
   border: 1px solid hsl(var(--border));
-  border-radius: 7px;
+  border-radius: var(--radius);
   background: hsl(var(--card));
   box-shadow: var(--shadow-subtle);
   cursor: pointer;
@@ -781,11 +782,13 @@
 .channelReading:disabled {
   cursor: default;
 }
-.chainNode:hover:enabled,
-.channelReading:hover:enabled {
-  color: hsl(var(--foreground));
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) {
+  .chainNode:hover:enabled,
+  .channelReading:hover:enabled {
+    color: hsl(var(--foreground));
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .chainNode:focus-visible,
 .channelReading:focus-visible,
@@ -828,7 +831,7 @@
   width: 100%;
   min-width: 0;
   border: 1px solid hsl(var(--border));
-  border-radius: 7px;
+  border-radius: var(--radius);
   background: hsl(var(--card));
   padding: 6px;
   margin-top: 5px;
@@ -990,6 +993,16 @@
   font-size: 13px;
   line-height: 24px;
 }
+.qualityTable tbody tr,
+.performanceTable tbody tr {
+  transition: background-color 120ms ease-out;
+}
+@media (hover: hover) {
+  .qualityTable tbody tr:hover,
+  .performanceTable tbody tr:hover {
+    background: hsl(var(--muted) / 0.42);
+  }
+}
 .qualityTable th,
 .qualityTable td {
   padding: 8px 12px;
@@ -1099,10 +1112,12 @@
   background: hsl(var(--card));
   box-shadow: var(--shadow-subtle);
 }
-.emptyStudio > aside button:hover {
-  border-color: hsl(var(--foreground) / 0.22);
-  background: hsl(var(--card));
-  box-shadow: var(--shadow-soft);
+@media (hover: hover) {
+  .emptyStudio > aside button:hover {
+    border-color: hsl(var(--foreground) / 0.22);
+    background: hsl(var(--card));
+    box-shadow: var(--shadow-soft);
+  }
 }
 .probeForm {
   display: grid;
@@ -1128,7 +1143,7 @@
 .probeForm input {
   height: 36px;
   font-size: 14px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   box-shadow: none;
   background: hsl(var(--card));
 }
@@ -1139,7 +1154,7 @@
   min-width: 145px;
   font-size: 13px;
   gap: 7px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   box-shadow: none;
 }
 .probeForm > button svg {
@@ -1186,7 +1201,7 @@
   --tone: var(--icon-process);
   padding: 14px 16px;
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: hsl(var(--card));
   box-shadow: var(--shadow-subtle);
 }
@@ -1385,8 +1400,8 @@
 }
 .dialogFooter button {
   font-size: 13px;
-  height: 35px;
-  border-radius: 6px;
+  height: 36px;
+  border-radius: var(--radius-control);
   box-shadow: none;
 }
 .serviceRaw {
@@ -1770,7 +1785,9 @@
     animation: none;
   }
   .tab,
-  .chainNode {
+  .chainNode,
+  .qualityTable tbody tr,
+  .performanceTable tbody tr {
     transition: none;
   }
 }

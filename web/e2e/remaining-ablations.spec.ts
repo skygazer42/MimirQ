@@ -12,9 +12,7 @@ for (const variant of [
     const state = await ablationsFixture(page, variant.theme)
     await page.setViewportSize(variant)
     await openRemaining(page, '/evaluations/ablations', '检索调参对比')
-    await expect(page.getByRole('combobox', { name: '实验数据集', exact: true })).toHaveValue(
-      '4bf314df-47e7-4594-b611-666666666666',
-    )
+    await expect(page.getByRole('combobox', { name: '实验数据集', exact: true })).toHaveText('产品知识库')
     await expect(page.getByRole('table', { name: '实验运行', exact: true }).getByRole('row')).toHaveCount(3)
     await remainingShot(page, `after-retrieval-ablations-${variant.name}`)
     await page.getByRole('button', { name: '新建实验', exact: true }).click()
@@ -39,9 +37,7 @@ test('older leaderboard runs remain visible and can be compared outside the rece
   const state = await ablationsFixture(page)
   state.includeOlder = true
   await openRemaining(page, '/evaluations/ablations', '检索调参对比')
-  await expect(page.getByRole('combobox', { name: '实验数据集', exact: true })).toHaveValue(
-    '4bf314df-47e7-4594-b611-666666666666',
-  )
+  await expect(page.getByRole('combobox', { name: '实验数据集', exact: true })).toHaveText('产品知识库')
   await page.getByRole('button', { name: '按指标排行', exact: true }).click()
   const table = page.getByRole('table', { name: '实验运行', exact: true })
   await expect(table.getByRole('row')).toHaveCount(4)
@@ -60,9 +56,7 @@ test('a later comparison selector cancels an older ranking detail selection', as
     release = resolve
   })
   await openRemaining(page, '/evaluations/ablations', '检索调参对比')
-  await expect(page.getByRole('combobox', { name: '实验数据集', exact: true })).toHaveValue(
-    '4bf314df-47e7-4594-b611-666666666666',
-  )
+  await expect(page.getByRole('combobox', { name: '实验数据集', exact: true })).toHaveText('产品知识库')
   await page.getByRole('button', { name: '按指标排行', exact: true }).click()
   await page.getByRole('button', { name: '设为候选 archived-best-run', exact: true }).click()
   await expect.poll(() => state.detailReads.length).toBe(1)

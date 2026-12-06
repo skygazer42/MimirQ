@@ -14,6 +14,7 @@ const chatMessages = {
     collapseSettings: '收起设置',
     defaultTemplate: '默认模板',
     selectPromptTemplate: '选择 Prompt 模板',
+    searchPromptTemplates: '搜索 Prompt 模板',
     selectDataset: '选择数据集',
     datasetMenuTitle: '数据集',
     filterDatasets: '筛选数据集名称或编号',

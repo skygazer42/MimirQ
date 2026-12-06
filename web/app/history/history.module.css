@@ -26,8 +26,10 @@
   border-color: hsl(var(--border));
   box-shadow: var(--shadow-subtle);
 }
-.pageHeader a:hover {
-  box-shadow: var(--shadow-soft);
+@media (hover: hover) {
+  .pageHeader a:hover {
+    box-shadow: var(--shadow-soft);
+  }
 }
 .pageHeader a:active {
   box-shadow: none;
@@ -39,8 +41,8 @@
   gap: 13px;
 }
 .pageHeading h1 {
-  font-size: 19px;
-  font-weight: 500;
+  font-size: var(--workspace-title-size);
+  font-weight: var(--workspace-title-weight);
   line-height: 28px;
 }
 .pageHeading > span {
@@ -66,8 +68,8 @@
   padding: 20px 16px 10px;
 }
 .searchInput {
-  height: 38px;
-  border-radius: 6px;
+  height: 36px;
+  border-radius: var(--radius-control);
   background: hsl(var(--card));
   font-size: 13px;
 }
@@ -79,19 +81,20 @@
 }
 .filter {
   position: relative;
-  height: 30px;
+  height: 32px;
   padding: 0 1px;
   border-radius: 0;
   color: hsl(var(--muted-foreground));
   font-size: 12.5px;
 }
-.filter:hover {
-  background: transparent;
-  color: hsl(var(--foreground));
+@media (hover: hover) {
+  .filter:hover {
+    background: transparent;
+    color: hsl(var(--foreground));
+  }
 }
 .filter[aria-pressed='true'] {
   color: hsl(var(--foreground));
-  font-weight: 500;
 }
 .filter[aria-pressed='true']::after {
   position: absolute;
@@ -131,6 +134,7 @@
   min-width: 20px;
   border: 1px solid hsl(var(--border));
   border-radius: 999px;
+  corner-shape: round;
   padding: 0 5px;
   background: hsl(var(--card));
   text-align: center;
@@ -148,13 +152,15 @@
   gap: 5px;
   overflow: hidden;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   padding: 10px 12px;
   text-align: left;
   transition: background-color 160ms ease-out;
 }
-.conversationButton:hover {
-  background: hsl(var(--muted) / 0.65);
+@media (hover: hover) {
+  .conversationButton:hover {
+    background: hsl(var(--muted) / 0.65);
+  }
 }
 .conversationButton[aria-pressed='true'] {
   border-color: hsl(var(--border));
@@ -173,7 +179,7 @@
   line-height: 21px;
 }
 .conversationButton[aria-pressed='true'] .conversationTitle {
-  font-weight: 500;
+  font-weight: 450;
 }
 .conversationMeta {
   display: flex;
@@ -282,14 +288,16 @@
 .continueButton {
   height: 36px;
   gap: 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   padding: 0 14px;
   font-size: 13px;
   background: hsl(var(--accent));
   color: hsl(var(--accent-foreground));
 }
-.continueButton:hover {
-  background: hsl(var(--accent) / 0.9);
+@media (hover: hover) {
+  .continueButton:hover {
+    background: hsl(var(--accent) / 0.9);
+  }
 }
 .messagesViewport {
   min-height: 0;
@@ -313,7 +321,7 @@
   line-height: 18px;
 }
 .messageEntry + .messageEntry {
-  margin-top: 36px;
+  margin-top: 28px;
 }
 .messageEntry[data-history-message-role='user']:not(:first-child) {
   padding-top: 8px;

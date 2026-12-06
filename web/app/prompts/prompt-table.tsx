@@ -1,8 +1,11 @@
 'use client'
 
-import { Fragment } from 'react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Pagination } from '@/components/ui/pagination'
+import { Table, TableBody, TableCell, TableContainer, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Skeleton, delayedSkeletonClassName } from '@/components/ui/skeleton'
+import { useLoadingPresentation } from '@/hooks/use-loading-presentation'
 import { Checkbox } from '@/components/ui/checkbox'
 import { SearchInput } from '@/components/ui/search-input'
 import { Label } from '@/components/ui/label'
@@ -21,8 +24,6 @@ import {
 import {
   AlertCircle,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Copy,
   Edit,
   Filter,
@@ -39,7 +40,7 @@ import {
 import type { PromptTemplate } from '@/lib/api/prompts'
 import { cn } from '@/lib/utils'
 import { formatApiError } from '@/lib/api-errors'
-import { PROMPT_SCENARIOS, promptDate, promptPageNumbers, promptScenario } from './prompt-model'
+import { PROMPT_SCENARIOS, promptDate, promptScenario } from './prompt-model'
 import type { PromptsController } from './use-prompt-templates'
 import styles from './prompts.module.css'
 
@@ -245,16 +246,17 @@ function PromptActions({ template, controller }: { template: PromptTemplate; con
 export function PromptTable({
   controller,
   hasFilters,
-  quietEmpty,
+  quietEmpty: isQuietEmpty,
 }: {
   controller: PromptsController
   hasFilters: boolean
   quietEmpty: boolean
 }) {
+  const showInitialSkeleton = useLoadingPresentation(controller.query.isLoading)
+  const quietEmpty = isQuietEmpty && !showInitialSkeleton
   const category = controller.filters.category
   const hasTemplates = controller.query.data !== undefined
   const waitingForNetwork = controller.query.isPending && controller.query.isPaused
-  const pageNumbers = promptPageNumbers(controller.currentPage, controller.totalPages)
   const activeCount = controller.templates.filter((t) => t.is_active).length
   return (
     <>
@@ -267,7 +269,7 @@ export function PromptTable({
           }}
           className={styles.scenarios}
         >
-          <TabsList aria-label="提示词场景" className={styles.tabs}>
+          <TabsList aria-label="提示词场景" variant="underline" className={styles.tabs}>
             {PROMPT_SCENARIOS.filter((s) => s.key !== 'other' || controller.counts.other > 0).map((s) => (
               <TabsTrigger key={s.key} value={s.key} className={styles.tab}>
                 {s.label}
@@ -474,7 +476,7 @@ export function PromptTable({
                   }}
                 >
                   {controller.busy === 'sync' ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-                  {controller.busy === 'sync' ? '同步中' : '同步内置模板'}
+                  同步内置模板
                 </Button>
                 <Button variant="outline" disabled={Boolean(controller.busy)} onClick={() => controller.openEditor()}>
                   <Plus />
@@ -523,146 +525,193 @@ export function PromptTable({
           }
         />
       ) : (
-        <div className={styles.tableScroll} aria-busy={controller.query.isFetching}>
-          <div className={styles.tableFrame}>
-            <table className={styles.table} aria-label="提示词模板">
-              <colgroup>
-                <col className={styles.checkColumn} />
-                <col className={styles.nameColumn} />
-                <col className={styles.sceneColumn} />
-                <col className={styles.sourceColumn} />
-                <col className={styles.variablesColumn} />
-                <col className={styles.usageColumn} />
-                <col className={styles.dateColumn} />
-                <col className={styles.statusColumn} />
-                <col className={styles.actionsColumn} />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th className={styles.checkColumn}>
-                    <Checkbox
-                      aria-label="选择本页自定义模板"
-                      title="仅选择本页可编辑的自定义模板"
-                      disabled={!controller.canManage || !controller.selectablePage.length || Boolean(controller.busy)}
-                      checked={
-                        controller.selectedPageCount === 0
-                          ? false
-                          : controller.selectedPageCount === controller.selectablePage.length
-                            ? true
-                            : 'indeterminate'
-                      }
-                      onCheckedChange={controller.togglePage}
-                    />
-                  </th>
-                  <th className={styles.nameColumn} scope="col">
-                    模板名称
-                  </th>
-                  <th className={styles.sceneColumn} scope="col">
-                    场景
-                  </th>
-                  <th className={styles.sourceColumn} scope="col">
-                    来源
-                  </th>
-                  <th className={styles.variablesColumn} scope="col">
-                    变量
-                  </th>
-                  <th className={styles.usageColumn} scope="col">
-                    使用次数
-                  </th>
-                  <th className={styles.dateColumn} scope="col">
-                    更新时间
-                  </th>
-                  <th className={styles.statusColumn} scope="col">
-                    状态
-                  </th>
-                  <th className={styles.actionsColumn} scope="col">
-                    操作
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {controller.query.isLoading
-                  ? Array.from({ length: 8 }, (_, i) => (
-                      <tr key={i} aria-hidden="true">
-                        <td colSpan={9} className={styles.skeletonCell}>
-                          <div className={styles.skeleton} />
-                        </td>
-                      </tr>
-                    ))
-                  : controller.pageItems.map((template) => {
-                      const scene = promptScenario(template.category)
-                      return (
-                        <tr
-                          key={template.id}
-                          data-selected={controller.selectedIds.has(template.id) ? true : undefined}
-                        >
-                          <td className={styles.checkColumn}>
-                            <Checkbox
-                              checked={controller.selectedIds.has(template.id)}
-                              disabled={!controller.canManage || template.is_system || Boolean(controller.busy)}
-                              title={template.is_system ? '内置模板只读，复制后可修改' : undefined}
-                              aria-label={`选择 ${template.name}`}
-                              onCheckedChange={() => controller.toggleOne(template)}
-                            />
-                          </td>
-                          <td className={styles.nameColumn}>
-                            <div className={styles.templateIdentity}>
-                              <span className={styles.objectIcon} aria-hidden="true">
-                                <Prompts appearance="color" />
+        <TableContainer
+          className={styles.tableScroll}
+          loading={controller.query.isFetching && !showInitialSkeleton}
+          aria-busy={controller.query.isFetching}
+        >
+          <Table className={styles.table} aria-label="提示词模板">
+            <colgroup>
+              <col className={styles.checkColumn} />
+              <col className={styles.nameColumn} />
+              <col className={styles.sceneColumn} />
+              <col className={styles.sourceColumn} />
+              <col className={styles.variablesColumn} />
+              <col className={styles.usageColumn} />
+              <col className={styles.dateColumn} />
+              <col className={styles.statusColumn} />
+              <col className={styles.actionsColumn} />
+            </colgroup>
+            <TableHeader>
+              <TableRow>
+                <TableHead className={styles.checkColumn}>
+                  <Checkbox
+                    aria-label="选择本页自定义模板"
+                    title="仅选择本页可编辑的自定义模板"
+                    disabled={!controller.canManage || !controller.selectablePage.length || Boolean(controller.busy)}
+                    checked={
+                      controller.selectedPageCount === 0
+                        ? false
+                        : controller.selectedPageCount === controller.selectablePage.length
+                          ? true
+                          : 'indeterminate'
+                    }
+                    onCheckedChange={controller.togglePage}
+                  />
+                </TableHead>
+                <TableHead
+                  className={styles.nameColumn}
+                  scope="col"
+                  sortable
+                  sortDirection={controller.filters.sort === 'name' ? 'asc' : undefined}
+                  onSort={() => controller.changeFilter('sort', 'name')}
+                >
+                  模板名称
+                </TableHead>
+                <TableHead className={styles.sceneColumn} scope="col">
+                  场景
+                </TableHead>
+                <TableHead className={styles.sourceColumn} scope="col">
+                  来源
+                </TableHead>
+                <TableHead className={styles.variablesColumn} scope="col">
+                  变量
+                </TableHead>
+                <TableHead
+                  className={styles.usageColumn}
+                  scope="col"
+                  sortable
+                  sortDirection={controller.filters.sort === 'usage' ? 'desc' : undefined}
+                  onSort={() => controller.changeFilter('sort', 'usage')}
+                >
+                  使用次数
+                </TableHead>
+                <TableHead
+                  className={styles.dateColumn}
+                  scope="col"
+                  sortable
+                  sortDirection={controller.filters.sort === 'updated' ? 'desc' : undefined}
+                  onSort={() => controller.changeFilter('sort', 'updated')}
+                >
+                  更新时间
+                </TableHead>
+                <TableHead className={styles.statusColumn} scope="col">
+                  状态
+                </TableHead>
+                <TableHead className={styles.actionsColumn} scope="col">
+                  操作
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className={showInitialSkeleton ? delayedSkeletonClassName : undefined}>
+              {showInitialSkeleton
+                ? Array.from({ length: 8 }, (_, i) => (
+                    <TableRow key={i} aria-hidden="true">
+                      <TableCell className={styles.checkColumn}>
+                        <Skeleton className="size-4" />
+                      </TableCell>
+                      <TableCell className={styles.nameColumn}>
+                        <div className="flex items-center gap-3">
+                          <Skeleton className="size-7 shrink-0" />
+                          <Skeleton className={i % 2 ? 'h-3 w-2/3' : 'h-3 w-4/5'} />
+                        </div>
+                      </TableCell>
+                      <TableCell className={styles.sceneColumn}>
+                        <Skeleton className="h-5 w-16" />
+                      </TableCell>
+                      <TableCell className={styles.sourceColumn}>
+                        <Skeleton className="h-3 w-10" />
+                      </TableCell>
+                      <TableCell className={styles.variablesColumn}>
+                        <Skeleton className="h-3 w-16" />
+                      </TableCell>
+                      <TableCell className={styles.usageColumn}>
+                        <Skeleton className="h-3 w-10" />
+                      </TableCell>
+                      <TableCell className={styles.dateColumn}>
+                        <Skeleton className="h-3 w-20" />
+                      </TableCell>
+                      <TableCell className={styles.statusColumn}>
+                        <Skeleton className="h-5 w-12" />
+                      </TableCell>
+                      <TableCell className={styles.actionsColumn}>
+                        <Skeleton className="size-6" />
+                      </TableCell>
+                    </TableRow>
+                  ))
+                : controller.pageItems.map((template) => {
+                    const scene = promptScenario(template.category)
+                    return (
+                      <TableRow
+                        key={template.id}
+                        data-selected={controller.selectedIds.has(template.id) ? true : undefined}
+                      >
+                        <TableCell className={styles.checkColumn}>
+                          <Checkbox
+                            checked={controller.selectedIds.has(template.id)}
+                            disabled={!controller.canManage || template.is_system || Boolean(controller.busy)}
+                            title={template.is_system ? '内置模板只读，复制后可修改' : undefined}
+                            aria-label={`选择 ${template.name}`}
+                            onCheckedChange={() => controller.toggleOne(template)}
+                          />
+                        </TableCell>
+                        <TableCell className={styles.nameColumn}>
+                          <div className={styles.templateIdentity}>
+                            <span className={styles.objectIcon} aria-hidden="true">
+                              <Prompts appearance="color" />
+                            </span>
+                            <div>
+                              <button
+                                className={styles.nameButton}
+                                data-prompt-open={template.id}
+                                onClick={() => controller.openPreview(template)}
+                                title={template.name}
+                              >
+                                {template.name}
+                              </button>
+                              {template.description ? (
+                                <p className={styles.templateDescription} title={template.description}>
+                                  {template.description}
+                                </p>
+                              ) : null}
+                              <span className={styles.mobileMeta}>
+                                {scene.label} · {template.is_system ? '内置' : '自定义'}
                               </span>
-                              <div>
-                                <button
-                                  className={styles.nameButton}
-                                  data-prompt-open={template.id}
-                                  onClick={() => controller.openPreview(template)}
-                                  title={template.name}
-                                >
-                                  {template.name}
-                                </button>
-                                {template.description ? (
-                                  <p className={styles.templateDescription} title={template.description}>
-                                    {template.description}
-                                  </p>
-                                ) : null}
-                                <span className={styles.mobileMeta}>
-                                  {scene.label} · {template.is_system ? '内置' : '自定义'}
-                                </span>
-                              </div>
                             </div>
-                          </td>
-                          <td className={styles.sceneColumn}>
-                            <span className={cn(styles.sceneLabel, styles[scene.tone])}>
-                              <i aria-hidden="true" />
-                              {scene.label}
-                            </span>
-                          </td>
-                          <td className={styles.sourceColumn}>
-                            <span className={template.is_system ? styles.builtinSource : styles.customSource}>
-                              {template.is_system ? '内置' : '自定义'}
-                            </span>
-                          </td>
-                          <td className={styles.variablesColumn}>
-                            <PromptVariables variables={template.variables} limit={2} />
-                          </td>
-                          <td className={styles.usageColumn}>{template.usage_count.toLocaleString()}</td>
-                          <td className={styles.dateColumn}>
-                            <time dateTime={template.updated_at} title={promptDate(template.updated_at, true)}>
-                              {promptDate(template.updated_at)}
-                            </time>
-                          </td>
-                          <td className={styles.statusColumn}>
-                            <PromptStatus template={template} />
-                          </td>
-                          <td className={styles.actionsColumn}>
-                            <PromptActions template={template} controller={controller} />
-                          </td>
-                        </tr>
-                      )
-                    })}
-              </tbody>
-            </table>
-          </div>
-          {!controller.query.isLoading && !controller.pageItems.length ? (
+                          </div>
+                        </TableCell>
+                        <TableCell className={styles.sceneColumn}>
+                          <span className={cn(styles.sceneLabel, styles[scene.tone])}>
+                            <i aria-hidden="true" />
+                            {scene.label}
+                          </span>
+                        </TableCell>
+                        <TableCell className={styles.sourceColumn}>
+                          <span className={template.is_system ? styles.builtinSource : styles.customSource}>
+                            {template.is_system ? '内置' : '自定义'}
+                          </span>
+                        </TableCell>
+                        <TableCell className={styles.variablesColumn}>
+                          <PromptVariables variables={template.variables} limit={2} />
+                        </TableCell>
+                        <TableCell className={styles.usageColumn}>{template.usage_count.toLocaleString()}</TableCell>
+                        <TableCell className={styles.dateColumn}>
+                          <time dateTime={template.updated_at} title={promptDate(template.updated_at, true)}>
+                            {promptDate(template.updated_at)}
+                          </time>
+                        </TableCell>
+                        <TableCell className={styles.statusColumn}>
+                          <PromptStatus template={template} />
+                        </TableCell>
+                        <TableCell className={styles.actionsColumn}>
+                          <PromptActions template={template} controller={controller} />
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+            </TableBody>
+          </Table>
+          {!showInitialSkeleton && !controller.pageItems.length ? (
             <section className={styles.empty}>
               {controller.query.isError ? (
                 <Alert variant="destructive">
@@ -697,7 +746,7 @@ export function PromptTable({
               ) : null}
             </section>
           ) : null}
-        </div>
+        </TableContainer>
       )}
       {hasTemplates && !quietEmpty ? (
         <footer className={styles.footer}>
@@ -706,60 +755,18 @@ export function PromptTable({
               ? `找到 ${controller.filtered.length} 个 / 全部 ${controller.templates.length} 个`
               : `共 ${controller.templates.length} 个模板 · ${activeCount} 个启用`}
           </span>
-          <div className={styles.pagination}>
-            <Select
-              value={String(controller.pageSize)}
-              onValueChange={(value) => controller.changePageSize(Number(value))}
-            >
-              <SelectTrigger aria-label="每页模板数" className={styles.pageSize}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {[20, 50, 100].map((size) => (
-                  <SelectItem key={size} value={String(size)}>
-                    {size} 条 / 页
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="上一页"
-              disabled={controller.currentPage <= 1}
-              onClick={() => controller.setPage(controller.currentPage - 1)}
-            >
-              <ChevronLeft />
-            </Button>
-            <div className={styles.pageNumbers}>
-              {pageNumbers.map((page, i) => (
-                <Fragment key={page}>
-                  {i > 0 && page - pageNumbers[i - 1] > 1 ? <span>…</span> : null}
-                  <Button
-                    variant="ghost"
-                    aria-label={`第 ${page} 页`}
-                    aria-current={controller.currentPage === page ? 'page' : undefined}
-                    className={controller.currentPage === page ? styles.currentPage : undefined}
-                    onClick={() => controller.setPage(page)}
-                  >
-                    {page}
-                  </Button>
-                </Fragment>
-              ))}
-            </div>
-            <span className={styles.mobilePage}>
-              第 {controller.currentPage} / {controller.totalPages} 页
-            </span>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="下一页"
-              disabled={controller.currentPage >= controller.totalPages}
-              onClick={() => controller.setPage(controller.currentPage + 1)}
-            >
-              <ChevronRight />
-            </Button>
-          </div>
+          {controller.filtered.length > 0 ? (
+            <Pagination
+              className="ml-auto"
+              page={controller.currentPage}
+              totalPages={controller.totalPages}
+              pageSize={controller.pageSize}
+              pageSizeOptions={[20, 50, 100]}
+              pageSizeLabel="每页模板数"
+              onPageSizeChange={controller.changePageSize}
+              onPageChange={controller.setPage}
+            />
+          ) : null}
         </footer>
       ) : null}
     </>

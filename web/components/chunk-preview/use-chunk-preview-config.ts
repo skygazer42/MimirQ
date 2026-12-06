@@ -3,33 +3,30 @@
 import { useTranslations } from 'next-intl'
 
 import { usePipelineOptions } from '@/contexts/pipeline-options-context'
+import { usePipelineCapabilities } from '@/contexts/pipeline-capabilities-context'
+import { clampChunkStrategySettings, resolveChunkStrategyContract } from '@/lib/chunk-strategies'
 import { readPipelineOptionsImport } from '@/lib/document-pipeline-options'
 import type { JsonObject } from '@/types/common'
 import type { DocumentPipelineOptions } from '@/types/processing'
 
 import { useChunkPreview } from './context'
 import { isJsonObject } from './utils/metadata'
-import { encodeSeparatorInput } from './utils/separators'
+import { decodeSeparatorInput } from './utils/separators'
+import {
+  chunkStrategyParamsFromSettings,
+  readChunkStrategySettings,
+  readConfigInteger,
+} from './utils/strategy-settings'
 
 type ConfigImportResult = { ok: true } | { ok: false; error: string }
-
-function readConfigNumber(value: unknown): number | undefined {
-  if (typeof value === 'number' && Number.isFinite(value)) return value
-  if (typeof value !== 'string' || value.trim().length === 0) return undefined
-
-  const number = Number(value)
-  return Number.isFinite(number) ? number : undefined
-}
-
-function readConfigInteger(value: unknown, min: number, max: number): number | undefined {
-  const number = readConfigNumber(value)
-  return number === undefined ? undefined : Math.max(min, Math.min(max, Math.trunc(number)))
-}
 
 export function useChunkPreviewConfig(source: 'workbench' | 'preset') {
   const {
     buildChunkPreviewRequestParams,
     separatorCustom,
+    chunkStrategy,
+    chunkSize,
+    chunkOverlap,
     setDatasetId,
     setParserBackend,
     updateSettings,
@@ -37,6 +34,7 @@ export function useChunkPreviewConfig(source: 'workbench' | 'preset') {
     updateParentChildSettings,
   } = useChunkPreview()
   const pipelineContext = usePipelineOptions()
+  const { capabilities } = usePipelineCapabilities()
   const t = useTranslations('ChunkPreview')
 
   function buildConfig(): JsonObject {
@@ -79,34 +77,53 @@ export function useChunkPreviewConfig(source: 'workbench' | 'preset') {
 
     if (typeof config.parser_backend === 'string') setParserBackend(config.parser_backend)
 
-    if (preparedPipeline !== undefined) {
-      pipelineContext.applyOptions(preparedPipeline.options, preparedPipeline.enabled ?? true)
-    } else if (pipeline === null) {
-      pipelineContext.setEnabled(false)
+    const strategy =
+      typeof config.chunk_strategy === 'string' && config.chunk_strategy.length > 0
+        ? config.chunk_strategy
+        : chunkStrategy
+    const contract = resolveChunkStrategyContract(strategy, capabilities?.chunk_strategies)
+    const settings = clampChunkStrategySettings(
+      strategy,
+      readConfigInteger(config.chunk_size, contract.size_min, contract.size_max) ??
+        preparedPipeline?.options.chunk_size ??
+        chunkSize,
+      readConfigInteger(config.chunk_overlap, 0, contract.overlap_max) ??
+        preparedPipeline?.options.chunk_overlap ??
+        chunkOverlap,
+      capabilities?.chunk_strategies,
+    )
+    const strategyParams: JsonObject = {
+      ...(preparedPipeline?.options ?? pipelineContext.options).chunk_strategy_params,
     }
-
-    updateSettings({
-      strategy:
-        typeof config.chunk_strategy === 'string' && config.chunk_strategy.length > 0
-          ? config.chunk_strategy
-          : undefined,
-      chunkSize: readConfigInteger(config.chunk_size, 50, 4000),
-      chunkOverlap: readConfigInteger(config.chunk_overlap, 0, 1000),
-    })
-    let separator: string | undefined
+    const dedicatedParams: JsonObject = {}
+    for (const key of [
+      'separator_preset',
+      'keep_separator',
+      'separator_max_chunk_size',
+      'child_ratio',
+      'min_child_size',
+    ]) {
+      if (config[key] !== undefined) dedicatedParams[key] = config[key]
+    }
     if (typeof config.separator === 'string') {
-      separator = source === 'preset' ? encodeSeparatorInput(config.separator) : config.separator
+      dedicatedParams.separator = source === 'workbench' ? decodeSeparatorInput(config.separator) : config.separator
     }
-    updateSeparatorSettings({
-      separatorPreset: typeof config.separator_preset === 'string' ? config.separator_preset : undefined,
-      separatorCustom: separator,
-      keepSeparator: typeof config.keep_separator === 'boolean' ? config.keep_separator : undefined,
-      separatorMaxChunkSize: readConfigInteger(config.separator_max_chunk_size, 0, 20000),
-    })
-    updateParentChildSettings({
-      parentChildRatio: readConfigNumber(config.child_ratio),
-      parentChildMinChildSize: readConfigNumber(config.min_child_size),
-    })
+    Object.assign(strategyParams, chunkStrategyParamsFromSettings(readChunkStrategySettings(dedicatedParams)))
+    const dedicated = readChunkStrategySettings(strategyParams)
+    updateSettings({ strategy, ...settings })
+    updateSeparatorSettings(dedicated)
+    updateParentChildSettings(dedicated)
+    if (preparedPipeline !== undefined || pipelineContext.enabled) {
+      pipelineContext.applyOptions(
+        {
+          ...(preparedPipeline?.options ?? pipelineContext.options),
+          chunk_size: settings.chunkSize,
+          chunk_overlap: settings.chunkOverlap,
+          chunk_strategy_params: strategyParams,
+        },
+        pipeline === null ? false : (preparedPipeline?.enabled ?? true),
+      )
+    } else if (pipeline === null) pipelineContext.setEnabled(false)
 
     return { ok: true }
   }

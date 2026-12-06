@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { Workflow } from '@/components/icons'
 import { enterpriseOntologyApi } from '@/lib/api/enterprise-ontology'
@@ -107,23 +108,27 @@ export function PublishedOntologyWorkflows({
       {!plan ? (
         <>
           <label className="grid gap-1">
-            已发布流程
-            <select
-              className="h-9 rounded-md border border-input bg-background px-2"
-              value={selected}
-              onChange={(event) => {
-                setSelected(event.target.value)
+            可用流程
+            <Select
+              value={selected || '__empty__'}
+              onValueChange={(nextValue) => {
+                setSelected(nextValue === '__empty__' ? '' : nextValue)
                 setFields({})
                 setCreationId('')
               }}
             >
-              <option value="">选择流程</option>
-              {Object.entries(workflows).map(([id, item]) => (
-                <option key={id} value={id}>
-                  {item.label || id}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="min-w-0" aria-label="可用流程">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={'__empty__'}>选择流程</SelectItem>
+                {Object.entries(workflows).map(([id, item]) => (
+                  <SelectItem key={id} value={id}>
+                    {item.label || id}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
           {steps.map(({ id, action }, index) => (
             <fieldset key={index} className={styles.workflowInput}>
@@ -187,7 +192,7 @@ export function PublishedOntologyWorkflows({
             {workflows[plan.workflow_id]?.label || plan.workflow_id} ·{' '}
             {plan.canceled ? '已停止' : plan.current_step === null ? '已完成' : '进行中'}
           </p>
-          <p className="break-all text-muted-foreground">{plan.request_id}</p>
+          <p className="[overflow-wrap:anywhere] text-muted-foreground">{plan.request_id}</p>
           <ol className={styles.workflowSteps}>
             {plan.steps.map((step, index) => {
               const current = !plan.canceled && plan.current_step === index

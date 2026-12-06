@@ -1,5 +1,7 @@
 'use client'
 
+import { InlineHelp } from '@/components/ui/inline-help'
+
 import { CircleDot, Gauge } from '@/components/icons'
 
 import { cn } from '@/lib/utils'
@@ -63,13 +65,16 @@ export function AblationParetoPanel({
     <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <CircleDot className="size-4 text-info" />
-            Pareto 前沿
-          </h3>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            横轴是 {metricKey}，纵轴是运行总耗时；仅比较本页已加载的有效完成运行。耗时按记录中的开始、完成时间计算。
-          </p>
+          <div className="flex items-center">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <CircleDot className="size-4 text-info" />
+              Pareto 前沿
+            </h3>
+            <InlineHelp label="Pareto 前沿说明">
+              横轴是 {metricKey}，纵轴是运行总耗时；仅比较本页已加载的有效完成运行。耗时按记录中的开始、完成时间计算。
+            </InlineHelp>
+          </div>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">本页已加载的有效完成运行</p>
         </div>
         <div className="rounded-xl border border-info/30 bg-info/10 px-3 py-2 text-right">
           <div className="text-[10px] uppercase tracking-[0.16em] text-info">Frontier</div>
@@ -141,7 +146,7 @@ export function AblationParetoPanel({
                   key={point.id}
                   className="rounded-xl border border-border bg-background px-3 py-2 text-xs shadow-sm"
                 >
-                  <div className="break-all font-mono font-semibold text-foreground">{point.id}</div>
+                  <div className="[overflow-wrap:anywhere] font-mono font-semibold text-foreground">{point.id}</div>
                   <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
                     <span>{metricKey}</span>
                     <span className="font-mono text-foreground">{formatMetric(point.metric)}</span>

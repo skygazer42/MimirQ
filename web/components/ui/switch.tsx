@@ -40,8 +40,8 @@ const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
         }}
         ref={ref}
         className={cn(
-          'peer relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 max-md:after:absolute max-md:after:-inset-x-0.5 max-md:after:-inset-y-3 max-md:after:content-[\'\']',
-          checked ? 'bg-primary' : 'bg-input',
+          "peer relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-0 p-0.5 ring-1 ring-inset ring-foreground/12 transition-[background-color,box-shadow,transform,scale] duration-200 ease-[var(--ease-snappy)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45 focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 max-md:after:absolute max-md:after:-inset-x-1 max-md:after:-inset-y-3 max-md:after:content-[''] motion-reduce:transition-none motion-reduce:active:scale-100",
+          checked ? 'bg-primary dark:bg-primary/40' : 'bg-input',
           className,
         )}
         {...props}
@@ -51,10 +51,9 @@ const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
           data-state={switchState}
           data-switch-state={switchState}
           className={cn(
-            'pointer-events-none block h-5 w-5 rounded-full shadow-md ring-0 transition-all duration-150',
-            checked ? 'bg-primary-foreground' : 'bg-foreground',
+            'pointer-events-none block h-4 w-4 rounded-full bg-card dark:bg-primary shadow-[0_1px_2px_rgba(24,20,16,0.22),0_0_0_0.5px_rgba(24,20,16,0.08)] ring-0 transition-transform duration-200 ease-[var(--ease-snappy)] motion-reduce:transition-none',
             checked
-              ? 'translate-x-[var(--switch-translate-checked,1.25rem)] scale-[1.02]'
+              ? 'translate-x-[var(--switch-translate-checked,1rem)]'
               : 'translate-x-[var(--switch-translate-unchecked,0rem)]',
           )}
         />

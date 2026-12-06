@@ -1,12 +1,14 @@
 'use client'
 
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties } from 'react'
 import { SettingsNumberInput } from '@/components/settings/settings-number-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SettingsSwitch } from '@/components/settings/settings-switch'
 import type { RAGConfig } from '@/types/settings'
 import { normalizeRerankerProvider, RERANKER_PROVIDER_OPTIONS } from '@/lib/reranker-provider-options'
-import { HelpCircle } from '@/components/icons'
+import { InlineHelp } from '@/components/ui/inline-help'
+import { usePipelineCapabilities } from '@/contexts/pipeline-capabilities-context'
+import { clampChunkStrategySettings, resolveChunkStrategyContract } from '@/lib/chunk-strategies'
 import styles from '../settings.module.css'
 
 type RagSectionProps = {
@@ -14,24 +16,11 @@ type RagSectionProps = {
   updateRag: (patch: Partial<RAGConfig>) => void
 }
 
-function InlineHelp({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
-  return (
-    <span className="group/help relative inline-flex align-middle">
-      <button
-        type="button"
-        aria-label={label}
-        className="ml-1 inline-flex size-4 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
-      >
-        <HelpCircle className="size-3.5" />
-      </button>
-      <span className="pointer-events-none absolute left-1/2 top-full z-30 mt-2 hidden w-64 -translate-x-1/2 rounded-xl border border-border/60 bg-popover px-3 py-2 text-xs font-medium leading-relaxed text-popover-foreground shadow-strong group-hover/help:block group-focus-within/help:block">
-        {children}
-      </span>
-    </span>
-  )
-}
-
 export function RagSection({ rag, updateRag }: Readonly<RagSectionProps>) {
+  const { capabilities } = usePipelineCapabilities()
+  const contract = resolveChunkStrategyContract(rag.default_chunk_strategy, capabilities?.chunk_strategies)
+  const unit = contract.unit === 'tokens' ? 'Token' : '字符'
+  const overlapMax = Math.min(contract.overlap_max, Math.max(0, rag.chunk_size - 1))
   const isBm25IndexEnabled = rag.bm25_index_enabled
   const isRerankerEnabled = rag.enable_reranker
   const showImageInAnswer = rag.show_image_in_answer
@@ -137,7 +126,7 @@ export function RagSection({ rag, updateRag }: Readonly<RagSectionProps>) {
               <Select value={rerankerProviderValue} onValueChange={(value) => updateRag({ reranker_provider: value })}>
                 <SelectTrigger
                   aria-label="重排服务"
-                  className="h-11 rounded-md border-input bg-card text-base sm:h-8 sm:text-[13px]"
+                  className="h-11 border-input bg-card text-base sm:h-8 sm:text-[13px]"
                 >
                   <SelectValue placeholder="选择重排服务" />
                 </SelectTrigger>
@@ -177,52 +166,79 @@ export function RagSection({ rag, updateRag }: Readonly<RagSectionProps>) {
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <div className={styles.parserFieldTitle}>分块大小</div>
-              <span className={styles.rangeValue}>{rag.chunk_size}</span>
+              <span className={styles.rangeValue}>
+                {contract.size_role === 'ignored' ? '不使用' : `${rag.chunk_size} ${unit}`}
+              </span>
             </div>
             <div className="flex h-8 items-center">
-              <input
-                type="range"
-                min="200"
-                aria-label="分块大小"
-                max="4000"
-                step="100"
-                value={rag.chunk_size}
-                onChange={(event) =>
-                  updateRag({
-                    chunk_size: event.currentTarget.valueAsNumber,
-                  })
-                }
-                className={styles.rangeInput}
-                style={{ '--range-pct': `${((rag.chunk_size - 200) / 3800) * 100}%` } as CSSProperties}
-              />
+              {contract.size_role !== 'ignored' ? (
+                <input
+                  type="range"
+                  min={contract.size_min}
+                  aria-label="分块大小"
+                  max={contract.size_max}
+                  step={contract.unit === 'tokens' ? 50 : 100}
+                  value={rag.chunk_size}
+                  onChange={(event) => {
+                    const next = clampChunkStrategySettings(
+                      rag.default_chunk_strategy,
+                      event.currentTarget.valueAsNumber,
+                      rag.chunk_overlap,
+                      capabilities?.chunk_strategies,
+                    )
+                    updateRag({
+                      chunk_size: next.chunkSize,
+                      ...(next.chunkOverlap !== rag.chunk_overlap ? { chunk_overlap: next.chunkOverlap } : {}),
+                    })
+                  }}
+                  className={styles.rangeInput}
+                  style={
+                    {
+                      '--range-pct': `${((rag.chunk_size - contract.size_min) / (contract.size_max - contract.size_min)) * 100}%`,
+                    } as CSSProperties
+                  }
+                />
+              ) : null}
             </div>
-            <p className="mt-1 text-[11.5px] leading-4 text-muted-foreground">目标字符数</p>
+            <p className="mt-1 text-[11.5px] leading-4 text-muted-foreground">
+              {contract.size_note ?? `目标${unit}数`}
+            </p>
           </div>
 
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <div className={styles.parserFieldTitle}>分块重叠</div>
-              <span className={styles.rangeValue}>{rag.chunk_overlap}</span>
+              <span className={styles.rangeValue}>
+                {contract.overlap_role === 'ignored' ? '不使用' : `${rag.chunk_overlap} ${unit}`}
+              </span>
             </div>
             <div className="flex h-8 items-center">
-              <input
-                type="range"
-                min="0"
-                max="1000"
-                aria-label="分块重叠"
-                step="50"
-                value={rag.chunk_overlap}
-                onChange={(event) =>
-                  updateRag({
-                    chunk_overlap: event.currentTarget.valueAsNumber,
-                  })
-                }
-                className={styles.rangeInput}
-                style={{ '--range-pct': `${(rag.chunk_overlap / 1000) * 100}%` } as CSSProperties}
-              />
+              {contract.overlap_role !== 'ignored' ? (
+                <input
+                  type="range"
+                  min="0"
+                  max={overlapMax}
+                  aria-label="分块重叠"
+                  step="50"
+                  value={rag.chunk_overlap}
+                  onChange={(event) =>
+                    updateRag({
+                      chunk_overlap: Math.max(0, Math.min(overlapMax, event.currentTarget.valueAsNumber)),
+                    })
+                  }
+                  className={styles.rangeInput}
+                  style={
+                    {
+                      '--range-pct': `${overlapMax === 0 ? 0 : (rag.chunk_overlap / overlapMax) * 100}%`,
+                    } as CSSProperties
+                  }
+                />
+              ) : null}
             </div>
             <p className="mt-1 text-[11.5px] leading-4 text-muted-foreground">
-              相邻重叠字符数
+              {contract.overlap_role === 'ignored'
+                ? '此策略不使用重叠'
+                : (contract.overlap_note ?? `相邻重叠${unit}数`)}
               <InlineHelp label="分块重叠说明">增加重叠可提高上下文连续性，但会增加索引体积</InlineHelp>
             </p>
           </div>

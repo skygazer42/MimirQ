@@ -11,6 +11,7 @@ import { SettingsSwitch } from '@/components/settings/settings-switch'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
+import { InlineHelp } from '@/components/ui/inline-help'
 import { settingsLayoutTokens, settingsTextTokens } from '@/components/ui/system-page-tokens'
 import { datasetApi } from '@/lib/api/datasets'
 import { formatApiError } from '@/lib/api-errors'
@@ -271,10 +272,12 @@ export function DifyIntegrationSection({
         </section>
 
         <section aria-labelledby="dify-datasets-title" className={styles.integrationGroup}>
-          <h3 id="dify-datasets-title" className={styles.integrationTitle}>
-            数据集绑定
-          </h3>
-          <p className={cn(settingsTextTokens.helpText, 'mt-1')}>将一个或多个数据集绑定到 Dify 使用的知识库标识</p>
+          <div className="flex items-center">
+            <h3 id="dify-datasets-title" className={styles.integrationTitle}>
+              数据集绑定
+            </h3>
+            <InlineHelp label="Dify 数据集绑定说明">将一个或多个数据集绑定到 Dify 使用的知识库标识</InlineHelp>
+          </div>
 
           <div className="mt-5">
             <div className="mb-2 flex items-center justify-between gap-3">
@@ -351,7 +354,7 @@ export function DifyIntegrationSection({
             </div>
             <Button
               type="button"
-              className="h-11 shrink-0 rounded-md px-4 text-[13px] font-medium sm:h-9"
+              className="h-11 shrink-0 px-4 text-[13px] font-medium sm:h-9"
               disabled={selectedDatasets.length === 0}
               onClick={writeBinding}
             >
@@ -377,7 +380,9 @@ export function DifyIntegrationSection({
                 {knowledgeBindings.map(([bindingId, datasetIds]) => (
                   <div key={bindingId} className="flex items-start justify-between gap-3 py-3">
                     <div className="min-w-0">
-                      <div className="break-all font-mono text-[13px] font-medium text-foreground">{bindingId}</div>
+                      <div className="[overflow-wrap:anywhere] font-mono text-[13px] font-medium text-foreground">
+                        {bindingId}
+                      </div>
                       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
                         {bindingDatasetIds(datasetIds).map((datasetId) => (
                           <span

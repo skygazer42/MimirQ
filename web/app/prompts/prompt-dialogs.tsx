@@ -3,10 +3,12 @@
 import dynamic from 'next/dynamic'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { LoadingButton } from '@/components/ui/loading-button'
 import { Input } from '@/components/ui/input'
+import { FormField, focusFirstInvalidField } from '@/components/ui/form-field'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Switch } from '@/components/ui/switch'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Dialog,
@@ -54,9 +56,12 @@ export function PromptDialogs({ controller }: { controller: PromptsController })
         <DialogContent className={styles.editorDialog} onCloseAutoFocus={controller.restoreFocus}>
           <form
             className={styles.dialogForm}
+            noValidate
             onSubmit={(event) => {
               event.preventDefault()
+              const form = event.currentTarget
               void controller.save()
+              requestAnimationFrame(() => focusFirstInvalidField(form))
             }}
           >
             <DialogHeader className={styles.dialogHeader}>
@@ -65,41 +70,57 @@ export function PromptDialogs({ controller }: { controller: PromptsController })
             </DialogHeader>
             <div className={styles.dialogBody}>
               <fieldset disabled={Boolean(controller.busy)} className={styles.formFields}>
-                <div className={styles.field}>
-                  <Label htmlFor="prompt-name">模板名称</Label>
+                <FormField
+                  label="模板名称"
+                  htmlFor="prompt-name"
+                  required
+                  error={controller.formError && !controller.draft.name.trim() ? '请填写模板名称。' : undefined}
+                >
                   <Input
                     id="prompt-name"
                     required
+                    aria-invalid={Boolean(controller.formError && !controller.draft.name.trim())}
+                    aria-describedby="prompt-name-message"
                     maxLength={200}
                     autoComplete="off"
                     value={controller.draft.name}
                     onChange={(event) => controller.setDraft({ ...controller.draft, name: event.target.value })}
                     placeholder="例如：技术文档问答"
                   />
-                </div>
-                <div className={styles.field}>
-                  <Label htmlFor="prompt-description">
-                    用途说明 <span>选填</span>
-                  </Label>
+                </FormField>
+                <FormField
+                  label={
+                    <>
+                      用途说明 <span>选填</span>
+                    </>
+                  }
+                  htmlFor="prompt-description"
+                >
                   <Input
                     id="prompt-description"
                     value={controller.draft.description}
                     onChange={(event) => controller.setDraft({ ...controller.draft, description: event.target.value })}
                     placeholder="这个模板用于回答什么问题"
                   />
-                </div>
-                <div className={styles.field}>
-                  <Label htmlFor="prompt-content">模板正文</Label>
+                </FormField>
+                <FormField
+                  label="模板正文"
+                  htmlFor="prompt-content"
+                  required
+                  error={controller.formError && !controller.draft.content.trim() ? '请填写模板正文。' : undefined}
+                >
                   <Textarea
                     id="prompt-content"
                     className={styles.contentInput}
                     required
+                    aria-invalid={Boolean(controller.formError && !controller.draft.content.trim())}
+                    aria-describedby="prompt-content-message"
                     value={controller.draft.content}
                     onChange={(event) => controller.setDraft({ ...controller.draft, content: event.target.value })}
                     placeholder={'请根据 {context} 回答问题：{question}'}
                     spellCheck={false}
                   />
-                </div>
+                </FormField>
                 <div className={styles.twoFields}>
                   <div className={styles.field}>
                     <Label htmlFor="prompt-variables">
@@ -146,12 +167,20 @@ export function PromptDialogs({ controller }: { controller: PromptsController })
                   />
                 </div>
                 <div className={styles.enableField}>
-                  <Label htmlFor="prompt-active">启用模板</Label>
-                  <Switch
+                  <Checkbox
                     id="prompt-active"
+                    className={styles.enableCheckbox}
+                    aria-label="启用模板"
+                    aria-describedby="prompt-active-hint"
                     checked={controller.draft.is_active}
-                    onCheckedChange={(value) => controller.setDraft({ ...controller.draft, is_active: value })}
+                    onCheckedChange={(value) => controller.setDraft({ ...controller.draft, is_active: value === true })}
                   />
+                  <Label htmlFor="prompt-active" className={styles.enableLabel}>
+                    <span className={styles.enableTitle}>启用模板</span>
+                    <span id="prompt-active-hint" className={styles.enableHint}>
+                      保存后生效
+                    </span>
+                  </Label>
                 </div>
               </fieldset>
               {controller.formError ? (
@@ -170,14 +199,14 @@ export function PromptDialogs({ controller }: { controller: PromptsController })
               >
                 取消
               </Button>
-              <Button
+              <LoadingButton
                 type="submit"
                 className={styles.primary}
-                disabled={Boolean(controller.busy) || !controller.draft.name.trim() || !controller.draft.content.trim()}
+                loading={controller.busy === 'save'}
+                disabled={Boolean(controller.busy)}
               >
-                {controller.busy === 'save' ? <Loader2 className="animate-spin" /> : null}
-                {controller.busy === 'save' ? '保存中' : '保存模板'}
-              </Button>
+                保存模板
+              </LoadingButton>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -313,18 +342,16 @@ export function PromptDialogs({ controller }: { controller: PromptsController })
           ) : null}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={Boolean(controller.busy)}>取消</AlertDialogCancel>
-            <Button
+            <LoadingButton
               variant="destructive"
+              loading={controller.busy === 'delete'}
               disabled={Boolean(controller.busy)}
               onClick={() => {
                 void controller.confirmDelete()
               }}
             >
-              {controller.busy === 'delete' ? <Loader2 className="animate-spin" /> : null}
-              {controller.busy === 'delete'
-                ? '删除中'
-                : `删除${controller.deleteTargets.length > 1 ? ` ${controller.deleteTargets.length} 个模板` : '模板'}`}
-            </Button>
+              {`删除${controller.deleteTargets.length > 1 ? ` ${controller.deleteTargets.length} 个模板` : '模板'}`}
+            </LoadingButton>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -341,7 +368,7 @@ export function PromptDialogs({ controller }: { controller: PromptsController })
           </DialogHeader>
           {controller.bindingEntry ? (
             <Tabs defaultValue={controller.bindingEntry} className={styles.bindingTabs}>
-              <TabsList className={styles.bindingTabList} aria-label="绑定配置类型">
+              <TabsList variant="underline" className={styles.bindingTabList} aria-label="绑定配置类型">
                 <TabsTrigger value="templates">场景模板</TabsTrigger>
                 <TabsTrigger value="predicates">关系词表</TabsTrigger>
               </TabsList>

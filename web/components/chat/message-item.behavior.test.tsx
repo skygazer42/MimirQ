@@ -16,11 +16,12 @@ const boundary = vi.hoisted(() => ({
   push: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
+  reducedMotion: true,
 }))
 vi.hoisted(() => vi.stubGlobal('BroadcastChannel', undefined))
 vi.mock('framer-motion', async (importOriginal) => {
   const actual = await importOriginal<typeof import('framer-motion')>()
-  return { ...actual, useReducedMotion: () => true }
+  return { ...actual, useReducedMotion: () => boundary.reducedMotion }
 })
 vi.mock('@/lib/api/feedback', () => ({
   feedbackApi: { create: boundary.createFeedback, toRegressionCase: boundary.toRegressionCase },
@@ -101,12 +102,14 @@ function citation(extra: Partial<Citation> = {}): Citation {
   }
 }
 
-function mount(message = assistant(), variant: 'default' | 'minimal' | 'history' = 'default') {
+function mount(message = assistant(), variant: 'default' | 'minimal' | 'history' = 'default', isStreaming = false) {
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
   let mounted = true
-  act(() => root.render(<ChatMessageItem message={message} variant={variant} />))
+  const render = (nextMessage = message) =>
+    act(() => root.render(<ChatMessageItem message={nextMessage} variant={variant} isStreaming={isStreaming} />))
+  render()
   const unmount = () => {
     if (!mounted) return
     mounted = false
@@ -114,7 +117,7 @@ function mount(message = assistant(), variant: 'default' | 'minimal' | 'history'
     container.remove()
   }
   cleanup.push(unmount)
-  return { container, unmount }
+  return { container, unmount, render }
 }
 
 function button(container: ParentNode, label: string) {
@@ -133,6 +136,7 @@ async function rate(container: ParentNode, value: number) {
 beforeEach(() => {
   ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   vi.resetAllMocks()
+  boundary.reducedMotion = true
   localStorage.clear()
   sessionStorage.clear()
   boundary.createFeedback.mockResolvedValue(feedback())
@@ -144,6 +148,33 @@ afterEach(() => {
 })
 
 describe('message rendering contracts', () => {
+  it('gives user text a paper bubble while leaving assistant answers in the reading flow', () => {
+    const { container } = mount(assistant({ role: 'user', content: 'RAG 检索 12 份文档' }), 'history')
+    const bubble = container.querySelector('[data-message-bubble="user"]')!
+    expect(bubble.textContent).toBe('RAG 检索 12 份文档')
+    expect(bubble.className).toContain('userBubble')
+    expect(container.querySelector('[data-chat-message-role="user"]')).not.toBeNull()
+    expect(container.querySelector('[data-message-arrival]')).toBeNull()
+  })
+
+  it('marks only newly sent messages for one arrival, preserving it through content rerenders', () => {
+    boundary.reducedMotion = false
+    const message = assistant({ role: 'user', content: '新问题', message_metadata: { send_state: 'sending' } })
+    const view = mount(message)
+    const entry = view.container.querySelector('[data-message-arrival="true"]')!
+    expect(entry).not.toBeNull()
+    view.render({ ...message, message_metadata: { send_state: 'accepted' } })
+    expect(view.container.querySelector('[data-message-arrival="true"]')).toBe(entry)
+    const historical = mount(message, 'history')
+    expect(historical.container.querySelector('[data-message-arrival]')).toBeNull()
+  })
+
+  it('presents new streaming answers statically under reduced motion', () => {
+    const { container } = mount(assistant(), 'default', true)
+    expect(container.querySelector('[data-message-arrival]')).toBeNull()
+    expect(container.querySelector('[data-message-bubble="assistant"]')).not.toBeNull()
+  })
+
   it('previews three history sources and expands every original citation with format icons', () => {
     const citations = ['台账.xlsx', '说明.md', '合同.pdf', '补充.pdf'].map((name, index) =>
       citation({ document_name: name, document_id: `document-${index}`, chunk_id: `chunk-${index}` }),

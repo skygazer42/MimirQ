@@ -29,7 +29,9 @@ const documentApiMock = vi.hoisted(() => ({
 }))
 const documentViewMock = vi.hoisted(() => ({
   openDocument: vi.fn(),
+  isOpen: false,
 }))
+const viewportState = vi.hoisted(() => ({ width: 1920 }))
 const notices = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 const dialogState = vi.hoisted(() => ({ controlled: false }))
 const routeState = vi.hoisted(() => ({ search: '' }))
@@ -54,7 +56,10 @@ vi.mock('@/hooks/use-datasets', () => ({
   useDatasets: () => datasetsState,
 }))
 vi.mock('@/hooks/use-media-query', () => ({
-  useMediaQuery: () => false,
+  useMediaQuery: (query: string) => {
+    const maxWidth = query.match(/max-width: (\d+)px/)
+    return maxWidth !== null && viewportState.width <= Number(maxWidth[1])
+  },
 }))
 vi.mock('@/lib/api', () => ({
   documentApi: documentApiMock,
@@ -125,15 +130,21 @@ vi.mock('@/components/ui/badge', () => ({
 vi.mock('@/components/ui/label', () => ({
   Label: ({ children }: { children: React.ReactNode }) => React.createElement('label', null, children),
 }))
-vi.mock('@/components/ui/select', () => ({
-  Select: ({ children }: { children: React.ReactNode }) => React.createElement('div', null, children),
-  SelectContent: ({ children }: { children: React.ReactNode }) => React.createElement('div', null, children),
-  SelectItem: ({ children, value }: { children: React.ReactNode; value: string }) =>
-    React.createElement('div', { 'data-value': value }, children),
-  SelectTrigger: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) =>
-    React.createElement('div', props, children),
-  SelectValue: () => null,
-}))
+vi.mock('@/components/ui/select', () => {
+  const SelectContext = React.createContext<((value: string) => void) | undefined>(undefined)
+  return {
+    Select: ({ children, onValueChange }: { children: React.ReactNode; onValueChange: (value: string) => void }) =>
+      React.createElement(SelectContext.Provider, { value: onValueChange }, children),
+    SelectContent: ({ children }: { children: React.ReactNode }) => React.createElement('div', null, children),
+    SelectItem: ({ children, value }: { children: React.ReactNode; value: string }) => {
+      const onValueChange = React.useContext(SelectContext)
+      return React.createElement('button', { 'data-value': value, onClick: () => onValueChange?.(value) }, children)
+    },
+    SelectTrigger: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) =>
+      React.createElement('div', props, children),
+    SelectValue: () => null,
+  }
+})
 vi.mock('@/components/document-viewer-panel', () => ({
   DocumentViewerPanel: () => React.createElement('div', null, 'viewer'),
 }))
@@ -244,8 +255,12 @@ describe('QuarantineQueuePage behavior', () => {
   beforeEach(() => {
     ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
     vi.clearAllMocks()
+    localStorage.clear()
     routeState.search = ''
     dialogState.controlled = false
+    viewportState.width = 1920
+    documentViewMock.isOpen = false
+    datasetsState.datasets = [{ id: 'ds-1', name: 'Dataset One' }]
     setAuthSession(sessionInfo)
     documentApiMock.list.mockImplementation(async (params: { status: string }) => ({
       items: params.status === 'quarantined' ? Array.from({ length: 21 }, (_, i) => createDocument(i + 1)) : [],
@@ -270,12 +285,27 @@ describe('QuarantineQueuePage behavior', () => {
     documentApiMock.list.mockResolvedValue({ items: [createDocument(1)], total: 1 })
     const container = renderPage()
     await loaded(container)
-    const riskFilters = container.querySelector('[aria-label="风险分布"]')!
-    expect(riskFilters.querySelectorAll('button')).toHaveLength(3)
-    expect([...riskFilters.querySelectorAll('strong')].every((node) => Number(node.textContent) > 0)).toBe(true)
+    expect(container.querySelector('[aria-label="风险分布"]')).toBeNull()
+    expect(container.querySelector('[aria-label="筛选风险"]')).toBeNull()
+    const filtersTrigger = button(container, '更多隔离筛选')
+    expect(filtersTrigger.querySelector('svg')).not.toBeNull()
+    expect(filtersTrigger.querySelector('span:not(.sr-only)')).toBeNull()
+    expect(container.querySelector('[aria-label="隔离队列筛选"] [aria-label="筛选数据集"]')).toBeNull()
+    await click(filtersTrigger)
+    const filterSheet = document.body.querySelector('[role="dialog"]')!
+    for (const level of ['高', '中', '低']) {
+      const option = filterSheet.querySelector(`[data-value="${level}"]`)
+      expect(option?.textContent).toMatch(new RegExp(`^${level}风险 · \\d+`))
+    }
+    expect(filterSheet.querySelector('[aria-label="筛选隔离原因"]')).not.toBeNull()
+    expect(filterSheet.querySelector('[aria-label="筛选来源"]')).not.toBeNull()
+    expect(filterSheet.querySelectorAll('input[type="date"]')).toHaveLength(2)
+    await click(button(document.body, '查看结果'))
     expect(container.querySelector('[aria-label="下一页"]')).toBeNull()
     expect(container.querySelector('[aria-label="上一页"]')).toBeNull()
-    const reviewed = [...container.querySelectorAll('header button')].find((node) =>
+    const reviewFilters = container.querySelector('[aria-label="复核状态"]')!
+    expect(reviewFilters.querySelectorAll('button')).toHaveLength(3)
+    const reviewed = [...reviewFilters.querySelectorAll('button')].find((node) =>
       node.textContent?.startsWith('已复核'),
     )!
     expect(reviewed.textContent).toBe('已复核')
@@ -347,9 +377,120 @@ describe('QuarantineQueuePage behavior', () => {
     routeState.search = 'datasetId=ds-1'
     const container = renderPage()
     await act(async () => vi.waitFor(() => expect(container.textContent).toContain('没有符合条件的文档')))
-    expect(container.querySelector('[aria-label="筛选数据集"]')).toBeTruthy()
+    expect(container.querySelector('nav[aria-label="数据集范围"]')).toBeTruthy()
     expect(button(container, '清除筛选')).toBeTruthy()
     expect(container.textContent).not.toContain('所有文档均已通过质量门禁')
+  })
+
+  it('switches dataset scope from the rail and only shows counts from the loaded scope', async () => {
+    datasetsState.datasets = [
+      { id: 'ds-1', name: 'Dataset One' },
+      { id: 'ds-2', name: 'Dataset Two' },
+      { id: 'ds-empty', name: 'Empty Dataset' },
+    ]
+    const documents = [createDocument(1), ...[2, 3].map((index) => ({ ...createDocument(index), dataset_id: 'ds-2' }))]
+    documentApiMock.list.mockImplementation(async (params: { status: string; dataset_id?: string }) => {
+      const items =
+        params.status === 'quarantined'
+          ? documents.filter((doc) => !params.dataset_id || doc.dataset_id === params.dataset_id)
+          : []
+      return { items, total: items.length }
+    })
+    const container = renderPage()
+    await loaded(container)
+    const rail = container.querySelector<HTMLElement>('nav[aria-label="数据集范围"]')!
+    expect(rail).not.toBeNull()
+    expect(button(rail, '全部数据集3').getAttribute('aria-current')).toBe('true')
+    expect(rail.querySelector('[title="Dataset One"]')?.textContent).toBe('Dataset One1')
+    expect(rail.querySelector('[title="Dataset Two"]')?.textContent).toBe('Dataset Two2')
+    expect(rail.querySelector('[title="Empty Dataset"]')?.textContent).toBe('Empty Dataset')
+    await click(rail.querySelector<HTMLElement>('[title="Dataset Two"]')!)
+    await act(async () => vi.waitFor(() => expect(container.querySelectorAll('[data-quarantine-row]')).toHaveLength(2)))
+    expect(container.querySelector('header [aria-current="true"]')?.textContent).toBe('Dataset Two')
+    expect(rail.querySelector('[title="Dataset Two"]')?.getAttribute('aria-current')).toBe('true')
+    expect(rail.querySelector('[title="Dataset Two"]')?.textContent).toBe('Dataset Two2')
+    expect(rail.querySelector('[title="Dataset One"]')?.textContent).toBe('Dataset One')
+    expect(button(rail, '全部数据集')).toBeDefined()
+    expect(routerMock.replace).toHaveBeenCalledWith('/knowledge/quarantine?datasetId=ds-2')
+    await click(button(rail, '全部数据集'))
+    await loaded(container)
+    expect(container.querySelector('header [aria-current="true"]')?.textContent).toBe('全部数据集')
+  })
+
+  it('persists collapsing the dataset rail and restores it from the toolbar', async () => {
+    const container = renderPage()
+    await loaded(container)
+    await click(button(container, '收起数据集目录'))
+    expect(container.querySelector('nav[aria-label="数据集范围"]')).toBeNull()
+    const remounted = renderPage()
+    await loaded(remounted)
+    expect(remounted.querySelector('nav[aria-label="数据集范围"]')).toBeNull()
+    await click(button(remounted, '展开数据集目录'))
+    expect(remounted.querySelector('nav[aria-label="数据集范围"]')).not.toBeNull()
+  })
+
+  it('keeps an unresolved selected dataset visible without invented counts', async () => {
+    routeState.search = 'datasetId=unknown-dataset'
+    documentApiMock.list.mockImplementation(() => new Promise(() => {}))
+    const container = renderPage()
+    expect(container.querySelector('header [aria-current="true"]')?.textContent).toBe('unknown-dataset')
+    const rail = container.querySelector('nav[aria-label="数据集范围"]')!
+    const active = rail.querySelector('[aria-current="true"]')!
+    expect(active.textContent).toBe('unknown-dataset')
+    expect(rail.querySelector('[title="Dataset One"]')?.textContent).toBe('Dataset One')
+    expect(rail.textContent).not.toContain('0')
+  })
+
+  it('keeps secondary filters visible after closing the icon-only drawer', async () => {
+    const container = renderPage()
+    await loaded(container)
+    const filtersTrigger = button(container, '更多隔离筛选')
+    expect(filtersTrigger.getAttribute('aria-pressed')).toBe('false')
+    await click(filtersTrigger)
+    const sheet = document.body.querySelector<HTMLElement>('[role="dialog"]')!
+    await click(sheet.querySelector<HTMLElement>('[data-value="outline_only"]')!)
+    await click(button(sheet, '查看结果'))
+    expect(filtersTrigger.getAttribute('aria-pressed')).toBe('true')
+    const summary = container.querySelector('[aria-label="当前筛选条件"]')!
+    expect(summary.textContent).toContain('隔离原因：仅包含大纲')
+    expect(container.querySelector('[aria-label="隔离队列筛选"]')?.contains(summary)).toBe(false)
+    await click(button(container, '清除筛选'))
+    expect(container.querySelector('[aria-label="当前筛选条件"]')).toBeNull()
+  })
+
+  it('offers dataset switching in the drawer when the scope rail is hidden', async () => {
+    viewportState.width = 390
+    datasetsState.datasets.push({ id: 'ds-2', name: 'Dataset Two' })
+    const container = renderPage()
+    await loaded(container)
+    expect(container.querySelector('nav[aria-label="数据集范围"]')).toBeNull()
+    await click(button(container, '展开数据集目录'))
+    const sheet = document.body.querySelector<HTMLElement>('[role="dialog"]')!
+    expect(sheet.querySelector('[aria-label="筛选数据集"]')).not.toBeNull()
+    await click(sheet.querySelector<HTMLElement>('[data-value="ds-2"]')!)
+    await click(button(sheet, '查看结果'))
+    expect(container.querySelector('header [aria-current="true"]')?.textContent).toBe('Dataset Two')
+    expect(routerMock.replace).toHaveBeenCalledWith('/knowledge/quarantine?datasetId=ds-2')
+  })
+
+  it('prioritizes document identity, reason, risk and review state with both rails on a narrow desktop', async () => {
+    const container = renderPage()
+    await loaded(container)
+    expect(container.querySelector('thead')?.textContent).toContain('来源')
+    expect(container.querySelector('thead')?.textContent).toContain('处理时间')
+    viewportState.width = 1280
+    container.rerender()
+    expect(container.querySelector('nav[aria-label="数据集范围"]')).not.toBeNull()
+    expect(container.querySelector('[data-quarantine-review-rail]')).not.toBeNull()
+    expect([...container.querySelectorAll('th')].map((cell) => cell.textContent)).toEqual([
+      '文档',
+      '隔离原因',
+      '风险',
+      '复核状态',
+    ])
+    documentViewMock.isOpen = true
+    container.rerender()
+    expect(container.querySelector('nav[aria-label="数据集范围"]')).toBeNull()
   })
 
   it('keeps the selected document and error available after a retry fails', async () => {

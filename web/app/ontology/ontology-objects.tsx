@@ -1,7 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
+import { useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { FieldMessage } from '@/components/ui/field-message'
 import { Input } from '@/components/ui/input'
 import type {
   EnterpriseOntologyObjectDefinitionView as ObjectType,
@@ -11,30 +15,78 @@ import { commaValues, propertyTypes } from './ontology-model'
 import type { OntologyController } from './use-ontology-workspace'
 import styles from './ontology.module.css'
 
-export function NewOntologyObject({ controller: c }: { controller: OntologyController }) {
+export function NewOntologyObjectDialog({
+  controller: c,
+  open,
+  onOpenChange,
+}: {
+  controller: OntologyController
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const [id, setId] = useState('')
+  const [label, setLabel] = useState('')
+  const hintId = useId()
+  const next = id.trim()
+  const duplicate = Object.hasOwn(c.definition.object_types, next)
+  const disabled = Boolean(c.busy) || c.unappliedDefinition
+  function close() {
+    setId('')
+    setLabel('')
+    onOpenChange(false)
+  }
   return (
-    <fieldset className={styles.newObject} disabled={Boolean(c.busy) || c.unappliedDefinition}>
-      <label className={styles.field}>
-        新对象标识
-        <Input value={id} placeholder="例如 work_order" onChange={(event) => setId(event.target.value)} />
-      </label>
-      <Button
-        variant="outline"
-        disabled={!id.trim() || Boolean(c.definition.object_types[id.trim()])}
-        onClick={() => {
-          const next = id.trim()
-          c.mutate({
-            ...c.definition,
-            object_types: { ...c.definition.object_types, [next]: { key: ['id'], properties: { id: 'string' } } },
-          })
-          c.chooseAsset('object_types', next)
-          setId('')
-        }}
-      >
-        添加对象
-      </Button>
-    </fieldset>
+    <Dialog open={open} onOpenChange={(value) => (value ? onOpenChange(true) : close())}>
+      <DialogContent className={styles.objectDialog} aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>新建对象</DialogTitle>
+        </DialogHeader>
+        <form
+          className={styles.objectForm}
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (!next || duplicate || disabled) return
+            const name = label.trim()
+            c.mutate({
+              ...c.definition,
+              object_types: {
+                ...c.definition.object_types,
+                [next]: { ...(name ? { label: name } : {}), key: ['id'], properties: { id: 'string' } },
+              },
+            })
+            c.chooseAsset('object_types', next)
+            close()
+          }}
+        >
+          <fieldset className={styles.objectFields} disabled={disabled}>
+            <label className={styles.field}>
+              对象标识
+              <Input
+                required
+                value={id}
+                aria-invalid={duplicate || undefined}
+                aria-describedby={hintId}
+                placeholder="例如 work_order"
+                onChange={(event) => setId(event.target.value)}
+              />
+            </label>
+            <FieldMessage id={hintId} error={duplicate ? '对象标识已存在' : undefined} />
+            <label className={styles.field}>
+              对象显示名
+              <Input value={label} placeholder="例如 维修工单" onChange={(event) => setLabel(event.target.value)} />
+            </label>
+          </fieldset>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={close}>
+              取消
+            </Button>
+            <Button type="submit" disabled={!next || duplicate || disabled}>
+              创建对象
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -75,11 +127,10 @@ export function OntologyProperties({ controller: c }: { controller: OntologyCont
                     {field.label && <small>{field.label}</small>}
                   </th>
                   <td>
-                    <select
-                      aria-label={property + ' 字段类型'}
+                    <Select
                       value={field.type}
-                      onChange={(event) => {
-                        const type = propertyTypes.find((item) => item === event.target.value)!
+                      onValueChange={(value) => {
+                        const type = propertyTypes.find((item) => item === value)!
                         edit({
                           ...active,
                           properties: {
@@ -88,24 +139,32 @@ export function OntologyProperties({ controller: c }: { controller: OntologyCont
                           },
                         })
                       }}
+                      disabled={Boolean(c.busy) || c.unappliedDefinition}
                     >
-                      {propertyTypes.map((type) => (
-                        <option key={type}>{type}</option>
-                      ))}
-                    </select>
+                      <SelectTrigger controlSize="sm" aria-label={property + ' 字段类型'}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {propertyTypes.map((type) => (
+                          <SelectItem key={type} value={type}>
+                            {type}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </td>
                   <td>
                     <label className={styles.keyCheck}>
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         aria-label={property + ' 主键'}
                         checked={active.key.includes(property)}
-                        onChange={(event) =>
+                        onCheckedChange={(checked) =>
                           edit({
                             ...active,
-                            key: event.target.checked
-                              ? [...active.key, property]
-                              : active.key.filter((key) => key !== property),
+                            key:
+                              checked === true
+                                ? [...active.key, property]
+                                : active.key.filter((key) => key !== property),
                           })
                         }
                       />
@@ -202,26 +261,38 @@ export function OntologyRelations({
                 </th>
                 {(['from', 'to', 'cardinality'] as const).map((field) => (
                   <td key={field}>
-                    <select
-                      aria-label={relationId + ' ' + (field === 'from' ? '起点' : field === 'to' ? '终点' : '关系基数')}
+                    <Select
                       value={relation[field]}
-                      onChange={(event) =>
+                      onValueChange={(value) =>
                         c.mutate({
                           ...c.definition,
                           relations: {
                             ...c.definition.relations,
-                            [relationId]: { ...relation, [field]: event.target.value },
+                            [relationId]: { ...relation, [field]: value },
                           },
                         })
                       }
+                      disabled={Boolean(c.busy) || c.unappliedDefinition}
                     >
-                      {(field === 'cardinality'
-                        ? ['one_to_one', 'one_to_many', 'many_to_one', 'many_to_many']
-                        : c.objectIds
-                      ).map((item) => (
-                        <option key={item}>{item}</option>
-                      ))}
-                    </select>
+                      <SelectTrigger
+                        controlSize="sm"
+                        aria-label={
+                          relationId + ' ' + (field === 'from' ? '起点' : field === 'to' ? '终点' : '关系基数')
+                        }
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(field === 'cardinality'
+                          ? ['one_to_one', 'one_to_many', 'many_to_one', 'many_to_many']
+                          : c.objectIds
+                        ).map((item) => (
+                          <SelectItem key={item} value={item}>
+                            {item}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </td>
                 ))}
               </tr>

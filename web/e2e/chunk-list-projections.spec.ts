@@ -111,7 +111,10 @@ for (const viewport of [
       await skippedEditor.getByRole('textbox', { name: '元数据（JSON 对象）', exact: true }).inputValue(),
     )
     expect(metadata).not.toHaveProperty('__mimirq_skip')
-    await skippedEditor.getByRole('button', { name: 'Close', exact: true }).click()
+    await skippedEditor
+      .getByRole('button', { name: '关闭', exact: true })
+      .filter({ has: page.locator('.sr-only') })
+      .click()
 
     const exported = await downloadJson(page)
     expect(exported.chunks).toHaveLength(1)

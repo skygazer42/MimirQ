@@ -284,7 +284,7 @@ const chunkPreviewMessages = {
       },
       pythonPlugins: {
         title: '管线插件',
-        description: '只显示本地测试报告匹配且已发布的插件；脚本改动后需要重新测试。',
+        description: '只显示本地测试报告匹配且可用的插件；脚本改动后需要重新测试。',
         active: '已配置',
         inactive: '未配置',
         governancePluginLabel: '治理规则',
@@ -293,7 +293,7 @@ const chunkPreviewMessages = {
         selectPlaceholder: '选择已注册插件',
         none: '不使用插件',
         loading: '正在扫描已注册插件...',
-        empty: '暂无本地测试通过并发布的插件',
+        empty: '暂无本地测试通过且可用的插件',
         loadError: '加载管线插件失败',
         currentImportPath: '仅允许导入已授权的路径',
         unreadyCount: '{count} 个插件未测试或已过期，重新运行本地测试后才能选择',
@@ -596,14 +596,12 @@ const chunkPreviewMessages = {
     },
     autoTune: {
       unavailable: {
-        separatorStrategy: 'separator 策略不支持 overlap 调优',
+        strategyUnsupported: '此策略不支持长度参数自动调优',
+        byShaUnsupported: '此策略无法复用解析结果，暂不支持自动调优',
         previewRequired: '请先生成一次预览以获得 file_sha256（并确保已选择文件）',
-        separatorStrategyDetail: 'separator 策略不支持 overlap 调优（可用 chunk_size 调优建议后续补齐）',
-        previewRequiredDetail: '需要先生成一次预览以获得 file_sha256。',
       },
       trigger: {
         readyTitle: '自动搜索切块参数（TopN 推荐）',
-        disabledTitle: '请先生成预览',
         label: '调优',
       },
       dialog: {
@@ -688,11 +686,13 @@ const chunkPreviewMessages = {
         placeholder: '页面',
         all: '全部页面',
         unknown: '未知',
+        search: '搜索页面',
       },
       section: {
         placeholder: 'Section',
         all: 'All sections',
         none: 'No section',
+        search: '搜索章节',
       },
       lengthFilter: {
         invalid: '请输入有效的非负整数，且最小值不能大于最大值。',

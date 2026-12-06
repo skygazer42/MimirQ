@@ -41,13 +41,14 @@ import { ConversationOpsPanel } from '@/components/history/conversation-ops-pane
 import { AnswerLineageAction } from '@/components/history/answer-lineage-action'
 import { RagTraceDialog } from '@/components/rag-trace/rag-trace-dialog'
 import { Button } from '@/components/ui/button'
+import { Skeleton, SkeletonRegion, delayedSkeletonClassName } from '@/components/ui/skeleton'
+import { useLoadingPresentation } from '@/hooks/use-loading-presentation'
 import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PageLoading } from '@/components/ui/page-loading'
 import { PageScaffold } from '@/components/ui/page-scaffold'
 import { SplitEmptyStudio } from '@/components/ui/split-empty-studio'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   Dialog,
   DialogContent,
@@ -207,6 +208,7 @@ function HistoryPageContent() {
   }, [displayedConversationData, removedConversationIds])
   const isReadingConversations = conversationsQuery.fetchStatus !== 'idle'
   const isLoadingList = conversationsQuery.isLoading && displayedConversationData === undefined
+  const showListSkeleton = useLoadingPresentation(isLoadingList)
   const hasMoreConversations = !showingPreviousSearch && conversationsQuery.hasNextPage
   const isLoadingMoreConversations = conversationsQuery.isFetchingNextPage
   const showEmptyHistory =
@@ -713,11 +715,19 @@ function HistoryPageContent() {
                     />
                   )}
                   {(() => {
-                    if (isLoadingList) {
+                    if (showListSkeleton) {
                       return (
-                        <div role="status" aria-label={t('loading')} className="flex items-center justify-center py-8">
-                          <Loader2 className="h-6 w-6 animate-spin motion-reduce:animate-none text-muted-foreground" />
-                        </div>
+                        <SkeletonRegion label={t('loading')} className="px-3 py-3">
+                          <div className={styles.groupHeading}>
+                            <Skeleton className="h-3 w-16" />
+                          </div>
+                          {Array.from({ length: 6 }, (_, row) => (
+                            <div key={row} className={styles.conversationButton}>
+                              <Skeleton className={row % 2 ? 'h-3.5 w-2/3' : 'h-3.5 w-4/5'} />
+                              <Skeleton className="mt-1 h-3 w-2/5" />
+                            </div>
+                          ))}
+                        </SkeletonRegion>
                       )
                     }
                     if (filteredConversations.length === 0) {
@@ -803,7 +813,7 @@ function HistoryPageContent() {
               </aside>
               {/* 主区域 - 对话详情 */}
               <motion.div
-                layout={!reduceMotion}
+                layout={reduceMotion ? false : 'position'}
                 className={cn(
                   styles.reading,
                   showEmptyHistory || showConversationDetail ? 'flex' : 'hidden @min-[44rem]:flex',
@@ -812,7 +822,7 @@ function HistoryPageContent() {
                 {selectedConversationId !== null ? (
                   <>
                     <div data-history-detail-header="true" className={styles.detailHeader}>
-                      <motion.div layout={!reduceMotion} className={styles.detailHeaderInner}>
+                      <motion.div layout={reduceMotion ? false : 'position'} className={styles.detailHeaderInner}>
                         <div className="contents">
                           <div className={styles.detailHeading}>
                             <div className="min-w-0">
@@ -935,7 +945,7 @@ function HistoryPageContent() {
                           return (
                             <AnimatePresence mode="wait">
                               <motion.div
-                                layout={!reduceMotion}
+                                layout={reduceMotion ? false : 'position'}
                                 key={selectedConversationId}
                                 initial={reduceMotion ? false : { opacity: 0 }}
                                 animate={{ opacity: 1 }}
@@ -1001,10 +1011,7 @@ function HistoryPageContent() {
                     conversations.length > 0 &&
                     conversationSearchTerm === '' &&
                     historyView === 'all') ? (
-                  <div role="status" className={styles.readingStatus}>
-                    <Loader2 className="size-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                    <p>{t('loading')}</p>
-                  </div>
+                  <HistoryMessagesSkeleton label={t('loading')} />
                 ) : (
                   <HistoryMainEmptyState showEmptyHistory={showEmptyHistory} />
                 )}
@@ -1091,7 +1098,7 @@ function HistoryPageContent() {
 function HistoryMessagesSkeleton({ label }: Readonly<{ label: string }>) {
   return (
     <div role="status" aria-label={label} data-history-messages-loading="true" className={styles.messages}>
-      <div aria-hidden="true" className="space-y-9">
+      <div aria-hidden="true" className={cn('space-y-9', delayedSkeletonClassName)}>
         {['question', 'answer'].map((row) => (
           <div key={row}>
             <div className="mb-4 flex items-center gap-2.5">

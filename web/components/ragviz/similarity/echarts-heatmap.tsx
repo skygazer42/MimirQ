@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import type { EChartsOption } from 'echarts'
 import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { EChart, type EChartEventHandler } from '@/components/ui/echart'
 import { DIFFERENCE_VISUALMAP_COLORS, toEchartsVisualMapColors, type ColorSchemeKey } from './color-schemes'
 import { similarityFieldClass } from './form-controls'
@@ -168,31 +169,39 @@ export function EchartsHeatmap({
         <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
           <label className="grid min-w-0 gap-1 text-sm">
             纵轴项目
-            <select
-              className={similarityFieldClass}
-              value={rowIndex}
-              onChange={(event) => setCellSelection({ rowIndex: Number(event.target.value), colIndex })}
+            <Select
+              value={String(rowIndex)}
+              onValueChange={(nextValue) => setCellSelection({ rowIndex: Number(nextValue), colIndex })}
             >
-              {yLabels.map((label, index) => (
-                <option key={label} value={index}>
-                  {label}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="min-w-0" aria-label="纵轴项目">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {yLabels.map((label, index) => (
+                  <SelectItem key={label} value={String(index)}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
           <label className="grid min-w-0 gap-1 text-sm">
             横轴项目
-            <select
-              className={similarityFieldClass}
-              value={colIndex}
-              onChange={(event) => setCellSelection({ rowIndex, colIndex: Number(event.target.value) })}
+            <Select
+              value={String(colIndex)}
+              onValueChange={(nextValue) => setCellSelection({ rowIndex, colIndex: Number(nextValue) })}
             >
-              {xLabels.map((label, index) => (
-                <option key={label} value={index}>
-                  {label}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="min-w-0" aria-label="横轴项目">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {xLabels.map((label, index) => (
+                  <SelectItem key={label} value={String(index)}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
           <Button
             type="button"

@@ -2,6 +2,28 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { BackendMetaDetails } from '@/lib/api/meta'
 import { installCommonApiMocks } from './enterprise-quality-telemetry.helpers'
 
+test('parser validation retains invalid numeric edits and focuses the field before saving', async ({ page }) => {
+  const state = await fixture(page)
+  await page.goto('/settings#sec-parsers')
+  const opener = page.locator('#sec-parsers').getByRole('button', { name: 'Docling Serve', exact: true })
+  await opener.click()
+  const dialog = page.getByRole('dialog', { name: 'Docling Serve 解析服务配置', exact: true })
+  const timeout = dialog.getByLabel('转换超时（秒）', { exact: true })
+  await timeout.fill('0')
+  await dialog.getByRole('button', { name: '保存配置', exact: true }).click()
+  await expect(dialog).toBeVisible()
+  await expect(timeout).toHaveAttribute('aria-invalid', 'true')
+  await expect(timeout).toBeFocused()
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  expect(state.writes).toEqual([])
+  await page.screenshot({ path: test.info().outputPath('parser-inline-validation.png'), animations: 'disabled' })
+  await timeout.fill('601')
+  await dialog.getByRole('button', { name: '保存配置', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect.poll(() => state.saved.docling.request_timeout_sec).toBe(601)
+  await expect(opener).toBeFocused()
+})
+
 const sections = [
   ['sec-status', '系统状态', '通用与状态'],
   ['sec-models', '模型接入', '通用与状态'],
@@ -18,7 +40,9 @@ const sections = [
 ] as const
 
 for (const width of [1920, 390]) {
-  test(`configured models lead the provider groups with responsive alternatives at ${width}`, async ({ page }) => {
+  test(`configured models lead the provider groups with responsive alternatives at ${width}`, async ({
+    page,
+  }, testInfo) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 1080 })
     const state = await fixture(page)
     Object.assign(state.saved.llm, {
@@ -50,7 +74,11 @@ for (const width of [1920, 390]) {
     for (const category of ['model', 'embedding']) {
       const group = page.locator(`[data-provider-category="${category}"]`)
       await expect(group.locator('button[data-configured]').first()).toHaveAttribute('data-configured', 'true')
-      await expect(group.locator('button[data-configured="true"]')).toContainText('已配置 ·')
+      const configuredCard = group.locator('button[data-configured="true"]')
+      await expect(configuredCard).toContainText(category === 'model' ? 'qwen-plus' : 'text-embedding-v3')
+      await expect(configuredCard.locator('.bg-success')).toBeVisible()
+      await expect(group.locator('button[data-configured="false"] .bg-destructive')).toHaveCount(0)
+      await expect(configuredCard).not.toContainText('已配置 ·')
       const disclosure = group.getByRole('button', { name: /^其他可选服务商/ })
       if (width === 390) {
         await expect(disclosure).toHaveAttribute('aria-expanded', 'false')
@@ -73,6 +101,7 @@ for (const width of [1920, 390]) {
       await expect(group.locator('button[data-configured="false"]')).toHaveCount(12)
     }
     await assertNoHorizontalOverflow(page, `模型配置与连通态 ${width}`)
+    await page.screenshot({ path: testInfo.outputPath(`model-status-${width}.png`), fullPage: true })
     expect(state.writes).toEqual([])
   })
 }
@@ -204,12 +233,13 @@ async function selectSection(page: Page, id: string, label: string) {
   const tab = page
     .getByRole('tablist', { name: '设置分组', exact: true })
     .getByRole('tab', { name: category, exact: true })
+  const changedCategory = (await tab.getAttribute('aria-selected')) !== 'true'
   await tab.click()
   await expect(tab).toHaveAttribute('aria-selected', 'true')
   const heading = page.locator(`#${id}`).getByRole('heading', { level: 2, name: label, exact: true })
   await heading.scrollIntoViewIfNeeded()
   await expect(heading).toBeVisible()
-  await expect(page).toHaveURL(new RegExp(`#${await tab.getAttribute('id')}$`))
+  if (changedCategory) await expect(page).toHaveURL(new RegExp(`#${await tab.getAttribute('id')}$`))
 }
 async function assertNoHorizontalOverflow(page: Page, label: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), label).toBe(true)
@@ -621,6 +651,47 @@ test('settings keeps all sections reachable and reads saved retrieval values bac
   await expect(page.locator('#sec-rag')).toBeVisible()
 })
 
+test('RAG inline help uses the shared tooltip without moving the settings form', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await fixture(page)
+  await page.goto('/settings#tab-pipeline')
+  await selectSection(page, 'sec-rag', '检索与生成')
+  const section = page.locator('#sec-rag')
+  const trigger = section.getByRole('button', { name: 'BM25 检索模式说明', exact: true })
+  const initialBounds = await section.boundingBox()
+  await trigger.hover()
+  await expect(page.getByRole('tooltip')).toHaveCount(0)
+  const tooltip = page.getByRole('tooltip').filter({ hasText: '对应 hybrid / keyword 模式' })
+  await expect(tooltip).toBeVisible({ timeout: 1500 })
+  expect(await section.boundingBox()).toEqual(initialBounds)
+  await shot(page, 'rag-inline-help-desktop')
+  await page.keyboard.press('Escape')
+  await expect(tooltip).toHaveCount(0)
+  await trigger.focus()
+  await expect(tooltip).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+})
+
+test.describe('touch RAG inline help', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('opens a collision-aware popover on tap', async ({ page }) => {
+    await fixture(page)
+    await page.goto('/settings#tab-pipeline')
+    await selectSection(page, 'sec-rag', '检索与生成')
+    const trigger = page.getByRole('button', { name: 'BM25 检索模式说明', exact: true })
+    await trigger.tap()
+    const help = page.getByText(/对应 hybrid \/ keyword 模式/)
+    await expect(help).toBeVisible()
+    await expect(page.getByRole('tooltip')).toHaveCount(0)
+    const bounds = await help.boundingBox()
+    expect(bounds!.x).toBeGreaterThanOrEqual(16)
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(374)
+    await shot(page, 'rag-inline-help-touch')
+  })
+})
+
 test('phone settings retains failed edits and retries while model dialog actions stay reachable', async ({ page }) => {
   test.setTimeout(180000)
   await page.setViewportSize({ width: 390, height: 844 })
@@ -647,6 +718,8 @@ test('phone settings retains failed edits and retries while model dialog actions
   await page.keyboard.press('ArrowRight')
   const retry = page.getByRole('button', { name: '重试保存', exact: true })
   await expect(retry).toBeVisible()
+  await expect(page.getByRole('heading', { name: '设置未保存', exact: true })).toBeVisible()
+  await expect(page.getByText('设置保存暂不可用', { exact: true })).toBeVisible()
   await expect(slider).toHaveValue('6')
   expect(state.saved.rag.retrieval_top_k).toBe(5)
   await shot(page, 'save-error-phone')
@@ -884,7 +957,26 @@ for (const width of [1920, 390]) {
     const dialog = page.getByRole('dialog', { name: 'MinerU 解析服务配置', exact: true })
     await expect(dialog.getByLabel('VLM 模型服务地址', { exact: true })).toHaveCount(0)
     await dialog.getByLabel('本地 MinerU API 地址', { exact: true }).fill('http://draft:30001')
-    await dialog.getByRole('combobox', { name: '本地后端模式', exact: true }).selectOption('vlm-http-client')
+    await expect(dialog.getByRole('combobox', { name: '本地后端模式', exact: true })).toHaveCSS('border-radius', '8px')
+    await dialog.getByRole('combobox', { name: '本地后端模式', exact: true }).click()
+    await expect(page.getByRole('listbox')).toHaveCSS('border-radius', '12px')
+    if (width === 390) {
+      await expect
+        .poll(async () => (await page.getByRole('option', { name: 'VLM HTTP', exact: true }).boundingBox())!.height)
+        .toBeGreaterThanOrEqual(44)
+    }
+    await page.screenshot({ path: test.info().outputPath('parser-select-light.png'), animations: 'disabled' })
+    await page.evaluate(() => {
+      localStorage.setItem('theme', 'dark')
+      window.dispatchEvent(new StorageEvent('storage', { key: 'theme', newValue: 'dark' }))
+    })
+    await expect(page.locator('html')).toHaveClass(/dark/)
+    await page.screenshot({ path: test.info().outputPath('parser-select-dark.png'), animations: 'disabled' })
+    await page.evaluate(() => {
+      localStorage.setItem('theme', 'light')
+      window.dispatchEvent(new StorageEvent('storage', { key: 'theme', newValue: 'light' }))
+    })
+    await page.getByRole('option', { name: 'VLM HTTP', exact: true }).click()
     await dialog.getByLabel('VLM 模型服务地址', { exact: true }).fill('http://vlm:30002')
     await dialog.getByRole('button', { name: '在线 API', exact: true }).click()
     await dialog.getByLabel('在线 API 令牌', { exact: true }).fill('fixture-token')
@@ -892,6 +984,7 @@ for (const width of [1920, 390]) {
     await expect(dialog.getByLabel('在线 API 令牌', { exact: true })).toHaveAttribute('type', 'text')
     await dialog.getByRole('button', { name: '本地服务', exact: true }).click()
     await expect(dialog.getByLabel('本地 MinerU API 地址', { exact: true })).toHaveValue('http://draft:30001')
+    await expect(dialog.getByLabel('VLM 模型服务地址', { exact: true })).toHaveValue('http://vlm:30002')
     expect(state.writes).toEqual([])
     await dialog.getByRole('button', { name: '取消', exact: true }).click()
     await expect(dialog).toHaveCount(0)

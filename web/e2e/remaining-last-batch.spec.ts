@@ -1,3 +1,4 @@
+import { chooseSelectOption } from './select.helpers'
 import { test, expect } from '@playwright/test'
 import { lastBatchFixture, auditDocumentId } from './remaining-last-batch.helpers'
 import { openRemaining, remainingShot } from './remaining-pages.helpers'
@@ -49,7 +50,7 @@ for (const variant of [
     )
     await remainingShot(page, `after-semantic-nebula-${variant.name}`)
     await page.getByRole('button', { name: '图例与定位', exact: true }).click()
-    await page.getByRole('combobox', { name: '定位切片', exact: true }).selectOption(`${auditDocumentId}:chunk-1`)
+    await chooseSelectOption(page, page.getByRole('combobox', { name: '定位切片', exact: true }), /切片 1$/)
     await expect(page.getByRole('dialog', { name: '切片详情', exact: true })).toContainText('设备维护第 2 节')
     await remainingShot(page, `after-semantic-nebula-detail-${variant.name}`)
     await page.keyboard.press('Escape')

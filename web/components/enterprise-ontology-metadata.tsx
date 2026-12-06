@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { AlertCircle } from '@/components/icons'
 import { enterpriseOntologyApi } from '@/lib/api/enterprise-ontology'
@@ -126,13 +128,12 @@ function MetadataField({
       </p>
       {item.candidates.map((candidate) => (
         <label className={styles.metadataCandidate} key={candidate.id}>
-          <input
-            type="checkbox"
+          <Checkbox
             className="mt-1"
             checked={checkedIds.includes(candidate.id)}
-            onChange={(event) => {
+            onCheckedChange={(checked) => {
               setSelected(
-                event.target.checked
+                checked === true
                   ? multiple
                     ? [...checkedIds, candidate.id]
                     : [candidate.id]
@@ -141,7 +142,7 @@ function MetadataField({
             }}
           />
           <span className="grid min-w-0 gap-1">
-            <span className="font-medium break-all">{String(candidate.value)}</span>
+            <span className="font-medium [overflow-wrap:anywhere]">{String(candidate.value)}</span>
             <span className="text-muted-foreground">
               {candidate.page !== null && '第 ' + candidate.page + ' 页 · '}
               字符 {candidate.evidence.start_char}–{candidate.evidence.end_char}
@@ -213,18 +214,22 @@ function ManualSpan({
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
         <label className="grid gap-1 sm:col-span-2">
           原文分块
-          <select
-            className="h-9 rounded-md border border-input bg-background px-2"
-            value={chunk}
-            onChange={(event) => setChunk(event.target.value)}
+          <Select
+            value={chunk || '__empty__'}
+            onValueChange={(nextValue) => setChunk(nextValue === '__empty__' ? '' : nextValue)}
           >
-            <option value="">选择分块</option>
-            {chunks.data?.map((item, index) => (
-              <option key={item.chunk_id} value={item.chunk_id}>
-                {item.page !== null ? `第 ${item.page} 页 · ` : ''}分块 {index + 1}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className="min-w-0" aria-label="原文分块">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={'__empty__'}>选择分块</SelectItem>
+              {chunks.data?.map((item, index) => (
+                <SelectItem key={item.chunk_id} value={item.chunk_id}>
+                  {item.page !== null ? `第 ${item.page} 页 · ` : ''}分块 {index + 1}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </label>
         <label className="grid gap-1">
           起点字符（从 0 开始）

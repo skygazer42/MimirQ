@@ -1,6 +1,8 @@
+import asyncio
 import os
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -26,6 +28,8 @@ from app.models.knowledge_graph.enterprise_ontology import (
     EnterpriseOntologyDocument,
     EnterpriseOntologyVersion,
 )
+from app.rag.ingestion.indexing.support import recovery as ingestion_recovery
+from app.rag.kg.enterprise_ontology import extraction
 from app.rag.kg.enterprise_ontology.activation import active_version_id
 from app.rag.kg.enterprise_ontology.definition import OntologyDefinition, load_ontology_definition
 from app.rag.kg.enterprise_ontology.documents import save_document_evidence
@@ -33,6 +37,7 @@ from app.rag.kg.enterprise_ontology.metadata import GroundedValue
 from app.rag.kg.enterprise_ontology.preview import ChunkPreview, PreviewEntity, PreviewRelation
 from app.rag.kg.enterprise_ontology.versions import create_ontology, publish_version, update_draft
 from app.rag.kg.extraction.evidence import EvidenceSpan
+from app.services.documents.manual_ingestion import _run_manual_kg_extraction
 from tests.test_enterprise_ontology_preview import MODEL
 
 
@@ -377,3 +382,171 @@ def test_dataset_activation_ignores_unpublished_archived_and_other_dataset_docum
     db.commit()
 
     assert _activate(client, dataset, version).json()["version_id"] == str(version.id)
+
+
+def _active_url(dataset: Dataset) -> str:
+    return f"/api/v1/kg/ontologies/datasets/{dataset.id}/active"
+
+
+def _bind(client: TestClient, dataset: Dataset, version: EnterpriseOntologyVersion) -> Response:
+    return client.post(f"/api/v1/kg/ontologies/{version.ontology_id}/versions/{version.id}/datasets/{dataset.id}/bind")
+
+
+def test_empty_dataset_bind_status_and_unbind_permissions(activation, monkeypatch):
+    db, client, dataset, workspace = activation
+    version = publish_version(db, workspace, expected_revision=1, account_id="reviewer")
+    db.add(TenantMember(tenant_id=dataset.tenant_id, user_id="reader", role="viewer"))
+    db.commit()
+    monkeypatch.setattr(
+        ontology_routes, "create_llm_client", lambda: pytest.fail("No model needed for an empty dataset")
+    )
+
+    url = _active_url(dataset)
+    assert client.get(url).json()["version_id"] is None
+    response = _bind(client, dataset, version)
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload.pop("newly_prepared_count") == payload.pop("already_prepared_count") == 0
+    assert payload == client.get(url).json()
+    assert payload == {
+        "dataset_id": str(dataset.id),
+        "version_id": str(version.id),
+        "ontology_id": str(workspace.id),
+        "ontology": workspace.code,
+        "version_number": version.number,
+        "published_document_count": 0,
+        "prepared_document_count": 0,
+        "updated_at": payload["updated_at"],
+    }
+    assert payload["updated_at"]
+    assert client.delete(url, headers={"X-User-ID": "reader"}).status_code == 403
+    assert client.get(url).json()["version_id"] == str(version.id)
+    for _ in range(2):
+        response = client.delete(url)
+        assert response.status_code == 200, response.text
+        assert response.json()["version_id"] is None
+
+
+def test_dataset_bind_prepares_only_missing_and_incremental_documents(activation, monkeypatch):
+    db, client, dataset, workspace = activation
+    version = publish_version(db, workspace, expected_revision=1, account_id="reviewer")
+    definition = version.definition
+    prepared = _document(db, dataset)
+    _prepare(db, prepared, version, "approved", [_chunk(db, prepared, 0, "approved")])
+    processed = []
+    clients = []
+
+    class Client:
+        async def aclose(self):
+            pass
+
+    async def create_client():
+        client = Client()
+        clients.append(client)
+        return client
+
+    async def extract(ontology, chunks, *, llm_client):
+        assert ontology.ontology == workspace.code and llm_client is clients[-1]
+        processed.extend(chunk.document_id for chunk in chunks)
+        return [ChunkPreview(document_id=chunk.document_id, chunk_id=chunk.id, page=None) for chunk in chunks]
+
+    monkeypatch.setattr(ontology_routes, "create_llm_client", create_client)
+    monkeypatch.setattr(ontology_routes, "preview_ontology_extraction", extract)
+    for already, new_count in ((1, 2), (3, 1), (4, 0)):
+        new_ids = []
+        for _ in range(new_count):
+            document = _document(db, dataset)
+            _chunk(db, document, 0, "approved")
+            new_ids.append(document.id)
+        db.commit()
+        status = client.get(_active_url(dataset)).json()
+        assert status["published_document_count"] == already + new_count
+        assert status["prepared_document_count"] == (already if status["version_id"] else 0)
+        processed.clear()
+        response = _bind(client, dataset, version)
+        assert response.status_code == 200, response.text
+        result = response.json()
+        assert result["version_id"] == str(version.id)
+        assert result["newly_prepared_count"] == new_count
+        assert result["already_prepared_count"] == already
+        assert result["prepared_document_count"] == result["published_document_count"] == already + new_count
+        assert sorted(processed) == sorted(new_ids)
+    assert len(clients) == 2
+    db.refresh(version)
+    assert version.definition == definition
+
+
+@pytest.mark.parametrize("unreadable", [True, False])
+def test_dataset_bind_keeps_strict_evidence_and_acl(activation, monkeypatch, unreadable):
+    db, client, dataset, workspace = activation
+    version = publish_version(db, workspace, expected_revision=1, account_id="reviewer")
+    document = _document(db, dataset)
+    if unreadable:
+        document.access_mode = "only_me"
+        document.owner_id = "other-user"
+        _chunk(db, document, 0, "approved")
+    db.commit()
+    monkeypatch.setattr(ontology_routes, "create_llm_client", lambda: pytest.fail("Document cannot be extracted"))
+
+    response = _bind(client, dataset, version)
+    assert response.status_code == 409, response.text
+    if unreadable:
+        assert document.filename not in response.text
+        assert str(document.id) not in response.text
+    else:
+        assert "no enabled chunks" in response.json()["message"]
+    assert active_version_id(db, dataset.tenant_id, dataset.id) is None
+
+
+@pytest.mark.parametrize("ingestion_path", ["upload", "manual"])
+def test_ingestion_prepares_bound_version_even_when_generic_graph_extraction_is_disabled(
+    activation, monkeypatch, ingestion_path
+):
+    db, client, dataset, workspace = activation
+    version = publish_version(db, workspace, expected_revision=1, account_id="reviewer")
+    assert _bind(client, dataset, version).status_code == 200
+    document = _document(db, dataset)
+    document.doc_metadata = {"active_pipeline_hash": "approved", "pipeline_hash": "approved"}
+    chunk = _chunk(db, document, 0, "approved")
+    db.commit()
+
+    class Client:
+        async def aclose(self):
+            pass
+
+    async def create_client():
+        return Client()
+
+    async def extract(ontology, chunks, *, llm_client):
+        assert ontology.ontology == workspace.code and isinstance(llm_client, Client)
+        assert [item.id for item in chunks] == [chunk.id]
+        return [ChunkPreview(document_id=document.id, chunk_id=chunk.id, page=None)]
+
+    monkeypatch.setattr(extraction, "create_llm_client", create_client)
+    monkeypatch.setattr(extraction, "preview_ontology_extraction", extract)
+    monkeypatch.setattr(ingestion_recovery, "transition_document_index_channel", lambda *_args, **_kwargs: None)
+    if ingestion_path == "upload":
+        asyncio.run(
+            ingestion_recovery.run_post_completion_kg(
+                db=db,
+                db_document=document,
+                tenant_id=dataset.tenant_id,
+                document_id=document.id,
+                chunk_ids=[chunk.id],
+                index_options=SimpleNamespace(),
+                pipeline_effective=SimpleNamespace(kg_enabled=False),
+            )
+        )
+    else:
+        _run_manual_kg_extraction(
+            db=db,
+            document=document,
+            tenant_id=dataset.tenant_id,
+            account_id="reviewer",
+            chunk_ids=[chunk.id],
+            db_chunks=[chunk],
+            index_options=SimpleNamespace(),
+            kg_enabled=False,
+        )
+
+    assert client.get(_active_url(dataset)).json()["prepared_document_count"] == 1

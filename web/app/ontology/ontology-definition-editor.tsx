@@ -41,7 +41,7 @@ export function OntologyDefinitionEditor({ controller: c }: { controller: Ontolo
       <p id="ontology-definition-help" className={styles.help}>
         编辑完整 JSON 或 YAML：关系键、指标、规则、函数、动作、动作流程、知识概念、文档元数据与文书模板。{' '}
         概念来源用于定位适用原文，不代替计算或动作。指标的 <code>dimensions</code>{' '}
-        声明可分组的单值属性。校验并应用后，再保存草稿。
+        声明可分组的单值属性。校验并应用后，再保存修改。
       </p>
       <div className={styles.actions}>
         <Button

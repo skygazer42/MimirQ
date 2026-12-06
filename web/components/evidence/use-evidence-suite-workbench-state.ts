@@ -534,7 +534,7 @@ export function useEvidenceSuiteWorkbenchState(datasetId: string, options?: { in
         if (options?.source === 'chat_feedback_action') {
           setPendingFeedbackId((current) => (current === feedbackId ? '' : current))
         }
-        toast.success('已创建证据条目（草稿）')
+        toast.success('已创建证据条目（待整理）')
         if (statusFilter !== '__all__' && statusFilter !== created.status) setStatusFilter(created.status)
         detachPromise(currentLoaders.current.items())
         detachPromise(currentLoaders.current.suites())
@@ -778,7 +778,7 @@ export function useEvidenceSuiteWorkbenchState(datasetId: string, options?: { in
       if (sameItemSelection()) setSelectedItemId(created.id)
       if (statusFilter !== '__all__' && statusFilter !== created.status) setStatusFilter(created.status)
       setCreateItemOpen(false)
-      toast.success('已创建证据条目（草稿）')
+      toast.success('已创建证据条目（待整理）')
       detachPromise(currentLoaders.current.suites())
       detachPromise(currentLoaders.current.items())
     } catch (error: unknown) {

@@ -1,6 +1,7 @@
 'use client'
 
 import { GitCompareArrows } from '@/components/icons'
+import { InlineHelp } from '@/components/ui/inline-help'
 
 import { cn } from '@/lib/utils'
 import { WorkspaceTableScroll } from '@/components/ui/operational-workspace'
@@ -25,14 +26,17 @@ export function AblationComparisonMatrix({
     <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <GitCompareArrows className="size-4 text-accent" />
-            多运行对比矩阵
-          </h3>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            比较本页已加载的完成运行与选定基准。Pareto 使用 {primaryMetricKey} 和运行总耗时；
-            总耗时按运行记录中的开始、完成时间计算。
-          </p>
+          <div className="flex items-center">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <GitCompareArrows className="size-4 text-accent" />
+              多运行对比矩阵
+            </h3>
+            <InlineHelp label="多运行对比矩阵说明">
+              比较本页已加载的完成运行与选定基准。Pareto 使用 {primaryMetricKey} 和运行总耗时；
+              总耗时按运行记录中的开始、完成时间计算。
+            </InlineHelp>
+          </div>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">本页已加载的完成运行</p>
           {base === undefined ? (
             <p role="status" className="mt-1 text-xs text-muted-foreground">
               {baseRunId === ''

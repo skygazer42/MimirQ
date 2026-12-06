@@ -13,7 +13,6 @@ import {
   Play,
   RotateCcw,
 } from '@/components/icons'
-import { FileTypeIcon } from '@/components/ui/file-type-icon'
 import styles from './parsing-compare.module.css'
 import { useTranslations } from 'next-intl'
 
@@ -22,6 +21,7 @@ import { MarkdownRenderer } from '@/components/markdown/markdown-renderer'
 import { ParsingRightPanel } from '@/components/parsing/parsing-right-panel'
 import { ParsingQualityNotice } from './parsing-quality-notice'
 import { Button } from '@/components/ui/button'
+import { InlineHelp } from '@/components/ui/inline-help'
 import { Skeleton } from '@/components/ui/skeleton'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { toast } from 'sonner'
@@ -169,6 +169,8 @@ export function ParsingLibraryPreviewPane({
     sourceDescription = '已有解析正文，恢复原文件后可并排核对。'
   }
 
+  const collapseSourceStrip = hasPreview && sourceFeedback === null && !(sourceStatus === 'unknown' && isSourceChecking)
+
   return (
     <>
       <div className={styles.mobileTabs} role="group" aria-label="核对视图">
@@ -183,12 +185,21 @@ export function ParsingLibraryPreviewPane({
           解析结果
         </button>
       </div>
-      <div className={styles.workspace} data-narrow-view={narrowView}>
+      <div
+        className={styles.workspace}
+        data-narrow-view={narrowView}
+        data-source-collapsed={collapseSourceStrip ? 'true' : undefined}
+      >
         <section className={styles.source} aria-label="原文">
           <div className={styles.resultToolbar}>
             <FileText className="size-3.5 text-muted-foreground" />
             <span className="text-[13px]">原始文件</span>
             <span className={styles.fileBadge}>{file.fileType.toUpperCase()}</span>
+            {collapseSourceStrip ? (
+              <InlineHelp label={sourceDescription} align="start" className={cn('ml-0', styles.sourceCollapsedHelp)}>
+                {sourceDescription}
+              </InlineHelp>
+            ) : null}
           </div>
           {sourceStatus === 'unknown' && isSourceChecking && sourceFeedback === null ? (
             <div className={styles.resourceBody} aria-busy="true">
@@ -199,31 +210,76 @@ export function ParsingLibraryPreviewPane({
           ) : (
             <div className={styles.sourcePlaceholder}>
               <div className={styles.sourceSheet}>
-                <FileTypeIcon filename={file.filename} className="size-10" />
+                <div className={styles.sourceIllust} aria-hidden="true">
+                  <svg viewBox="0 0 112 72" fill="none">
+                    <rect
+                      x="18"
+                      y="10"
+                      width="44"
+                      height="52"
+                      rx="6"
+                      fill="hsl(var(--surface-2))"
+                      stroke="currentColor"
+                      strokeOpacity="0.24"
+                      strokeWidth="1.25"
+                    />
+                    <path
+                      d="M27 24H48M27 32H44M27 40H38"
+                      stroke="currentColor"
+                      strokeOpacity="0.24"
+                      strokeWidth="1.25"
+                      strokeLinecap="round"
+                    />
+                    <rect
+                      x="50"
+                      y="16"
+                      width="44"
+                      height="50"
+                      rx="6"
+                      fill="hsl(var(--card))"
+                      stroke="currentColor"
+                      strokeOpacity="0.34"
+                      strokeWidth="1.25"
+                    />
+                    <path
+                      d="M59 30H82M59 38H78M59 46H71"
+                      stroke="currentColor"
+                      strokeOpacity="0.4"
+                      strokeWidth="1.25"
+                      strokeLinecap="round"
+                    />
+                    <circle cx="84" cy="24" r="3" fill="hsl(var(--accent))" />
+                  </svg>
+                </div>
                 <h2>{sourceTitle}</h2>
                 <p>{sourceDescription}</p>
                 {sourceFeedback}
-                {sourceAction !== null ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={sourceAction.onClick}
-                    title={sourceAction.title}
-                    className="gap-2"
-                  >
-                    <Paperclip className="size-4" />
-                    {sourceAction.label}
-                  </Button>
-                ) : null}
-                {canOpenSource ? (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    title={t('libraryPreview.associateSourceTitle')}
-                    onClick={() => onRequestRebind(false)}
-                  >
-                    {t('libraryPreview.associateSource')}
-                  </Button>
+                {sourceAction !== null || canOpenSource ? (
+                  <div className={styles.sourceActions}>
+                    {sourceAction !== null ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={sourceAction.onClick}
+                        title={sourceAction.title}
+                        className={styles.sourcePrimaryAction}
+                      >
+                        <Paperclip className="size-3.5" aria-hidden="true" />
+                        {sourceAction.label}
+                      </Button>
+                    ) : null}
+                    {canOpenSource ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        title={t('libraryPreview.associateSourceTitle')}
+                        className={styles.sourceSecondaryAction}
+                        onClick={() => onRequestRebind(false)}
+                      >
+                        {t('libraryPreview.associateSource')}
+                      </Button>
+                    ) : null}
+                  </div>
                 ) : null}
               </div>
             </div>
@@ -231,9 +287,7 @@ export function ParsingLibraryPreviewPane({
         </section>
         <section className={styles.result} aria-label="解析结果">
           <div className={styles.resultToolbar}>
-            <div className={styles.resultTabs} aria-label="结果视图">
-              <span className={styles.resultStaticTab}>Markdown</span>
-            </div>
+            <h2 className={styles.resultStaticTab}>Markdown</h2>
             {parserPicker}
             {hasPreview ? (
               <div className={styles.resultActions}>

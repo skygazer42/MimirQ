@@ -379,7 +379,7 @@ function TableDetails({
           pending={detailQuery.isFetching}
         />
       ) : null}
-      <TabsList className={ws.tabList} aria-label="表格工具">
+      <TabsList variant="underline" className={ws.tabList} aria-label="表格工具">
         <TabsTrigger value="data">数据预览</TabsTrigger>
         <TabsTrigger value="sql">SQL 查询</TabsTrigger>
         <TabsTrigger value="ask">表格问答</TabsTrigger>

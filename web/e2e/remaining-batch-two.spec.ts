@@ -27,10 +27,12 @@ test('monitor filters and pages real-shaped tasks, with failure recovery in plac
   await expect(taskState.getByText('解析正文', { exact: true })).toBeVisible()
   await expect(taskState.getByText('40%', { exact: true })).toBeVisible()
   expect(await table.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
-  await page.getByRole('combobox', { name: '任务状态', exact: true }).selectOption('failed')
+  await page.getByRole('combobox', { name: '任务状态', exact: true }).click()
+  await page.getByRole('option', { name: '失败 6', exact: true }).click()
   await expect(table.getByRole('row')).toHaveCount(7)
   await page.screenshot({ path: test.info().outputPath('monitor-phone-core-state.png'), animations: 'disabled' })
-  await page.getByRole('combobox', { name: '任务状态', exact: true }).selectOption('all')
+  await page.getByRole('combobox', { name: '任务状态', exact: true }).click()
+  await page.getByRole('option', { name: '全部', exact: true }).click()
   await expect(table.getByRole('row')).toHaveCount(21)
   await page.setViewportSize({ width: 1440, height: 900 })
   state.failDocuments = true
@@ -103,7 +105,7 @@ test('industry tables preserve failed edits, reload saved data and ignore a late
   await expect(page.getByRole('cell', { name: '请提供设备编号', exact: true })).toBeVisible()
   state.failRules = true
   await page.getByRole('button', { name: '保存模式', exact: true }).click()
-  await expect(page.getByText('修改已提交，但暂时无法读回结果。草稿已保留。', { exact: true })).toBeVisible()
+  await expect(page.getByText('修改已提交，但暂时无法读回结果。修改内容已保留。', { exact: true })).toBeVisible()
   await expect(page.getByText('问题模式已保存', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('cell', { name: '请提供设备编号', exact: true })).toBeVisible()
   expect(state.ruleset.patterns).toEqual([

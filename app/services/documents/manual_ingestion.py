@@ -18,6 +18,7 @@ from app.models.datasets.records import Dataset
 from app.models.documents.records import Document as DBDocument
 from app.models.documents.records import DocumentChunk
 from app.rag.ingestion.indexing.indexer import Indexer
+from app.rag.kg.enterprise_ontology.extraction import prepare_bound_document
 from app.rag.kg.pipeline import extract_events
 from app.services.chunking.statistics import compute_chunking_stats_from_texts
 from app.services.documents.identity import compute_pipeline_hash
@@ -53,22 +54,26 @@ def _build_manual_document_metadata(request: ManualDocumentCreate) -> tuple[dict
 
 def _run_manual_kg_extraction(
     *,
-    document_id: UUID,
+    db: Session,
+    document: DBDocument,
     tenant_id: UUID,
     account_id: str,
     chunk_ids: list[UUID],
     db_chunks: list[DocumentChunk],
     index_options: IndexingOptions,
+    kg_enabled: bool,
 ) -> None:
-    prompt_template_id = None
-    raw_template_id = settings.KG_EXTRACT_PROMPT_TEMPLATE_ID.strip()
-    if raw_template_id:
-        try:
-            prompt_template_id = UUID(raw_template_id)
-        except ValueError:
-            logger.warning("Invalid KG_EXTRACT_PROMPT_TEMPLATE_ID: %s", raw_template_id[:50])
-
     try:
+        enterprise = asyncio.run(prepare_bound_document(db, document=document, chunks=db_chunks, pipeline_hash=None))
+        if enterprise is not None or not kg_enabled:
+            return
+        prompt_template_id = None
+        raw_template_id = settings.KG_EXTRACT_PROMPT_TEMPLATE_ID.strip()
+        if raw_template_id:
+            try:
+                prompt_template_id = UUID(raw_template_id)
+            except ValueError:
+                logger.warning("Invalid KG_EXTRACT_PROMPT_TEMPLATE_ID: %s", raw_template_id[:50])
         asyncio.run(
             extract_events(
                 chunk_ids=chunk_ids,
@@ -82,7 +87,8 @@ def _run_manual_kg_extraction(
             )
         )
     except Exception as exc:  # noqa: BLE001
-        logger.warning("KG extraction failed for document %s: %s", document_id, str(exc)[:200])
+        db.rollback()
+        logger.warning("KG extraction failed for document %s: %s", document.id, str(exc)[:200])
 
 
 def _manual_chunk_metadata(
@@ -249,15 +255,16 @@ def _index_manual_document_chunks(
     db.commit()
     db.refresh(document)
 
-    if pipeline_effective.kg_enabled:
-        _run_manual_kg_extraction(
-            document_id=document.id,
-            tenant_id=tenant_id,
-            account_id=account_id,
-            chunk_ids=persist_result.chunk_ids,
-            db_chunks=persist_result.db_chunks,
-            index_options=index_options,
-        )
+    _run_manual_kg_extraction(
+        db=db,
+        document=document,
+        tenant_id=tenant_id,
+        account_id=account_id,
+        chunk_ids=persist_result.chunk_ids,
+        db_chunks=persist_result.db_chunks,
+        index_options=index_options,
+        kg_enabled=pipeline_effective.kg_enabled,
+    )
 
 
 def _mark_manual_document_failed(*, db: Session, tenant_id: UUID, document_id: UUID, error: Exception) -> None:

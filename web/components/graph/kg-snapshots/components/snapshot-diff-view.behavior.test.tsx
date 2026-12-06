@@ -2,7 +2,7 @@
 
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SnapshotDiffView } from './snapshot-diff-view'
 
@@ -15,14 +15,16 @@ describe('SnapshotDiffView secondary tools', () => {
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
+    vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {})
   })
 
   afterEach(() => {
     act(() => root.unmount())
     document.body.innerHTML = ''
+    vi.restoreAllMocks()
   })
 
-  it('preserves filters when tools collapse and while switching to original content', () => {
+  it('preserves filters when tools collapse and while switching to original content', async () => {
     act(() => {
       root.render(
         <SnapshotDiffView
@@ -44,10 +46,12 @@ describe('SnapshotDiffView secondary tools', () => {
     act(() => toggle!.click())
     expect(toggle?.getAttribute('aria-expanded')).toBe('true')
 
-    const kind = container.querySelector<HTMLSelectElement>('[aria-label="变更对象类别"]')!
-    act(() => {
-      kind.value = '关系'
-      kind.dispatchEvent(new Event('change', { bubbles: true }))
+    const kind = container.querySelector<HTMLButtonElement>('[aria-label="变更对象类别"]')!
+    await act(async () => kind.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })))
+    const relation = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find((item) => item.textContent === '关系')!
+    await act(async () => {
+      relation.focus()
+      relation.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     })
     expect(container.querySelector('table')?.textContent).toContain('关系甲')
     expect(container.querySelector('table')?.textContent).not.toContain('节点甲')
@@ -63,7 +67,7 @@ describe('SnapshotDiffView secondary tools', () => {
       (button) => button.textContent === '变更明细',
     )!
     act(() => changes.click())
-    expect(container.querySelector<HTMLSelectElement>('[aria-label="变更对象类别"]')?.value).toBe('关系')
+    expect(container.querySelector('[aria-label="变更对象类别"]')?.textContent).toBe('关系')
     expect(container.querySelector('table')?.textContent).toContain('关系甲')
     expect(container.querySelector('table')?.textContent).not.toContain('节点甲')
   })

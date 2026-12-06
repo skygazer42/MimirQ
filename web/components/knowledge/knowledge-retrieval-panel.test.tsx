@@ -39,6 +39,7 @@ vi.mock('next-intl', () => ({
 vi.mock('framer-motion', async () => {
   const React = await import('react')
   return {
+    useReducedMotion: () => false,
     motion: new Proxy(
       {},
       {

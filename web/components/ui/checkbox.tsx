@@ -12,14 +12,14 @@ const Checkbox = React.forwardRef<
   <CheckboxPrimitive.Root
     ref={ref}
     className={cn(
-      'peer h-4 w-4 shrink-0 rounded border border-muted-foreground/70 ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-foreground data-[state=checked]:bg-foreground data-[state=checked]:text-background data-[state=indeterminate]:border-foreground data-[state=indeterminate]:bg-foreground data-[state=indeterminate]:text-background',
+      'peer size-4 shrink-0 rounded-[4px] border border-foreground/25 bg-card text-foreground transition-[border-color,background-color,box-shadow] duration-150 ease-[var(--ease-snappy)] hover:border-accent/60 focus-visible:outline-none focus-visible:border-accent/70 focus-visible:ring-[3px] focus-visible:ring-ring/20 aria-[invalid=true]:border-destructive/75 aria-[invalid=true]:focus-visible:ring-destructive/18 disabled:cursor-not-allowed disabled:bg-muted/60 disabled:text-muted-foreground disabled:opacity-75 data-[state=checked]:border-accent data-[state=checked]:bg-accent data-[state=checked]:text-accent-foreground data-[state=indeterminate]:border-accent data-[state=indeterminate]:bg-accent data-[state=indeterminate]:text-accent-foreground motion-reduce:transition-none',
       className,
     )}
     {...props}
   >
     <CheckboxPrimitive.Indicator className="group/checkbox flex h-full w-full items-center justify-center text-current">
-      <Check strokeWidth={2.3} className="h-full w-full group-data-[state=indeterminate]/checkbox:hidden" />
-      <Minus strokeWidth={2.3} className="hidden h-full w-full group-data-[state=indeterminate]/checkbox:block" />
+      <Check strokeWidth={2.5} className="size-3 group-data-[state=indeterminate]/checkbox:hidden" />
+      <Minus strokeWidth={2.5} className="hidden size-3 group-data-[state=indeterminate]/checkbox:block" />
     </CheckboxPrimitive.Indicator>
   </CheckboxPrimitive.Root>
 ))

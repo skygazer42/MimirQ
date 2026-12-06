@@ -6,10 +6,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { useChunkPreview } from '@/components/chunk-preview/context'
+import { usePipelineCapabilities } from '@/contexts/pipeline-capabilities-context'
 import { PipelineOptionsPanel } from '@/components/pipeline-options-panel'
 import { ChunkPresetPanel } from '@/components/chunk-preview/components/chunk-preset-panel'
 import { ChunkAutoTuneDialog } from '@/components/chunk-preview/components/chunk-auto-tune-dialog'
-import { getChunkStrategyLabel } from '@/lib/chunk-strategies'
+import { getChunkStrategyLabel, resolveChunkStrategyContract } from '@/lib/chunk-strategies'
 import { toast } from 'sonner'
 import { CompareParameters } from './compare-controls'
 import styles from './config-dialog.module.css'
@@ -120,9 +121,15 @@ export function AdvancedConfigBody({
     chunkStrategy,
     focusGapReview,
   } = useChunkPreview()
+  const { capabilities } = usePipelineCapabilities()
   const [mobileView, setMobileView] = useState<'settings' | 'result'>('settings')
   const stats = previewData?.stats
-  const unit = previewData?.params.unit === 'tokens' ? 'Token' : '字符'
+  const contract = resolveChunkStrategyContract(previewData?.chunk_strategy, capabilities?.chunk_strategies)
+  const unit = (previewData?.params.unit ?? contract.unit) === 'tokens' ? 'Token' : '字符'
+  const parameterSummary =
+    contract.size_role === 'ignored'
+      ? '内置规则'
+      : `${previewData?.params.chunk_size}${contract.overlap_role === 'primary' || contract.overlap_role === 'dynamic' ? ` / ${previewData?.params.chunk_overlap}` : ''} ${unit}`
   const coverage = stats?.coverage_ratio == null ? '—' : `${Math.round(stats.coverage_ratio * 100)}%`
   const waste = stats?.overlap_waste_ratio == null ? '—' : `${Math.round(stats.overlap_waste_ratio * 100)}%`
   const previewTime = lastPreviewAt
@@ -218,8 +225,7 @@ export function AdvancedConfigBody({
                 <span>个切块</span>
               </div>
               <p className={styles.previewParams}>
-                {getChunkStrategyLabel(previewData.chunk_strategy)} · {previewData.params.chunk_size} /{' '}
-                {previewData.params.chunk_overlap} {unit}
+                {getChunkStrategyLabel(previewData.chunk_strategy)} · {parameterSummary}
               </p>
               <dl className={styles.stats}>
                 <div>

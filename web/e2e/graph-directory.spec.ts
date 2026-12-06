@@ -1,3 +1,4 @@
+import { chooseSelectOption } from './select.helpers'
 import fs from 'node:fs'
 import path from 'node:path'
 import { expect, test, type Page, type Route } from '@playwright/test'
@@ -344,11 +345,14 @@ test('corrects ontology entities and relationships from the main graph', async (
   await expect(dialog.getByRole('alert')).toContainText('图谱或原文已更新')
   await dialog.getByRole('button', { name: '放弃本次修改并重新加载' }).click()
   await expect(dialog.getByRole('alert')).toHaveCount(0)
-  await dialog.getByRole('combobox', { name: '选择实体' }).selectOption('equipment')
+  await chooseSelectOption(page, dialog.getByRole('combobox', { name: '选择实体' }), 'E-102 · 设备')
   await changeName()
   await dialog.getByRole('button', { name: '保存图谱修正' }).click()
   await expect(dialog.getByRole('status')).toHaveText('图谱修正已保存')
-  await dialog.getByRole('button', { name: 'Close' }).click()
+  await dialog
+    .getByRole('button', { name: '关闭' })
+    .filter({ has: page.locator('.sr-only') })
+    .click()
   await expect(equipment).toHaveAttribute('title', '设备')
   expect(writes[1].graph?.entities.find((item) => item.id === 'equipment')?.name).toBe('设备')
 
@@ -362,7 +366,10 @@ test('corrects ontology entities and relationships from the main graph', async (
   await expect(dialog.getByRole('status')).toHaveText('图谱修正已保存')
   expect(writes[2].graph?.relations).toEqual([])
   await dialog.screenshot({ path: test.info().outputPath('ontology-graph-correction.png'), animations: 'disabled' })
-  await dialog.getByRole('button', { name: 'Close' }).click()
+  await dialog
+    .getByRole('button', { name: '关闭' })
+    .filter({ has: page.locator('.sr-only') })
+    .click()
   await expect(page.locator('footer')).toContainText('0 关系')
 
   await page.setViewportSize({ width: 390, height: 844 })
@@ -378,7 +385,10 @@ test('corrects ontology entities and relationships from the main graph', async (
   await dialog.getByRole('button', { name: '恢复模型抽取' }).click()
   await expect(dialog.getByRole('status')).toHaveText('已恢复模型抽取结果')
   expect(writes[3].graph).toBeNull()
-  await dialog.getByRole('button', { name: 'Close' }).click()
+  await dialog
+    .getByRole('button', { name: '关闭' })
+    .filter({ has: page.locator('.sr-only') })
+    .click()
   await expect(page.locator('footer')).toContainText('1 关系')
 })
 
@@ -498,17 +508,45 @@ test('phone switches directory and graph while retaining search, selection and k
 
 test('path discovery can select its endpoints from the full directory and return to the focused object', async ({
   page,
-}) => {
+}, testInfo) => {
   await fixture(page)
   await open(page)
+  const canvas = page.locator('[data-graph-canvas-zone]')
+  const restingCanvas = (await canvas.boundingBox())!
   await selected(page).click()
   await page.getByRole('button', { name: '路径发现', exact: true }).click()
+  await expect(page.getByText('请点击选择【起点】', { exact: true })).toBeVisible()
+  await expect(page.locator('[data-graph-status-banner]')).toHaveCSS('position', 'absolute')
+  const bannerBounds = (await page.locator('[data-graph-status-banner]').boundingBox())!
+  const labelBounds = (await page
+    .locator('strong')
+    .filter({ hasText: /^全部图谱$/ })
+    .boundingBox())!
+  expect(bannerBounds.y).toBeGreaterThanOrEqual(labelBounds.y + labelBounds.height + 8)
+  const bannerCanvas = (await canvas.boundingBox())!
+  expect(bannerCanvas.x).toBeCloseTo(restingCanvas.x, 1)
+  expect(bannerCanvas.y).toBeCloseTo(restingCanvas.y, 1)
+  expect(bannerCanvas.width).toBeCloseTo(restingCanvas.width, 1)
+  expect(bannerCanvas.height).toBeCloseTo(restingCanvas.height, 1)
+  await page.screenshot({ path: testInfo.outputPath('graph-mode-banner.png'), animations: 'disabled' })
   await expect(page.locator('footer')).toContainText('20 节点')
   await selected(page).click()
   await directory(page)
     .locator(`[data-directory-node="${ids.get('delivery')}"]`)
     .click()
   await expect(page.getByText('路径分析完成', { exact: true })).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  const mobileBanner = page.locator('[data-graph-status-banner]')
+  const mobileLabel = page.locator('strong').filter({ hasText: /^全部图谱$/ })
+  await expect
+    .poll(async () => {
+      const banner = (await mobileBanner.boundingBox())!
+      const label = (await mobileLabel.boundingBox())!
+      return banner.y - label.y - label.height
+    })
+    .toBeGreaterThanOrEqual(8)
+  await page.screenshot({ path: testInfo.outputPath('graph-mode-banner-mobile.png'), animations: 'disabled' })
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.getByRole('button', { name: '退出路径分析', exact: true }).click()
   await expect(page.getByRole('button', { name: '聚焦实体', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('[data-graph-selection]')).toContainText('系统架构设计')
@@ -566,6 +604,53 @@ test('node details, analysis, 3D and export controls remain reachable and follow
   await expect(page.getByRole('region', { name: '当前实体摘要', exact: true })).toContainText(nextNode.label)
   await page.screenshot({ path: test.info().outputPath('3d-selected-node.png'), animations: 'disabled' })
   expect(state.writes).toEqual([])
+})
+
+test('context menu stays inside the graph viewport at desktop and phone corners', async ({ page }, testInfo) => {
+  test.setTimeout(120000)
+  await fixture(page)
+  await open(page)
+
+  for (const viewport of [
+    { name: 'desktop', width: 1440, height: 900 },
+    { name: 'phone', width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height })
+    if (viewport.name === 'phone') await selected(page).click()
+    await graphReady(page)
+    const canvas = page.getByRole('region', { name: '知识图谱画布', exact: true })
+    const surface = page.locator('[data-graph-renderer]').filter({ visible: true }).locator('canvas').first()
+
+    for (const corner of ['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const) {
+      const canvasBounds = (await canvas.boundingBox())!
+      const surfaceBounds = (await surface.boundingBox())!
+      await surface.click({
+        button: 'right',
+        position: {
+          x: corner.endsWith('right') ? surfaceBounds.width - 20 : 20,
+          y: corner.startsWith('bottom') ? surfaceBounds.height - (viewport.name === 'phone' ? 112 : 20) : 20,
+        },
+      })
+      const menu = page.getByRole('menu', { name: '图谱上下文菜单', exact: true })
+      await expect(menu).toBeVisible()
+      expect(
+        await menu.evaluate((element) => element.parentElement === document.body && getComputedStyle(element).position),
+      ).toBe('fixed')
+      const menuBounds = (await menu.boundingBox())!
+      expect(menuBounds.x).toBeGreaterThanOrEqual(canvasBounds.x + 15)
+      expect(menuBounds.y).toBeGreaterThanOrEqual(canvasBounds.y + 15)
+      expect(menuBounds.x + menuBounds.width).toBeLessThanOrEqual(canvasBounds.x + canvasBounds.width - 15)
+      expect(menuBounds.y + menuBounds.height).toBeLessThanOrEqual(canvasBounds.y + canvasBounds.height - 15)
+      if (corner === 'bottom-right') {
+        await page.screenshot({
+          path: testInfo.outputPath(`context-menu-${viewport.name}.png`),
+          animations: 'disabled',
+        })
+      }
+      await page.keyboard.press('Escape')
+      await expect(menu).toHaveCount(0)
+    }
+  }
 })
 
 test('empty graph retains a usable scope picker without showing illustrative nodes', async ({ page }) => {

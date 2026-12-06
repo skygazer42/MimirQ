@@ -36,7 +36,7 @@ describe('global feedback placement', () => {
         style: { pointerEvents: 'none' },
         toastOptions: expect.objectContaining({
           classNames: expect.objectContaining({
-            content: expect.stringContaining('max-h-10'),
+            content: 'min-w-0 pointer-events-auto',
             closeButton: 'pointer-events-auto',
           }),
         }),
@@ -65,5 +65,17 @@ describe('global feedback placement', () => {
       act(() => root.unmount())
       container.remove()
     }
+  })
+
+  it('floats over the page without injecting body-dependent layout changes', () => {
+    const html = renderToStaticMarkup(<SonnerToaster />)
+    expect(html).not.toContain('<style')
+    expect(html).not.toContain('feedback-safe-height')
+    expect(boundary.toaster).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        style: { pointerEvents: 'none' },
+        toastOptions: expect.objectContaining({ style: expect.objectContaining({ pointerEvents: 'auto' }) }),
+      }),
+    )
   })
 })

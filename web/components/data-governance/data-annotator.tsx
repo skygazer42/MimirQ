@@ -1,5 +1,6 @@
 'use client'
 
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronRight, Hash, Highlighter, Loader2, Shield, Tag, Type, X } from '@/components/icons'
 import styles from './governance-inbox.module.css'
@@ -39,8 +40,8 @@ const ANNOTATION_TYPE_CONFIGS: Array<{
   icon: typeof Hash
   tone: AnnotationTone
 }> = [
-  { id: 'entity', icon: Hash, tone: 'info' },
   { id: 'keyword', icon: Highlighter, tone: 'success' },
+  { id: 'entity', icon: Hash, tone: 'info' },
   { id: 'sensitive', icon: Shield, tone: 'destructive' },
   { id: 'custom', icon: Type, tone: 'primary' },
 ]
@@ -360,74 +361,80 @@ export function DataAnnotator({
   return (
     <>
       <div className={styles.toolLine}>
-        <div className={styles.toolIdentity}>
-          <strong>文本标注</strong>
+        <div className={styles.toolMetaRow}>
           <span>{localAnnotations.length} 条标注</span>
         </div>
         <div className={styles.toolActions}>
-          <select
-            className={styles.fieldControl}
-            aria-label="自动标注方式"
+          <Select
             value={autoTagProvider}
-            onChange={(event) => setAutoTagProvider(event.target.value as AutoTagProviderId)}
+            onValueChange={(value) => setAutoTagProvider(value as AutoTagProviderId)}
             disabled={isAutoTagging}
           >
-            {AUTO_TAG_PROVIDER_OPTIONS.map((option) => (
-              <option key={option.id} value={option.id}>
-                {t('auto.providers.' + option.id + '.label')}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className={styles.fieldControl} aria-label="自动标注方式">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {AUTO_TAG_PROVIDER_OPTIONS.map((option) => (
+                <SelectItem key={option.id} value={option.id}>
+                  {t('auto.providers.' + option.id + '.label')}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Button
             className={styles.primaryAction}
             disabled={isAutoTagging || !content.trim()}
             onClick={() => void handleAutoAnnotate()}
           >
-            {isAutoTagging ? <Loader2 className={styles.spinner} /> : <Tag className="size-4" />}
+            {isAutoTagging ? <Loader2 className={styles.spinner} /> : <Tag className="size-3.5" />}
             {isAutoTagging ? '正在标注…' : '自动标注'}
           </Button>
         </div>
       </div>
       <div className={styles.toolBody}>
-        <div className={styles.formRow}>
-          <div className={styles.fieldGroup}>
-            <label htmlFor="governance-annotation-type">标注类型</label>
-            <select
-              className={styles.fieldControl}
-              id="governance-annotation-type"
-              value={selectedType}
-              onChange={(event) => setSelectedType(event.target.value as AnnotationTypeId)}
-            >
+        <section className={styles.manualSection}>
+          <div className={styles.propRow}>
+            <span className={styles.fieldLabel}>标注类型</span>
+            <div className={styles.inlineSegment} role="group" aria-label="标注类型" id="governance-annotation-type">
               {annotationTypes.map((type) => (
-                <option key={type.id} value={type.id}>
-                  {type.label} · {annotationsByType[type.id].length}
-                </option>
+                <button
+                  key={type.id}
+                  type="button"
+                  aria-pressed={selectedType === type.id}
+                  onClick={() => setSelectedType(type.id)}
+                >
+                  {type.id === 'sensitive' ? '敏感' : type.label}
+                  {annotationsByType[type.id].length > 0 && <span>{annotationsByType[type.id].length}</span>}
+                </button>
               ))}
-            </select>
+            </div>
           </div>
           {selectedType === 'custom' && (
             <input
               className={styles.fieldControl}
               aria-label="自定义标注名称"
-              placeholder="标签名称"
+              placeholder="输入自定义标签名称"
               value={customLabel}
               onChange={(event) => setCustomLabel(event.target.value)}
             />
           )}
-          <Button
-            variant="outline"
-            disabled={!content.trim()}
-            aria-pressed={isSelecting}
-            onClick={() => {
-              setIsSelecting((value) => !value)
-              setSelection(null)
-            }}
-          >
-            <Highlighter className="size-4" />
-            {isSelecting ? '取消选取' : '选择正文文字'}
-          </Button>
-          {isSelecting && !selection && <span className={styles.fieldHint}>在正文中选中需要标注的文字</span>}
-        </div>
+          <div className={styles.selectionActions}>
+            <Button
+              variant="outline"
+              className={styles.selectionButton}
+              disabled={!content.trim()}
+              aria-pressed={isSelecting}
+              onClick={() => {
+                setIsSelecting((value) => !value)
+                setSelection(null)
+              }}
+            >
+              <Highlighter className="size-3.5" />
+              选择正文文字
+            </Button>
+            {isSelecting && !selection && <p className={styles.fieldHint}>在左侧正文中划选需要标注的文字</p>}
+          </div>
+        </section>
         {selection && (
           <div className={styles.selection}>
             <p>{selection.text}</p>

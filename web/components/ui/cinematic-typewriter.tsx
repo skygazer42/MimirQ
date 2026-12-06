@@ -291,7 +291,7 @@ export function CinematicTypewriter({
             animate={{ opacity: 1, y: '0em', filter: 'blur(0px)' }}
             exit={{ opacity: 0, y: '-0.2em', filter: 'blur(4px)' }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="inline whitespace-pre-wrap align-baseline text-foreground/90 motion-safe:animate-fade-in"
+            className="inline whitespace-pre-wrap align-baseline text-foreground/90"
           >
             {pendingToken}
           </motion.span>

@@ -33,7 +33,7 @@ export function SnapshotNodeDetailsRail({
       <div className={cn('min-h-0 flex-1 space-y-5 overflow-y-auto', hideHeader ? '' : 'p-5')}>
         <div>
           <h3 className="break-words text-base font-semibold">{selectedNode.label}</h3>
-          <p className="mt-2 break-all font-mono text-xs text-muted-foreground">{selectedNode.id}</p>
+          <p className="mt-2 [overflow-wrap:anywhere] font-mono text-xs text-muted-foreground">{selectedNode.id}</p>
           <Badge variant="outline" className="mt-3">
             {selectedNode.type}
           </Badge>

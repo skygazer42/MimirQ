@@ -20,6 +20,7 @@ vi.mock('@/lib/api/settings', () => ({
 
 import { ModelConfigDialog } from './model-config-dialog'
 import { MODEL_PROVIDERS } from '@/types/models'
+import { settingsApi } from '@/lib/api/settings'
 
 function setInputValue(input: HTMLInputElement, value: string) {
   act(() => {
@@ -155,6 +156,46 @@ describe('ModelConfigDialog custom model IDs', () => {
     expect((container.querySelector('input[id$="-model-custom"]') as HTMLInputElement | null)?.value).toBe(
       'ep-account-specific',
     )
+    act(() => root.unmount())
+  })
+
+  it('keeps connection failures visible in the dialog instead of only a transient toast', async () => {
+    const provider = MODEL_PROVIDERS.find((item) => item.id === 'openai')!
+    vi.mocked(settingsApi.testLLM).mockResolvedValue({ success: false, message: '连接被拒绝：API Key 无效' })
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    act(() =>
+      root.render(
+        <ModelConfigDialog
+          provider={{ ...provider, config: { apiKey: 'test-key', model: 'gpt-5.6' } }}
+          open
+          onClose={vi.fn()}
+          onSave={vi.fn()}
+        />,
+      ),
+    )
+
+    clickButtonByText(container, '自定义模型 ID')
+    setInputValue(container.querySelector<HTMLInputElement>('input[id$="-model-custom"]')!, 'gpt-5.6')
+
+    const testButton = Array.from(container.querySelectorAll<HTMLButtonElement>('button')).find((button) =>
+      button.textContent?.includes('测试连接'),
+    )
+    expect(container.querySelector<HTMLInputElement>('input[type="password"]')?.value).toBe('test-key')
+    expect(container.querySelector('code')?.textContent).toBe('gpt-5.6')
+    expect(testButton?.disabled).toBe(false)
+    act(() => testButton!.click())
+    expect(settingsApi.testLLM).toHaveBeenCalledOnce()
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    const alert = [...container.querySelectorAll('[role="alert"]')].find((item) =>
+      item.textContent?.includes('连接被拒绝：API Key 无效'),
+    )
+    expect(alert).toBeDefined()
+    expect(alert?.textContent).toContain('连接被拒绝：API Key 无效')
     act(() => root.unmount())
   })
 })

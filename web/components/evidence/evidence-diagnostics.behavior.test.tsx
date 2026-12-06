@@ -211,7 +211,7 @@ describe('evidence diagnostic presentation through actual dialogs', () => {
         input.dispatchEvent(new Event('input', { bubbles: true }))
       })
     const button = Array.from(dialog().querySelectorAll<HTMLButtonElement>('button')).find(
-      (element) => element.textContent === '转为草稿',
+      (element) => element.textContent === '加入证据集',
     )!
     type('x'.repeat(65))
     act(() => button.click())

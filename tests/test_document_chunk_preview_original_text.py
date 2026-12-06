@@ -1,8 +1,10 @@
 import hashlib
+import json
 import time
 import uuid
 from pathlib import Path
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from langchain_core.documents import Document
@@ -140,3 +142,97 @@ def test_chunk_preview_by_sha_matches_upload_when_max_chars_zero(monkeypatch, tm
     assert payload["original_text"] is None
     assert payload["original_text_included"] is False
     assert payload["original_text_truncated"] is False
+
+
+def test_chunk_preview_preserves_all_short_json_fields_in_upload_and_by_sha(monkeypatch, tmp_path: Path) -> None:
+    client, _tenant_id, _account_id = _build_client(monkeypatch, tmp_path)
+    fields = {f"field_{index:02}": index for index in range(80)}
+    text = json.dumps(fields)
+    monkeypatch.setattr(chunk_preview_module.settings, "CHUNK_MIN_CHARS", 30)
+    monkeypatch.setattr(
+        chunk_preview_module.parser_factory,
+        "parse_with_provenance",
+        lambda *_args, **_kwargs: ([Document(page_content=text)], "stub-parser", None),
+    )
+    query = {"chunk_size": 1000, "chunk_overlap": 0}
+    form = {"chunk_strategy": "json", "pipeline": '{"governance_enabled":false,"chunk_merge_small_min_chars":0}'}
+
+    uploaded = client.post(
+        "/api/v1/documents/chunk-preview",
+        params=query,
+        data=form,
+        files={"file": ("fields.md", text.encode(), "text/markdown")},
+    )
+    assert uploaded.status_code == 200, uploaded.text
+    cached = client.post(
+        "/api/v1/documents/chunk-preview/by-sha",
+        params=query,
+        data={**form, "file_sha256": uploaded.json()["file_sha256"], "file_type": "md"},
+    )
+    assert cached.status_code == 200, cached.text
+    for payload in (uploaded.json(), cached.json()):
+        assert payload["total_chunks"] == payload["total_chunks_full"] == 80
+        assert {
+            key: value for chunk in payload["chunks"] for key, value in json.loads(chunk["content"]).items()
+        } == fields
+
+
+def test_chunk_preview_warns_with_exact_filter_counts_and_reasons(monkeypatch, tmp_path: Path) -> None:
+    client, _tenant_id, _account_id = _build_client(monkeypatch, tmp_path)
+    monkeypatch.setattr(chunk_preview_module.settings, "CHUNK_MIN_CHARS", 30)
+
+    class ProseChunker:
+        def split_documents(self, documents: list[Document]) -> list[Document]:
+            return [Document(page_content=text) for text in ["x" * 50, "tiny", "short", " \n "]]
+
+    monkeypatch.setattr(chunk_preview_module.chunker_factory, "get_chunker", lambda *_args, **_kwargs: ProseChunker())
+    response = client.post(
+        "/api/v1/documents/chunk-preview",
+        params={"chunk_size": 1000, "chunk_overlap": 0},
+        data={"chunk_strategy": "langchain_recursive", "pipeline": '{"governance_enabled":false}'},
+        files={"file": ("doc.md", b"alpha beta", "text/markdown")},
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["total_chunks"] == payload["total_chunks_full"] == 1
+    assert "dropped 2 chunks: below_min_chars (CHUNK_MIN_CHARS=30)" in payload["warnings"]
+    assert "dropped 1 chunks: empty (CHUNK_MIN_CHARS=30)" in payload["warnings"]
+
+
+@pytest.mark.parametrize("strategy", ["integrated_naive", "integrated_book", "integrated_laws", "integrated_email"])
+def test_integrated_preview_discloses_internal_configuration_and_rejects_by_sha(
+    monkeypatch,
+    tmp_path: Path,
+    strategy: str,
+) -> None:
+    client, _tenant_id, _account_id = _build_client(monkeypatch, tmp_path)
+    calls: list[dict] = []
+
+    async def integrated_worker(*, payload: dict, **_kwargs) -> dict:
+        calls.append(payload)
+        return {"documents": [{"page_content": "Internal preset content.", "metadata": {"chunk_strategy": strategy}}]}
+
+    monkeypatch.setattr(chunk_preview_module, "run_subprocess_worker", integrated_worker)
+    response = client.post(
+        "/api/v1/documents/chunk-preview",
+        params={"chunk_size": 100, "chunk_overlap": 1000},
+        data={"chunk_strategy": strategy, "pipeline": '{"governance_enabled":false}'},
+        files={"file": ("doc.md", b"source", "text/markdown")},
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["params"]["chunk_size"] == 100
+    assert payload["params"]["chunk_overlap"] == 0
+    assert any(
+        "internal chunking configuration" in warning and "not applied" in warning for warning in payload["warnings"]
+    )
+    assert len(calls) == 1
+    assert calls[0]["action"] == "integrated_chunk"
+    assert "chunk_size" not in calls[0] and "chunk_overlap" not in calls[0]
+    cached = client.post(
+        "/api/v1/documents/chunk-preview/by-sha",
+        params={"chunk_size": 100, "chunk_overlap": 1000},
+        data={"chunk_strategy": strategy, "file_sha256": "a" * 64, "file_type": "md"},
+    )
+    assert cached.status_code == 400, cached.text
+    assert "do not support by-sha" in cached.json()["detail"]

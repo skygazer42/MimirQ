@@ -130,6 +130,19 @@ async function click(container: HTMLElement, text: string) {
   await act(async () => button(container, text).click())
 }
 
+async function chooseOption(trigger: HTMLButtonElement, label: string) {
+  await act(async () => trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })))
+  let option: HTMLElement | undefined
+  await waitForAssertion(() => {
+    option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((item) => item.textContent === label)
+    expect(option).toBeDefined()
+  })
+  await act(async () => {
+    option!.focus()
+    option!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  })
+}
+
 beforeEach(() => {
   vi.resetAllMocks()
   localStorage.clear()
@@ -176,16 +189,13 @@ const asyncTools = [
 ] as const
 
 describe('focused governance tools', () => {
-  it('shows one unchecked guide without a score ring or a previous score', async () => {
+  it('shows compact scan controls without a score ring or a previous score before running', async () => {
     const view = renderTool(<QualityChecker content="Alpha source" initialScore={89} onComplete={vi.fn()} />)
     await view.ready
     expect(view.container.querySelector('[aria-label^="数据质量评分"]')).toBeNull()
-    expect(
-      [...view.container.querySelectorAll('strong')].filter((item) => item.textContent === '尚未检测'),
-    ).toHaveLength(1)
     expect(view.container.textContent).not.toContain('89')
     expect(view.container.textContent).not.toContain('/ 100')
-    expect(view.container.textContent).toContain('尚未执行质量检测')
+    expect(view.container.querySelector('button[aria-label="完整检测说明"]')).not.toBeNull()
     expect(
       [...view.container.querySelectorAll('button')].filter((item) => item.textContent === '开始检测'),
     ).toHaveLength(1)
@@ -467,6 +477,17 @@ describe.each(asyncTools)('$name async ownership', ({ name, action, busy, reques
 })
 
 describe('tool editing and multi-stage operations', () => {
+  it('clears a category through the labelled picker without publishing its empty sentinel', async () => {
+    const classify = vi.fn()
+    const view = renderTool(<DataClassifier content="Source" initialCategory="Existing" onClassify={classify} />)
+    await view.ready
+    const trigger = view.container.querySelector<HTMLButtonElement>('#governance-category')!
+    expect(view.container.querySelector<HTMLLabelElement>('label[for="governance-category"]')!.control).toBe(trigger)
+    await chooseOption(trigger, '未分类')
+    expect(classify).toHaveBeenCalledExactlyOnceWith('', [])
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+  })
+
   it('keeps explicit quality scanning idle through callback changes and uses the latest callback', async () => {
     const pending = deferred<{ issues: [] }>()
     boundary.governanceAnalyze.mockReturnValue(pending.promise)
@@ -505,18 +526,16 @@ describe('tool editing and multi-stage operations', () => {
       view.client.setQueryData(chatPageKey, templates.slice(0, 50))
     })
     await click(view.container, '模型二次清洗')
-    const select = view.container.querySelector<HTMLSelectElement>('select[aria-label="清洗提示词模板"]')!
-    await waitForAssertion(() => {
-      expect(Array.from(select.options).some((option) => option.textContent === 'Template 51')).toBe(true)
-    })
-    await act(async () => {
-      select.value = templates[50].id
-      select.dispatchEvent(new Event('change', { bubbles: true }))
-    })
+    const select = view.container.querySelector<HTMLButtonElement>('[role="combobox"][aria-label="清洗提示词模板"]')!
+    await chooseOption(select, 'Template 51')
     await click(view.container, '运行清洗')
 
     expect(boundary.llmCleanPreview.mock.calls[0][0].prompt_template_id).toBe(templates[50].id)
     expect(view.client.getQueryData(chatPageKey)).toEqual(templates.slice(0, 50))
+
+    await chooseOption(select, '默认提示词')
+    await click(view.container, '运行清洗')
+    expect(boundary.llmCleanPreview.mock.calls[1][0].prompt_template_id).toBeUndefined()
   })
 
   it('does not request more prompt pages after unmount', async () => {

@@ -4,10 +4,17 @@ import * as React from 'react'
 import * as SelectPrimitive from '@radix-ui/react-select'
 import { Check, ChevronDown, ChevronUp } from '@/components/icons'
 
+import { controlClassName, controlSizeClasses, type ControlSize } from './control-styles'
 import { cn } from '@/lib/utils'
 import type { RadixRef } from '@/lib/radix-utils'
 
 const Select = SelectPrimitive.Root
+
+export const selectTriggerClassName = cn(
+  controlClassName,
+  controlSizeClasses.default,
+  'group flex w-full items-center justify-between focus:outline-none data-[state=open]:border-accent/70 data-[state=open]:ring-[3px] data-[state=open]:ring-ring/14 aria-[invalid=true]:data-[state=open]:border-destructive/75 aria-[invalid=true]:data-[state=open]:ring-destructive/18 [&>span]:line-clamp-1',
+)
 
 const SelectGroup = SelectPrimitive.Group
 
@@ -15,19 +22,16 @@ const SelectValue = SelectPrimitive.Value
 
 const SelectTrigger = React.forwardRef<
   RadixRef<typeof SelectPrimitive.Trigger>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>
->(({ className, children, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger> & { controlSize?: ControlSize }
+>(({ className, children, controlSize = 'default', ...props }, ref) => (
   <SelectPrimitive.Trigger
     ref={ref}
-    className={cn(
-      'group flex h-11 w-full sm:h-9 items-center justify-between rounded-md border border-input bg-card px-3 py-2 text-base sm:text-sm text-foreground shadow-[0_1px_2px_hsl(var(--foreground)/0.03)] ring-offset-background transition-[border-color,background-color,box-shadow,transform] duration-180 ease-out placeholder:text-muted-foreground/50 hover:border-foreground/25 hover:bg-card focus:outline-none focus-visible:border-accent/60 focus-visible:ring-2 focus-visible:ring-ring/20 data-[state=open]:border-accent/55 data-[state=open]:ring-2 data-[state=open]:ring-ring/15 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1',
-      className,
-    )}
+    className={cn(selectTriggerClassName, controlSizeClasses[controlSize], className)}
     {...props}
   >
     {children}
     <SelectPrimitive.Icon asChild>
-      <ChevronDown className="h-4 w-4 opacity-50 transition-transform duration-200 ease-spring group-data-[state=open]:rotate-180" />
+      <ChevronDown className="h-4 w-4 opacity-50 transition-transform duration-180 ease-[var(--ease-snappy)] group-data-[state=open]:rotate-180 motion-reduce:transition-none" />
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 ))
@@ -69,7 +73,7 @@ const SelectContent = React.forwardRef<
     <SelectPrimitive.Content
       ref={ref}
       className={cn(
-        'relative z-50 max-h-[min(24rem,var(--radix-select-content-available-height))] min-w-[8rem] origin-[var(--radix-select-content-transform-origin)] overflow-hidden rounded-lg border border-border/80 bg-popover text-popover-foreground shadow-strong ring-1 ring-foreground/[0.04] transform-gpu will-change-[opacity,transform] [--select-enter-x:0px] [--select-enter-y:-3px] [--select-exit-x:0px] [--select-exit-y:-2px] data-[state=open]:animate-select-content-in data-[state=closed]:animate-select-content-out data-[side=bottom]:[--select-enter-y:-3px] data-[side=bottom]:[--select-exit-y:-2px] data-[side=top]:[--select-enter-y:3px] data-[side=top]:[--select-exit-y:2px] data-[side=left]:[--select-enter-x:4px] data-[side=left]:[--select-exit-x:3px] data-[side=right]:[--select-enter-x:-4px] data-[side=right]:[--select-exit-x:-3px] motion-reduce:animate-none motion-reduce:transition-none',
+        'relative z-50 max-h-[min(24rem,var(--radix-select-content-available-height))] min-w-[8rem] origin-[var(--radix-select-content-transform-origin)] overflow-hidden rounded-[var(--radius)] border border-foreground/15 bg-popover text-popover-foreground shadow-strong [--select-enter-x:0px] [--select-enter-y:-4px] [--select-exit-x:0px] [--select-exit-y:-4px] data-[state=open]:animate-select-content-in data-[state=closed]:animate-select-content-out data-[side=top]:[--select-enter-y:4px] data-[side=top]:[--select-exit-y:4px] data-[side=left]:[--select-enter-x:4px] data-[side=left]:[--select-exit-x:4px] data-[side=left]:[--select-enter-y:0px] data-[side=left]:[--select-exit-y:0px] data-[side=right]:[--select-enter-x:-4px] data-[side=right]:[--select-exit-x:-4px] data-[side=right]:[--select-enter-y:0px] data-[side=right]:[--select-exit-y:0px] data-[state=open]:motion-reduce:animate-none data-[state=closed]:motion-reduce:animate-none motion-reduce:transition-none',
         className,
       )}
       position={position}
@@ -105,7 +109,7 @@ const SelectItem = React.forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex w-full cursor-pointer select-none items-center rounded-md py-1.5 pl-8 pr-2 text-sm outline-none transition-colors duration-150 focus:bg-foreground/5 focus:text-foreground data-[highlighted]:bg-foreground/5 data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'relative flex min-h-11 w-full cursor-pointer select-none items-center rounded-[var(--radius-chip)] py-1.5 pl-8 pr-2 text-sm outline-none transition-colors duration-150 ease-[var(--ease-snappy)] focus:bg-foreground/[0.05] focus:text-foreground data-[highlighted]:bg-foreground/[0.05] data-[state=checked]:font-medium data-[disabled]:pointer-events-none data-[disabled]:opacity-50 sm:min-h-8 motion-reduce:transition-none',
       className,
     )}
     {...props}

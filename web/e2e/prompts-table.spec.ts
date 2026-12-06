@@ -42,7 +42,10 @@ test('built-ins remain read-only and a copied custom template persists after rel
   await page.screenshot({ path: test.info().outputPath('preview.png') })
   await dialog.getByRole('button', { name: '复制为自定义模板', exact: true }).click()
   await expect.poll(() => state.items.length).toBe(35)
-  await dialog.getByRole('button', { name: '关闭', exact: true }).click()
+  await dialog
+    .getByRole('button', { name: '关闭', exact: true })
+    .filter({ hasNot: page.locator('.sr-only') })
+    .click()
   await expect(page.getByRole('button', { name: builtin.name, exact: true })).toBeFocused()
   await choose(page, '模板来源', '自定义模板')
   await expect(page.getByRole('table', { name: '提示词模板' })).toContainText(`${builtin.name} (副本)`)
@@ -73,7 +76,9 @@ test('saving keeps a failed draft and raw comma input, then persists create and 
   })
   try {
     await form.getByRole('button', { name: '保存模板', exact: true }).click()
-    await expect(form.getByRole('button', { name: '保存中', exact: true })).toBeDisabled()
+    const pendingSave = form.getByRole('button', { name: '保存模板', exact: true })
+    await expect(pendingSave).toBeDisabled()
+    await expect(pendingSave).toHaveAttribute('aria-busy', 'true')
     await expect.poll(() => state.writes.length).toBe(2)
   } finally {
     release()
@@ -91,10 +96,14 @@ test('saving keeps a failed draft and raw comma input, then persists create and 
   const edit = page.getByRole('dialog', { name: '编辑模板', exact: true })
   await expect(edit.getByLabel('模板名称', { exact: true })).toBeFocused()
   await edit.getByLabel(/^用途说明/).fill('更新后的用途')
-  await edit.getByRole('switch', { name: '启用模板', exact: true }).click()
+  const writesBeforeToggle = state.writes.length
+  const activeCheckbox = edit.getByRole('checkbox', { name: '启用模板', exact: true })
+  await activeCheckbox.click()
+  await expect(activeCheckbox).not.toBeChecked()
+  expect(state.writes).toHaveLength(writesBeforeToggle)
   await edit.getByRole('button', { name: '保存模板', exact: true }).click()
   await expect(edit).toBeHidden()
-  expect(state.writes.at(-1)?.body).toMatchObject({ description: '更新后的用途' })
+  expect(state.writes.at(-1)?.body).toMatchObject({ description: '更新后的用途', is_active: false })
   expect(state.writes.at(-1)?.body).not.toHaveProperty('category')
   await reloadPrompts(page)
   const row = page.getByRole('row').filter({ hasText: '保存流程核对' })
@@ -193,7 +202,9 @@ test('phone dark layout keeps actions, keyboard tabs and readable preview availa
   await page.getByRole('button', { name: `预览 ${name}`, exact: true }).click()
   const dialog = page.getByRole('dialog', { name, exact: true })
   await expect(dialog.locator('pre')).toContainText('<instructions>')
-  await expect(dialog.getByRole('button', { name: '关闭', exact: true })).toBeVisible()
+  await expect(
+    dialog.getByRole('button', { name: '关闭', exact: true }).filter({ hasNot: page.locator('.sr-only') }),
+  ).toBeVisible()
   await page.screenshot({ path: test.info().outputPath('phone-preview.png') })
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
@@ -276,7 +287,10 @@ test('long descriptions and names stay inside a scrollable preview on phones', a
   await page.getByRole('button', { name: `预览 ${state.items[0].name}`, exact: true }).click()
   const dialog = page.getByRole('dialog', { name: state.items[0].name, exact: true })
   await expect(dialog).toHaveCSS('opacity', '1')
-  const closeBox = await dialog.getByRole('button', { name: '关闭', exact: true }).boundingBox()
+  const closeBox = await dialog
+    .getByRole('button', { name: '关闭', exact: true })
+    .filter({ hasNot: page.locator('.sr-only') })
+    .boundingBox()
   expect(closeBox!.y + closeBox!.height).toBeLessThanOrEqual(836)
   expect(
     await dialog
@@ -284,7 +298,10 @@ test('long descriptions and names stay inside a scrollable preview on phones', a
       .locator('..')
       .evaluate((element) => element.clientHeight),
   ).toBeGreaterThan(150)
-  await dialog.getByRole('button', { name: '关闭', exact: true }).click()
+  await dialog
+    .getByRole('button', { name: '关闭', exact: true })
+    .filter({ hasNot: page.locator('.sr-only') })
+    .click()
   expect(state.writes).toEqual([])
 })
 

@@ -44,7 +44,10 @@ from app.infrastructure.env import is_production_env
 from app.infrastructure.runtime.async_bridge import run_blocking_in_thread
 from app.infrastructure.tokens import estimate_tokens, num_tokens_from_string
 from app.rag.ingestion.chunking.base import BaseChunker
+from app.rag.ingestion.chunking.capabilities import CHUNK_STRATEGY_PARAMETERS
 from app.rag.ingestion.chunking.factory import chunker_factory
+from app.rag.ingestion.chunking.postprocess import filter_short_chunks
+from app.rag.ingestion.chunking.strategies.text.parent_child import normalize_min_child_size
 from app.rag.ingestion.chunking.strategies.text.separator import SeparatorChunker
 from app.rag.ingestion.governance.cleaning import RegexRule
 from app.rag.ingestion.governance.contracts import GovernanceCleanOptions
@@ -239,22 +242,29 @@ def _build_preview_request_config(query: ChunkPreviewQuery, params: ChunkPreview
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     chunk_size = query.chunk_size
     chunk_overlap = query.chunk_overlap
-    min_chunk_size = 50 if resolved_chunk_strategy == "langchain_token" else 100
-    if chunk_size < min_chunk_size or chunk_size > 4000:
-        raise HTTPException(status_code=400, detail=f"chunk_size must be between {min_chunk_size} and 4000")
-    if chunk_overlap < 0 or chunk_overlap > 1000:
-        raise HTTPException(status_code=400, detail="chunk_overlap must be between 0 and 1000")
-    if resolved_chunk_strategy != "separator" and chunk_overlap >= chunk_size:
+    parameters = CHUNK_STRATEGY_PARAMETERS[resolved_chunk_strategy]
+    if not parameters.size_min <= chunk_size <= parameters.size_max:
+        raise HTTPException(
+            status_code=400, detail=f"chunk_size must be between {parameters.size_min} and {parameters.size_max}"
+        )
+    if not 0 <= chunk_overlap <= parameters.overlap_max:
+        raise HTTPException(status_code=400, detail=f"chunk_overlap must be between 0 and {parameters.overlap_max}")
+    if parameters.overlap_role != "ignored" and chunk_overlap >= chunk_size:
         raise HTTPException(status_code=400, detail=CHUNK_OVERLAP_LESS_THAN_SIZE_DETAIL)
     if query.original_text_max_chars < 0 or query.original_text_max_chars > 2_000_000:
         raise HTTPException(status_code=400, detail="original_text_max_chars must be between 0 and 2000000")
     if query.max_chunks < 0 or query.max_chunks > 20000:
         raise HTTPException(status_code=400, detail="max_chunks must be between 0 and 20000")
 
-    effective_chunk_overlap = 0 if resolved_chunk_strategy == "separator" else chunk_overlap
+    effective_chunk_overlap = 0 if parameters.overlap_role == "ignored" else chunk_overlap
     warnings_out: list[str] = []
-    if resolved_chunk_strategy == "separator" and chunk_overlap != effective_chunk_overlap:
-        warnings_out.append("separator strategy ignores chunk_overlap; using 0")
+    if chunk_overlap != effective_chunk_overlap:
+        warnings_out.append(f"{resolved_chunk_strategy} strategy ignores chunk_overlap; using 0")
+    if parameters.size_role == "ignored":
+        warnings_out.append(
+            f"{resolved_chunk_strategy} uses its internal chunking configuration; chunk_size/chunk_overlap are not "
+            "applied. params.chunk_size records the requested value, not an applied character target."
+        )
     if (
         params.child_ratio is not None or params.min_child_size is not None
     ) and resolved_chunk_strategy != "parent_child":
@@ -330,12 +340,10 @@ def _resolve_parent_child_chunker_kwargs(
         min_size = _coerce_int_preview(merged.get("min_child_size"))
         if min_size is None:
             raise HTTPException(status_code=400, detail="min_child_size must be an int")
-        if min_size < 50 or min_size > 4000:
-            raise HTTPException(status_code=400, detail="min_child_size must be between 50 and 4000")
-        if min_size > chunk_size:
+        normalized_min_size = normalize_min_child_size(min_size, chunk_size=chunk_size)
+        if normalized_min_size != min_size:
             warnings_out.append("min_child_size > chunk_size; clamping to chunk_size")
-            min_size = chunk_size
-        out["min_child_size"] = min_size
+        out["min_child_size"] = normalized_min_size
     return out
 
 
@@ -515,6 +523,19 @@ def _create_preview_chunker(
     return chunker, strategy_params_out
 
 
+def _preview_chunk_has_asset(chunk: Document) -> bool:
+    meta = chunk.metadata
+    content = chunk.page_content
+    return bool(
+        meta.get("img_id")
+        or meta.get("image_id")
+        or meta.get("image_url")
+        or PREVIEW_IMAGE_REF_RE.search(content)
+        or MINIO_IMAGE_REF_RE.search(content)
+        or DATA_IMAGE_PREFIX in content.lower()
+    )
+
+
 def _filter_preview_chunks(
     *,
     documents: list[Document],
@@ -529,32 +550,14 @@ def _filter_preview_chunks(
         chunks = _merge_small_chunks_preview(documents=documents, chunks=chunks, min_chars=merge_min)
 
     min_chars = max(0, settings.CHUNK_MIN_CHARS)
-    if min_chars > 0 and chunks:
-        before = len(chunks)
-        original_chunks = chunks
-        filtered: list[Document] = []
-        for chunk in original_chunks:
-            content = (chunk.page_content).strip()
-            if len(content) >= min_chars:
-                filtered.append(chunk)
-                continue
-            meta = chunk.metadata
-            if (
-                meta.get("img_id")
-                or meta.get("image_id")
-                or meta.get("image_url")
-                or PREVIEW_IMAGE_REF_RE.search(content)
-                or MINIO_IMAGE_REF_RE.search(content)
-                or (DATA_IMAGE_PREFIX in content.lower())
-            ):
-                filtered.append(chunk)
-        if not filtered and original_chunks:
-            filtered = [max(original_chunks, key=lambda item: len((item.page_content).strip()))]
-        chunks = filtered
-        dropped = before - len(chunks)
+    filtered = filter_short_chunks(chunks, min_chars=min_chars, preserve_short=_preview_chunk_has_asset)
+    chunks = filtered.chunks
+    for reason, dropped in filtered.dropped_counts.items():
         if dropped:
+            warning = f"dropped {dropped} chunks: {reason} (CHUNK_MIN_CHARS={min_chars})"
+            warnings_out.append(warning)
             label = "Chunk preview(by-sha)" if by_sha else "Chunk preview"
-            logger.info("%s dropped %s short chunks (<%s chars)", label, dropped, min_chars)
+            logger.info("%s %s", label, warning)
 
     total_chunks_full = len(chunks)
     chunks_truncated = False
@@ -1268,7 +1271,7 @@ def _build_chunk_preview_response(
         original_text_max_chars=config.original_text_max_chars,
     )
     stats_started = time.perf_counter()
-    unit: Literal["chars", "tokens"] = "tokens" if config.resolved_chunk_strategy == "langchain_token" else "chars"
+    unit = CHUNK_STRATEGY_PARAMETERS[config.resolved_chunk_strategy].unit
     metrics = _collect_preview_chunk_metrics(
         chunks=execution_state.chunks,
         config=config,
@@ -1459,7 +1462,7 @@ def preview_chunking_by_sha(
     safe_name = sanitize_upload_filename(form.filename or f"{sha[:8]}{file_ext}")
     config = _build_preview_request_config(query, form)
 
-    if config.resolved_chunk_strategy in chunker_factory.INTEGRATED_PIPELINE_STRATEGIES:
+    if not CHUNK_STRATEGY_PARAMETERS[config.resolved_chunk_strategy].supports_by_sha:
         raise HTTPException(
             status_code=400,
             detail="Integrated pipeline strategies do not support by-sha preview; please upload the file",

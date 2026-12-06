@@ -886,14 +886,14 @@ function ConversationEvaluationWorkspace({
             <>
               {scopedId === undefined ? (
                 <Button
-                  className="bg-accent text-accent-foreground hover:bg-accent/90"
+                  className={cn(styles.starterAction, 'bg-accent text-accent-foreground hover:bg-accent/90')}
                   onClick={() => setPickerOpen(true)}
                 >
                   选择对话
                 </Button>
               ) : (
                 <Button
-                  className="bg-accent text-accent-foreground hover:bg-accent/90"
+                  className={cn(styles.starterAction, 'bg-accent text-accent-foreground hover:bg-accent/90')}
                   disabled={!canStart}
                   onClick={start}
                 >

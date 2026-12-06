@@ -242,10 +242,10 @@ test('三分区保留轻字重、真实状态与分类，卡片列表切换持�
   await expect(page.getByRole('button', { name: '查看 产品资料 详情', exact: true })).toHaveCSS('font-weight', '500')
   await expect(page.getByRole('button', { name: '查看 产品资料 详情', exact: true })).toHaveCSS('font-size', '14px')
   await expect(page.getByTestId('datasets-page-toolbar')).toHaveCSS('height', '52px')
-  await expect(page.getByTestId('datasets-command-toolbar')).toHaveCSS('min-height', '48px')
+  await expect(page.getByTestId('datasets-command-toolbar')).toHaveCSS('min-height', '44px')
   const rail = page.getByRole('complementary', { name: '数据分类', exact: true })
   await expect(rail).toHaveCSS('width', '208px')
-  await expect(rail.getByRole('button', { name: '全部数据集', exact: false })).toContainText('3')
+  await expect(rail.getByRole('button', { name: '全部数据集', exact: true })).toHaveText('全部数据集')
   await expect(rail.getByRole('button', { name: '技术规范', exact: false })).toBeVisible()
   await rail.getByRole('button', { name: '收起生产文档', exact: true }).click()
   await expect(rail.getByRole('button', { name: '技术规范', exact: false })).toHaveCount(0)
@@ -255,7 +255,10 @@ test('三分区保留轻字重、真实状态与分类，卡片列表切换持�
   await page.getByRole('button', { name: '重置筛选', exact: true }).click()
   await rail.getByRole('button', { name: '管理分类', exact: true }).click()
   await expect(page.getByRole('dialog', { name: '管理分类', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await page
+    .getByRole('button', { name: '关闭', exact: true })
+    .filter({ has: page.locator('.sr-only') })
+    .click()
   await page.getByRole('button', { name: '收起分类目录', exact: true }).click()
   await expect(rail).toHaveCount(0)
   await page.getByRole('button', { name: '切换分类目录', exact: true }).click()
@@ -338,7 +341,7 @@ test('empty dataset catalog offers one primary create action on desktop and phon
   await expect(knowledgeHeader).toHaveCSS('height', '52px')
   await expect(knowledgeHeader.getByRole('heading', { name: '知识库', exact: true })).toBeVisible()
   await expect(knowledgeHeader.getByRole('button', { name: '任务历史', exact: true })).toBeVisible()
-  await expect(knowledgeHeader.getByRole('button', { name: '检索测试', exact: true })).toBeVisible()
+  await expect(knowledgeHeader.getByRole('button', { name: '检索测试', exact: true })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: '知识库暂无文档', exact: true })).toBeVisible()
   await expect(
     page.locator('[data-knowledge-scope-rail], [aria-label="文档筛选与排序"], [data-task-center-dock]'),
@@ -511,7 +514,11 @@ test('基础信息打开时光标置尾，只有有效改动允许保存，失�
   await expect(save).toBeDisabled()
   await description.fill('更新后的用途说明')
   await name.fill('   ')
-  await expect(save).toBeDisabled()
+  await save.click()
+  await expect(dialog.getByText('请填写数据集名称。', { exact: true })).toBeVisible()
+  await expect(name).toBeFocused()
+  expect(state.patches).toEqual([])
+  await page.screenshot({ path: testInfo.outputPath('basics-validation.png'), animations: 'disabled' })
   await name.fill('产品资料')
   await expect(save).toBeEnabled()
   await page.screenshot({ path: testInfo.outputPath('basics-dirty.png'), animations: 'disabled' })
@@ -605,8 +612,12 @@ test('手机列表与详情无横向溢出，加载失败不显示成功空态',
   await expectTouchTargets(page.locator('footer[data-task-center-dock]'))
   await page.getByRole('button', { name: '切换分类目录', exact: true }).click()
   const categorySheet = page.getByRole('dialog', { name: '数据分类', exact: true })
+  await expect(categorySheet.getByRole('button', { name: '全部数据集', exact: true })).toHaveText('全部数据集')
   await expect(categorySheet.getByRole('button', { name: '生产文档', exact: true })).toBeVisible()
-  await categorySheet.getByRole('button', { name: 'Close', exact: true }).click()
+  await categorySheet
+    .getByRole('button', { name: '关闭', exact: true })
+    .filter({ has: page.locator('.sr-only') })
+    .click()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.screenshot({ path: testInfo.outputPath('mobile-list.png'), animations: 'disabled' })
   await openDetails(page, '产品资料')
@@ -638,6 +649,9 @@ test('检查器在桌面、平板和短手机只渲染一份，保留真实指�
   item.pipeline = { governance_enabled: true, chunk_vector_enabled: true, bm25_index_enabled: true, kg_enabled: true }
   item.embedding_defaults = { model: 'text-embedding-3-small' }
   await page.goto('/datasets')
+  await expect(page.getByRole('navigation', { name: '数据集分页', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('combobox', { name: '每页数据集数量', exact: true })).toHaveCount(0)
+  await expect(page.locator('[data-task-center-dock="true"]')).toContainText('共 3 个数据集')
   for (const [label, width, height] of [
     ['desktop', 1440, 1000],
     ['tablet', 1100, 844],
@@ -657,13 +671,11 @@ test('检查器在桌面、平板和短手机只渲染一份，保留真实指�
     })
     await expect(page.getByRole('combobox', { name: '访问权限', exact: true })).toHaveCount(1)
     await expect(inspector.getByText('4.6 MB', { exact: true })).toBeVisible()
-    await expect(inspector.getByText('异常文档 3 篇', { exact: true })).toHaveAttribute(
-      'href',
-      '/knowledge?dataset=' + item.id,
-    )
+    await expect(inspector.getByText(/异常文档/)).toHaveCount(0)
     await expect(inspector.getByText('已启用默认管线（治理 · 向量 · BM25 · 图谱）', { exact: true })).toHaveCount(1)
     await expect(surface.getByRole('heading', { name: item.name, exact: true })).toHaveCSS('font-weight', '500')
     await expect(surface.getByRole('heading', { name: item.name, exact: true })).toHaveAttribute('title', item.name)
+    await expect(surface.locator('header').getByText(/异常/)).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     await inspector.evaluate((element) => {
       element.scrollTop = element.scrollHeight
@@ -677,18 +689,24 @@ test('检查器在桌面、平板和短手机只渲染一份，保留真实指�
     )
     await page.screenshot({ path: testInfo.outputPath('inspector-' + label + '.png'), animations: 'disabled' })
     if (width < 1280) {
-      await surface.getByRole('button', { name: 'Close', exact: true }).click()
+      await surface
+        .getByRole('button', { name: '关闭', exact: true })
+        .filter({ has: page.locator('.sr-only') })
+        .click()
       await expect(surface).toHaveCount(0)
     }
   }
   expect(state.patches).toHaveLength(0)
 })
 
-test('长列表在表格内滚动，翻页继续使用服务端分页', async ({ page }) => {
+test('长列表在表格内滚动，翻页继续使用服务端分页', async ({ page }, testInfo) => {
   const state = await mockDatasets(page)
   state.items = Array.from({ length: 25 }, (_, index) => dataset(index + 1, '资料 ' + (index + 1), 1, 8))
   await page.goto('/datasets')
   await expect(page.locator('[data-dataset-row]')).toHaveCount(20)
+  await expect(page.getByRole('navigation', { name: '数据集分页', exact: true })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: '每页数据集数量', exact: true })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('multiple-pages.png'), animations: 'disabled' })
   const scroll = await page.locator('[data-dataset-catalog-scroll]').evaluate((element) => ({
     height: element.clientHeight,
     content: element.scrollHeight,

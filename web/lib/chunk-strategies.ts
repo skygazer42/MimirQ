@@ -12,7 +12,204 @@ export type ChunkStrategyOption = {
 
 type ChunkStrategyGroup = NonNullable<ChunkStrategyOption['group']>
 
+type ChunkStrategyContract = Required<Omit<ChunkStrategyInfo, 'name' | 'available' | 'notes'>>
+
+const DEFAULT_CONTRACT: ChunkStrategyContract = {
+  size_role: 'primary',
+  overlap_role: 'primary',
+  unit: 'chars',
+  size_min: 100,
+  size_max: 4000,
+  overlap_max: 1000,
+  supports_by_sha: true,
+  supports_auto_tune: true,
+  size_note: null,
+  overlap_note: null,
+}
+
+// Pre-fetch defaults mirror app/rag/ingestion/chunking/capabilities.py; live contracts take precedence.
+const RECORD_STRATEGIES = new Set([
+  'transcript',
+  'qa_pairs',
+  'qa_markdown',
+  'email_thread',
+  'chat_history',
+  'timeline_events',
+  'csv_rows',
+  'markdown_table',
+  'jsonl_records',
+  'maven_pom',
+  'glossary',
+  'log_events',
+  'subtitles',
+  'diff_patch',
+  'kv_config',
+  'toml_config',
+  'dockerfile',
+  'makefile',
+  'pdf_layout',
+])
+
+const STRUCTURAL_FALLBACK_STRATEGIES = new Set([
+  'ansible_playbook',
+  'api_reference',
+  'asciidoc_sections',
+  'book_structured',
+  'changelog',
+  'docker_compose',
+  'git_commit_log',
+  'github_actions',
+  'gitlab_ci',
+  'graphql_schema',
+  'html_sections',
+  'http_trace',
+  'jira_ticket',
+  'junit_xml',
+  'latex_sections',
+  'laws_structured',
+  'markdown_outline',
+  'mediawiki_sections',
+  'meeting_minutes',
+  'nginx_config',
+  'openapi_spec',
+  'orgmode_sections',
+  'outline',
+  'paper',
+  'postmortem_report',
+  'prd_spec',
+  'presentation_slides',
+  'proto_schema',
+  'resume_structured',
+  'rst_sections',
+  'sitemap_xml',
+  'sop_steps',
+  'spreadsheet_sheet',
+  'sql_schema',
+  'stacktrace',
+  'terraform_hcl',
+  'terraform_plan',
+  'xml_feed',
+  'yaml_manifest',
+])
+
+export function resolveChunkStrategyContract(
+  value: string | undefined,
+  capabilities?: ChunkStrategyInfo[] | null,
+): ChunkStrategyContract {
+  const normalized = value?.trim().toLowerCase() ?? ''
+  if (capabilities != null) {
+    return {
+      ...DEFAULT_CONTRACT,
+      ...capabilities.find((item) => item.name.trim().toLowerCase() === normalized),
+    }
+  }
+  if (RECORD_STRATEGIES.has(normalized)) {
+    return { ...DEFAULT_CONTRACT, size_role: 'threshold', size_note: '记录聚合阈值，完整记录允许超限' }
+  }
+  if (STRUCTURAL_FALLBACK_STRATEGIES.has(normalized)) {
+    return {
+      ...DEFAULT_CONTRACT,
+      size_role: 'threshold',
+      overlap_role: 'fallback',
+      size_note: '结构拆分阈值，完整段落允许超限',
+      overlap_note: '单段超出目标长度细分时生效',
+    }
+  }
+  if (['markdown_hierarchy', 'text_hierarchy', 'proposition'].includes(normalized)) {
+    return {
+      ...DEFAULT_CONTRACT,
+      size_role: 'ignored',
+      overlap_role: 'ignored',
+      supports_auto_tune: false,
+      size_note: '由结构或语义边界决定分块，不使用目标长度',
+    }
+  }
+  if (['integrated_naive', 'integrated_book', 'integrated_laws', 'integrated_email'].includes(normalized)) {
+    return {
+      ...DEFAULT_CONTRACT,
+      size_role: 'ignored',
+      overlap_role: 'ignored',
+      supports_by_sha: false,
+      supports_auto_tune: false,
+      size_note: '使用集成预设的内部切块配置',
+    }
+  }
+  if (['auto', 'manuscript'].includes(normalized)) {
+    return {
+      ...DEFAULT_CONTRACT,
+      size_role: 'dynamic',
+      overlap_role: 'dynamic',
+      size_note: '由识别出的策略决定长度含义',
+      overlap_note: '由识别出的策略决定是否使用重叠',
+    }
+  }
+  if (['markdown_header', 'markdown'].includes(normalized)) {
+    return {
+      ...DEFAULT_CONTRACT,
+      size_role: 'threshold',
+      overlap_role: 'fallback',
+      size_note: '章节拆分阈值，完整章节允许超限',
+      overlap_note: '章节超过 1.5× 目标长度细分时生效',
+    }
+  }
+  switch (normalized) {
+    case 'langchain_token':
+      return { ...DEFAULT_CONTRACT, unit: 'tokens', size_min: 50 }
+    case 'json':
+      return {
+        ...DEFAULT_CONTRACT,
+        size_role: 'threshold',
+        overlap_role: 'fallback',
+        size_note: '结构拆分阈值，完整字段允许超限',
+        overlap_note: '合法 JSON 不使用重叠，仅文本回退时生效',
+      }
+    case 'smart_code':
+      return {
+        ...DEFAULT_CONTRACT,
+        size_role: 'threshold',
+        overlap_role: 'fallback',
+        size_note: '代码单元拆分阈值',
+        overlap_note: '代码单元超出目标长度细分时生效',
+      }
+    case 'policy_manual_structured':
+      return {
+        ...DEFAULT_CONTRACT,
+        size_role: 'threshold',
+        overlap_role: 'fallback',
+        size_note: '条款内子块拆分阈值',
+        overlap_note: '仅条款内子块使用，不跨条款',
+      }
+    case 'separator':
+      return {
+        ...DEFAULT_CONTRACT,
+        size_role: 'cap',
+        overlap_role: 'ignored',
+        supports_auto_tune: false,
+        size_note: '未设最大段长时用于计算 3× 上限',
+      }
+    default:
+      return DEFAULT_CONTRACT
+  }
+}
+
 const RETIRED_CHUNK_STRATEGIES = new Set(['agentic_chunker', 'late_chunking', 'late_chunking_jina', 'raptor'])
+
+export function clampChunkStrategySettings(
+  strategy: string,
+  chunkSize: number,
+  chunkOverlap: number,
+  capabilities?: ChunkStrategyInfo[] | null,
+) {
+  const contract = resolveChunkStrategyContract(strategy, capabilities)
+  const nextSize = Math.max(contract.size_min, Math.min(contract.size_max, chunkSize))
+  return {
+    chunkSize: nextSize,
+    chunkOverlap:
+      strategy === 'separator' || contract.overlap_role === 'ignored'
+        ? 0
+        : Math.max(0, Math.min(contract.overlap_max, Math.max(0, nextSize - 1), chunkOverlap)),
+  }
+}
 
 export function isRetiredChunkStrategy(value?: string | null) {
   const name = value?.trim().toLowerCase()
@@ -113,6 +310,14 @@ export const CHUNK_STRATEGY_OPTIONS: ChunkStrategyOption[] = [
     'preset',
   ),
   strategy(
+    'policy_manual_structured',
+    '制度手册条款切分',
+    '识别制度手册的章节与条款，仅在条款内细分，保留条款边界。',
+    'hierarchical',
+    '制度',
+    'preset',
+  ),
+  strategy(
     'email_thread',
     '邮件线程（预设）',
     '识别 From/To/Subject/-----Original Message----- 等，按邮件消息切块。',
@@ -187,7 +392,7 @@ export const CHUNK_STRATEGY_OPTIONS: ChunkStrategyOption[] = [
   strategy(
     'changelog',
     'Changelog / Release Notes（预设）',
-    '识别版本/Unreleased 标题，按发布版本切块。',
+    '识别版本与 Unreleased 标题，按版本切块。',
     'hierarchical',
     'Changelog',
     'preset',
@@ -553,6 +758,38 @@ export const CHUNK_STRATEGY_OPTIONS: ChunkStrategyOption[] = [
     '按 # / ## / ### 标题层级切分，保留标题上下文。',
     'hierarchical',
     'Markdown',
+    'langchain',
+  ),
+  strategy(
+    'markdown',
+    'Markdown 章节切分',
+    '按 Markdown 标题与章节组织内容，保留完整章节和标题上下文。',
+    'hierarchical',
+    'Markdown',
+    'langchain',
+  ),
+  strategy(
+    'markdown_hierarchy',
+    'Markdown 层级切分',
+    '依据 Markdown 标题层级建立切块，不使用目标长度与重叠。',
+    'hierarchical',
+    '层级',
+    'langchain',
+  ),
+  strategy(
+    'text_hierarchy',
+    '文本层级切分',
+    '依据文本标题与段落层级组织切块，不使用目标长度与重叠。',
+    'hierarchical',
+    '层级',
+    'langchain',
+  ),
+  strategy(
+    'proposition',
+    '语义命题切分',
+    '按语义命题边界切块，不使用目标长度与重叠，适合专项语料验证。',
+    'sentence',
+    '实验性',
     'langchain',
   ),
   strategy(

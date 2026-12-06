@@ -10,11 +10,12 @@ import { settingsApi } from '@/lib/api/settings'
 import { formatApiError } from '@/lib/api-errors'
 import { getAuthSessionKey } from '@/lib/auth-storage'
 import { queryKeys } from '@/lib/query-keys'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
+import { InlineHelp } from '@/components/ui/inline-help'
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
@@ -88,14 +89,14 @@ export function KgExtractPromptSettings({ templates }: Readonly<KgExtractPromptS
     <Card className={cn('overflow-hidden rounded-xl border-border/60 bg-card shadow-none', loading && 'opacity-60')}>
       <CardHeader className="space-y-1 border-b border-border/50 bg-muted/40 p-3">
         <div className="flex items-center justify-between gap-2">
-          <CardTitle className="text-[13px] font-semibold text-foreground">KG 抽取绑定</CardTitle>
+          <div className="flex items-center">
+            <CardTitle className="text-[13px] font-semibold text-foreground">KG 抽取绑定</CardTitle>
+            <InlineHelp label="KG 抽取绑定说明">为 KG 抽取和对话召回选择稳定模板；默认使用系统内置提示词。</InlineHelp>
+          </div>
           <span className="rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
             抽取策略
           </span>
         </div>
-        <CardDescription className="text-[11px] leading-4 text-muted-foreground">
-          为 KG 抽取和对话召回选择稳定模板；默认使用系统内置提示词。
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 p-3">
         {settingsQuery.isError && (
@@ -263,7 +264,7 @@ export function KgExtractPromptSettings({ templates }: Readonly<KgExtractPromptS
                 variant="outline"
                 onClick={reset}
                 disabled={!hasChanges || saving || loading}
-                className="h-7 rounded-md px-2.5 text-[11px]"
+                className="h-7 px-2.5 text-[11px]"
               >
                 <RefreshCw className="mr-1 size-3" />
                 重置
@@ -271,7 +272,7 @@ export function KgExtractPromptSettings({ templates }: Readonly<KgExtractPromptS
               <Button
                 onClick={() => saveMutation.mutate(draft)}
                 disabled={!hasChanges || saving || loading}
-                className="h-7 rounded-md px-2.5 text-[11px]"
+                className="h-7 px-2.5 text-[11px]"
               >
                 <Save className="mr-1 size-3" />
                 保存

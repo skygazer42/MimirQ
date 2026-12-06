@@ -363,6 +363,9 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   const isHistory = variant === 'history'
   const isCompact = variant === 'minimal' || isHistory
   const reduceMotion = useReducedMotion()
+  const [animateArrival] = useState(
+    () => !isHistory && (isStreaming || message.message_metadata?.send_state === 'sending'),
+  )
   const [copied, setCopied] = useState(false)
   const [diagOpen, setDiagOpen] = useState(false)
   const [rating, setRating] = useState<number | null>(null)
@@ -729,10 +732,13 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   return (
     <motion.div
       data-chat-message-variant={variant}
+      data-chat-message-role={message.role}
+      data-message-arrival={animateArrival && !reduceMotion ? 'true' : undefined}
       layout={!reduceMotion && isStreaming}
       transition={streamingLayoutTransition}
       className={cn(
-        'flex gap-3 group animate-in fade-in slide-in-from-bottom-2 duration-300 motion-reduce:animate-none',
+        'flex gap-3 group',
+        animateArrival && !reduceMotion && styles.arrival,
         isHistory ? 'justify-start' : isUser ? (isCompact ? 'justify-end' : 'pb-4 justify-end') : 'justify-start',
         isCompact ? 'w-full' : '',
       )}
@@ -756,15 +762,15 @@ export const ChatMessageItem = memo(function ChatMessageItem({
         layout={!reduceMotion && isStreaming}
         transition={streamingLayoutTransition}
         className={cn(
-          'relative text-[15px] transition-all duration-300 motion-reduce:transition-none',
+          'relative text-[15px]',
           isHistory
             ? 'min-w-0 flex-1 text-foreground'
             : variant === 'minimal'
               ? isUser
-                ? 'max-w-[78%] px-4 py-3 rounded-2xl rounded-br-md border border-border/80 bg-muted text-foreground shadow-sm backdrop-blur-sm'
+                ? 'min-w-0 max-w-[78%] text-foreground'
                 : 'max-w-[88%] px-4 py-3 flex-1 rounded-2xl rounded-bl-md border border-border/60 bg-background/92 text-foreground shadow-sm backdrop-blur-sm'
               : isUser
-                ? 'min-w-0 max-w-[90%] rounded-xl bg-muted px-4 py-3 text-foreground'
+                ? 'min-w-0 max-w-[90%] text-foreground'
                 : 'min-w-0 max-w-3xl flex-1 text-foreground',
         )}
       >
@@ -827,7 +833,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
               initial={reduceMotion ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
-              className="mb-4 overflow-hidden rounded-2xl border border-primary/15 bg-primary/[0.035] motion-safe:animate-fade-in"
+              className="mb-4 overflow-hidden rounded-2xl border border-primary/15 bg-primary/[0.035]"
             >
               <button
                 type="button"
@@ -941,7 +947,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
                         <div className="p-4 space-y-4">
                           <div>
                             <div className="text-[11px] text-muted-foreground mb-1">Message ID</div>
-                            <div className="font-mono text-xs tabular-nums break-all rounded-md border border-border bg-background/50 p-2 select-all">
+                            <div className="font-mono text-xs tabular-nums [overflow-wrap:anywhere] rounded-md border border-border bg-background/50 p-2 select-all">
                               {message.id}
                             </div>
                           </div>
@@ -951,7 +957,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
                               {metricEntries.map((entry) => (
                                 <div key={entry.name} className="flex items-start justify-between gap-3">
                                   <dt className="text-muted-foreground">{entry.name}</dt>
-                                  <dd className="font-mono tabular-nums text-foreground text-right break-all">
+                                  <dd className="font-mono tabular-nums text-foreground text-right [overflow-wrap:anywhere]">
                                     {entry.value}
                                   </dd>
                                 </div>
@@ -1219,9 +1225,12 @@ export const ChatMessageItem = memo(function ChatMessageItem({
         )}
 
         <div
+          data-message-bubble={isUser ? 'user' : 'assistant'}
           className={cn(
             isUser
               ? cn(
+                  styles.userBubble,
+                  isHistory && styles.historyUserBubble,
                   'max-w-none break-words leading-relaxed [&>*]:text-inherit',
                   isHistory ? 'text-[16px] leading-[1.85] text-foreground' : 'text-inherit',
                 )

@@ -166,20 +166,30 @@ export function AuthImage({
   width,
   height,
   onError,
+  onLoad,
   ...props
 }: Readonly<AuthImageProps>) {
   const { state, retry, reportImageError } = useAuthAsset(src)
+  const [loadedUrl, setLoadedUrl] = useState<string>()
   if (state.status === 'ready') {
     return (
       <Image
         {...props}
         src={state.url}
         alt={alt}
-        className={className}
+        className={cn(
+          'bg-muted/30 transition-opacity duration-200 motion-reduce:transition-none',
+          loadedUrl === state.url ? 'opacity-100' : 'opacity-0',
+          className,
+        )}
         style={style}
         fill={fill}
         width={width}
         height={height}
+        onLoad={(event) => {
+          setLoadedUrl(state.url)
+          onLoad?.(event)
+        }}
         onError={(event) => {
           reportImageError(state.url)
           onError?.(event)
@@ -207,19 +217,25 @@ export function AuthImage({
 
 export function AuthImageLink({ src, alt, className, title }: AuthImageLinkProps) {
   const { state, retry, reportImageError } = useAuthAsset(src)
+  const [loadedUrl, setLoadedUrl] = useState<string>()
   const frameClassName = cn('relative block h-32 w-48 overflow-hidden rounded-md border border-border', className)
   if (state.status !== 'ready') {
     return <AssetFeedback state={state} label={alt} className={frameClassName} onRetry={retry} />
   }
   return (
     <a href={state.url} target="_blank" rel="noopener noreferrer" className={frameClassName} title={title}>
+      {loadedUrl !== state.url ? <Skeleton className="absolute inset-0 z-10 rounded-none" /> : null}
       <Image
         src={state.url}
         alt={alt}
         fill
         unoptimized
         sizes="192px"
-        className="object-contain"
+        className={cn(
+          'object-contain transition-opacity duration-200 motion-reduce:transition-none',
+          loadedUrl === state.url ? 'opacity-100' : 'opacity-0',
+        )}
+        onLoad={() => setLoadedUrl(state.url)}
         onError={() => reportImageError(state.url)}
       />
     </a>

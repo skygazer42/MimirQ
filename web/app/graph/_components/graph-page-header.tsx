@@ -99,18 +99,6 @@ export function GraphPageHeader({
           </Button>
         )}
         {ontologyTool}
-        {dataSource === 'live' && graphNodeCount > 0 ? (
-          <Button
-            variant="outline"
-            onClick={onExportGraphML}
-            disabled={isLoading || isExportingGraphML}
-            aria-busy={isExportingGraphML}
-            aria-label="导出 GraphML"
-          >
-            <FileCode />
-            <span className={styles.buttonLabel}>{isExportingGraphML ? '导出中…' : '导出'}</span>
-          </Button>
-        ) : null}
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="ghost" className={styles.iconOnly} aria-label="图谱工具">
@@ -165,6 +153,19 @@ export function GraphPageHeader({
             </Link>
           </PopoverContent>
         </Popover>
+        {dataSource === 'live' && graphNodeCount > 0 ? (
+          <Button
+            variant="default"
+            className={styles.primaryAction}
+            onClick={onExportGraphML}
+            disabled={isLoading || isExportingGraphML}
+            aria-busy={isExportingGraphML}
+            aria-label="导出 GraphML"
+          >
+            <FileCode />
+            <span className={styles.buttonLabel}>{isExportingGraphML ? '导出中…' : '导出'}</span>
+          </Button>
+        ) : null}
         <input
           ref={traceFileInputRef}
           type="file"

@@ -225,7 +225,7 @@ export function QuerysetHealthTab() {
             {runs.path && (
               <details>
                 <summary>数据源</summary>
-                <span className="break-all">{runs.path}</span>
+                <span className="[overflow-wrap:anywhere]">{runs.path}</span>
               </details>
             )}
           </div>

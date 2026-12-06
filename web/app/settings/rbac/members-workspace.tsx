@@ -3,8 +3,6 @@
 import { useRef, useState } from 'react'
 import { AppFrame } from '@/components/app-frame'
 import {
-  ChevronLeft,
-  ChevronRight,
   Copy,
   HelpCircle,
   KeyRound,
@@ -16,6 +14,7 @@ import {
   Users,
 } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { Pagination } from '@/components/ui/pagination'
 import { WorkspaceNotice, WorkspaceNoticeStack } from '@/components/ui/operational-workspace'
 import { PageTitleIcon } from '@/components/ui/page-title-icon'
 import { SearchInput } from '@/components/ui/search-input'
@@ -380,16 +379,6 @@ export default function MembersWorkspace() {
               <span>角色说明</span>
             </Button>
             <Button
-              variant="outline"
-              aria-label="身份接入"
-              data-members-identity
-              disabled={tenantId === undefined}
-              onClick={() => setIdentityOpen(true)}
-            >
-              <KeyRound />
-              <span>身份接入</span>
-            </Button>
-            <Button
               variant="ghost"
               aria-label="刷新成员"
               disabled={Boolean(c.busy) || refreshing}
@@ -400,6 +389,16 @@ export default function MembersWorkspace() {
             >
               {refreshing ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <RefreshCw />}
               <span>刷新</span>
+            </Button>
+            <Button
+              variant="outline"
+              aria-label="身份接入"
+              data-members-identity
+              disabled={tenantId === undefined}
+              onClick={() => setIdentityOpen(true)}
+            >
+              <KeyRound />
+              <span>身份接入</span>
             </Button>
           </div>
         </header>
@@ -559,50 +558,27 @@ export default function MembersWorkspace() {
               </span>
               <span className={styles.spacer} />
               {c.paged.total > 0 ? (
-                <>
-                  <Select
-                    value={String(c.size)}
-                    onValueChange={(size) => c.setSize(Number(size))}
-                    disabled={Boolean(c.busy)}
-                  >
-                    <SelectTrigger className={styles.pageSize} aria-label="每页成员数">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {MEMBER_PAGE_SIZES.map((size) => (
-                        <SelectItem key={size} value={String(size)}>
-                          {size} 条 / 页
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {c.membersQuery.data !== undefined && (
-                    <span className={styles.pageRange}>
-                      {c.paged.start}–{c.paged.end}
-                    </span>
-                  )}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="上一页成员"
-                    disabled={c.paged.page <= 1 || Boolean(c.busy)}
-                    onClick={() => c.setPage(c.paged.page - 1)}
-                  >
-                    <ChevronLeft />
-                  </Button>
-                  <span>
-                    {c.paged.page} / {c.paged.pages}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="下一页成员"
-                    disabled={c.paged.page >= c.paged.pages || Boolean(c.busy)}
-                    onClick={() => c.setPage(c.paged.page + 1)}
-                  >
-                    <ChevronRight />
-                  </Button>
-                </>
+                <Pagination
+                  aria-label="成员分页"
+                  compact
+                  page={c.paged.page}
+                  totalPages={c.paged.pages}
+                  pageSize={c.size}
+                  pageSizeOptions={MEMBER_PAGE_SIZES}
+                  pageSizeLabel="每页成员数"
+                  previousLabel="上一页成员"
+                  nextLabel="下一页成员"
+                  summary={
+                    c.membersQuery.data !== undefined ? (
+                      <span className={styles.pageRange}>
+                        {c.paged.start}–{c.paged.end}
+                      </span>
+                    ) : undefined
+                  }
+                  disabled={Boolean(c.busy)}
+                  onPageSizeChange={c.setSize}
+                  onPageChange={c.setPage}
+                />
               ) : null}
             </footer>
           </div>

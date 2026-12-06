@@ -805,7 +805,7 @@ function DatasetKGWorkbench({ datasetId }: Readonly<{ datasetId: string }>) {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-7 rounded-md px-2 text-xs text-muted-foreground hover:text-foreground"
+                        className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
                         onClick={selectAllLoaded}
                         disabled={docs.length === 0}
                       >
@@ -814,7 +814,7 @@ function DatasetKGWorkbench({ datasetId }: Readonly<{ datasetId: string }>) {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-7 rounded-md px-2 text-xs text-muted-foreground hover:text-foreground"
+                        className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
                         onClick={clearSelection}
                         disabled={selectedDocIds.size === 0}
                       >
@@ -840,14 +840,14 @@ function DatasetKGWorkbench({ datasetId }: Readonly<{ datasetId: string }>) {
                         value={docQuery}
                         onChange={(e) => setDocQuery(e.target.value)}
                         placeholder="按文件名搜索"
-                        className="h-9 rounded-md pl-8 pr-2 text-xs sm:h-8"
+                        className="h-9 pl-8 pr-2 text-xs sm:h-8"
                       />
                     </div>
                     <Button
                       type="submit"
                       variant="outline"
                       size="sm"
-                      className="h-9 shrink-0 rounded-md px-2.5 text-xs sm:h-8"
+                      className="h-9 shrink-0 px-2.5 text-xs sm:h-8"
                       disabled={docsLoading}
                     >
                       {docsLoading ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" /> : '搜索'}
@@ -874,7 +874,7 @@ function DatasetKGWorkbench({ datasetId }: Readonly<{ datasetId: string }>) {
                         <Button
                           variant="outline"
                           size="sm"
-                          className="h-8 rounded-md text-xs"
+                          className="h-8 text-xs"
                           onClick={() => {
                             setDocQuery('')
                             setActiveDocQuery('')
@@ -913,7 +913,7 @@ function DatasetKGWorkbench({ datasetId }: Readonly<{ datasetId: string }>) {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-11 rounded-md px-2 gap-1 text-sm sm:h-7 sm:text-xs"
+                                className="h-11 px-2 gap-1 text-sm sm:h-7 sm:text-xs"
                                 disabled={extractionBusy}
                                 onClick={() => detachPromise(extractOneDoc(id))}
                               >
@@ -942,7 +942,7 @@ function DatasetKGWorkbench({ datasetId }: Readonly<{ datasetId: string }>) {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-8 rounded-md text-xs"
+                      className="h-8 text-xs"
                       disabled={graphLoading}
                       onClick={() => {
                         void loadGraphPreview()
@@ -959,7 +959,7 @@ function DatasetKGWorkbench({ datasetId }: Readonly<{ datasetId: string }>) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-8 rounded-md text-xs"
+                    className="h-8 text-xs"
                     disabled={!scopedDocIds.length}
                     onClick={() => router.push(scopedGraphUrl)}
                   >
@@ -1044,14 +1044,14 @@ function DatasetKGWorkbench({ datasetId }: Readonly<{ datasetId: string }>) {
                       {scopedDocIds.length > 0 ? (
                         <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
                           {graphData ? (
-                            <Button className="h-9 rounded-md" onClick={() => setExtractOpen(true)}>
+                            <Button className="h-9 " onClick={() => setExtractOpen(true)}>
                               <Sparkles className="size-3.5" />
                               {extractRunning ? extractionActionLabel : '执行图谱抽取'}
                             </Button>
                           ) : null}
                           <Button
                             variant={graphData ? 'outline' : 'default'}
-                            className="h-9 rounded-md"
+                            className="h-9 "
                             onClick={() => {
                               void loadGraphPreview()
                             }}
@@ -1060,7 +1060,7 @@ function DatasetKGWorkbench({ datasetId }: Readonly<{ datasetId: string }>) {
                             {graphError ? '重试加载图谱' : graphData ? '重新加载图谱' : '加载图谱'}
                           </Button>
                           {!graphData ? (
-                            <Button variant="ghost" className="h-9 rounded-md" onClick={() => setExtractOpen(true)}>
+                            <Button variant="ghost" className="h-9 " onClick={() => setExtractOpen(true)}>
                               {extractionActionLabel}
                             </Button>
                           ) : null}
@@ -1196,9 +1196,7 @@ function DatasetKGWorkbench({ datasetId }: Readonly<{ datasetId: string }>) {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="font-semibold">图谱预览参数</div>
-                    <div className="text-xs text-muted-foreground">
-                      预览当前范围的知识图谱，按文档上限抽样展示。
-                    </div>
+                    <div className="text-xs text-muted-foreground">预览当前范围的知识图谱，按文档上限抽样展示。</div>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <Button

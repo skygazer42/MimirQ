@@ -12,7 +12,7 @@ from app.api.schemas.sources import IngestionPolicy, IngestionRule
 from app.api.utils.document_pipeline_input import to_pipeline_options, validate_chunk_params
 from app.infrastructure.config import settings
 from app.models.datasets.records import Dataset
-from app.rag.ingestion.chunking.capabilities import reject_retired_chunk_strategy
+from app.rag.ingestion.chunking.capabilities import CHUNK_STRATEGY_PARAMETERS, reject_retired_chunk_strategy
 from app.rag.ingestion.chunking.factory import chunker_factory
 from app.rag.ingestion.parsing.factory import parser_factory
 from app.services.pipelines.config import merge_pipeline_options, resolve_pipeline_effective
@@ -188,7 +188,12 @@ def validate_pipeline_for_strategy(
         document_metadata={},
         request_overrides=pipeline_options,
     )
-    if resolved_chunk_strategy not in chunker_factory.INTEGRATED_PIPELINE_STRATEGIES:
+    parameters = CHUNK_STRATEGY_PARAMETERS[resolved_chunk_strategy]
+    if not parameters.size_min <= effective.chunk_size <= parameters.size_max:
+        raise HTTPException(
+            status_code=400, detail=f"chunk_size must be between {parameters.size_min} and {parameters.size_max}"
+        )
+    if parameters.overlap_role != "ignored":
         validate_chunk_params(effective.chunk_size, effective.chunk_overlap)
 
 

@@ -5,6 +5,33 @@ export type EnterpriseOntologyDefinitionInput = OpenApiSchema<'OntologyDefinitio
 export type EnterpriseOntologyDefinitionOutput = OpenApiSchema<'OntologyDefinition-Output'>
 export type EnterpriseOntologyWorkspaceResponse = OpenApiSchema<'OntologyDraftView'>
 export type EnterpriseOntologyVersionResponse = OpenApiSchema<'OntologyVersionView'>
+
+export type EnterpriseOntologySkillFile = {
+  path: string
+  content: string
+}
+
+export type EnterpriseOntologySkillSummary = {
+  file_count: number
+  object_count: number
+  relation_count: number
+  metric_count: number
+  rule_count: number
+  function_count: number
+}
+
+export type EnterpriseOntologySkillPackage = {
+  skill_name: string
+  kind: 'question' | 'generation'
+  title: string
+  ontology_id?: string | null
+  ontology?: string | null
+  version_id?: string | null
+  version_number?: number | null
+  data_included: boolean
+  summary: EnterpriseOntologySkillSummary
+  files: EnterpriseOntologySkillFile[]
+}
 export type EnterpriseOntologyAsset = OpenApiSchema<'AssetDescription'>
 export type EnterpriseOntologySuggestionResponse = OpenApiSchema<'OntologySuggestion'>
 export type EnterpriseOntologyBindingPreview = OpenApiSchema<'BindingPreview'>
@@ -23,7 +50,8 @@ export type EnterpriseOntologyPreviewInput = Omit<EnterpriseOntologyPreviewReque
 }
 export type EnterpriseOntologyDocumentRequest = OpenApiSchema<'OntologyDocumentRequest'>
 export type EnterpriseOntologyPreparedDocument = OpenApiSchema<'OntologyDocumentView'>
-export type EnterpriseOntologyDatasetBinding = OpenApiSchema<'DatasetOntologyView'>
+export type EnterpriseOntologyDatasetBinding = Required<OpenApiSchema<'DatasetOntologyView'>>
+export type EnterpriseOntologyDatasetBindResult = Required<OpenApiSchema<'DatasetOntologyBindResult'>>
 export type EnterpriseOntologyDocumentGraph = Omit<OpenApiSchema<'OntologyDocumentGraph'>, 'object_types'> & {
   object_types: Record<
     string,

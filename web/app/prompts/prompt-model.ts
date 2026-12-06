@@ -90,8 +90,3 @@ export function promptDate(value: string, full = false) {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${full ? `${date.getFullYear()}-` : ''}${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
-export function promptPageNumbers(current: number, total: number) {
-  return [
-    ...new Set([1, total, ...Array.from({ length: 5 }, (_, i) => current + i - 2).filter((p) => p > 0 && p <= total)]),
-  ].sort((a, b) => a - b)
-}

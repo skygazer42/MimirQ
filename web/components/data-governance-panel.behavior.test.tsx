@@ -251,10 +251,15 @@ async function upload(container: HTMLElement, files: File[]) {
 }
 
 async function markMetadataModified(container: HTMLElement) {
-  const select = container.querySelector<HTMLSelectElement>('#governance-category')!
+  const select = container.querySelector<HTMLButtonElement>('#governance-category')!
+  await act(async () => select.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })))
+  const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (item) => item.textContent === 'DataClassifier.categories.technical.label',
+  )!
+  expect(option).toBeDefined()
   await act(async () => {
-    select.value = 'DataClassifier.categories.technical.label'
-    select.dispatchEvent(new Event('change', { bubbles: true }))
+    option.focus()
+    option.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
   })
   expect(button(container, 'DataGovernancePanel.actions.reset').disabled).toBe(false)
 }
@@ -687,7 +692,9 @@ describe('edit and save workflow', () => {
     ])
     await click(view.container, '批量选择切块文档')
     await act(async () =>
-      view.container.querySelector<HTMLInputElement>('[aria-label="选择切块文档 file-a.md"]')!.click(),
+      view.container
+        .querySelector<HTMLButtonElement>('[role="checkbox"][aria-label="选择切块文档 file-a.md"]')!
+        .click(),
     )
     await click(view.container, '切块')
     try {
@@ -727,7 +734,9 @@ describe('edit and save workflow', () => {
     expect(boundary.parsingContent).not.toHaveBeenCalled()
     await click(view.container, '批量选择切块文档')
     await act(async () =>
-      view.container.querySelector<HTMLInputElement>('[aria-label="选择切块文档 file-a.md"]')!.click(),
+      view.container
+        .querySelector<HTMLButtonElement>('[role="checkbox"][aria-label="选择切块文档 file-a.md"]')!
+        .click(),
     )
     await click(view.container, '切块')
 
@@ -907,9 +916,11 @@ describe('edit and save workflow', () => {
     })
     expect(view.container.querySelector('[data-governance-file="file-b"]')).toBeNull()
     await click(view.container, '批量选择切块文档')
-    const selected = view.container.querySelector<HTMLInputElement>('[aria-label="选择切块文档 file-a.md"]')!
+    const selected = view.container.querySelector<HTMLButtonElement>(
+      '[role="checkbox"][aria-label="选择切块文档 file-a.md"]',
+    )!
     await act(async () => selected.click())
-    expect(selected.checked).toBe(true)
+    expect(selected.getAttribute('aria-checked')).toBe('true')
     await click(view.container, '切块')
 
     expect(useParsedFiles.getState().files[0].chunkStatus).toBe('submitted')

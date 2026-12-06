@@ -16,7 +16,7 @@ test('graph tools keep the current dataset selected', async ({ page }) => {
     await expect(page).toHaveURL(
       (url) => url.pathname.endsWith(destination) && url.searchParams.get('dataset_id') === datasetId,
     )
-    await expect(page.getByRole('combobox', { name: selectorLabel, exact: true })).toHaveValue(datasetId)
+    await expect(page.getByRole('combobox', { name: selectorLabel, exact: true })).toContainText(datasetId)
   }
 })
 

@@ -16,10 +16,11 @@ from sqlalchemy.orm import Session
 
 from app.infrastructure.config import settings
 from app.models.documents.records import Document as DBDocument
-from app.rag.ingestion.chunking.capabilities import reject_retired_chunk_strategy
+from app.rag.ingestion.chunking.capabilities import CHUNK_STRATEGY_PARAMETERS, reject_retired_chunk_strategy
 from app.rag.ingestion.chunking.factory import chunker_factory
 from app.rag.ingestion.chunking.roles import classify_chunk_semantic_role, classify_chunk_type
 from app.rag.ingestion.chunking.strategies import SeparatorChunker
+from app.rag.ingestion.chunking.strategies.text.parent_child import normalize_min_child_size
 from app.rag.ingestion.chunking.utils.hierarchical import apply_sequence_hierarchy_metadata
 from app.rag.ingestion.governance.deduplication.simhash import simhash64, simhash64_hex
 from app.rag.ingestion.governance.markup.markdown_canonical import canonicalize_markdown
@@ -871,11 +872,11 @@ def chunk_documents(
 ) -> ChunkingResult:
     reject_retired_chunk_strategy(chunk_strategy)
     logger.info("Chunking document into smaller pieces...")
-    if chunk_overlap >= chunk_size:
-        raise ValueError("chunk_overlap must be less than chunk_size")
     params = dict((chunk_strategy_params if chunk_strategy_params is not None else {}))
     plugin_ref = chunk_python_plugin.strip()
     if plugin_ref:
+        if chunk_overlap >= chunk_size:
+            raise ValueError("chunk_overlap must be less than chunk_size")
         return ChunkingResult(
             chunks=apply_chunk_python_plugin(
                 documents,
@@ -889,19 +890,31 @@ def chunk_documents(
             )
         )
 
+    resolved_strategy = chunker_factory.resolve_strategy(chunk_strategy)
+    parameters = CHUNK_STRATEGY_PARAMETERS[resolved_strategy]
+    if parameters.overlap_role == "ignored":
+        chunk_overlap = 0
+    elif chunk_overlap >= chunk_size:
+        raise ValueError("chunk_overlap must be less than chunk_size")
+
     # Separator chunking needs preset/custom mapping (preview supports this too).
-    if (chunk_strategy).strip().lower() == "separator":
+    if resolved_strategy == "separator":
         chunker = _build_separator_chunker(
             params=params,
             chunk_size=chunk_size,
             chunk_overlap=chunk_overlap,
         )
     else:
+        normalized_params = _coerce_chunk_strategy_params(params)
+        if resolved_strategy == "parent_child" and "min_child_size" in normalized_params:
+            normalized_params["min_child_size"] = normalize_min_child_size(
+                normalized_params["min_child_size"], chunk_size=chunk_size
+            )
         chunker = chunker_factory.get_chunker(
-            chunk_strategy,
+            resolved_strategy,
             chunk_size=chunk_size,
             chunk_overlap=chunk_overlap,
-            **_coerce_chunk_strategy_params(params),
+            **normalized_params,
         )
     return ChunkingResult(chunks=chunker.split_documents(documents))
 

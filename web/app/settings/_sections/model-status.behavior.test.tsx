@@ -39,21 +39,20 @@ describe('real connection and configuration status', () => {
     }
     render(<SystemStatusSection status={status} backendMeta={null} />)
     const tiles = container.querySelectorAll('dl[aria-label="核心服务与模型状态"] > div')
-    expect(tiles[0].textContent).toContain('已连接')
-    expect(tiles[1].textContent).toContain('未连接')
+    expect(tiles[0].querySelector('dd.sr-only')?.textContent).toBe('已连接')
+    expect(tiles[1].querySelector('dd.sr-only')?.textContent).toBe('未连接')
     expect(tiles[1].textContent).toContain('连接超时')
     for (const tile of [tiles[2], tiles[3]]) {
-      expect(tile.textContent).toContain(configured ? '已配置' : '未配置')
+      expect(tile.querySelector('dd.sr-only')?.textContent).toBe(configured ? '已配置' : '未配置')
       expect(tile.textContent).not.toContain('已连接')
       expect(tile.getAttribute('data-state')).toBe(configured ? 'configured' : 'idle')
-      expect(tile.querySelector('dd')?.className).not.toContain('sr-only')
     }
-    if (configured) expect(tiles[2].textContent).toContain('· provider-ready')
+    if (configured) expect(tiles[2].querySelector('dd:not(.sr-only)')?.textContent).toBe('provider-ready')
   })
 })
 
 describe('configured provider priority and mobile discovery', () => {
-  function providers(configured = true) {
+  function providers(configured = true, rerankerEnabled = true) {
     const onConfigure = vi.fn()
     render(
       <ModelProvidersSection
@@ -71,7 +70,7 @@ describe('configured provider priority and mobile discovery', () => {
         onConfigure={onConfigure}
         onConfigureReranker={vi.fn()}
         retiredEmbeddingModel={null}
-        reranker={{ enable_reranker: true, reranker_provider: 'llm' }}
+        reranker={{ enable_reranker: rerankerEnabled, reranker_provider: 'llm' }}
       />,
     )
     return onConfigure
@@ -86,11 +85,16 @@ describe('configured provider priority and mobile discovery', () => {
       expect(container.querySelector(`#${disclosure.getAttribute('aria-controls')}`)).not.toBeNull()
     }
     const active = container.querySelector<HTMLButtonElement>('button[data-configured="true"]')!
-    expect(active.textContent).toContain('已配置 · current-model')
+    expect(active.querySelector('.font-mono')?.textContent).toBe('current-model')
+    expect(active.querySelector('.sr-only')?.textContent).toBe('已配置')
+    expect(active.querySelector('.bg-success')).not.toBeNull()
+    expect(container.querySelectorAll('button[data-configured="false"] .bg-destructive')).toHaveLength(0)
     act(() => active.click())
     expect(configure).toHaveBeenCalledOnce()
     expect(configure.mock.calls[0][0].config.model).toBe('current-model')
-    expect(container.textContent).toContain('已启用 · 大模型重排')
+    expect(container.textContent).toContain('大模型重排')
+    expect(container.textContent).not.toContain('已启用 ·')
+    expect(container.textContent).not.toContain('更换后需重新入库')
   })
 
   it('filters alternatives on phones without removing the configured card', () => {
@@ -113,9 +117,10 @@ describe('configured provider priority and mobile discovery', () => {
   })
 
   it('offers every provider directly when nothing is configured', () => {
-    providers(false)
+    providers(false, false)
     expect(container.querySelectorAll('button[aria-expanded]')).toHaveLength(0)
     expect(container.querySelectorAll('button[data-configured]')).toHaveLength(16)
+    expect(container.querySelectorAll('.bg-success, .bg-destructive')).toHaveLength(0)
     expect(container.textContent).not.toMatch(/0\s*\/\s*\d/)
   })
 })

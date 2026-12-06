@@ -1171,7 +1171,7 @@ function DatasetProfileWorkspace({ datasetId, sessionKey }: Readonly<{ datasetId
               </div>
             ) : (
               <Tabs value={view} onValueChange={setView}>
-                <TabsList className={ws.tabList} aria-label="数据画像视图">
+                <TabsList variant="underline" className={ws.tabList} aria-label="数据画像视图">
                   <TabsTrigger value="overview">问题与概览</TabsTrigger>
                   <TabsTrigger value="distribution">分布分析</TabsTrigger>
                   <TabsTrigger value="history">扫描历史</TabsTrigger>
@@ -1306,7 +1306,7 @@ function DatasetProfileWorkspace({ datasetId, sessionKey }: Readonly<{ datasetId
                     </TabsContent>
                     <TabsContent value="distribution" className={ws.tabContent}>
                       <Tabs defaultValue="documents">
-                        <TabsList className={styles.segmentedTabs} aria-label="分布分析分类">
+                        <TabsList variant="underline" className={styles.segmentedTabs} aria-label="分布分析分类">
                           <TabsTrigger value="documents">文档分布</TabsTrigger>
                           <TabsTrigger value="chunks">切片质量</TabsTrigger>
                           <TabsTrigger value="risk">解析与风险</TabsTrigger>

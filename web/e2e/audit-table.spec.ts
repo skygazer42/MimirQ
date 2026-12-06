@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { auditEvidence, auditFixture, exactFilter, openAudit, seedAuditRows, waitAudit } from './audit-table.helpers'
+import { chooseSelectOption } from './select.helpers'
 
 test.use({ timezoneId: 'Asia/Shanghai' })
 
@@ -9,23 +10,43 @@ test('A shows a broad record table and opens complete details without permanent 
   await openAudit(page)
   await waitAudit(page)
   const header = page.locator('[data-audit-table] > header')
-  await expect(header.getByRole('button', { name: '访问审查', exact: true })).toBeVisible()
+  await expect(header.getByRole('button', { name: '访问审查', exact: true })).toHaveCount(0)
+  await expect(header.getByText('当前租户', { exact: true })).toHaveCount(0)
   expect((await header.boundingBox())!.height).toBe(52)
-  expect((await page.locator('thead').boundingBox())!.y).toBeLessThanOrEqual(101)
+  const ledger = page.locator('[data-audit-ledger]')
+  expect((await ledger.boundingBox())!.y).toBeGreaterThan((await header.boundingBox())!.y + 52)
+  await expect(ledger.getByRole('table')).toBeVisible()
+  await expect(ledger.locator('footer')).toContainText('本页 20 条 · 统计 47 条')
+  await expect(page.getByRole('columnheader', { name: '时间', exact: true })).not.toHaveAttribute('aria-sort')
+  await expect(page.getByRole('columnheader', { name: '变更摘要', exact: true })).toBeVisible()
+  await expect(ledger.locator('tbody tr').nth(1)).toContainText('权限：私有')
   await expect(page.locator('tbody tr')).toHaveCount(20)
-  await expect(page.getByRole('heading', { name: '全部记录', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '全部记录', exact: true })).toHaveClass('sr-only')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.screenshot({ path: `${auditEvidence}/desktop-a.png` })
   const opener = page.getByRole('button', { name: `查看审计记录 ${seedAuditRows[1].id}`, exact: true })
   await opener.click()
   const detail = page.getByRole('dialog', { name: '更新数据集', exact: true })
+  await expect
+    .poll(async () => {
+      const bounds = await detail.boundingBox()
+      return bounds === null ? null : Math.round(bounds.x + bounds.width)
+    })
+    .toBe(page.viewportSize()!.width)
+  const detailBounds = (await detail.boundingBox())!
+  expect(detailBounds.width).toBe(Math.min(540, page.viewportSize()!.width))
+  expect(detailBounds.y).toBe(0)
   await expect(detail).toContainText('req-audit-1002')
   await expect(detail.locator('pre')).toContainText('"permission": "private"')
   await detail.getByRole('button', { name: '复制记录', exact: true }).click()
   expect(await page.evaluate(() => (window as Window & { auditCopied?: string }).auditCopied)).toContain(
     'req-audit-1002',
   )
-  await page.screenshot({ path: `${auditEvidence}/record-dialog.png` })
+  await page.screenshot({ path: `${auditEvidence}/record-sheet.png` })
+  await page.keyboard.press('Escape')
+  await expect(opener).toBeFocused()
+  await ledger.locator('tbody tr').nth(1).locator('time').click()
+  await expect(detail).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(opener).toBeFocused()
   await page.getByRole('button', { name: '更多审计操作', exact: true }).click()
@@ -42,7 +63,11 @@ test('filters are exact, survive reload and support custom identifiers beyond op
   const state = await auditFixture(page)
   await openAudit(page)
   await waitAudit(page)
-  await page.getByRole('button', { name: '访问回溯', exact: true }).click()
+  await chooseSelectOption(
+    page,
+    page.getByRole('combobox', { name: '动作', exact: true }),
+    /^访问回溯\s*compliance\.access_graph\.export$/,
+  )
   await waitAudit(page)
   await expect(page.locator('tbody tr')).toHaveCount(2)
   await exactFilter(page, '请求 ID', 'req-audit-1001')
@@ -66,14 +91,18 @@ test('filters are exact, survive reload and support custom identifiers beyond op
   expect(state.errors).toEqual([])
 })
 
-test('the all quick view clears the action while preserving exact identifier filters', async ({ page }) => {
+test('the all-actions option clears the action while preserving exact identifier filters', async ({ page }) => {
   const state = await auditFixture(page)
   await openAudit(page)
   await waitAudit(page)
-  await page.getByRole('button', { name: '访问回溯', exact: true }).click()
+  await chooseSelectOption(
+    page,
+    page.getByRole('combobox', { name: '动作', exact: true }),
+    /^访问回溯\s*compliance\.access_graph\.export$/,
+  )
   await waitAudit(page)
   await exactFilter(page, '请求 ID', 'req-audit-1001')
-  await page.getByRole('button', { name: '全部', exact: true }).click()
+  await chooseSelectOption(page, page.getByRole('combobox', { name: '动作', exact: true }), '全部动作')
   await waitAudit(page)
   await expect(page).toHaveURL(/request_id=req-audit-1001/)
   expect(new URL(page.url()).searchParams.has('action')).toBe(false)
@@ -92,9 +121,13 @@ test('selection is explicit across pages and clears when filtering changes', asy
   await expect(page.getByText('本页 0 条，另有 20 条未显示', { exact: true })).toBeVisible()
   await page.getByRole('checkbox', { name: '选择当前页审计日志', exact: true }).check()
   await expect(page.getByRole('heading', { name: '已选 40 条', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: '索引审计', exact: true }).click()
+  await chooseSelectOption(
+    page,
+    page.getByRole('combobox', { name: '动作', exact: true }),
+    /^索引审计\s*observability\.index_audit\.daily$/,
+  )
   await waitAudit(page)
-  await expect(page.getByRole('heading', { name: '筛选记录', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '筛选记录', exact: true })).toHaveClass('sr-only')
   await expect(page.getByRole('button', { name: '删除已选', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: '清空审计筛选', exact: true }).click()
   await waitAudit(page)
@@ -209,7 +242,10 @@ test('cleanup defaults to retention preview and filtered cleanup retains its exa
   await confirm.getByRole('button', { name: '确认清理', exact: true }).click()
   await expect(result.getByRole('heading', { name: '上次清理结果', exact: true })).toBeVisible()
   await expect(result.getByText('1 条', { exact: true })).toHaveCount(2)
-  await d.getByRole('button', { name: '关闭', exact: true }).click()
+  await d
+    .getByRole('button', { name: '关闭', exact: true })
+    .filter({ hasNot: page.locator('.sr-only') })
+    .click()
   await waitAudit(page)
   await expect(page.getByRole('heading', { name: '没有符合筛选条件的记录', exact: true })).toBeVisible()
   expect(state.requests.filter((r) => r.path.endsWith('/purge')).at(-1)?.params).toMatchObject({
@@ -241,7 +277,7 @@ test('deletion is confirmed, locks duplicates and preserves failed selections fo
   await expect(confirm).not.toBeVisible()
   await waitAudit(page)
   expect(state.rows).toHaveLength(45)
-  await expect(page.getByRole('heading', { name: '全部记录', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '全部记录', exact: true })).toHaveClass('sr-only')
   expect(state.requests.filter((r) => r.path.endsWith('/bulk-delete')).at(-1)?.body).toEqual({
     ids: [seedAuditRows[0].id, seedAuditRows[1].id],
   })
@@ -277,8 +313,13 @@ test('phone and laptop keep detail actions readable with dark appearance and lon
     await page.screenshot({ path: `${auditEvidence}/${width === 390 ? 'phone-dark' : 'laptop-dark'}.png` })
     await page.getByRole('button', { name: `查看审计记录 ${seedAuditRows[1].id}`, exact: true }).click()
     const d = page.getByRole('dialog')
-    await expect(d.getByRole('button', { name: '关闭', exact: true })).toBeInViewport()
-    await d.getByRole('button', { name: '关闭', exact: true }).click()
+    await expect(
+      d.getByRole('button', { name: '关闭', exact: true }).filter({ hasNot: page.locator('.sr-only') }),
+    ).toBeInViewport()
+    await d
+      .getByRole('button', { name: '关闭', exact: true })
+      .filter({ hasNot: page.locator('.sr-only') })
+      .click()
   }
   expect(state.errors).toEqual([])
 })

@@ -1,5 +1,7 @@
 'use client'
 
+import { InlineHelp } from '@/components/ui/inline-help'
+
 import { useRef, useState } from 'react'
 import {
   ArrowDown,
@@ -304,10 +306,12 @@ export default function PolicyWorkspace({ datasetId }: { datasetId: string }) {
         </header>
         <div className={styles.toolbar}>
           <div className={styles.listHeading}>
-            <h2>匹配规则</h2>
+            <div className="flex items-center">
+              <h2>匹配规则</h2>
+              <InlineHelp label="规则匹配说明">从上到下匹配，采用第一条命中的启用规则。</InlineHelp>
+            </div>
             {policyController.rules.length > 0 ? <span>{policyController.rules.length} 条</span> : null}
           </div>
-          <p className={styles.matchHint}>从上到下匹配，采用第一条命中的启用规则。</p>
           <span className={styles.spacer} />
           <Button
             variant="outline"

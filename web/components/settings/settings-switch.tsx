@@ -1,6 +1,6 @@
 'use client'
 
-import { Switch, type SwitchProps } from '@/components/ui/switch'
+import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 
 type SettingsSwitchIndicatorProps = { readonly checked: boolean; readonly className?: string }
@@ -11,29 +11,19 @@ export function SettingsSwitchIndicator({ checked, className }: Readonly<Setting
       aria-hidden="true"
       data-state={checked ? 'checked' : 'unchecked'}
       className={cn(
-        'inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-transparent transition-colors duration-150 motion-reduce:transition-none',
-        checked ? 'bg-primary' : 'bg-input',
+        'inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 ring-1 ring-inset ring-foreground/12 transition-colors duration-200 ease-[var(--ease-snappy)] motion-reduce:transition-none',
+        checked ? 'bg-primary dark:bg-primary/40' : 'bg-input',
         className,
       )}
     >
       <span
         className={cn(
-          'block size-5 rounded-full bg-background transition-transform duration-150 motion-reduce:transition-none',
-          checked ? 'translate-x-5' : 'translate-x-0',
+          'block size-4 rounded-full bg-card dark:bg-primary shadow-[0_1px_2px_rgba(24,20,16,0.22),0_0_0_0.5px_rgba(24,20,16,0.08)] transition-transform duration-200 ease-[var(--ease-snappy)] motion-reduce:transition-none',
+          checked ? 'translate-x-4' : 'translate-x-0',
         )}
       />
     </span>
   )
 }
 
-export function SettingsSwitch({ className, ...props }: Readonly<SwitchProps>) {
-  return (
-    <Switch
-      className={cn(
-        'relative before:absolute before:-inset-x-1 before:-inset-y-2.5 [&>span]:shadow-none motion-reduce:transition-none motion-reduce:[&>span]:transition-none',
-        className,
-      )}
-      {...props}
-    />
-  )
-}
+export { Switch as SettingsSwitch }

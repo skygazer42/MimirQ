@@ -27,6 +27,7 @@ import { toTrimmedPrimitiveString } from '@/lib/primitive-text'
 import { ChunkCompareDialog } from '@/components/chunk-preview/components/chunk-compare-dialog'
 import { ChunkingHelpDialog } from '@/components/chunk-preview/components/chunking-help-dialog'
 import { useChunkPreview } from '@/components/chunk-preview/context'
+import { usePipelineCapabilities } from '@/contexts/pipeline-capabilities-context'
 import { useChunkPreviewConfig } from '@/components/chunk-preview/use-chunk-preview-config'
 import {
   applyChunkOverridesToPreview,
@@ -58,7 +59,7 @@ import { getAuthHeaders } from '@/lib/auth-headers'
 import { getAuthCacheScope, getAuthSessionRevision } from '@/lib/auth-storage'
 import { API_V1_BASE_URL } from '@/lib/env'
 import { appendChunkPreviewSettings, buildChunkPreviewQueryParams } from '@/lib/api/document-helpers'
-import { getChunkStrategyLabel } from '@/lib/chunk-strategies'
+import { getChunkStrategyLabel, resolveChunkStrategyContract } from '@/lib/chunk-strategies'
 import { buildDocumentWorkflowHref } from '@/lib/document-workflow-links'
 import { Link } from '@/i18n/navigation'
 import { cn, detachPromise, formatFileSize } from '@/lib/utils'
@@ -176,6 +177,7 @@ export function TopBar({ onOpenDocuments }: Readonly<{ onOpenDocuments: () => vo
     reset,
     onClose,
   } = useChunkPreview()
+  const { capabilities } = usePipelineCapabilities()
 
   useLayoutEffect(() => {
     applyConfigRef.current = applyConfig
@@ -191,6 +193,7 @@ export function TopBar({ onOpenDocuments }: Readonly<{ onOpenDocuments: () => vo
   if (!currentFile || !currentFileItem) return null
 
   const effectiveChunkStrategy = previewData?.chunk_strategy || chunkStrategy
+  const contract = resolveChunkStrategyContract(effectiveChunkStrategy, capabilities?.chunk_strategies)
   const skippedCount = Object.values(chunkOverrides).reduce(
     (acc, override) => acc + (isChunkOverrideDisabled(override) ? 1 : 0),
     0,
@@ -249,7 +252,11 @@ export function TopBar({ onOpenDocuments }: Readonly<{ onOpenDocuments: () => vo
     typeof previewData?.params?.chunk_overlap === 'number' && Number.isFinite(previewData.params.chunk_overlap)
       ? Math.trunc(previewData.params.chunk_overlap)
       : chunkOverlap
-  const visibleChunkUnit = previewData?.params?.unit
+  const visibleChunkUnit = previewData?.params?.unit ?? contract.unit
+  const parameterSummary =
+    contract.size_role === 'ignored'
+      ? '内置规则'
+      : `${visibleChunkSize}${contract.overlap_role === 'primary' || contract.overlap_role === 'dynamic' ? ` / ${visibleChunkOverlap}` : ''} ${visibleChunkUnit === 'tokens' ? 'Token' : '字符'}`
   const visiblePreviewDurationMs =
     typeof previewData?.preview_duration_ms === 'number' && Number.isFinite(previewData.preview_duration_ms)
       ? Math.max(0, Math.round(previewData.preview_duration_ms))
@@ -411,8 +418,7 @@ export function TopBar({ onOpenDocuments }: Readonly<{ onOpenDocuments: () => vo
             <DropdownMenuContent align="end" className="max-h-[72dvh] w-64 overflow-y-auto p-1.5">
               <div className="px-2 py-2 text-[13px] leading-6 text-muted-foreground" title={serverTimingTitle}>
                 <p>
-                  {getChunkStrategyLabel(effectiveChunkStrategy)} · {visibleChunkSize} / {visibleChunkOverlap}{' '}
-                  {visibleChunkUnit === 'tokens' ? 'Token' : '字符'}
+                  {getChunkStrategyLabel(effectiveChunkStrategy)} · {parameterSummary}
                 </p>
                 {typeof visiblePreviewDurationMs === 'number' && (
                   <p>

@@ -34,7 +34,7 @@ describe('settings page visual boundary contract', () => {
   it('uses category tabs with the standard application sidebar', () => {
     const src = fs.readFileSync(path.resolve(__dirname, 'page.tsx'), 'utf8')
 
-    expectSourceToContain(src, 'role="tablist" aria-label="设置分组"')
+    expectSourceToContain(src, '<TabsList variant="underline" aria-label="设置分组"')
     expectSourceToContain(src, '<AppFrame showBackground={false} className={styles.workspace}>')
     expectSourceNotToContain(src, 'navigationVariant="rail"')
     expectSourceNotToContain(src, 'data-settings-directory')

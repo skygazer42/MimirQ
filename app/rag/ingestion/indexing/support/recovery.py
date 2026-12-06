@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from uuid import UUID
 
 from langchain_core.documents import Document
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.infrastructure.config import settings
@@ -22,6 +23,8 @@ from app.rag.ingestion.indexing.support.common import (
     commit_and_refresh,
     record_ingest_gate_outcome,
 )
+from app.rag.kg.enterprise_ontology.activation import active_version_id
+from app.rag.kg.enterprise_ontology.extraction import prepare_bound_document
 from app.rag.kg.extraction_job_options import (
     build_kg_extraction_job_options,
     kg_extraction_job_options_fingerprint,
@@ -576,7 +579,8 @@ async def run_post_completion_kg(
     index_options: "IndexingOptions",
     pipeline_effective: PipelineEffective,
 ) -> None:
-    if not pipeline_effective.kg_enabled:
+    bound = db_document.dataset_id is not None and active_version_id(db, tenant_id, db_document.dataset_id) is not None
+    if not bound and not pipeline_effective.kg_enabled:
         return
     metadata = dict(db_document.doc_metadata or {})
     pipeline_hash = metadata["pipeline_hash"].strip()
@@ -590,7 +594,7 @@ async def run_post_completion_kg(
         commit=False,
     )
 
-    if bool(settings.TASK_QUEUE_ENABLED):
+    if pipeline_effective.kg_enabled and bool(settings.TASK_QUEUE_ENABLED):
         try:
             task_id = await _enqueue_post_completion_kg(
                 tenant_id=tenant_id,
@@ -608,12 +612,31 @@ async def run_post_completion_kg(
         return
 
     try:
-        events, kg_python_plugin_ref = await _extract_post_completion_kg_events(
-            chunk_ids=chunk_ids,
-            tenant_id=tenant_id,
-            index_options=index_options,
-            pipeline_effective=pipeline_effective,
-        )
+        enterprise = None
+        if bound:
+            chunks = list(
+                db.scalars(
+                    select(DocumentChunk)
+                    .where(
+                        DocumentChunk.tenant_id == tenant_id,
+                        DocumentChunk.document_id == document_id,
+                        DocumentChunk.id.in_(chunk_ids),
+                    )
+                    .order_by(DocumentChunk.chunk_index, DocumentChunk.id)
+                )
+            )
+            enterprise = await prepare_bound_document(
+                db, document=db_document, chunks=chunks, pipeline_hash=pipeline_hash
+            )
+        if enterprise is not None or not pipeline_effective.kg_enabled:
+            events, kg_python_plugin_ref = [], ""
+        else:
+            events, kg_python_plugin_ref = await _extract_post_completion_kg_events(
+                chunk_ids=chunk_ids,
+                tenant_id=tenant_id,
+                index_options=index_options,
+                pipeline_effective=pipeline_effective,
+            )
         log_metrics(
             {
                 "event": "ingest.kg.completed",
@@ -622,13 +645,17 @@ async def run_post_completion_kg(
             }
         )
     except Exception as exc:
+        if bound:
+            db.rollback()
         _transition_kg_error(db, db_document=db_document, error=exc)
     else:
         transition_document_index_channel(
             db,
             document=db_document,
             channel="kg",
-            status=DOCUMENT_INDEX_CHANNEL_READY,
+            status=DOCUMENT_INDEX_CHANNEL_READY
+            if enterprise is not None or pipeline_effective.kg_enabled
+            else DOCUMENT_INDEX_CHANNEL_SKIPPED,
             pipeline_hash=pipeline_hash,
             commit=False,
         )

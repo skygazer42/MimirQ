@@ -154,9 +154,9 @@ function DashboardContent({ snapshot }: { snapshot: SuiteDashboardSnapshot }) {
           </Badge>
         </div>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <LeadTimePanel title="草稿 → 已复核" stats={throughput.draft_to_reviewed} />
+          <LeadTimePanel title="待整理 → 已复核" stats={throughput.draft_to_reviewed} />
           <LeadTimePanel title="已复核 → 已通过" stats={throughput.reviewed_to_approved} />
-          <LeadTimePanel title="草稿 → 已通过" stats={throughput.draft_to_approved} />
+          <LeadTimePanel title="待整理 → 已通过" stats={throughput.draft_to_approved} />
         </div>
       </section>
       <Separator />

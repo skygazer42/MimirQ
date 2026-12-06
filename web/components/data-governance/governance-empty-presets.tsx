@@ -1,5 +1,6 @@
 'use client'
 
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import {
   Copy,
   FileText,
@@ -107,7 +108,7 @@ const ANNOTATION_ENGINES = [
 
 const PRESET_CATEGORIES = [
   { id: 'technical', icon: FileText, title: '技术文档', description: '架构说明、接口手册与运维规范' },
-  { id: 'product', icon: FileText, title: '产品文档', description: '需求方案、功能说明与发布记录' },
+  { id: 'product', icon: FileText, title: '产品文档', description: '需求方案、功能说明与版本记录' },
   { id: 'business', icon: Folder, title: '业务文档', description: '流程 SOP、运营台账与项目资料' },
   { id: 'legal', icon: Shield, title: '法务合规', description: '合同协议、审计条款与制度文件' },
   { id: 'hr', icon: Folder, title: '人力行政', description: '员工手册、考核办法与内部通知' },
@@ -116,11 +117,7 @@ const PRESET_CATEGORIES = [
 
 const SENSITIVITY_LEVELS = ['公开', '内部', '机密', '受限'] as const
 
-export function GovernanceEmptyPresets({
-  tab,
-  onOpenConfig,
-  onOpenDirectory,
-}: Readonly<GovernanceEmptyPresetsProps>) {
+export function GovernanceEmptyPresets({ tab, onOpenConfig, onOpenDirectory }: Readonly<GovernanceEmptyPresetsProps>) {
   const { options, updateOption, setEnabled } = usePipelineOptions()
 
   if (tab === 'clean') {
@@ -192,21 +189,24 @@ export function GovernanceEmptyPresets({
             <label htmlFor="governance-preset-blank-lines" className={styles.presetRowLabel}>
               空行规整
             </label>
-            <select
-              id="governance-preset-blank-lines"
-              className={styles.presetCompactSelect}
+            <Select
               value={maxBlankValue}
-              onChange={(event) => {
+              onValueChange={(value) => {
                 setEnabled(true)
-                const raw = event.target.value
+                const raw = value
                 updateOption('governance_max_blank_lines', raw === 'unlimited' ? undefined : Number(raw))
               }}
             >
-              <option value="unlimited">保留原空行</option>
-              <option value="1">最多保留 1 行</option>
-              <option value="2">最多保留 2 行</option>
-              <option value="3">最多保留 3 行</option>
-            </select>
+              <SelectTrigger controlSize="sm" id="governance-preset-blank-lines" className={styles.presetCompactSelect}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="unlimited">保留原空行</SelectItem>
+                <SelectItem value="1">最多保留 1 行</SelectItem>
+                <SelectItem value="2">最多保留 2 行</SelectItem>
+                <SelectItem value="3">最多保留 3 行</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </section>
       </div>
@@ -218,8 +218,7 @@ export function GovernanceEmptyPresets({
       <div className={styles.presetShell} data-governance-empty-presets="annotate">
         <div className={styles.presetSummaryBar}>
           <span className={styles.presetSummaryText}>
-            <span className={styles.presetSummaryDot} aria-hidden="true" />
-            4 类标注体系 · 3 种自动提取引擎 · 待选择文档
+            <span className={styles.presetSummaryDot} aria-hidden="true" />4 类标注体系 · 3 种自动提取引擎 · 待选择文档
           </span>
           <Button size="sm" variant="outline" className={styles.presetSummaryBtn} onClick={onOpenDirectory}>
             选择文档

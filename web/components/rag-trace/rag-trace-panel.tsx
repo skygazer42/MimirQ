@@ -4,8 +4,18 @@ import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { reportClientError } from '@/lib/client-logging'
 import * as React from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import { AlertCircle, Loader2, Route, Quote, Timer, Database, ExternalLink, Download, GitCompare } from '@/components/icons'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import {
+  AlertCircle,
+  Loader2,
+  Route,
+  Quote,
+  Timer,
+  Database,
+  ExternalLink,
+  Download,
+  GitCompare,
+} from '@/components/icons'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
@@ -1343,6 +1353,7 @@ function RagTraceDetails({
   sessionKey: string
 }>) {
   const t = useTranslations('RagTrace')
+  const reduceMotion = useReducedMotion()
   const openDocument = useDocumentView((state) => state.openDocument)
   const access = useTenantAccess()
   const canReadObservability = tenantAccessAllows(access.data, TENANT_PERMISSIONS.OBSERVABILITY_READ)
@@ -1752,10 +1763,10 @@ function RagTraceDetails({
           {diffOpen ? (
             <motion.div
               key="trace-diff"
-              initial={{ opacity: 0, y: -10 }}
+              initial={reduceMotion ? false : { opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.18, ease: 'easeOut' }}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
+              transition={{ duration: reduceMotion ? 0 : 0.18, ease: 'easeOut' }}
             >
               <Panel variant="muted" className="space-y-3">
                 {diffCandidateOptions.length ? (
@@ -1941,7 +1952,7 @@ function RagTraceDetails({
                   <div className="space-y-3">
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                       <div className="rounded-xl border border-sidebar-border/60 bg-sidebar/45 px-3 py-2 text-xs text-muted-foreground">
-                        <div className="break-all text-[11px] text-muted-foreground">
+                        <div className="[overflow-wrap:anywhere] text-[11px] text-muted-foreground">
                           {t('panel.compare.summaryA')} · {diffResult.request_id_a}
                         </div>
                         <div className="mt-1 text-xs text-muted-foreground">
@@ -1954,7 +1965,7 @@ function RagTraceDetails({
                         </div>
                       </div>
                       <div className="rounded-xl border border-sidebar-border/60 bg-sidebar/45 px-3 py-2 text-xs text-muted-foreground">
-                        <div className="break-all text-[11px] text-muted-foreground">
+                        <div className="[overflow-wrap:anywhere] text-[11px] text-muted-foreground">
                           {t('panel.compare.summaryB')} · {diffResult.request_id_b}
                         </div>
                         <div className="mt-1 text-xs text-muted-foreground">
@@ -2091,7 +2102,7 @@ function RagTraceDetails({
                       <div className="mt-1.5 truncate text-sm font-semibold text-foreground" title={label}>
                         {label}
                       </div>
-                      <div className="mt-1 break-all text-[11px] leading-4 text-muted-foreground">
+                      <div className="mt-1 [overflow-wrap:anywhere] text-[11px] leading-4 text-muted-foreground">
                         {t('panel.evidencePreview.document')}{' '}
                         {documentId ? abbreviateIdentifier(documentId, { head: 10, tail: 6 }) : '—'}
                         {chunkId
@@ -2172,10 +2183,10 @@ function RagTraceDetails({
               {selectedPipelineSection ? (
                 <motion.div
                   key={selectedPipelineSection.id}
-                  initial={{ opacity: 0, x: 12 }}
+                  initial={reduceMotion ? false : { opacity: 0, x: 12 }}
                   animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -12 }}
-                  transition={{ duration: 0.18, ease: 'easeOut' }}
+                  exit={reduceMotion ? undefined : { opacity: 0, x: -12 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.18, ease: 'easeOut' }}
                   className="space-y-3 p-4"
                 >
                   <div>
@@ -2523,8 +2534,8 @@ function RagTraceDetails({
                               </Badge>
                             ) : null}
                           </div>
-                          <div className="text-sm font-medium text-foreground break-all">{label}</div>
-                          <div className="text-[11px] text-muted-foreground break-all">
+                          <div className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">{label}</div>
+                          <div className="text-[11px] text-muted-foreground [overflow-wrap:anywhere]">
                             {chunkId ? `chunk=${chunkId}` : 'document-level evidence'} · base rank #{row.baseRank}
                           </div>
                         </div>
@@ -2713,8 +2724,12 @@ function RagTraceDetails({
                           </Badge>
                         ) : null}
                       </div>
-                      <div className="mt-1 text-[11px] text-muted-foreground break-all">doc {docId || '—'}</div>
-                      <div className="text-[11px] text-muted-foreground break-all">chunk {chunkId || '—'}</div>
+                      <div className="mt-1 text-[11px] text-muted-foreground [overflow-wrap:anywhere]">
+                        doc {docId || '—'}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground [overflow-wrap:anywhere]">
+                        chunk {chunkId || '—'}
+                      </div>
                     </div>
                     <Button
                       variant="outline"

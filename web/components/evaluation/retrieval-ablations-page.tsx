@@ -37,7 +37,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { StatusBadge } from '@/components/ui/status-badge'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { formatApiError } from '@/lib/api-errors'
 import { getAuthSessionKey, subscribeAuthSession } from '@/lib/auth-storage'
 import { downloadBlob } from '@/lib/download'
@@ -305,7 +305,7 @@ function AblationInfoTooltip({
   side?: 'top' | 'right' | 'bottom' | 'left'
 }>) {
   return (
-    <TooltipProvider delayDuration={120}>
+    <>
       <Tooltip>
         <TooltipTrigger asChild>
           <button
@@ -320,7 +320,7 @@ function AblationInfoTooltip({
           {children}
         </TooltipContent>
       </Tooltip>
-    </TooltipProvider>
+    </>
   )
 }
 
@@ -668,7 +668,7 @@ function AblationConfigTab({
                     {row.changed ? <span className="mt-1 block text-[10px]">已变化</span> : null}
                   </th>
                   <td className="px-3 py-2 align-top font-mono text-[11px] text-muted-foreground">
-                    <pre className="max-w-[440px] whitespace-pre-wrap break-all">{row.before}</pre>
+                    <pre className="max-w-[440px] whitespace-pre-wrap [overflow-wrap:anywhere]">{row.before}</pre>
                   </td>
                   <td
                     className={cn(
@@ -676,7 +676,7 @@ function AblationConfigTab({
                       row.changed ? 'text-foreground' : 'text-muted-foreground',
                     )}
                   >
-                    <pre className="max-w-[440px] whitespace-pre-wrap break-all">{row.after}</pre>
+                    <pre className="max-w-[440px] whitespace-pre-wrap [overflow-wrap:anywhere]">{row.after}</pre>
                   </td>
                 </tr>
               ))}
@@ -907,7 +907,7 @@ function AblationComparisonWorkspace({
                 <Select value={selectedBaseRunId} onValueChange={setSelectedBaseRunId} disabled={runsSelectDisabled}>
                   <SelectTrigger
                     aria-label="选择基线运行"
-                    className="h-auto min-h-11 text-left sm:h-auto sm:min-h-9 sm:text-[13px] [&>span]:line-clamp-none [&>span]:break-all"
+                    className="h-auto min-h-11 text-left sm:h-auto sm:min-h-9 sm:text-[13px] [&>span]:line-clamp-none [&>span]:[overflow-wrap:anywhere]"
                   >
                     <SelectValue placeholder={basePlaceholder} />
                   </SelectTrigger>
@@ -918,7 +918,7 @@ function AblationComparisonWorkspace({
                       </SelectItem>
                     ) : null}
                     {runsByDataset.map((run) => (
-                      <SelectItem key={run.id} value={run.id} className="break-all">
+                      <SelectItem key={run.id} value={run.id} className="[overflow-wrap:anywhere]">
                         {runSelectText(run)}
                       </SelectItem>
                     ))}
@@ -934,7 +934,7 @@ function AblationComparisonWorkspace({
                 >
                   <SelectTrigger
                     aria-label="选择候选运行"
-                    className="h-auto min-h-11 text-left sm:h-auto sm:min-h-9 sm:text-[13px] [&>span]:line-clamp-none [&>span]:break-all"
+                    className="h-auto min-h-11 text-left sm:h-auto sm:min-h-9 sm:text-[13px] [&>span]:line-clamp-none [&>span]:[overflow-wrap:anywhere]"
                   >
                     <SelectValue placeholder={targetPlaceholder} />
                   </SelectTrigger>
@@ -945,7 +945,7 @@ function AblationComparisonWorkspace({
                       </SelectItem>
                     ) : null}
                     {runsByDataset.map((run) => (
-                      <SelectItem key={run.id} value={run.id} className="break-all">
+                      <SelectItem key={run.id} value={run.id} className="[overflow-wrap:anywhere]">
                         {runSelectText(run)}
                       </SelectItem>
                     ))}
@@ -1003,34 +1003,12 @@ function AblationComparisonWorkspace({
         {diff !== null ? <AblationComparisonSummary diff={diff} /> : null}
 
         <Tabs defaultValue="overview" className="flex min-h-0 flex-1 flex-col">
-          <div className="border-b border-border px-4">
-            <TabsList className="-mb-px flex h-10 items-stretch justify-start gap-5 rounded-none border-none bg-transparent p-0">
-              <TabsTrigger
-                value="overview"
-                className="h-10 rounded-none border-b-2 border-transparent px-0 text-[13px] data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none"
-              >
-                概览
-              </TabsTrigger>
-              <TabsTrigger
-                value="config"
-                className="h-10 rounded-none border-b-2 border-transparent px-0 text-[13px] data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none"
-              >
-                配置差异
-              </TabsTrigger>
-              <TabsTrigger
-                value="deep-dive"
-                className="h-10 rounded-none border-b-2 border-transparent px-0 text-[13px] data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none"
-              >
-                深度分析
-              </TabsTrigger>
-              <TabsTrigger
-                value="raw"
-                className="h-10 rounded-none border-b-2 border-transparent px-0 text-[13px] data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none"
-              >
-                原始数据
-              </TabsTrigger>
-            </TabsList>
-          </div>
+          <TabsList variant="underline" className="gap-5 px-4">
+            <TabsTrigger value="overview">概览</TabsTrigger>
+            <TabsTrigger value="config">配置差异</TabsTrigger>
+            <TabsTrigger value="deep-dive">深度分析</TabsTrigger>
+            <TabsTrigger value="raw">原始数据</TabsTrigger>
+          </TabsList>
 
           <TabsContent value="overview" className="mt-0 min-h-0 flex-1 overflow-auto">
             <AblationOverviewTab
@@ -1682,40 +1660,43 @@ function RetrievalAblationWorkspace({ sessionKey }: Readonly<{ sessionKey: strin
           <>
             <label className="flex max-w-full items-center gap-2 text-[13px]">
               数据集
-              <select
-                aria-label="实验数据集"
-                className="h-11 max-w-[220px] rounded-md border border-input bg-background px-3 sm:h-9"
-                value={datasetId}
-                disabled={datasetsLoading}
-                onChange={(event) => {
+              <Select
+                value={datasetId || '__empty__'}
+                onValueChange={(nextValue) => {
                   setDefaultDatasetApplied(true)
-                  setDatasetId(event.target.value)
+                  setDatasetId(nextValue === '__empty__' ? '' : nextValue)
                 }}
+                disabled={datasetsLoading}
               >
-                <option value="" disabled>
-                  选择数据集
-                </option>
-                {datasets.map((dataset) => (
-                  <option key={dataset.id} value={dataset.id}>
-                    {dataset.name}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger className="w-auto min-w-0 max-w-[220px]" aria-label="实验数据集">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem disabled value={'__empty__'}>
+                    选择数据集
+                  </SelectItem>
+                  {datasets.map((dataset) => (
+                    <SelectItem key={dataset.id} value={dataset.id}>
+                      {dataset.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
             <label className="flex items-center gap-2 text-[13px]">
               主指标
-              <select
-                aria-label="排行榜主指标"
-                className="h-11 rounded-md border border-input bg-background px-3 sm:h-9"
-                value={leaderboardMetricKey}
-                onChange={(event) => setLeaderboardMetricKey(event.target.value)}
-              >
-                {LEADERBOARD_METRIC_OPTIONS.map((metric) => (
-                  <option key={metric.key} value={metric.key}>
-                    {metric.label}
-                  </option>
-                ))}
-              </select>
+              <Select value={leaderboardMetricKey} onValueChange={(nextValue) => setLeaderboardMetricKey(nextValue)}>
+                <SelectTrigger className="w-auto min-w-0" aria-label="排行榜主指标">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {LEADERBOARD_METRIC_OPTIONS.map((metric) => (
+                    <SelectItem key={metric.key} value={metric.key}>
+                      {metric.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
             <Button
               variant="ghost"
@@ -1897,7 +1878,10 @@ function RetrievalAblationWorkspace({ sessionKey }: Readonly<{ sessionKey: strin
                     return (
                       <tr key={row.id} data-selected={row.id === selectedBaseRunId || row.id === selectedTargetRunId}>
                         <td className="max-w-[360px] whitespace-normal">
-                          <strong className="block break-all font-mono text-[13px] font-normal" title={row.id}>
+                          <strong
+                            className="block [overflow-wrap:anywhere] font-mono text-[13px] font-normal"
+                            title={row.id}
+                          >
                             {row.id}
                           </strong>
                           {row.id === selectedBaseRunId ? (
@@ -2295,9 +2279,7 @@ function RetrievalAblationWorkspace({ sessionKey }: Readonly<{ sessionKey: strin
                 {!configuration.success ? (
                   <Alert variant="destructive" className="mt-3">
                     <AlertCircle className="size-4" />
-                    <AlertDescription className="break-words">
-                      {configuration.error.issues[0].message}
-                    </AlertDescription>
+                    <AlertDescription className="break-words">{configuration.error.issues[0].message}</AlertDescription>
                   </Alert>
                 ) : null}
               </fieldset>

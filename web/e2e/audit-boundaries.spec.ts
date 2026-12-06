@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { auditFixture, openAudit, waitAudit } from './audit-table.helpers'
+import { chooseSelectOption } from './select.helpers'
 
 test('a late filter response cannot replace the currently selected action', async ({ page }) => {
   const state = await auditFixture(page)
@@ -15,15 +16,18 @@ test('a late filter response cannot replace the currently selected action', asyn
     return url.pathname === '/api/v1/audit/logs' && url.searchParams.get('action') === state.holdAction
   })
   const rows = page.locator('tbody tr')
-  const accessFilter = page.getByRole('button', { name: '访问回溯', exact: true })
+  const actionFilter = page.getByRole('combobox', { name: '动作', exact: true })
   try {
-    await page.getByRole('button', { name: '索引审计', exact: true }).click()
+    await chooseSelectOption(page, actionFilter, /^索引审计\s*observability\.index_audit\.daily$/)
     const request = await pendingFilter
     await expect(page.getByRole('button', { name: '刷新审计日志', exact: true })).toHaveAttribute('aria-busy', 'true')
-    await expect(page.getByText('正在更新 · 按时间倒序', { exact: true })).toBeVisible()
+    await expect(page.getByRole('region', { name: '审计记录表，可横向滚动', exact: true })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    )
     await expect(page.getByRole('region', { name: '当前已显示范围', exact: true })).toBeVisible()
     await expect(rows).toHaveCount(20)
-    await accessFilter.click()
+    await chooseSelectOption(page, actionFilter, /^访问回溯\s*compliance\.access_graph\.export$/)
     await waitAudit(page)
     await expect(rows).toHaveCount(2)
     release()
@@ -33,7 +37,7 @@ test('a late filter response cannot replace the currently selected action', asyn
     release()
     state.hold = null
   }
-  await expect(accessFilter).toHaveAttribute('aria-pressed', 'true')
+  await expect(actionFilter).toHaveText('访问回溯')
   await expect(rows).toHaveCount(2)
   await expect(page.locator('tbody')).toContainText('访问回溯导出')
   expect(state.errors).toEqual([])
@@ -46,8 +50,8 @@ test('a pending preview locks its scope and sends only one operation', async ({ 
   await page.getByRole('button', { name: '打开清理工具', exact: true }).click()
   const d = page.getByRole('dialog', { name: '清理工具', exact: true })
   const preview = d.getByRole('button', { name: '预演清理', exact: true })
-  const close = d.getByRole('button', { name: '关闭', exact: true })
-  const headerClose = d.getByRole('button', { name: 'Close', exact: true })
+  const close = d.getByRole('button', { name: '关闭', exact: true }).filter({ hasNot: page.locator('.sr-only') })
+  const headerClose = d.getByRole('button', { name: '关闭', exact: true }).filter({ has: page.locator('.sr-only') })
   const purgeRequests = () => state.requests.filter((r) => r.path.endsWith('/purge'))
   await expect(headerClose).toBeVisible()
   let release = () => {}

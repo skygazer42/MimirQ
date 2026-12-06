@@ -186,6 +186,7 @@ vi.mock('@/components/test-generation-dialog', () => ({ TestGenerationDialog: ()
 vi.mock('@/components/ui/safe-responsive-chart', () => ({ SafeResponsiveChart: () => null }))
 
 import { ChunkPreviewProvider, useChunkPreview } from './context'
+import { useChunkPreviewConfig } from './use-chunk-preview-config'
 
 const cleanups: Array<() => void> = []
 
@@ -282,13 +283,17 @@ async function mount(
   type Value = ReturnType<typeof useChunkPreview> & {
     queryClient: ReturnType<typeof useQueryClient>
     pipeline: ReturnType<typeof usePipelineOptions>
+    config: ReturnType<typeof useChunkPreviewConfig>
+    presetConfig: ReturnType<typeof useChunkPreviewConfig>
   }
   const result = React.createRef<Value>()
   function Probe() {
     const preview = useChunkPreview()
     const queryClient = useQueryClient()
     const pipeline = usePipelineOptions()
-    React.useImperativeHandle(result, () => ({ ...preview, queryClient, pipeline }), [preview, queryClient, pipeline])
+    const config = useChunkPreviewConfig('workbench')
+    const presetConfig = useChunkPreviewConfig('preset')
+    React.useImperativeHandle(result, () => ({ ...preview, queryClient, pipeline, config, presetConfig }))
     return null
   }
   const container = document.createElement('div')
@@ -439,6 +444,215 @@ afterEach(async () => {
 })
 
 describe('active preview and session replacement', () => {
+  it('clamps strategy switches and size edits to the active backend contract', async () => {
+    const hook = await mount()
+    act(() => hook.result.current.updateSettings({ strategy: 'langchain_token', chunkSize: 50, chunkOverlap: 80 }))
+    expect(hook.result.current).toMatchObject({ chunkSize: 50, chunkOverlap: 49 })
+    act(() => hook.result.current.updateSettings({ strategy: 'markdown_hierarchy' }))
+    expect(hook.result.current).toMatchObject({ chunkSize: 100, chunkOverlap: 0 })
+    act(() =>
+      hook.result.current.updateSettings({ strategy: 'langchain_recursive', chunkSize: 400, chunkOverlap: 300 }),
+    )
+    act(() => hook.result.current.updateSettings({ chunkSize: 100 }))
+    expect(hook.result.current).toMatchObject({ chunkSize: 100, chunkOverlap: 99 })
+  })
+
+  it.each(['config', 'presetConfig'] as const)(
+    'imports contract limits and strategy params through %s',
+    async (source) => {
+      api.capabilities.capabilities = {
+        default_parser_backend: 'auto',
+        default_chunk_strategy: 'langchain_recursive',
+        pdf_backends: [],
+        chunk_strategies: [{ name: 'parent_child', available: true, size_min: 150, size_max: 900, overlap_max: 60 }],
+      }
+      const hook = await mount()
+      act(() => {
+        expect(
+          hook.result.current[source].applyConfig({
+            chunk_strategy: 'parent_child',
+            chunk_size: 50,
+            chunk_overlap: 200,
+            pipeline: { chunk_strategy_params: { child_ratio: 0.25, min_child_size: 700 } },
+          }),
+        ).toEqual({ ok: true })
+      })
+      expect(hook.result.current).toMatchObject({
+        chunkSize: 150,
+        chunkOverlap: 60,
+        parentChildRatio: 0.25,
+        parentChildMinChildSize: 700,
+      })
+      expect(hook.result.current.buildChunkPreviewRequestParams()).toMatchObject({
+        child_ratio: 0.25,
+        min_child_size: 700,
+      })
+    },
+  )
+
+  it.each(['max_chunk_size', 'separator_max_chunk_size'])(
+    'hydrates separator %s and respects dedicated overrides',
+    async (alias) => {
+      const hook = await mount()
+      act(() =>
+        hook.result.current.config.applyConfig({
+          chunk_strategy: 'separator',
+          pipeline: {
+            chunk_strategy_params: {
+              [alias]: 170,
+              separator_preset: 'custom',
+              separator: '\t',
+              keep_separator: false,
+            },
+          },
+        }),
+      )
+      expect(hook.result.current).toMatchObject({
+        separatorMaxChunkSize: 170,
+        separatorPreset: 'custom',
+        separatorCustom: String.raw`\t`,
+        keepSeparator: false,
+      })
+      expect(hook.result.current.buildChunkPreviewRequestParams()).toMatchObject({
+        separator_max_chunk_size: 170,
+        separator: '\t',
+        keep_separator: false,
+      })
+      act(() =>
+        hook.result.current.config.applyConfig({
+          child_ratio: 0.6,
+          min_child_size: 100,
+          separator_max_chunk_size: 0,
+          keep_separator: true,
+          pipeline: {
+            chunk_strategy_params: { child_ratio: 0.25, min_child_size: 700, [alias]: 170, keep_separator: false },
+          },
+        }),
+      )
+      expect(hook.result.current).toMatchObject({
+        parentChildRatio: 0.6,
+        parentChildMinChildSize: 100,
+        separatorMaxChunkSize: 0,
+        keepSeparator: true,
+      })
+    },
+  )
+
+  it('keeps dedicated controls and edited pipeline strategy params synchronized', async () => {
+    const hook = await mount()
+    act(() => {
+      hook.result.current.pipeline.setEnabled(true)
+      hook.result.current.pipeline.updateOption('chunk_strategy_params', {
+        child_ratio: 0.3,
+        min_child_size: 600,
+        max_chunk_size: 170,
+      })
+    })
+    expect(hook.result.current).toMatchObject({
+      parentChildRatio: 0.3,
+      parentChildMinChildSize: 600,
+      separatorMaxChunkSize: 170,
+    })
+    act(() => hook.result.current.updateParentChildSettings({ parentChildRatio: 0.7 }))
+    expect(hook.result.current.pipeline.options.chunk_strategy_params).toMatchObject({
+      child_ratio: 0.7,
+      min_child_size: 600,
+    })
+    act(() => hook.result.current.updateSeparatorSettings({ separatorMaxChunkSize: 220 }))
+    expect(hook.result.current.pipeline.options.chunk_strategy_params).toMatchObject({ separator_max_chunk_size: 220 })
+  })
+
+  it('preserves a custom separator draft while pipeline overrides are enabled', async () => {
+    const hook = await mount()
+    act(() => hook.result.current.pipeline.setEnabled(true))
+    act(() => hook.result.current.updateSeparatorSettings({ separatorPreset: 'custom', separatorCustom: ' x ' }))
+    expect(hook.result.current.separatorCustom).toBe(' x ')
+    expect(hook.result.current.pipeline.options.chunk_strategy_params).toMatchObject({ separator: 'x' })
+  })
+
+  it('uses edited pipeline params in the first automatic preview request', async () => {
+    const hook = await mount({ autoPreview: true })
+    await act(async () => {
+      hook.result.current.pipeline.setEnabled(true)
+      hook.result.current.pipeline.updateOption('chunk_strategy_params', { child_ratio: 0.25, min_child_size: 700 })
+      hook.result.current.updateSettings({ strategy: 'parent_child' })
+      hook.result.current.addFiles([new File(['first'], 'first.md')])
+    })
+    await waitForAssertion(() => expect(api.documents.chunkPreview).toHaveBeenCalled())
+    expect(api.documents.chunkPreview.mock.calls[0][1]).toMatchObject({ child_ratio: 0.25, min_child_size: 700 })
+  })
+
+  it('imports dedicated fields into an already enabled pipeline without losing either strategy family', async () => {
+    const hook = await mount()
+    act(() => {
+      hook.result.current.pipeline.setEnabled(true)
+      hook.result.current.pipeline.updateOption('chunk_strategy_params', { child_ratio: 0.25, max_chunk_size: 170 })
+    })
+    act(() => hook.result.current.config.applyConfig({ child_ratio: 0.6, separator_max_chunk_size: 250 }))
+    expect(hook.result.current).toMatchObject({ parentChildRatio: 0.6, separatorMaxChunkSize: 250 })
+    expect(hook.result.current.pipeline.options.chunk_strategy_params).toMatchObject({
+      child_ratio: 0.6,
+      separator_max_chunk_size: 250,
+    })
+  })
+
+  it('retains effective parent-child provenance with pipeline overrides disabled', async () => {
+    const hook = await mount()
+    await prepareFile(hook)
+    const data = {
+      ...preview(),
+      chunk_strategy: 'parent_child',
+      params: {
+        chunk_size: 300,
+        chunk_overlap: 20,
+        unit: 'chars' as const,
+        strategy_params: { child_ratio: 0.25, min_child_size: 100, child_size: 100, child_overlap: 5 },
+      },
+    }
+    const payload = hook.result.current.buildIngestPayload(data, hook.result.current.fileList[0], {})
+    expect(payload.pipeline).toMatchObject({
+      chunk_size: 300,
+      chunk_overlap: 20,
+      chunk_strategy_params: { child_ratio: 0.25, min_child_size: 100 },
+    })
+    expect(payload.pipeline?.chunk_strategy_params).not.toHaveProperty('child_size')
+  })
+
+  it.each(['integrated_naive', 'langchain_token', 'parent_child', 'separator'])(
+    'saves effective %s preview provenance',
+    async (strategy) => {
+      const strategyParams: ChunkPreviewResponse['params']['strategy_params'] =
+        strategy === 'parent_child'
+          ? { child_ratio: 0.25, min_child_size: 100, child_size: 100, child_overlap: 10 }
+          : strategy === 'separator'
+            ? { preset: 'custom', separator: '\t', keep_separator: false, separator_max_chunk_size: 170 }
+            : undefined
+      const data = {
+        ...preview(),
+        chunk_strategy: strategy,
+        params: { chunk_size: 100, chunk_overlap: 0, unit: 'tokens' as const, strategy_params: strategyParams },
+      }
+      const hook = await mount()
+      act(() => hook.result.current.pipeline.setEnabled(true))
+      api.documents.chunkPreview.mockResolvedValue(data)
+      await prepareFile(hook)
+      await act(async () => hook.result.current.submitChunks())
+      const payload = api.documents.createFromChunks.mock.lastCall?.[0]
+      expect(payload.metadata).toMatchObject({ chunk_size: 100, chunk_overlap: 0, unit: 'tokens' })
+      expect(payload.pipeline).toMatchObject({ chunk_size: 100, chunk_overlap: 0 })
+      if (strategyParams) expect(payload.metadata.chunk_strategy_params).toEqual(strategyParams)
+      if (strategy === 'parent_child')
+        expect(payload.pipeline.chunk_strategy_params).toMatchObject({ child_ratio: 0.25, min_child_size: 100 })
+      if (strategy === 'separator')
+        expect(payload.pipeline.chunk_strategy_params).toMatchObject({
+          separator_preset: 'custom',
+          separator: '\t',
+          keep_separator: false,
+          separator_max_chunk_size: 170,
+        })
+    },
+  )
+
   it.each(['agentic_chunker', 'late_chunking', 'late_chunking_jina', 'raptor'])(
     'preserves a saved removed %s selection and blocks preview requests',
     async (strategy) => {
@@ -2560,6 +2774,147 @@ describe('chunk preview workspace state and request lifetime', () => {
 
     expect(api.presets.create).toHaveBeenCalledOnce()
     await act(async () => response.resolve({ id: 'created' }))
+  })
+
+  it.each(['markdown_hierarchy', 'text_hierarchy', 'proposition', 'integrated_naive'])(
+    'normalizes ignored overlap for %s requests and the editable draft',
+    async (strategy) => {
+      const hook = await mount()
+      act(() => {
+        hook.result.current.addFiles([new File(['first'], 'first.md')])
+        hook.result.current.updateSettings({ strategy, chunkSize: 100, chunkOverlap: 200 })
+      })
+
+      await act(async () => hook.result.current.runPreview())
+
+      expect(api.documents.chunkPreview).toHaveBeenCalledOnce()
+      expect(api.documents.chunkPreview.mock.calls[0][1]).toMatchObject({ chunk_strategy: strategy, chunk_overlap: 0 })
+      expect(hook.result.current.chunkOverlap).toBe(0)
+    },
+  )
+
+  it('uploads directly when the live strategy contract disables by-sha preview', async () => {
+    api.capabilities.capabilities = {
+      default_parser_backend: 'auto',
+      default_chunk_strategy: 'langchain_recursive',
+      pdf_backends: [],
+      chunk_strategies: [{ name: 'langchain_recursive', available: true, supports_by_sha: false }],
+    }
+    api.documents.chunkPreview.mockResolvedValue({ ...preview(), file_sha256: 'first-sha' })
+    const hook = await mount()
+    await prepareFile(hook)
+
+    await act(async () => hook.result.current.runPreview({ force: true }))
+
+    expect(api.documents.chunkPreviewBySha).not.toHaveBeenCalled()
+    expect(api.documents.chunkPreview).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    { strategy: 'separator', size_role: 'cap', overlap_role: 'ignored', summary: '1000 字符' },
+    { strategy: 'markdown_hierarchy', size_role: 'ignored', overlap_role: 'ignored', summary: '内置规则' },
+    { strategy: 'json', size_role: 'threshold', overlap_role: 'fallback', summary: '1000 字符' },
+    { strategy: 'qa_pairs', size_role: 'threshold', overlap_role: 'primary', summary: '1000 / 200 字符' },
+  ] as const)(
+    'shows contract-aware summaries and guidance for $strategy',
+    async ({ strategy, size_role, overlap_role, summary }) => {
+      api.capabilities.capabilities = {
+        default_parser_backend: 'auto',
+        default_chunk_strategy: strategy,
+        pdf_backends: [],
+        chunk_strategies: [{ name: strategy, available: true, size_role, overlap_role }],
+      }
+      const data = { ...preview(), chunk_strategy: strategy, stats: { count: 1, short_count: 0, duplicate_count: 0 } }
+      api.documents.chunkPreview.mockResolvedValue(data)
+      const hook = await mount({
+        children: (
+          <>
+            <TopBar onOpenDocuments={() => undefined} />
+            <Sidebar section="settings" />
+          </>
+        ),
+      })
+      act(() => hook.result.current.updateSettings({ strategy }))
+      await prepareFile(hook)
+
+      expect(hook.container.querySelector('[data-config-results]')?.textContent).toContain(summary)
+      expect(hook.container.querySelector('header')?.textContent).toContain(summary)
+      expect(hook.container.textContent?.includes('sidebar.stats.overlapSummary')).toBe(overlap_role === 'primary')
+    },
+  )
+
+  it.each(['separator', 'markdown_hierarchy', 'text_hierarchy', 'proposition', 'integrated_naive'])(
+    'disables auto-tune for unsupported %s parameter contracts',
+    async (strategy) => {
+      api.documents.chunkPreview.mockResolvedValue({ ...preview(), file_sha256: 'first-sha' })
+      const hook = await mount({ children: <ChunkAutoTuneDialog /> })
+      await prepareFile(hook)
+      act(() => hook.result.current.updateSettings({ strategy }))
+      const trigger = Array.from(hook.container.querySelectorAll('button')).find(
+        (button) => button.textContent?.trim() === 'autoTune.trigger.label',
+      )!
+
+      expect(trigger.disabled).toBe(true)
+      expect(trigger.title).toContain('autoTune.unavailable.strategyUnsupported')
+      expect(api.documents.chunkPreviewBySha).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each([
+    { supports_auto_tune: false, supports_by_sha: true, reason: 'strategyUnsupported' },
+    { supports_auto_tune: true, supports_by_sha: false, reason: 'byShaUnsupported' },
+  ])('uses backend auto-tune support flags: $reason', async ({ supports_auto_tune, supports_by_sha, reason }) => {
+    api.capabilities.capabilities = {
+      default_parser_backend: 'auto',
+      default_chunk_strategy: 'langchain_recursive',
+      pdf_backends: [],
+      chunk_strategies: [{ name: 'langchain_recursive', available: true, supports_auto_tune, supports_by_sha }],
+    }
+    api.documents.chunkPreview.mockResolvedValue({ ...preview(), file_sha256: 'first-sha' })
+    const hook = await mount({ children: <ChunkAutoTuneDialog /> })
+    await prepareFile(hook)
+    const trigger = Array.from(hook.container.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'autoTune.trigger.label',
+    )!
+
+    expect(trigger.disabled).toBe(true)
+    expect(trigger.title).toContain(`autoTune.unavailable.${reason}`)
+  })
+
+  it('keeps auto-tune candidates within backend token size and overlap limits', async () => {
+    api.capabilities.capabilities = {
+      default_parser_backend: 'auto',
+      default_chunk_strategy: 'langchain_token',
+      pdf_backends: [],
+      chunk_strategies: [
+        {
+          name: 'langchain_token',
+          available: true,
+          size_role: 'primary',
+          overlap_role: 'primary',
+          unit: 'tokens',
+          size_min: 50,
+          size_max: 4000,
+          overlap_max: 80,
+          supports_auto_tune: true,
+          supports_by_sha: true,
+        },
+      ],
+    }
+    api.documents.chunkPreview.mockResolvedValue({ ...preview(), file_sha256: 'first-sha' })
+    const hook = await mount({ children: <ChunkAutoTuneDialog /> })
+    act(() => hook.result.current.updateSettings({ strategy: 'langchain_token', chunkSize: 4000, chunkOverlap: 1000 }))
+    await prepareFile(hook)
+    click(hook, 'autoTune.trigger.label')
+    click(hook, 'autoTune.actions.start')
+    await waitForAssertion(() => expect(api.toast.success).toHaveBeenCalled())
+
+    const candidates = api.documents.chunkPreviewBySha.mock.calls.map(([params]) => params)
+    expect(candidates.some((params) => params.chunk_size === 4000)).toBe(true)
+    expect(candidates.every((params) => params.chunk_size >= 50 && params.chunk_size <= 4000)).toBe(true)
+    expect(candidates.every((params) => params.chunk_overlap <= 80 && params.chunk_overlap < params.chunk_size)).toBe(
+      true,
+    )
   })
 
   it('applies a measured auto-tune result and previews its settings', async () => {

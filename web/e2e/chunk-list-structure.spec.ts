@@ -121,6 +121,61 @@ test('groups actual parent identities once and restores collapse preference afte
   })
 })
 
+test('long page and section options stay searchable and preserve their original filters', async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const text = 'long options'
+  const data = preview(
+    text,
+    Array.from({ length: 20 }, (_, index) => ({
+      index,
+      content: `Chapter ${index} content`,
+      length: 19,
+      start_index: index * 19,
+      end_index: index * 19 + 19,
+      page_number: index,
+      metadata: { header_path: `Chapter ${index}` },
+    })),
+  )
+  await installCommonApiMocks(page, { uploaded: false, parsingDocuments: [] })
+  await page.route(
+    (url) => url.pathname === '/api/v1/documents/chunk-preview',
+    (route) => route.fulfill({ json: data }),
+  )
+  await page.goto('/chunk-preview')
+  await page.getByLabel('上传切块预览文档', { exact: true }).setInputFiles({
+    name: 'long-options.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from(text),
+  })
+  await expect(page.locator('[data-chunk-card]').first()).toBeVisible()
+  await page.getByRole('button', { name: '筛选', exact: true }).click()
+
+  const pageFilter = page.getByRole('combobox', { name: '页面', exact: true })
+  await pageFilter.click()
+  const pageSearch = page.getByRole('combobox', { name: '搜索页面', exact: true })
+  await expect(pageSearch).toBeFocused()
+  await pageSearch.fill('19')
+  await expect(page.getByRole('option', { name: 'P.19', exact: true })).toBeVisible()
+  await expect(page.getByRole('option', { name: 'P.18', exact: true })).toHaveCount(0)
+  await page.screenshot({ path: testInfo.outputPath('chunk-long-options.png'), animations: 'disabled' })
+  await page.getByRole('option', { name: 'P.19', exact: true }).click()
+  await expect(pageFilter).toContainText('P.19')
+  await expect(page.locator('[data-chunk-card]')).toHaveCount(1)
+
+  await pageFilter.click()
+  await page.getByRole('option', { name: '全部页面', exact: true }).click()
+  const sectionFilter = page.getByRole('combobox', { name: 'Section', exact: true })
+  await sectionFilter.click()
+  const sectionSearch = page.getByRole('combobox', { name: '搜索章节', exact: true })
+  await expect(sectionSearch).toBeFocused()
+  await sectionSearch.fill('Chapter 17')
+  await page.getByRole('option', { name: 'Chapter 17', exact: true }).click()
+  await expect(sectionFilter).toContainText('Chapter 17')
+  await expect(page.locator('[data-chunk-card]')).toHaveCount(1)
+})
+
 test('keeps actual section labels, unknown measurements and zero/invalid length drafts on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const text = 'first\nsecond'

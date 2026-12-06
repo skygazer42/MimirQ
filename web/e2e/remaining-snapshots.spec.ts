@@ -1,3 +1,4 @@
+import { chooseSelectOption } from './select.helpers'
 import { test, expect } from '@playwright/test'
 import { snapshotFixture, snapshotRoute } from './remaining-snapshots.helpers'
 import { openRemaining, remainingShot } from './remaining-pages.helpers'
@@ -73,8 +74,8 @@ test('snapshot failure retains scope, and phone node details close back to the g
   )
   await page.getByRole('button', { name: '版本与范围', exact: true }).click()
   const scope = page.getByRole('dialog')
-  await expect(scope.getByRole('combobox', { name: '快照 A', exact: true })).toHaveValue('version-a')
-  await expect(scope.getByRole('combobox', { name: '快照 B', exact: true })).toHaveValue('version-b')
+  await expect(scope.getByRole('combobox', { name: '快照 A', exact: true })).toContainText('version-a')
+  await expect(scope.getByRole('combobox', { name: '快照 B', exact: true })).toContainText('version-b')
   await remainingShot(page, 'after-graph-snapshots-scope-phone')
   const doc = '44444444-4444-4444-8444-444444444444'
   await scope.getByRole('textbox', { name: '文档范围（选填）', exact: true }).fill(doc)
@@ -101,15 +102,15 @@ test('snapshot failure retains scope, and phone node details close back to the g
     expect(box.width).toBeGreaterThanOrEqual(44)
   }
   await tools.click()
-  await page.getByRole('combobox', { name: '变更类型', exact: true }).selectOption('更新')
+  await chooseSelectOption(page, page.getByRole('combobox', { name: '变更类型', exact: true }), '更新')
   await expect(table.getByRole('row')).toHaveCount(2)
   await page.getByRole('button', { name: '原始对照', exact: true }).click()
   await tools.click()
   await expect(page.getByRole('region', { name: '快照原始对照', exact: true })).toBeVisible()
   await tools.click()
   await page.getByRole('button', { name: '变更明细', exact: true }).click()
-  await expect(page.getByRole('combobox', { name: '变更类型', exact: true })).toHaveValue('更新')
-  await page.getByRole('combobox', { name: '变更类型', exact: true }).selectOption('全部')
+  await expect(page.getByRole('combobox', { name: '变更类型', exact: true })).toHaveText('更新')
+  await chooseSelectOption(page, page.getByRole('combobox', { name: '变更类型', exact: true }), '全部变更')
   await tools.click()
   await expect(table.getByRole('row')).toHaveCount(21)
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)

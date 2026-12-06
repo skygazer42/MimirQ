@@ -24,7 +24,7 @@ test('a script draft is persisted only to the dedicated real governance profile'
     })
   const response = await saved
   expect(response.ok(), await response.text()).toBeTruthy()
-  await expect(page.getByText('已导入 1 个处理脚本草案', { exact: true })).toBeVisible()
+  await expect(page.getByText('已导入 1 个处理脚本，等待审核', { exact: true })).toBeVisible()
   const headers = { 'X-User-ID': state.user_id, 'X-Tenant-ID': state.tenant_id }
   const actual = await (await request.get(api, { headers })).json()
   const draft = actual.payload.processing_scripts.find(

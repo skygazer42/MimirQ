@@ -1,5 +1,6 @@
 'use client'
 
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { skipToken, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { AlertCircle, Check, ChevronDown, FileText, Loader2, Play, RefreshCw } from '@/components/icons'
@@ -286,23 +287,27 @@ export function CleaningPreview({ payload, source, onSourceChange, inModal = fal
                 Markdown
               </span>
             ) : (
-              <select
-                aria-label="预览输入格式"
+              <Select
                 value={format}
-                onChange={(event) => {
+                onValueChange={(value) => {
                   clearResult()
                   onSourceChange((previous) => ({
                     ...previous,
-                    manualFormat: event.target.value === 'html' ? 'html' : 'markdown',
+                    manualFormat: value === 'html' ? 'html' : 'markdown',
                   }))
                 }}
               >
-                {formats.map((value) => (
-                  <option key={value} value={value}>
-                    {value === 'html' ? 'HTML' : 'Markdown'}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger controlSize="sm" aria-label="预览输入格式">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {formats.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {value === 'html' ? 'HTML' : 'Markdown'}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             )}
             <Button
               className={styles.primaryAction}
@@ -324,23 +329,27 @@ export function CleaningPreview({ payload, source, onSourceChange, inModal = fal
                   Markdown
                 </span>
               ) : (
-                <select
-                  aria-label="预览输入格式"
+                <Select
                   value={format}
-                  onChange={(event) => {
+                  onValueChange={(value) => {
                     clearResult()
                     onSourceChange((previous) => ({
                       ...previous,
-                      manualFormat: event.target.value === 'html' ? 'html' : 'markdown',
+                      manualFormat: value === 'html' ? 'html' : 'markdown',
                     }))
                   }}
                 >
-                  {formats.map((value) => (
-                    <option key={value} value={value}>
-                      {value === 'html' ? 'HTML' : 'Markdown'}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger controlSize="sm" aria-label="预览输入格式">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {formats.map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {value === 'html' ? 'HTML' : 'Markdown'}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               )}
               <Button
                 className={styles.primaryAction}
@@ -472,9 +481,7 @@ export function CleaningPreview({ payload, source, onSourceChange, inModal = fal
             value={input}
             readOnly={Boolean(document)}
             aria-busy={loading}
-            placeholder={
-              document ? (loading ? '正在读取文档…' : '文档原文') : '粘贴一段文档，检查当前规则的清洗效果'
-            }
+            placeholder={document ? (loading ? '正在读取文档…' : '文档原文') : '粘贴一段文档，检查当前规则的清洗效果'}
             onChange={(event) => {
               clearResult()
               onSourceChange((previous) => ({ ...previous, manualInput: event.target.value }))

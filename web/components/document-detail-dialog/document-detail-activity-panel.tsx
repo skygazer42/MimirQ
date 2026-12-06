@@ -221,7 +221,7 @@ function TimelineEventCard({ event, onCopyText }: TimelineEventCardProps) {
             <span className="rounded-full border border-border/60 bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
               {formatDate(event.created_at)}
             </span>
-            <span className="break-all font-mono text-xs text-foreground/90">{event.action}</span>
+            <span className="[overflow-wrap:anywhere] font-mono text-xs text-foreground/90">{event.action}</span>
             {event.source === 'synthetic' ? (
               <span className="rounded-full border border-border/60 bg-muted/60 px-2 py-0.5 text-xs text-muted-foreground">
                 {t('timeline.synthetic')}
@@ -231,7 +231,7 @@ function TimelineEventCard({ event, onCopyText }: TimelineEventCardProps) {
           <dl className="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
             {fields.map(({ key, label, value }) =>
               value === null || value === undefined || value.length === 0 ? null : (
-                <div key={key} className="flex min-w-0 gap-1 break-all">
+                <div key={key} className="flex min-w-0 gap-1 [overflow-wrap:anywhere]">
                   <dt>{label}:</dt>
                   <dd>{value}</dd>
                 </div>
@@ -257,8 +257,8 @@ function TimelineEventCard({ event, onCopyText }: TimelineEventCardProps) {
                 key={key}
                 className="min-w-0 max-w-full rounded-md border border-border/60 bg-muted/40 px-2 py-1 font-mono text-[11px] text-muted-foreground"
               >
-                <dt className="break-all font-medium">{key}</dt>
-                <dd className="whitespace-pre-wrap break-all">{text}</dd>
+                <dt className="[overflow-wrap:anywhere] font-medium">{key}</dt>
+                <dd className="whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</dd>
               </div>
             )
           })}

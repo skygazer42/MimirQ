@@ -1,3 +1,4 @@
+import { chooseSelectOption } from './select.helpers'
 import { test, expect, type Page } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -70,7 +71,7 @@ test('independent remaining entries and recovery observation', async ({ page }) 
     await page.getByRole('button', { name: '图例与定位', exact: true }).click()
     await expect(page.getByRole('dialog', { name: '图例与定位', exact: true })).toBeVisible({ timeout: 60_000 })
     await capture(page, `${size}-nebula-location`)
-    await page.getByRole('combobox', { name: '定位切片', exact: true }).selectOption({ index: 2 })
+    await chooseSelectOption(page, page.getByRole('combobox', { name: '定位切片', exact: true }), /切片 1$/)
     await capture(page, `${size}-nebula-after-selection`)
     if (await page.getByRole('dialog', { name: '图例与定位', exact: true }).isVisible()) {
       await page

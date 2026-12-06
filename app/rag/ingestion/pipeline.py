@@ -30,6 +30,7 @@ import logging
 
 from app.rag.ingestion.chunking.capabilities import RetiredChunkStrategyError, reject_retired_chunk_strategy
 from app.rag.ingestion.chunking.factory import chunker_factory
+from app.rag.ingestion.chunking.postprocess import filter_short_chunks
 from app.rag.ingestion.governance.deduplication.near_dedup import (
     add_simhashes,
     find_near_duplicate,
@@ -2618,36 +2619,15 @@ async def _chunk_governed_documents(
 
 
 def _filter_short_chunks(chunks: list[Document], *, min_chars: int, document_id: UUID) -> list[Document]:
-    if min_chars <= 0 or not chunks:
-        return chunks
-    before = len(chunks)
-    filtered: list[Document] = []
-    for chunk in chunks:
-        content = (chunk.page_content).strip()
-        if len(content) >= min_chars:
-            filtered.append(chunk)
-            continue
-        meta = chunk.metadata
-        if _chunk_has_asset(meta):
-            filtered.append(chunk)
-    kept_short_fallback = False
-    if not filtered:
-        longest = max(chunks, key=lambda d: len((d.page_content).strip()))
-        filtered = [longest]
-        kept_short_fallback = True
-    dropped = before - len(filtered)
-    if kept_short_fallback:
-        kept_len = len(filtered[0].page_content.strip())
-        logger.info(
-            "All chunks shorter than %s chars; kept 1 (%s chars) and dropped %s for document %s",
-            min_chars,
-            kept_len,
-            dropped,
-            document_id,
-        )
-    elif dropped:
-        logger.info("Dropped %s short chunks (<%s chars) for document %s", dropped, min_chars, document_id)
-    return filtered
+    result = filter_short_chunks(
+        chunks, min_chars=min_chars, preserve_short=lambda chunk: _chunk_has_asset(chunk.metadata)
+    )
+    for reason, dropped in result.dropped_counts.items():
+        if dropped:
+            logger.info(
+                "Dropped %s chunks: %s (CHUNK_MIN_CHARS=%s) for document %s", dropped, reason, min_chars, document_id
+            )
+    return result.chunks
 
 
 def _run_chunk_dedup_stage(

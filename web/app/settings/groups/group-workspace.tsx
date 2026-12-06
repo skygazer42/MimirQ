@@ -3,6 +3,7 @@
 import { useRef } from 'react'
 import { AppFrame } from '@/components/app-frame'
 import { Button } from '@/components/ui/button'
+import { Pagination } from '@/components/ui/pagination'
 import { WorkspaceNotice, WorkspaceNoticeStack } from '@/components/ui/operational-workspace'
 import { PageTitleIcon } from '@/components/ui/page-title-icon'
 import { SearchInput } from '@/components/ui/search-input'
@@ -18,7 +19,6 @@ import {
 import {
   ArrowLeft,
   Calendar,
-  ChevronLeft,
   ChevronRight,
   Copy,
   Clock,
@@ -483,31 +483,17 @@ function GroupDetails({ controller: c }: { controller: GroupDirectoryController 
             </div>
           ) : null}
           {c.membersPage.pages > 1 ? (
-            <div className={styles.memberPager}>
-              <span>共 {c.membersPage.total} 名成员</span>
-              <span className={styles.spacer} />
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="上一页成员"
-                disabled={c.membersPage.page <= 1}
-                onClick={() => c.updateScope({ memberPage: c.membersPage.page - 1 })}
-              >
-                <ChevronLeft />
-              </Button>
-              <span>
-                {c.membersPage.page} / {c.membersPage.pages}
-              </span>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="下一页成员"
-                disabled={c.membersPage.page >= c.membersPage.pages}
-                onClick={() => c.updateScope({ memberPage: c.membersPage.page + 1 })}
-              >
-                <ChevronRight />
-              </Button>
-            </div>
+            <Pagination
+              className={styles.memberPager}
+              aria-label="组内成员分页"
+              compact
+              page={c.membersPage.page}
+              totalPages={c.membersPage.pages}
+              summary={`共 ${c.membersPage.total} 名成员`}
+              previousLabel="上一页成员"
+              nextLabel="下一页成员"
+              onPageChange={(memberPage) => c.updateScope({ memberPage })}
+            />
           ) : null}
         </section>
       </div>
@@ -580,48 +566,21 @@ export default function GroupWorkspace() {
           </span>
           <span className={styles.spacer} />
           {c.directoryPage.total > 0 ? (
-            <>
-              <Select
-                value={String(c.scope.size)}
-                onValueChange={(size) => c.updateScope({ size: Number(size), page: 1 })}
-              >
-                <SelectTrigger aria-label="组目录每页数量" className={styles.pageSize}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {[10, 20, 50].map((size) => (
-                    <SelectItem key={size} value={String(size)}>
-                      每页 {size} 个组
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {c.directoryPage.pages > 1 ? (
-                <>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="上一页组"
-                    disabled={c.directoryPage.page <= 1}
-                    onClick={() => c.updateScope({ page: c.directoryPage.page - 1 })}
-                  >
-                    <ChevronLeft />
-                  </Button>
-                  <span>
-                    {c.directoryPage.page} / {c.directoryPage.pages}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="下一页组"
-                    disabled={c.directoryPage.page >= c.directoryPage.pages}
-                    onClick={() => c.updateScope({ page: c.directoryPage.page + 1 })}
-                  >
-                    <ChevronRight />
-                  </Button>
-                </>
-              ) : null}
-            </>
+            <Pagination
+              aria-label="组目录分页"
+              compact
+              page={c.directoryPage.page}
+              totalPages={c.directoryPage.pages}
+              showNavigation={c.directoryPage.pages > 1}
+              pageSize={c.scope.size}
+              pageSizeOptions={[10, 20, 50]}
+              pageSizeLabel="组目录每页数量"
+              pageSizeOptionLabel={(size) => `每页 ${size} 个组`}
+              previousLabel="上一页组"
+              nextLabel="下一页组"
+              onPageSizeChange={(size) => c.updateScope({ size, page: 1 })}
+              onPageChange={(page) => c.updateScope({ page })}
+            />
           ) : null}
         </footer>
         <GroupDialogs controller={c} />

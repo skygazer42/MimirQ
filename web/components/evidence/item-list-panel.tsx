@@ -42,7 +42,7 @@ export function ItemListPanel({
   onSelectItem,
 }: Readonly<ItemListPanelProps>) {
   const headingId = useId()
-  const labels: Record<string, string> = { draft: '草稿', reviewed: '已复核', approved: '已通过', archived: '已归档' }
+  const labels: Record<string, string> = { draft: '待整理', reviewed: '已复核', approved: '已通过', archived: '已归档' }
   return (
     <section data-evidence-item-list aria-labelledby={headingId}>
       <div className={`${ws.sectionHeading} max-sm:sr-only`}>

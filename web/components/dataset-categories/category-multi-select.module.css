@@ -3,6 +3,7 @@
   max-width: 100%;
   border: 1px solid hsl(var(--category-ink) / 0.14);
   border-radius: 999px;
+  corner-shape: round;
   padding: 1px 7px;
   background: color-mix(in srgb, hsl(var(--category-ink)) 8%, hsl(var(--card)));
   color: hsl(var(--category-ink));

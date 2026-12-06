@@ -41,10 +41,10 @@
   flex: none;
 }
 .goldenToolbar button {
-  height: 30px;
+  height: 32px;
   gap: 7px;
   font-size: 13px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 .goldenGrid {
   display: grid;
@@ -106,7 +106,7 @@
   max-height: 88dvh;
   font-family: var(--font-sans);
   border: 1px solid hsl(var(--border));
-  border-radius: 9px;
+  border-radius: var(--radius);
   background: hsl(var(--card));
   overflow: hidden;
 }
@@ -148,7 +148,7 @@
   padding: 12px 16px;
   border: 1px solid hsl(var(--border));
   border-top: 2px solid hsl(var(--metric-ink) / 0.7);
-  border-radius: 7px;
+  border-radius: var(--radius);
   background: hsl(var(--card));
 }
 .healthMetrics > div:nth-child(-n + 3) {
@@ -189,7 +189,7 @@
 }
 .healthChart > div:last-child {
   border: 1px solid hsl(var(--border));
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: hsl(var(--card));
 }
 .metricCard {
@@ -198,7 +198,7 @@
   padding: 10px;
   border: 1px solid hsl(var(--border));
   border-top: 2px solid hsl(var(--metric-ink) / 0.7);
-  border-radius: 7px;
+  border-radius: var(--radius);
   background: hsl(var(--card));
 }
 .metricCard[data-metric='faithfulness'] {
@@ -215,11 +215,13 @@
     border-color 150ms ease,
     box-shadow 150ms ease;
 }
-.healthMetrics > div:hover,
-.metricCard:hover {
-  border-color: hsl(var(--foreground) / 0.2);
-  border-top-color: hsl(var(--metric-ink) / 0.7);
-  box-shadow: var(--shadow-soft);
+@media (hover: hover) {
+  .healthMetrics > div:hover,
+  .metricCard:hover {
+    border-color: hsl(var(--foreground) / 0.2);
+    border-top-color: hsl(var(--metric-ink) / 0.7);
+    box-shadow: var(--shadow-soft);
+  }
 }
 .metricIcon {
   display: flex;
@@ -229,7 +231,7 @@
   height: 28px;
   margin-bottom: 7px;
   border: 1px solid hsl(var(--metric-ink) / 0.14);
-  border-radius: 7px;
+  border-radius: var(--radius-chip);
   background: color-mix(in srgb, hsl(var(--metric-ink)) 8%, hsl(var(--card)));
   color: hsl(var(--metric-ink));
 }
@@ -245,7 +247,7 @@
   gap: 6px;
   padding: 1px 6px;
   border: 1px solid hsl(var(--status-ink) / 0.14);
-  border-radius: 5px;
+  border-radius: var(--radius-chip);
   background: color-mix(in srgb, hsl(var(--status-ink)) 8%, hsl(var(--card)));
   color: hsl(var(--status-ink));
   font-size: 11px;
@@ -258,6 +260,7 @@
   height: 5px;
   flex: none;
   border-radius: 50%;
+  corner-shape: round;
   background: currentColor;
 }
 .inlineStat[data-tone='success'],

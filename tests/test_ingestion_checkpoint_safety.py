@@ -197,6 +197,7 @@ async def test_run_post_completion_kg_marks_ready_and_skipped_channels_when_no_e
         {
             "id": uuid.uuid4(),
             "tenant_id": uuid.uuid4(),
+            "dataset_id": None,
             "doc_metadata": {"pipeline_hash": "pipe-1", "active_pipeline_hash": "pipe-1"},
         },
     )()
@@ -257,6 +258,7 @@ async def test_run_post_completion_kg_marks_error_when_extraction_fails(monkeypa
         {
             "id": uuid.uuid4(),
             "tenant_id": uuid.uuid4(),
+            "dataset_id": None,
             "doc_metadata": {"pipeline_hash": "pipe-1", "active_pipeline_hash": "pipe-1"},
         },
     )()

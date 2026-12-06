@@ -21,7 +21,14 @@ vi.mock('@/contexts/chunk-strategy-context', () => ({
 vi.mock('@/contexts/pipeline-options-context', () => ({ usePipelineOptions: () => ({ enabled: false, options: {} }) }))
 vi.mock('@/components/pipeline-options-panel', () => ({ PipelineOptionsPanel: () => null }))
 vi.mock('@/components/business/parser-dropdown', () => ({ ParserDropdown: () => null }))
-vi.mock('@/components/business/chunk-strategy-dropdown', () => ({ ChunkStrategyDropdown: () => null }))
+vi.mock('@/components/business/chunk-strategy-dropdown', () => ({
+  ChunkStrategyDropdown: ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
+    <select aria-label="切块策略" value={value} onChange={(event) => onChange(event.target.value)}>
+      <option value="jira_ticket">jira_ticket</option>
+      <option value="langchain_recursive">langchain_recursive</option>
+    </select>
+  ),
+}))
 vi.mock('@/components/groups/group-chips-input', () => ({ GroupChipsInput: () => null }))
 vi.mock('@/components/ui/dialog', () => ({
   Dialog: ({ open, children }: { open: boolean; children: React.ReactNode }) => (open ? <div>{children}</div> : null),
@@ -192,6 +199,21 @@ beforeEach(() => {
 afterEach(() => {
   cleanups.splice(0).forEach((cleanup) => cleanup())
   vi.resetAllMocks()
+})
+
+it('defaults Jira to the ticket strategy and preserves an explicit recursive selection', async () => {
+  const view = setup(cases[3])
+  await view.visit()
+  const strategy = view.host.querySelector<HTMLSelectElement>('[aria-label="切块策略"]')!
+  expect(strategy.value).toBe('jira_ticket')
+  await act(async () => {
+    strategy.value = 'langchain_recursive'
+    strategy.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  expect(strategy.value).toBe('langchain_recursive')
+  await view.fill('PLAT')
+  await act(async () => view.button().click())
+  expect(api.createRun.mock.lastCall?.[0].config.chunk_strategy).toBe('langchain_recursive')
 })
 
 describe.each(cases)('$name import ownership', (testCase) => {

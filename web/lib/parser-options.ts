@@ -1,10 +1,31 @@
 import { isRetiredParserBackend, normalizeParserBackendName } from './parser-compat'
 
+export type ParserBackendIconKey =
+  | 'auto'
+  | 'basic'
+  | 'docling'
+  | 'marker'
+  | 'etl4llm'
+  | 'paddle_vl'
+  | 'textin'
+  | 'olmocr'
+  | 'mineru'
+  | 'deepdoc'
+  | 'deepseek_ocr'
+  | 'qianfan_ocr'
+  | 'markitdown'
+  | 'magicpdf'
+  | 'spreadsheet'
+  | 'json'
+  | 'code'
+  | 'word'
+  | 'presentation'
+
 export type ParserBackendOption = {
   value: string
   label: string
   description: string
-  icon: 'auto' | 'basic' | 'layout' | 'mineru' | 'deepdoc' | 'deepseekocr' | 'markitdown' | 'docling' | 'magicpdf'
+  icon: ParserBackendIconKey
   badge?: string
 }
 
@@ -33,35 +54,35 @@ export const PARSER_BACKEND_OPTIONS: ParserBackendOption[] = [
     value: 'marker',
     label: 'Marker（启发式）',
     description: 'Marker · 启发式服务 PDF→Markdown（可含图片引用）',
-    icon: 'layout',
+    icon: 'marker',
     badge: '启发式',
   },
   {
     value: 'etl4llm',
     label: 'ETL4LLM 版面解析',
     description: 'etl4llm · 版面/表格/图片感知（需自建服务）',
-    icon: 'layout',
+    icon: 'etl4llm',
     badge: '版面',
   },
   {
     value: 'paddle_vl',
     label: 'PaddleOCR-VL（外部）',
     description: 'PaddleOCR-VL · 外部 OCR/版面解析，适合扫描件 PDF',
-    icon: 'deepdoc',
+    icon: 'paddle_vl',
     badge: '外部',
   },
   {
     value: 'textin',
     label: 'TextIn xParse（外部 API）',
     description: 'TextIn xParse · 文档解析 API，适合 PDF / Office / 图片等转 Markdown',
-    icon: 'mineru',
+    icon: 'textin',
     badge: 'API',
   },
   {
     value: 'olmocr',
     label: 'olmOCR（外部）',
     description: 'olmOCR · OCR 转 Markdown，适合扫描件/图片型 PDF（需自建服务/GPU）',
-    icon: 'deepdoc',
+    icon: 'olmocr',
     badge: 'OCR',
   },
   {
@@ -81,14 +102,14 @@ export const PARSER_BACKEND_OPTIONS: ParserBackendOption[] = [
     value: 'deepseek_ocr',
     label: 'DeepSeek OCR',
     description: 'SiliconFlow DeepSeek-OCR · OCR 转 Markdown，适合扫描件 PDF',
-    icon: 'deepseekocr',
+    icon: 'deepseek_ocr',
     badge: 'OCR',
   },
   {
     value: 'qianfan_ocr',
     label: 'Qianfan-OCR（外部）',
     description: 'Qianfan-OCR · 端到端文档解析（支持 Layout-as-Thought，需自建服务）',
-    icon: 'deepseekocr',
+    icon: 'qianfan_ocr',
     badge: 'OCR',
   },
   {
@@ -110,43 +131,43 @@ const ADDITIONAL_PARSER_BACKEND_REGISTRY_OPTIONS: ParserBackendOption[] = [
     value: 'pandoc',
     label: 'pandoc（Office/HTML）',
     description: 'Pandoc · 通用文档格式转换，适合 Office / HTML 类内容',
-    icon: 'markitdown',
+    icon: 'code',
   },
   {
     value: 'excel',
     label: 'excel（.xls/.xlsx）',
     description: 'ExcelParser · 面向电子表格文件的解析后端',
-    icon: 'markitdown',
+    icon: 'spreadsheet',
   },
   {
     value: 'docx',
     label: 'docx（.docx）',
     description: 'DOCXParser · 面向 Word 文档的解析后端',
-    icon: 'markitdown',
+    icon: 'word',
   },
   {
     value: 'pptx',
     label: 'pptx（.pptx）',
     description: 'PPTXParser · 面向 PowerPoint 的解析后端',
-    icon: 'markitdown',
+    icon: 'presentation',
   },
   {
     value: 'html',
     label: 'html（.html/.htm）',
     description: 'HTMLParser · 面向 HTML 内容的解析后端',
-    icon: 'markitdown',
+    icon: 'code',
   },
   {
     value: 'csv',
     label: 'csv（.csv）',
     description: 'CsvParser · 面向 CSV 内容的解析后端',
-    icon: 'markitdown',
+    icon: 'spreadsheet',
   },
   {
     value: 'json',
     label: 'json（.json）',
     description: 'JsonParser · 面向 JSON / JSONL 内容的解析后端',
-    icon: 'markitdown',
+    icon: 'json',
   },
   {
     value: 'text',

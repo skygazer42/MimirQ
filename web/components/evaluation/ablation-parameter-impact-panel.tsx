@@ -1,5 +1,7 @@
 'use client'
 
+import { InlineHelp } from '@/components/ui/inline-help'
+
 import { AlertCircle, SlidersHorizontal } from '@/components/icons'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -88,13 +90,16 @@ export function AblationParameterImpactPanel({
     <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <SlidersHorizontal className="size-4 text-warning" />
-            参数影响排序
-          </h3>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            按本页已加载完成运行记录中的检索参数分组，比较平均指标，仅作关联观察。
-          </p>
+          <div className="flex items-center">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <SlidersHorizontal className="size-4 text-warning" />
+              参数影响排序
+            </h3>
+            <InlineHelp label="参数影响排序说明">
+              按本页已加载完成运行记录中的检索参数分组，比较平均指标，仅作关联观察。
+            </InlineHelp>
+          </div>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">本页已加载的完成运行 · 仅作关联观察</p>
         </div>
         <div className="rounded-full border border-warning/30 bg-warning/10 px-2.5 py-1 text-[11px] font-medium text-warning">
           观测相关 · {metricKey}
@@ -135,11 +140,12 @@ export function AblationParameterImpactPanel({
                 </div>
                 <div className="mt-2 grid gap-2 text-[11px] text-muted-foreground sm:grid-cols-2">
                   <div className="rounded-lg bg-background px-2 py-1">
-                    最高均值 <span className="break-all font-mono text-foreground">{row.bestLabel}</span> ·{' '}
-                    {row.bestMetric.toFixed(4)}
+                    最高均值 <span className="[overflow-wrap:anywhere] font-mono text-foreground">{row.bestLabel}</span>{' '}
+                    · {row.bestMetric.toFixed(4)}
                   </div>
                   <div className="rounded-lg bg-background px-2 py-1">
-                    最低均值 <span className="break-all font-mono text-foreground">{row.worstLabel}</span> ·{' '}
+                    最低均值{' '}
+                    <span className="[overflow-wrap:anywhere] font-mono text-foreground">{row.worstLabel}</span> ·{' '}
                     {row.worstMetric.toFixed(4)}
                   </div>
                 </div>

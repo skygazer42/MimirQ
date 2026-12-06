@@ -1,5 +1,6 @@
 'use client'
 
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { AlertCircle, ChevronDown, ChevronUp, FileSearch, WandSparkles } from '@/components/icons'
 
@@ -17,6 +18,7 @@ import { cn } from '@/lib/utils'
 import { formatParsingPages, getParsingElementVisualKind, getParsingPages } from '@/lib/parsing-elements'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
+import { InlineHelp } from '@/components/ui/inline-help'
 import { Label } from '@/components/ui/label'
 import { LoadingButton } from '@/components/ui/loading-button'
 import { Textarea } from '@/components/ui/textarea'
@@ -267,10 +269,12 @@ function ParsingExtractForm({
     <div className={cn('border-b border-border/60 bg-muted/10 px-5 py-3', className)}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">结构化抽取</div>
-          <p className="mt-1 text-[12px] leading-5 text-muted-foreground/80">
-            使用服务器当前保存的解析结果抽取字段，并返回对应文字、页码和区域。
-          </p>
+          <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            结构化抽取
+            <InlineHelp label="结构化抽取说明">
+              使用服务器当前保存的解析结果抽取字段，并返回对应文字、页码和区域。
+            </InlineHelp>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -346,19 +350,23 @@ function ParsingExtractForm({
                   <Label htmlFor={`${formId}-kind`} className="text-[11px] text-muted-foreground">
                     来源类型
                   </Label>
-                  <select
-                    id={`${formId}-kind`}
+                  <Select
                     name="sourceKind"
-                    value={draft.sourceKind}
-                    onChange={(event) => changeSourceKind(event.target.value)}
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-sm"
+                    value={draft.sourceKind || '__empty__'}
+                    onValueChange={(value) => changeSourceKind(value === '__empty__' ? '' : value)}
+                    disabled={isRunning}
                   >
-                    {availableKinds.map((kind) => (
-                      <option key={kind} value={kind}>
-                        {getSourceKindLabel(kind)}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger id={`${formId}-kind`}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableKinds.map((kind) => (
+                        <SelectItem key={kind} value={kind || '__empty__'}>
+                          {getSourceKindLabel(kind)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               {showVisualKindField ? (
@@ -366,19 +374,23 @@ function ParsingExtractForm({
                   <Label htmlFor={`${formId}-visual-kind`} className="text-[11px] text-muted-foreground">
                     图片子类
                   </Label>
-                  <select
-                    id={`${formId}-visual-kind`}
+                  <Select
                     name="sourceVisualKind"
-                    value={draft.sourceVisualKind}
-                    onChange={(event) => changeDraft({ sourceVisualKind: event.target.value })}
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-sm"
+                    value={draft.sourceVisualKind || '__empty__'}
+                    onValueChange={(value) => changeDraft({ sourceVisualKind: value === '__empty__' ? '' : value })}
+                    disabled={isRunning}
                   >
-                    {availableVisualKinds.map((kind) => (
-                      <option key={kind} value={kind}>
-                        {kind.length === 0 ? '自动' : kind}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger id={`${formId}-visual-kind`}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableVisualKinds.map((kind) => (
+                        <SelectItem key={kind} value={kind || '__empty__'}>
+                          {kind.length === 0 ? '自动' : kind}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               ) : null}
               <div className="space-y-1.5">
@@ -444,7 +456,9 @@ function ParsingExtractForm({
                 {Object.entries(result.response.result).map(([fieldName, field]) => (
                   <div key={fieldName} className={styles.extractionField}>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={styles.resultIcon} aria-hidden="true"><FileSearch className="size-3.5" /></span>
+                      <span className={styles.resultIcon} aria-hidden="true">
+                        <FileSearch className="size-3.5" />
+                      </span>
                       <span className="text-[11px] font-medium text-foreground">{fieldName}</span>
                       {field.strategy ? (
                         <span className="rounded-full border border-border/60 px-2 py-0.5 text-[11px] text-muted-foreground">
@@ -452,9 +466,7 @@ function ParsingExtractForm({
                         </span>
                       ) : null}
                       {typeof field.confidence === 'number' ? (
-                        <span className={styles.countBadge}>
-                          {field.confidence.toFixed(2)}
-                        </span>
+                        <span className={styles.countBadge}>{field.confidence.toFixed(2)}</span>
                       ) : null}
                     </div>
                     <div className="mt-1 text-sm font-medium text-foreground">
