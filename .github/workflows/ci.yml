@@ -403,6 +403,7 @@ jobs:
           print(f"::add-mask::{password}")
           with open(".env", "a", encoding="utf-8") as stream:
               stream.write(f"\nINITIAL_ADMIN_EMAIL=ci-owner@example.com\nINITIAL_ADMIN_USERNAME=ci-owner\nINITIAL_ADMIN_PASSWORD={password}\n")
+              stream.write("\nRATE_LIMIT_ENABLED=true\nRATE_LIMIT_REQUESTS_PER_SECOND=50\nRATE_LIMIT_BURST_SIZE=100\n")
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as stream:
               stream.write(f"MIMIRQ_SMOKE_IDENTIFIER=ci-owner\nMIMIRQ_SMOKE_PASSWORD={password}\n")
           PY
@@ -629,6 +630,19 @@ jobs:
           RAG_RETRIEVAL_OFFLOAD_MAX_CONCURRENCY_RETRIEVAL_DEV: "3"
           DATASET_ANALYSIS_PNG_STALE_AFTER_SEC_RETRIEVAL_DEV: "2"
         run: docker compose -f docker/docker-compose.retrieval-dev.yml down -v --remove-orphans
+
+      - name: Upload Docker smoke evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: docker-smoke-evidence
+          path: |
+            artifacts/core-e2e.*.json
+            artifacts/live-core-release-gate.docker.json
+            web/test-results/playwright
+            web/playwright-report
+          retention-days: 7
+          if-no-files-found: ignore
 
   retrieval-only-bounded-gate:
     runs-on: ubuntu-24.04
@@ -1220,6 +1234,10 @@ jobs:
       EMBEDDING_CACHE_ENABLED: "false"
       MILVUS_COLLECTION_NAME: ci_regression_documents
       MILVUS_BM25_COLLECTION_NAME: ci_regression_bm25
+      # Functional probes share one proxy IP; rate-limit behavior has dedicated tests.
+      RATE_LIMIT_ENABLED: "true"
+      RATE_LIMIT_REQUESTS_PER_SECOND: "50"
+      RATE_LIMIT_BURST_SIZE: "100"
     needs:
       - retrieval-only-bounded-gate
     services:

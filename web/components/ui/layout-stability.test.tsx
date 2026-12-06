@@ -46,12 +46,15 @@ describe('LoadingButton layout stability', () => {
     expect(button.disabled).toBe(false)
   })
 
-  it('animates only from the previous width to the new auto width', () => {
+  it('animates layout width without including press or dialog scaling', () => {
     vi.spyOn(HTMLButtonElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLButtonElement,
     ) {
-      return { width: this.textContent === '保存' ? 64 : 128 } as DOMRect
+      return { width: (this.textContent === '保存' ? 64 : 128) * 0.985 } as DOMRect
     })
+    vi.stubGlobal('getComputedStyle', (element: HTMLElement) => ({
+      width: element.textContent === '保存' ? '64px' : '128px',
+    }))
     const animate = vi.fn()
     Object.defineProperty(HTMLButtonElement.prototype, 'animate', { configurable: true, value: animate })
     vi.stubGlobal(

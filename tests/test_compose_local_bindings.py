@@ -28,6 +28,12 @@ def test_retrieval_dev_api_binds_to_loopback() -> None:
     assert api["ports"] == ["127.0.0.1:${BACKEND_PORT:-8000}:8000"]
 
 
+def test_retrieval_dev_loads_configured_auth_without_requiring_an_env_file() -> None:
+    api = _compose("docker/docker-compose.retrieval-dev.yml")["services"]["mimirq-api"]
+
+    assert api["env_file"] == [{"path": "../.env", "required": False}]
+
+
 def test_web_compose_uses_docker_scoped_api_env_vars_with_same_origin_default() -> None:
     web = _compose("docker/docker-compose.web.yml")["services"]["web"]
 
