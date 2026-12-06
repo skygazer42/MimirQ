@@ -125,4 +125,4 @@ URL 导入时，后端通过 `validate_url_for_ingest()` 执行安全校验：
 - [入库 Run](./ingestion-runs.md)
 - [DB Catalog](../datasets/db-catalog.md)
 - [API 参考索引](./api-index.md)
-- [Redoc API 文档](https://skygazer42.github.io/MimirQ/)
+- [Redoc API 文档](https://skygazer42.github.io/ragvia/)

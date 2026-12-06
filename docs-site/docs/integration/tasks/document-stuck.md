@@ -98,4 +98,4 @@ flowchart TD
 - [新租户首日上线](./go-live-tenant.md) — 确认基础路径无误
 - [知识库问答](./knowledge-base-qa.md) — 处理完成后的检索验收
 - [错误码与响应体](../patterns/errors-4xx-5xx.md) — 理解返回的错误码
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)

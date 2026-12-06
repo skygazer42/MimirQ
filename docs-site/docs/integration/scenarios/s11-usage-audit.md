@@ -64,7 +64,7 @@ curl -s "$BASE_URL/api/v1/audit/logs?user_id=$USER_ID&limit=50" \
 - 关注异常用量峰值（如单用户短时间大量上传）
 
 :::info
-用量与审计 API 的具体路径以 [Redoc](https://skygazer42.github.io/MimirQ/) 中实际定义为准。
+用量与审计 API 的具体路径以 [Redoc](https://skygazer42.github.io/ragvia/) 中实际定义为准。
 :::
 
 ## 排障
@@ -76,5 +76,5 @@ curl -s "$BASE_URL/api/v1/audit/logs?user_id=$USER_ID&limit=50" \
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [管理员角色](../roles/admin.md) | [可观测性](../patterns/observability-requests.md)

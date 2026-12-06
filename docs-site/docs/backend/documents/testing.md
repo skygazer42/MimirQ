@@ -96,4 +96,4 @@ python scripts/api_smoke.py --tag documents
 - [流水线阶段](./pipeline.md)
 - [排障](./troubleshooting.md)
 - [API 参考索引](./api-index.md)
-- [Redoc API 文档](https://skygazer42.github.io/MimirQ/)
+- [Redoc API 文档](https://skygazer42.github.io/ragvia/)

@@ -114,7 +114,7 @@ Arq 队列、PostgreSQL、Milvus、Redis 与 MinIO 的运行状态应结合应�
 
 ## 相关链接
 
-- [OpenAPI / Redoc](https://skygazer42.github.io/MimirQ/)
+- [OpenAPI / Redoc](https://skygazer42.github.io/ragvia/)
 - [快速入门](./getting-started)
 - [后端总览](../backend/welcome)
 - [前端总览](../frontend/welcome)

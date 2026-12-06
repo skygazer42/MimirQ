@@ -85,5 +85,5 @@ echo "Expected 404, got: $HTTP_CODE"
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [租户 Header](../patterns/tenant-headers.md) | [认证模式](../patterns/auth-modes.md)

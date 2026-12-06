@@ -5,7 +5,7 @@ sidebar_position: 1
 
 # Backend Handbook Overview
 
-This handbook is for **backend developers, architects, and integration engineers**, helping you quickly understand Ragvia backend's module boundaries, API contracts, and internal flows. Use [OpenAPI / Redoc](https://skygazer42.github.io/MimirQ/) as the authoritative Schema reference; this handbook focuses on **navigation indexes, state-machine descriptions, and troubleshooting guides**.
+This handbook is for **backend developers, architects, and integration engineers**, helping you quickly understand Ragvia backend's module boundaries, API contracts, and internal flows. Use [OpenAPI / Redoc](https://skygazer42.github.io/ragvia/) as the authoritative Schema reference; this handbook focuses on **navigation indexes, state-machine descriptions, and troubleshooting guides**.
 
 ## Tech Stack
 
@@ -97,7 +97,7 @@ Environment variables > `.env` file > `config.py` defaults. For production deplo
 
 ## Related Links
 
-- [OpenAPI / Redoc](https://skygazer42.github.io/MimirQ/)
+- [OpenAPI / Redoc](https://skygazer42.github.io/ragvia/)
 - [Frontend Handbook Overview](../frontend/welcome)
 - [Integration & E2E Overview](../integration/welcome)
 - [Operations Overview](../ops/welcome)

@@ -521,9 +521,9 @@ def test_api_docs_workflow_actually_deploys_pages() -> None:
     hosted_build = workflow.split("\n  deploy:\n", 1)[0]
     checkout_proxy = (
         "        env:\n"
-        "          http_proxy: ${{ vars.CI_HTTP_PROXY || '' }}\n"
-        "          https_proxy: ${{ vars.CI_HTTPS_PROXY || '' }}\n"
-        "          no_proxy: ${{ vars.CI_NO_PROXY != '' && "
+        "          http_proxy: ${{ runner.environment == 'self-hosted' && vars.CI_HTTP_PROXY || '' }}\n"
+        "          https_proxy: ${{ runner.environment == 'self-hosted' && vars.CI_HTTPS_PROXY || '' }}\n"
+        "          no_proxy: ${{ runner.environment == 'self-hosted' && vars.CI_NO_PROXY != '' && "
         "format('127.0.0.1,localhost,{0}', vars.CI_NO_PROXY) || "
         "'127.0.0.1,localhost' }}\n"
     )

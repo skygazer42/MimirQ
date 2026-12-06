@@ -96,4 +96,4 @@ flowchart TD
 - [DB Catalog](./db-catalog.md)
 - [概述](./overview.md)
 - [API 参考索引](./api-index.md)
-- [Redoc API 文档](https://skygazer42.github.io/MimirQ/)
+- [Redoc API 文档](https://skygazer42.github.io/ragvia/)

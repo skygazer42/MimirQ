@@ -110,4 +110,4 @@ curl "http://localhost:8000/api/v1/datasets/?page=1&page_size=20&category_id=$CA
 
 - [Schema 详解](./schemas.md)
 - [权限与安全](./permissions.md)
-- [Redoc API 文档](https://skygazer42.github.io/MimirQ/)
+- [Redoc API 文档](https://skygazer42.github.io/ragvia/)

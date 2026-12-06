@@ -70,5 +70,5 @@ KG 抽取**必须在文档处理完成后**触发。对 `processing` 状态的�
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [场景: 上传后对话](./s01-upload-chat.md) | [文档卡住排障](../tasks/document-stuck.md)

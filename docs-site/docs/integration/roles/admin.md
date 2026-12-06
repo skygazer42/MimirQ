@@ -69,7 +69,7 @@ curl -X POST "$BASE_URL/api/v1/datasets/" \
 | 系统健康 | `GET /api/v1/health` | 存活探针 |
 
 :::info 以 OpenAPI 为准
-具体字段名、参数与响应结构以 [Redoc](https://skygazer42.github.io/MimirQ/) 中最新定义为权威依据。
+具体字段名、参数与响应结构以 [Redoc](https://skygazer42.github.io/ragvia/) 中最新定义为权威依据。
 :::
 
 ## 与其他角色的协作
@@ -79,6 +79,6 @@ curl -X POST "$BASE_URL/api/v1/datasets/" \
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [认证模式](../patterns/auth-modes.md) | [错误码](../patterns/errors-4xx-5xx.md)
 - [FE/BE 对照矩阵](../generated/fe-be-matrix.mdx)

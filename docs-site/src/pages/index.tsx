@@ -331,11 +331,11 @@ function Closing({ copy }: Readonly<{ copy: HomeCopy }>) {
         <p>{copy.closeText}</p>
       </div>
       <div className={styles.closingActions}>
-        <a href="https://skygazer42.github.io/MimirQ/">
+        <a href="https://skygazer42.github.io/ragvia/">
           {copy.api}
           <Icon name="arrow" size={16} />
         </a>
-        <a href="https://github.com/skygazer42/MimirQ/tree/feat/ragvia-ui">
+        <a href="https://github.com/skygazer42/ragvia">
           <Icon name="github" size={18} />
           GitHub
         </a>

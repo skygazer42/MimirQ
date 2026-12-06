@@ -25,7 +25,7 @@ curl -X POST "$BASE_URL/api/v1/auth/login" \
   -d '{"username": "user@example.com", "password": "password"}'
 ```
 
-返回 `access_token` 与 `refresh_token`（字段名以 [Redoc](https://skygazer42.github.io/MimirQ/) 为准）。
+返回 `access_token` 与 `refresh_token`（字段名以 [Redoc](https://skygazer42.github.io/ragvia/) 为准）。
 
 ### 请求携带 Token
 
@@ -63,7 +63,7 @@ curl "$BASE_URL/api/v1/datasets/" \
 ```
 
 :::info
-API Key 的创建与管理通过管理后台操作，具体接口见 [Redoc](https://skygazer42.github.io/MimirQ/) 中 **auth** 分组。
+API Key 的创建与管理通过管理后台操作，具体接口见 [Redoc](https://skygazer42.github.io/ragvia/) 中 **auth** 分组。
 :::
 
 ## Header 调试模式（仅开发）
@@ -98,6 +98,6 @@ Header 调试模式**严禁在生产环境使用**。生产部署必须关闭此
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [租户 Header](./tenant-headers.md) | [错误码](./errors-4xx-5xx.md)
 - [新租户首日上线](../tasks/go-live-tenant.md)

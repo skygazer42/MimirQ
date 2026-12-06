@@ -88,4 +88,4 @@ stateDiagram-v2
 - [Schema 详解](./schemas.md)
 - [权限与安全](./permissions.md)
 - [文档概述](../documents/overview.md)
-- [Redoc API 文档](https://skygazer42.github.io/MimirQ/)
+- [Redoc API 文档](https://skygazer42.github.io/ragvia/)

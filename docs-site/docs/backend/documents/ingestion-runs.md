@@ -126,4 +126,4 @@ IngestionRun 是轻量级的 "best-effort" 追踪，提供企业级可观测性�
 - [连接器](./connectors.md)
 - [状态与任务](./state-jobs.md)
 - [API 参考索引](./api-index.md)
-- [Redoc API 文档](https://skygazer42.github.io/MimirQ/)
+- [Redoc API 文档](https://skygazer42.github.io/ragvia/)

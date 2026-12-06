@@ -72,4 +72,4 @@ python scripts/api_smoke.py --tag datasets
 
 - [API 参考索引](./api-index.md)
 - [排障](./troubleshooting.md)
-- [Redoc API 文档](https://skygazer42.github.io/MimirQ/)
+- [Redoc API 文档](https://skygazer42.github.io/ragvia/)

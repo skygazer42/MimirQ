@@ -100,4 +100,4 @@ sequenceDiagram
 - [流水线阶段](./pipeline.md)
 - [概述](./overview.md)
 - [排障](./troubleshooting.md)
-- [Redoc API 文档](https://skygazer42.github.io/MimirQ/)
+- [Redoc API 文档](https://skygazer42.github.io/ragvia/)

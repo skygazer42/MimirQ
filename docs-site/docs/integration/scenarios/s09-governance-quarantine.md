@@ -59,7 +59,7 @@ curl -X POST "$BASE_URL/api/v1/quarantine/documents/$DOCUMENT_ID/reject" \
 - 审批操作记录审计日志，便于合规追溯
 
 :::info
-隔离区相关 API 路径以 [Redoc](https://skygazer42.github.io/MimirQ/) 中实际定义为准，上述路径仅为示意。
+隔离区相关 API 路径以 [Redoc](https://skygazer42.github.io/ragvia/) 中实际定义为准，上述路径仅为示意。
 :::
 
 ## 排障
@@ -71,5 +71,5 @@ curl -X POST "$BASE_URL/api/v1/quarantine/documents/$DOCUMENT_ID/reject" \
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [场景: 预检拦截](./s03-precheck-block.md) | [管理员角色](../roles/admin.md)

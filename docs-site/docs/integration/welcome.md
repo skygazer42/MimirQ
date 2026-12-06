@@ -69,8 +69,8 @@ sequenceDiagram
 
 ### 契约层：字段、权限、覆盖是否一致？
 
-- **人机可读契约**：[API_CONTRACT](https://github.com/skygazer42/MimirQ/blob/feat/ragvia-ui/docs/integration/API_CONTRACT.md) | [前后端排障](https://github.com/skygazer42/MimirQ/blob/feat/ragvia-ui/docs/integration/FE_BE_DEBUG.md)
-- **全量 Schema / 试调用**：[OpenAPI / Redoc](https://skygazer42.github.io/MimirQ/)
+- **人机可读契约**：[API_CONTRACT](https://github.com/skygazer42/ragvia/blob/main/docs/integration/API_CONTRACT.md) | [前后端排障](https://github.com/skygazer42/ragvia/blob/main/docs/integration/FE_BE_DEBUG.md)
+- **全量 Schema / 试调用**：[OpenAPI / Redoc](https://skygazer42.github.io/ragvia/)
 - **前端路由 - 后端路径矩阵**：[前后端矩阵（生成）](./generated/fe-be-matrix)
 
 ## 端点速查
@@ -105,9 +105,9 @@ Ragvia 支持三种认证方式，按优先级选择：
 
 | 类型 | 链接 |
 | --- | --- |
-| Redoc | [skygazer42.github.io/MimirQ](https://skygazer42.github.io/MimirQ/) |
-| 场景化 API 顺序 | [workflows.md](https://github.com/skygazer42/MimirQ/blob/feat/ragvia-ui/docs/api/workflows.md) |
-| 契约与排障 | [API_CONTRACT](https://github.com/skygazer42/MimirQ/blob/feat/ragvia-ui/docs/integration/API_CONTRACT.md) | [FE_BE_DEBUG](https://github.com/skygazer42/MimirQ/blob/feat/ragvia-ui/docs/integration/FE_BE_DEBUG.md) |
+| Redoc | [skygazer42.github.io/MimirQ](https://skygazer42.github.io/ragvia/) |
+| 场景化 API 顺序 | [workflows.md](https://github.com/skygazer42/ragvia/blob/main/docs/api/workflows.md) |
+| 契约与排障 | [API_CONTRACT](https://github.com/skygazer42/ragvia/blob/main/docs/integration/API_CONTRACT.md) | [FE_BE_DEBUG](https://github.com/skygazer42/ragvia/blob/main/docs/integration/FE_BE_DEBUG.md) |
 | 后端手册 | [后端总览](../backend/welcome) |
 | 前端手册 | [前端总览](../frontend/welcome) |
 | 运维手册 | [运维总览](../ops/welcome) |

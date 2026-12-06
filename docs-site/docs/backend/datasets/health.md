@@ -92,4 +92,4 @@ curl "http://localhost:8000/api/v1/datasets/$DATASET_ID/health" \
 - [画像（Profile）](./profile.md)
 - [预检（Precheck）](./precheck.md)
 - [排障](./troubleshooting.md)
-- [Redoc API 文档](https://skygazer42.github.io/MimirQ/)
+- [Redoc API 文档](https://skygazer42.github.io/ragvia/)

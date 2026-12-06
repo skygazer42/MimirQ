@@ -19,7 +19,7 @@ curl -X POST "$BASE_URL/api/v1/documents/upload" \
 ```
 
 :::warning 字段名
-`file` 等表单字段名必须与 [Redoc](https://skygazer42.github.io/MimirQ/) 中 **documents** 分组的定义严格一致。使用错误的字段名会返回 400 或 415。
+`file` 等表单字段名必须与 [Redoc](https://skygazer42.github.io/ragvia/) 中 **documents** 分组的定义严格一致。使用错误的字段名会返回 400 或 415。
 :::
 
 ### Content-Type 注意事项
@@ -90,6 +90,6 @@ sequenceDiagram
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [场景: 上传后对话](../scenarios/s01-upload-chat.md)
 - [错误码与响应体](./errors-4xx-5xx.md) | [认证模式](./auth-modes.md)

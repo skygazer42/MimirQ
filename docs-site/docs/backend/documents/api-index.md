@@ -139,4 +139,4 @@ curl "http://localhost:8000/api/v1/documents/$DOC_ID/status" \
 
 - [Schema 详解](./schemas.md)
 - [流水线阶段](./pipeline.md)
-- [Redoc API 文档](https://skygazer42.github.io/MimirQ/)
+- [Redoc API 文档](https://skygazer42.github.io/ragvia/)

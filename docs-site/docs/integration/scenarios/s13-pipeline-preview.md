@@ -80,5 +80,5 @@ curl -s -X POST "$BASE_URL/api/v1/pipeline/preview" \
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [场景: 解析工作台](./s12-parsing-workspace.md) | [文档卡住排障](../tasks/document-stuck.md)

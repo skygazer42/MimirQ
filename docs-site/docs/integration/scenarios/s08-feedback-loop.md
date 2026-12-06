@@ -72,5 +72,5 @@ curl -X POST "$BASE_URL/api/v1/evidence/draft" \
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [场景: 评测任务](./s07-eval-job.md) | [场景: 证据导出](./s06-evidence-export.md)

@@ -87,6 +87,6 @@ git diff --exit-code openapi.json || echo "OpenAPI spec 需要更新"
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [FE/BE 对照矩阵](../generated/fe-be-matrix.mdx)
 - [错误码与响应体](./errors-4xx-5xx.md)

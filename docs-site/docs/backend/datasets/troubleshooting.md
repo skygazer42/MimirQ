@@ -60,4 +60,4 @@ flowchart TD
 
 - [API 参考索引](./api-index.md)
 - [状态与任务](./state-jobs.md)
-- [Redoc API 文档](https://skygazer42.github.io/MimirQ/)
+- [Redoc API 文档](https://skygazer42.github.io/ragvia/)

@@ -83,5 +83,5 @@ fi
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [场景: 检索调试](./s04-retrieval-debug.md) | [场景: 反馈闭环](./s08-feedback-loop.md)

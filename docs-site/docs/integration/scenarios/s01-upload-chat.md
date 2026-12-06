@@ -97,5 +97,5 @@ curl -N "$BASE_URL/api/v1/chat/completions" \
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [场景: 数据集绑定 RAG](./s02-dataset-rag.md)

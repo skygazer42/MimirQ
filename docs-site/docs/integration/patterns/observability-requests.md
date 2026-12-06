@@ -120,6 +120,6 @@ Ragvia 后端使用结构化日志，包含以下关键字段：
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [错误码与响应体](./errors-4xx-5xx.md)
 - [运维 / SRE 角色](../roles/sre-ops.md)

@@ -134,6 +134,6 @@ curl -X DELETE "$BASE_URL/api/v1/documents/$DOC_ID" \
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [数据集 E2E](../datasets/e2e.md) | [文件上传](../patterns/multipart-upload.md)
 - [场景: 上传后对话](../scenarios/s01-upload-chat.md)

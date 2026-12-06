@@ -75,5 +75,5 @@ curl -s "$BASE_URL/api/v1/documents/$DOCUMENT_ID/chunks?limit=5" \
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [知识库问答](../tasks/knowledge-base-qa.md) | [可观测性](../patterns/observability-requests.md)

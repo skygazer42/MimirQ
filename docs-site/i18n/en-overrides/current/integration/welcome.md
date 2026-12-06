@@ -69,8 +69,8 @@ sequenceDiagram
 
 ### Contract Layer: Are fields, permissions, and coverage consistent?
 
-- **Human & machine-readable contracts**: [API_CONTRACT](https://github.com/skygazer42/MimirQ/blob/feat/ragvia-ui/docs/integration/API_CONTRACT.md) | [FE/BE Debugging](https://github.com/skygazer42/MimirQ/blob/feat/ragvia-ui/docs/integration/FE_BE_DEBUG.md)
-- **Full Schema / try calls**: [OpenAPI / Redoc](https://skygazer42.github.io/MimirQ/)
+- **Human & machine-readable contracts**: [API_CONTRACT](https://github.com/skygazer42/ragvia/blob/main/docs/integration/API_CONTRACT.md) | [FE/BE Debugging](https://github.com/skygazer42/ragvia/blob/main/docs/integration/FE_BE_DEBUG.md)
+- **Full Schema / try calls**: [OpenAPI / Redoc](https://skygazer42.github.io/ragvia/)
 - **Frontend route - Backend path matrix**: [FE/BE Matrix (generated)](./generated/fe-be-matrix)
 
 ## Endpoint Quick Reference
@@ -105,9 +105,9 @@ Articles on this site focus on **navigation and synthesis**; in-depth long-form 
 
 | Type | Link |
 | --- | --- |
-| Redoc | [skygazer42.github.io/MimirQ](https://skygazer42.github.io/MimirQ/) |
-| Scenario-based API Sequences | [workflows.md](https://github.com/skygazer42/MimirQ/blob/feat/ragvia-ui/docs/api/workflows.md) |
-| Contracts & Debugging | [API_CONTRACT](https://github.com/skygazer42/MimirQ/blob/feat/ragvia-ui/docs/integration/API_CONTRACT.md) | [FE_BE_DEBUG](https://github.com/skygazer42/MimirQ/blob/feat/ragvia-ui/docs/integration/FE_BE_DEBUG.md) |
+| Redoc | [skygazer42.github.io/MimirQ](https://skygazer42.github.io/ragvia/) |
+| Scenario-based API Sequences | [workflows.md](https://github.com/skygazer42/ragvia/blob/main/docs/api/workflows.md) |
+| Contracts & Debugging | [API_CONTRACT](https://github.com/skygazer42/ragvia/blob/main/docs/integration/API_CONTRACT.md) | [FE_BE_DEBUG](https://github.com/skygazer42/ragvia/blob/main/docs/integration/FE_BE_DEBUG.md) |
 | Backend Handbook | [Backend Overview](../backend/welcome) |
 | Frontend Handbook | [Frontend Overview](../frontend/welcome) |
 | Operations Handbook | [Operations Overview](../ops/welcome) |

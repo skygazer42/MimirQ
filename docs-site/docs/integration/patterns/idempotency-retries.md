@@ -34,7 +34,7 @@ curl -X POST "$BASE_URL/api/v1/datasets/" \
 ```
 
 :::info
-幂等键支持以 [Redoc](https://skygazer42.github.io/MimirQ/) 中各接口的具体说明为准。并非所有 POST 接口都支持幂等键。
+幂等键支持以 [Redoc](https://skygazer42.github.io/ragvia/) 中各接口的具体说明为准。并非所有 POST 接口都支持幂等键。
 :::
 
 ## 指数退避策略
@@ -87,5 +87,5 @@ def retry_with_backoff(func, max_retries=5, base_delay=1.0):
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [错误码与响应体](./errors-4xx-5xx.md) | [SSE 流式](./sse-streaming.md)

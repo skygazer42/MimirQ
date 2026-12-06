@@ -65,5 +65,5 @@ curl -s -X POST "$BASE_URL/api/v1/documents/upload" \
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [文件上传](../patterns/multipart-upload.md) | [错误码](../patterns/errors-4xx-5xx.md)

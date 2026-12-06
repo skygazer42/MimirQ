@@ -182,6 +182,6 @@ sequenceDiagram
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [场景: 上传后对话](../scenarios/s01-upload-chat.md) | [场景: 检索调试](../scenarios/s04-retrieval-debug.md)
 - [认证流程](./auth-flow.md)

@@ -347,4 +347,4 @@ Dify 有两种接入方式：
 - 模型与首次管理员：[模型服务配置](./guides/model_services.md)
 - API 调用顺序：[API 工作流](./api/workflows.md)
 - 全部专项文档：[文档目录](./README.md)
-- 在线全栈手册：`https://skygazer42.github.io/MimirQ/handbook/`
+- 在线全栈手册：`https://skygazer42.github.io/ragvia/handbook/`

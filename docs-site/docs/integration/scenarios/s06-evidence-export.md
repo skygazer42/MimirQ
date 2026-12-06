@@ -54,7 +54,7 @@ curl -s "$BASE_URL/api/v1/chunks/$CHUNK_ID" \
 | 导出报告 | 问题 + 回答 + 引用片段 + 来源文档 |
 
 :::info
-证据导出的具体 API 路径与响应字段以 [Redoc](https://skygazer42.github.io/MimirQ/) 中最新定义为准。
+证据导出的具体 API 路径与响应字段以 [Redoc](https://skygazer42.github.io/ragvia/) 中最新定义为准。
 :::
 
 ## 排障
@@ -66,5 +66,5 @@ curl -s "$BASE_URL/api/v1/chunks/$CHUNK_ID" \
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [场景: 检索调试](./s04-retrieval-debug.md) | [知识库问答](../tasks/knowledge-base-qa.md)

@@ -110,4 +110,4 @@ erDiagram
 - [Schema 详解](./schemas.md)
 - [流水线阶段](./pipeline.md)
 - [数据集概述](../datasets/overview.md)
-- [Redoc API 文档](https://skygazer42.github.io/MimirQ/)
+- [Redoc API 文档](https://skygazer42.github.io/ragvia/)

@@ -101,4 +101,4 @@ flowchart LR
 - [预检（Precheck）](./precheck.md)
 - [健康度（Health）](./health.md)
 - [Schema 详解](./schemas.md)
-- [Redoc API 文档](https://skygazer42.github.io/MimirQ/)
+- [Redoc API 文档](https://skygazer42.github.io/ragvia/)

@@ -87,4 +87,4 @@ DB Catalog 为 Text-to-SQL 提供 schema 上下文。LLM 生成 SQL 时，系统
 - [表与 TAG](./tables-tag.md)
 - [连接器](../documents/connectors.md)
 - [概述](./overview.md)
-- [Redoc API 文档](https://skygazer42.github.io/MimirQ/)
+- [Redoc API 文档](https://skygazer42.github.io/ragvia/)

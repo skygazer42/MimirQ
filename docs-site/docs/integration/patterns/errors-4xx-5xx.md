@@ -18,7 +18,7 @@ Ragvia API 遵循标准 HTTP 状态码语义，错误响应包含结构化的错
 ```
 
 :::info
-具体字段名以 [Redoc](https://skygazer42.github.io/MimirQ/) 中 `ErrorResponse` schema 为准。部分接口可能包含额外的 `field` 或 `errors` 数组字段。
+具体字段名以 [Redoc](https://skygazer42.github.io/ragvia/) 中 `ErrorResponse` schema 为准。部分接口可能包含额外的 `field` 或 `errors` 数组字段。
 :::
 
 ## 错误码速查表
@@ -81,6 +81,6 @@ flowchart TD
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [重试与幂等](./idempotency-retries.md) | [可观测性](./observability-requests.md)
 - [认证模式](./auth-modes.md) | [租户 Header](./tenant-headers.md)

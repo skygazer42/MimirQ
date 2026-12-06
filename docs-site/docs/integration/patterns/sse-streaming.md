@@ -117,7 +117,7 @@ location /api/v1/chat/ {
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [场景: SSE 重连](../scenarios/s15-sse-reconnect.md)
 - [场景: 上传后对话](../scenarios/s01-upload-chat.md)
 - [重试与幂等](./idempotency-retries.md)

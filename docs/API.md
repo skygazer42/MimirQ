@@ -1,13 +1,13 @@
 # Ragvia API 文档索引
 
-> **SSOT 提示**：接口字段以 OpenAPI（`web/openapi.json`）与 [在线 Redoc](https://skygazer42.github.io/MimirQ/) 为准。以下为导航入口；长篇叙述已按一级标题拆分为多文件。
+> **SSOT 提示**：接口字段以 OpenAPI（`web/openapi.json`）与 [在线 Redoc](https://skygazer42.github.io/ragvia/) 为准。以下为导航入口；长篇叙述已按一级标题拆分为多文件。
 
 ## 在线资源
 
 | 资源 | 链接 |
 | --- | --- |
-| 全栈手册（Docusaurus，可搜索） | [https://skygazer42.github.io/MimirQ/handbook/](https://skygazer42.github.io/MimirQ/handbook/) |
-| 全量 OpenAPI / Redoc | [https://skygazer42.github.io/MimirQ/](https://skygazer42.github.io/MimirQ/) |
+| 全栈手册（Docusaurus，可搜索） | [https://skygazer42.github.io/ragvia/handbook/](https://skygazer42.github.io/ragvia/handbook/) |
+| 全量 OpenAPI / Redoc | [https://skygazer42.github.io/ragvia/](https://skygazer42.github.io/ragvia/) |
 
 ## 仓库内拆分文档
 

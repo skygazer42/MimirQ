@@ -5,7 +5,7 @@ sidebar_position: 3
 
 # 文档 Schema 详解
 
-本页列出文档域核心 Schema 的关键字段。完整定义以 [Redoc](https://skygazer42.github.io/MimirQ/) 为准。
+本页列出文档域核心 Schema 的关键字段。完整定义以 [Redoc](https://skygazer42.github.io/ragvia/) 为准。
 
 ## DocumentDetail（响应）
 
@@ -115,4 +115,4 @@ Pipeline 配置遵循三级覆盖：**文档级** > **数据集级** > **全局�
 - [API 参考索引](./api-index.md)
 - [流水线阶段](./pipeline.md)
 - [权限与安全](./permissions.md)
-- [Redoc API 文档](https://skygazer42.github.io/MimirQ/)
+- [Redoc API 文档](https://skygazer42.github.io/ragvia/)

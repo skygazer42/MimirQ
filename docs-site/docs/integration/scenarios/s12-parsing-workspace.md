@@ -66,7 +66,7 @@ curl -s -X POST "$BASE_URL/api/v1/parsing/preview" \
 | Office 文档 | 对照解析器的格式支持列表 |
 
 :::info
-解析工作台相关 API 路径以 [Redoc](https://skygazer42.github.io/MimirQ/) 中实际定义为准。
+解析工作台相关 API 路径以 [Redoc](https://skygazer42.github.io/ragvia/) 中实际定义为准。
 :::
 
 ## 排障
@@ -79,5 +79,5 @@ curl -s -X POST "$BASE_URL/api/v1/parsing/preview" \
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [场景: 管道预览](./s13-pipeline-preview.md) | [文件上传](../patterns/multipart-upload.md)

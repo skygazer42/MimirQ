@@ -48,7 +48,7 @@ def tmpl_block(
 
 ## 相关链接
 
-- [OpenAPI / Redoc](https://skygazer42.github.io/MimirQ/)
+- [OpenAPI / Redoc](https://skygazer42.github.io/ragvia/)
 - 仓库内：[API 契约说明](https://github.com/skygazer42/MimirQ/blob/feat/ragvia-ui/docs/integration/API_CONTRACT.md) · [前后端排障](https://github.com/skygazer42/MimirQ/blob/feat/ragvia-ui/docs/integration/FE_BE_DEBUG.md)
 """.strip()
 

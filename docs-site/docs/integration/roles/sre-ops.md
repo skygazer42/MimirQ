@@ -81,6 +81,6 @@ curl -s "$BASE_URL/api/v1/health/ready" | jq .
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [错误码与响应体](../patterns/errors-4xx-5xx.md)
 - [SSE 流式](../patterns/sse-streaming.md)（代理缓冲配置）

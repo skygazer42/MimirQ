@@ -4,8 +4,8 @@
 
 | 资源 | 说明 |
 |------|------|
-| **在线交互文档（GitHub Pages）** | 部署成功后访问：`https://skygazer42.github.io/MimirQ/`（fork 后请改为 `https://<owner>.github.io/<repo>/`） |
-| **全栈手册（Docusaurus）** | 同域：`https://skygazer42.github.io/MimirQ/handbook/`（叙事 + 分区侧栏 + 搜索；与 Redoc 分工） |
+| **在线交互文档（GitHub Pages）** | 部署成功后访问：`https://skygazer42.github.io/ragvia/`（fork 后请改为 `https://<owner>.github.io/<repo>/`） |
+| **全栈手册（Docusaurus）** | 同域：`https://skygazer42.github.io/ragvia/handbook/`（叙事 + 分区侧栏 + 搜索；与 Redoc 分工） |
 | **仓库内 OpenAPI JSON** | 运行 `make openapi-export` 生成 [`web/openapi.json`](../../web/openapi.json)（若本地被 gitignore，以导出结果为准） |
 | **本地运行时 Swagger** | 后端启动后：`http://<backend>/docs` 与 `http://<backend>/openapi.json` |
 | **端到端调用顺序** | [workflows.md](./workflows.md) |

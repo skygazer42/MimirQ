@@ -134,7 +134,7 @@ Dify 支持两种接入：
 - **External Knowledge API**：`POST /api/v1/integrations/dify/retrieval`。
 - **Workflow HTTP 节点**：Dify 传查询、数据集范围和过滤参数，Ragvia 返回证据和 Trace。
 
-Dify 负责编排和生成，Ragvia 继续负责知识治理、检索、重排、权限过滤与证据。请求字段与调用顺序以 [OpenAPI](https://skygazer42.github.io/MimirQ/) 为准。
+Dify 负责编排和生成，Ragvia 继续负责知识治理、检索、重排、权限过滤与证据。请求字段与调用顺序以 [OpenAPI](https://skygazer42.github.io/ragvia/) 为准。
 
 ## 5. 评测与持续改进
 
@@ -199,4 +199,4 @@ Dify 负责编排和生成，Ragvia 继续负责知识治理、检索、重排�
 - [ ] 备份已实际恢复，并重新验证检索和引用。
 - [ ] 升级、数据库迁移、回滚和并发已在预发验证。
 
-仓库内更详细、可离线阅读的版本见 [Ragvia 全流程操作指南](https://github.com/skygazer42/MimirQ/blob/feat/ragvia-ui/docs/user_guide.md)。
+仓库内更详细、可离线阅读的版本见 [Ragvia 全流程操作指南](https://github.com/skygazer42/ragvia/blob/main/docs/user_guide.md)。

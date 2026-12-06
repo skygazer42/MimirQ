@@ -120,5 +120,5 @@ async function streamWithRetry(query, maxRetries = 3) {
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [SSE 流式](../patterns/sse-streaming.md) | [重试与幂等](../patterns/idempotency-retries.md)

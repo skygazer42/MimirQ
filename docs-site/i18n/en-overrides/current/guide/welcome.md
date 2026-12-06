@@ -21,7 +21,7 @@ flowchart LR
 ## 1. Start and sign in
 
 ```bash
-git clone --depth 1 --single-branch --branch feat/ragvia-ui https://github.com/skygazer42/MimirQ.git
+git clone --depth 1 --single-branch https://github.com/skygazer42/ragvia.git
 cd MimirQ
 make init
 # Edit .env and set at least LLM_API_KEY for real model calls
@@ -130,7 +130,7 @@ Dify can consume Ragvia through two paths:
 - **External Knowledge API**: `POST /api/v1/integrations/dify/retrieval`.
 - **Workflow HTTP node**: Dify sends the query, dataset scope, and filters; Ragvia returns evidence and trace data.
 
-Dify owns orchestration and generation, while Ragvia keeps governance, retrieval, reranking, permission filtering, and evidence. Use [OpenAPI](https://skygazer42.github.io/MimirQ/) for the current request schema.
+Dify owns orchestration and generation, while Ragvia keeps governance, retrieval, reranking, permission filtering, and evidence. Use [OpenAPI](https://skygazer42.github.io/ragvia/) for the current request schema.
 
 ## 5. Evaluation and feedback
 
@@ -189,4 +189,4 @@ Keep the returned `request_id` and use it to correlate API, worker, model-servic
 - [ ] A backup was restored and retrieval was validated afterward.
 - [ ] Upgrade, migration, rollback, and concurrency were tested in staging.
 
-The complete offline repository manual is [Ragvia Full Operation Guide](https://github.com/skygazer42/MimirQ/blob/feat/ragvia-ui/docs/user_guide.md).
+The complete offline repository manual is [Ragvia Full Operation Guide](https://github.com/skygazer42/ragvia/blob/main/docs/user_guide.md).

@@ -29,7 +29,7 @@ curl -s "$BASE_URL/api/v1/auth/me" \
 ```
 
 :::info
-Token 格式与刷新策略以 [Redoc auth 分组](https://skygazer42.github.io/MimirQ/) 为准。开发环境可能支持 Header 调试模式，但**生产环境必须使用正式认证**。
+Token 格式与刷新策略以 [Redoc auth 分组](https://skygazer42.github.io/ragvia/) 为准。开发环境可能支持 Header 调试模式，但**生产环境必须使用正式认证**。
 :::
 
 ### Step 2 — 创建数据集
@@ -85,7 +85,7 @@ curl -s "$BASE_URL/api/v1/documents/$DOCUMENT_ID/status" \
 | 401 / 403 | Token 过期、权限不足、租户头缺失 | 参见 [认证模式](../patterns/auth-modes.md) |
 | 上传 400/415 | 格式不支持、体积超限、multipart 字段错误 | 参见 [文件上传](../patterns/multipart-upload.md) |
 | 文档长期 `processing` | 解析器未就绪、队列积压 | 转 [文档卡住排障](./document-stuck.md) |
-| 422 | 请求体字段不匹配 | 对照 [Redoc](https://skygazer42.github.io/MimirQ/) 必填字段 |
+| 422 | 请求体字段不匹配 | 对照 [Redoc](https://skygazer42.github.io/ragvia/) 必填字段 |
 
 :::warning
 如果多个文档同时卡住，优先排查 Worker 队列与解析器依赖，而非逐个文档排障。
@@ -95,4 +95,4 @@ curl -s "$BASE_URL/api/v1/documents/$DOCUMENT_ID/status" \
 
 - [知识库问答](./knowledge-base-qa.md) — 从"能传"到"能答"
 - [文档卡住排障](./document-stuck.md) — 处理进度异常时的诊断路径
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)

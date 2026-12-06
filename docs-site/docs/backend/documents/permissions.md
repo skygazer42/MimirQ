@@ -109,4 +109,4 @@ sequenceDiagram
 - [数据集权限](../datasets/permissions.md)
 - [概述](./overview.md)
 - [API 参考索引](./api-index.md)
-- [Redoc API 文档](https://skygazer42.github.io/MimirQ/)
+- [Redoc API 文档](https://skygazer42.github.io/ragvia/)

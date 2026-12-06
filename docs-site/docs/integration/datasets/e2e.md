@@ -114,7 +114,7 @@ curl -s "$BASE_URL/api/v1/datasets/$DATASET_ID/precheck" \
 | 现象 | 原因 | 建议 |
 |------|------|------|
 | 列表为空 | Token 或租户不正确 | 检查认证与租户上下文 |
-| 创建 422 | 请求体字段与 OpenAPI 不匹配 | 对照 [Redoc](https://skygazer42.github.io/MimirQ/) |
+| 创建 422 | 请求体字段与 OpenAPI 不匹配 | 对照 [Redoc](https://skygazer42.github.io/ragvia/) |
 | 子资源 404 | `dataset_id` 错误或无权访问 | 核对 ID 与权限 |
 | 更新 409 | 并发冲突 | 重新 GET 后再 PATCH |
 
@@ -128,6 +128,6 @@ curl -X DELETE "$BASE_URL/api/v1/datasets/$DATASET_ID" \
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [文档 E2E](../documents/e2e.md) | [错误码](../patterns/errors-4xx-5xx.md)
 - [分页模式](../patterns/pagination.md)

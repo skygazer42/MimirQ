@@ -121,4 +121,4 @@ Ragvia 通过 `pipeline_hash` 实现文档版本化：
 - [状态与任务](./state-jobs.md)
 - [概述](./overview.md)
 - [连接器](./connectors.md)
-- [Redoc API 文档](https://skygazer42.github.io/MimirQ/)
+- [Redoc API 文档](https://skygazer42.github.io/ragvia/)

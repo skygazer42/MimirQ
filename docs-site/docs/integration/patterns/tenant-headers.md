@@ -81,6 +81,6 @@ curl "$BASE_URL/api/v1/datasets/$DATASET_ID" \
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [认证模式](./auth-modes.md) | [错误码](./errors-4xx-5xx.md)
 - [场景: 多租户隔离](../scenarios/s14-multi-tenant.md)

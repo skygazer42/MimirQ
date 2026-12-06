@@ -5,7 +5,7 @@ sidebar_position: 3
 
 # 数据集 Schema 详解
 
-本页列出数据集域核心 Pydantic Schema 的关键字段，便于联调时快速查阅。完整定义以 [Redoc](https://skygazer42.github.io/MimirQ/) 为准。
+本页列出数据集域核心 Pydantic Schema 的关键字段，便于联调时快速查阅。完整定义以 [Redoc](https://skygazer42.github.io/ragvia/) 为准。
 
 ## DatasetCreate
 
@@ -99,4 +99,4 @@ classDiagram
 - [API 参考索引](./api-index.md)
 - [权限与安全](./permissions.md)
 - [画像（Profile）](./profile.md)
-- [Redoc API 文档](https://skygazer42.github.io/MimirQ/)
+- [Redoc API 文档](https://skygazer42.github.io/ragvia/)

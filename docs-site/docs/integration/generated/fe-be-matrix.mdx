@@ -237,6 +237,49 @@ sidebar_position: 10
 | `/api/v1/documents/{document_id}/versions/{pipeline_hash}` |
 | `/api/v1/documents/{document_id}/versions/{pipeline_hash}/activate` |
 
+### Enterprise Ontology
+
+| Path |
+| --- |
+| `/api/v1/kg/ontologies` |
+| `/api/v1/kg/ontologies/ask` |
+| `/api/v1/kg/ontologies/assets` |
+| `/api/v1/kg/ontologies/binding-preview` |
+| `/api/v1/kg/ontologies/datasets/{dataset_id}/active` |
+| `/api/v1/kg/ontologies/datasets/{dataset_id}/ask` |
+| `/api/v1/kg/ontologies/datasets/{dataset_id}/documents/{document_id}/graph` |
+| `/api/v1/kg/ontologies/datasets/{dataset_id}/documents/{document_id}/graph/{chunk_id}` |
+| `/api/v1/kg/ontologies/preview` |
+| `/api/v1/kg/ontologies/preview/rules` |
+| `/api/v1/kg/ontologies/skills/generation` |
+| `/api/v1/kg/ontologies/skills/generation/download` |
+| `/api/v1/kg/ontologies/suggest` |
+| `/api/v1/kg/ontologies/validate` |
+| `/api/v1/kg/ontologies/{ontology_id}/draft` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/action-requests/{request_id}/{operation}` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/actions/{action_id}/prepare` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/ask` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/ask/knowledge` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/datasets/{dataset_id}` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/datasets/{dataset_id}/bind` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/documents` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/documents/{document_id}/evidence` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/documents/{document_id}/metadata` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/draft-documents` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/draft-documents/{draft_id}` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/draft-documents/{draft_id}/docx` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/functions/{function_id}` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/metrics/{metric_id}` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/objects/{object_type}/lookup` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/relations/{relation_id}/from/{object_type}` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/rules/{rule_id}` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/skill` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/skill/download` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/workflow-requests/{request_id}` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/workflow-requests/{request_id}/steps/{step_index}/{operation}` |
+| `/api/v1/kg/ontologies/{ontology_id}/versions/{version_id}/workflows/{workflow_id}/requests` |
+
 ### Evaluations
 
 | Path |
@@ -586,17 +629,22 @@ sidebar_position: 10
 
 | 模块 | Path 片段 |
 | --- | --- |
-| `access.ts` | `/api/v1/groups/`, `/api/v1/rbac/members` |
+| `access.ts` | `/api/v1/groups/`, `/api/v1/groups/{group_id}/members`, `/api/v1/rbac/members` |
 | `auth.ts` | `/api/v1/auth/me`, `/api/v1/auth/policy`, `/api/v1/auth/register`, `/api/v1/auth/saml/metadata`, `/api/v1/auth/signup` |
 | `connectors.ts` | `/api/v1/connectors`, `/api/v1/connectors/configs`, `/api/v1/connectors/configs/{config_id}`, `/api/v1/connectors/configs/{config_id}/run`, `/api/v1/connectors/runs`, `/api/v1/connectors/runs/{run_id}`, `/api/v1/connectors/runs/{run_id}/cancel`, `/api/v1/connectors/runs/{run_id}/resume`, `/api/v1/connectors/runs/{run_id}/retry-failed`, `/api/v1/connectors/scheduled/tick`, `/api/v1/connectors/validate` |
-| `datasets.ts` | `/api/v1/dataset-categories/`, `/api/v1/dataset-categories/{category_id}`, `/api/v1/dataset-categories/{category_id}/move`, `/api/v1/datasets/`, `/api/v1/datasets/{dataset_id}`, `/api/v1/datasets/{dataset_id}/categories`, `/api/v1/datasets/{dataset_id}/clone`, `/api/v1/datasets/{dataset_id}/config/export`, `/api/v1/datasets/{dataset_id}/config/import`, `/api/v1/datasets/{dataset_id}/ingestion-policy`, `/api/v1/datasets/{dataset_id}/ingestion-policy/rollback`, `/api/v1/datasets/{dataset_id}/ingestion-policy/versions` … |
-| `documents.ts` | `/api/v1/documents/batch-delete`, `/api/v1/documents/batch-upload/apply-urls`, `/api/v1/documents/batch-upload/status/{batch_id}`, `/api/v1/documents/batch/access`, `/api/v1/documents/batch/archive`, `/api/v1/documents/batch/disable`, `/api/v1/documents/batch/enable`, `/api/v1/documents/batch/metadata`, `/api/v1/documents/batch/move`, `/api/v1/documents/batch/unarchive`, `/api/v1/documents/dead-letters`, `/api/v1/documents/dead-letters/{dead_letter_id}/replay` … |
+| `datasets.ts` | `/api/v1/dataset-categories/`, `/api/v1/dataset-categories/{category_id}`, `/api/v1/dataset-categories/{category_id}/move`, `/api/v1/datasets/`, `/api/v1/datasets/{dataset_id}`, `/api/v1/datasets/{dataset_id}/analysis/rule-suggestions`, `/api/v1/datasets/{dataset_id}/analysis/summary`, `/api/v1/datasets/{dataset_id}/categories`, `/api/v1/datasets/{dataset_id}/clone`, `/api/v1/datasets/{dataset_id}/config/export`, `/api/v1/datasets/{dataset_id}/config/import`, `/api/v1/datasets/{dataset_id}/db-catalog/tables` … |
+| `documents.ts` | `/api/v1/documents/`, `/api/v1/documents/batch-delete`, `/api/v1/documents/batch-upload/apply-urls`, `/api/v1/documents/batch-upload/status/{batch_id}`, `/api/v1/documents/batch/access`, `/api/v1/documents/batch/archive`, `/api/v1/documents/batch/disable`, `/api/v1/documents/batch/enable`, `/api/v1/documents/batch/metadata`, `/api/v1/documents/batch/move`, `/api/v1/documents/batch/unarchive`, `/api/v1/documents/dead-letters` … |
 | `evidence.ts` | `/api/v1/evidence/datasets/{dataset_id}/drift-audit`, `/api/v1/evidence/items/{item_id}`, `/api/v1/evidence/items/{item_id}/approve`, `/api/v1/evidence/items/{item_id}/archive`, `/api/v1/evidence/items/{item_id}/review`, `/api/v1/evidence/suites`, `/api/v1/evidence/suites/{suite_id}`, `/api/v1/evidence/suites/{suite_id}/dashboard`, `/api/v1/evidence/suites/{suite_id}/drift-audit`, `/api/v1/evidence/suites/{suite_id}/export`, `/api/v1/evidence/suites/{suite_id}/hardcase-candidates`, `/api/v1/evidence/suites/{suite_id}/items` … |
+| `governance.ts` | `/api/v1/chunk-presets`, `/api/v1/governance/datasets/{dataset_id}/stale-documents` |
+| `graph.ts` | `/api/v1/kg/graph` |
 | `health.ts` | `/api/v1/health`, `/api/v1/health/details`, `/api/v1/health/ready` |
 | `meta.ts` | `/api/v1/meta`, `/api/v1/meta/details` |
 | `parsing.ts` | `/api/v1/parsing/documents/{document_id}/content`, `/api/v1/parsing/documents/{document_id}/extract`, `/api/v1/parsing/documents/{document_id}/parse` |
-| `pipeline.ts` | `/api/v1/pipeline/auto-annotations`, `/api/v1/pipeline/capabilities`, `/api/v1/pipeline/chunk-preview`, `/api/v1/pipeline/clean-preview`, `/api/v1/pipeline/clean-rules`, `/api/v1/pipeline/extract-keywords`, `/api/v1/pipeline/governance-analyze`, `/api/v1/pipeline/governance-profiles`, `/api/v1/pipeline/governance-profiles/import`, `/api/v1/pipeline/governance-profiles/{profile_ref}`, `/api/v1/pipeline/governance-profiles/{profile_ref}/resolved`, `/api/v1/pipeline/learn-common-lines` … |
-| `rag.ts` | `/api/v1/rag/retrieve` |
+| `pipeline.ts` | `/api/v1/pipeline/chunk-preview`, `/api/v1/pipeline/clean-rules`, `/api/v1/pipeline/governance-profiles/{profile_ref}`, `/api/v1/pipeline/learn-common-lines` |
+| `prompts.ts` | `/api/v1/prompt-templates` |
+| `rag.ts` | `/api/v1/rag/retrieve`, `/api/v1/rag/retrieve-preview` |
+| `reports.ts` | `/api/v1/reports/datasets/{dataset_id}`, `/api/v1/reports/datasets/{dataset_id}/export-html` |
+| `settings.ts` | `/api/v1/settings`, `/api/v1/settings/status` |
 
 ## Next.js `page.tsx` 路由（去重）
 
@@ -609,11 +657,13 @@ sidebar_position: 10
 | `/[locale]/auth` |
 | `/[locale]/auth/oidc/callback` |
 | `/[locale]/auth/saml/callback` |
+| `/[locale]/chat` |
 | `/[locale]/chunk-preview` |
 | `/[locale]/data-governance` |
 | `/[locale]/data-governance/common-lines` |
 | `/[locale]/data-governance/profiles` |
 | `/[locale]/datasets` |
+| `/[locale]/datasets/[id]` |
 | `/[locale]/datasets/[id]/db-catalog` |
 | `/[locale]/datasets/[id]/evidence` |
 | `/[locale]/datasets/[id]/health` |
@@ -641,6 +691,7 @@ sidebar_position: 10
 | `/[locale]/knowledge/similarity` |
 | `/[locale]/logos-preview` |
 | `/[locale]/observability` |
+| `/[locale]/ontology` |
 | `/[locale]/parsing` |
 | `/[locale]/prompts` |
 | `/[locale]/reports` |
@@ -654,11 +705,13 @@ sidebar_position: 10
 | `/auth` |
 | `/auth/oidc/callback` |
 | `/auth/saml/callback` |
+| `/chat` |
 | `/chunk-preview` |
 | `/data-governance` |
 | `/data-governance/common-lines` |
 | `/data-governance/profiles` |
 | `/datasets` |
+| `/datasets/[id]` |
 | `/datasets/[id]/db-catalog` |
 | `/datasets/[id]/evidence` |
 | `/datasets/[id]/health` |
@@ -686,6 +739,7 @@ sidebar_position: 10
 | `/knowledge/similarity` |
 | `/logos-preview` |
 | `/observability` |
+| `/ontology` |
 | `/parsing` |
 | `/prompts` |
 | `/reports` |

@@ -114,7 +114,7 @@ Database passwords, JWT secrets, API keys, and other sensitive configuration sho
 
 ## Related Links
 
-- [OpenAPI / Redoc](https://skygazer42.github.io/MimirQ/)
+- [OpenAPI / Redoc](https://skygazer42.github.io/ragvia/)
 - [Quick Start](./getting-started)
 - [Backend Overview](../backend/welcome)
 - [Frontend Overview](../frontend/welcome)

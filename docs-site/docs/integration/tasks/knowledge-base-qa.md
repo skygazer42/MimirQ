@@ -86,4 +86,4 @@ curl -X POST "$BASE_URL/api/v1/chat/completions" \
 - [新租户首日上线](./go-live-tenant.md) — 前置步骤
 - [场景: 上传后对话](../scenarios/s01-upload-chat.md) — 完整 E2E 场景
 - [场景: 检索调试](../scenarios/s04-retrieval-debug.md) — 检索未命中时的深入调试
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)

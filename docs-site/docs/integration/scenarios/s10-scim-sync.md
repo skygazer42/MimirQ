@@ -39,7 +39,7 @@ sequenceDiagram
 | 组映射 | SCIM Groups → Ragvia 角色/租户 |
 
 :::info
-SCIM 端点是否启用以及具体路径以部署配置与 [Redoc](https://skygazer42.github.io/MimirQ/) 为准。
+SCIM 端点是否启用以及具体路径以部署配置与 [Redoc](https://skygazer42.github.io/ragvia/) 为准。
 :::
 
 ## curl 示例
@@ -86,5 +86,5 @@ curl -s "$BASE_URL/scim/v2/Users?filter=userName eq \"john.doe@company.com\"" \
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [认证模式](../patterns/auth-modes.md) | [管理员角色](../roles/admin.md)

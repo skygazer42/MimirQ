@@ -59,6 +59,9 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      PIP_INDEX_URL: https://pypi.org/simple
+      PIP_CACHE_DIR: /home/runner/.cache/pip
     outputs:
       pages_enabled: ${{ steps.pages.outputs.enabled }}
     steps:
@@ -67,9 +70,9 @@ jobs:
         with:
           clean: true
         env:
-          http_proxy: ${{ vars.CI_HTTP_PROXY || '' }}
-          https_proxy: ${{ vars.CI_HTTPS_PROXY || '' }}
-          no_proxy: ${{ vars.CI_NO_PROXY != '' && format('127.0.0.1,localhost,{0}', vars.CI_NO_PROXY) || '127.0.0.1,localhost' }}
+          http_proxy: ${{ runner.environment == 'self-hosted' && vars.CI_HTTP_PROXY || '' }}
+          https_proxy: ${{ runner.environment == 'self-hosted' && vars.CI_HTTPS_PROXY || '' }}
+          no_proxy: ${{ runner.environment == 'self-hosted' && vars.CI_NO_PROXY != '' && format('127.0.0.1,localhost,{0}', vars.CI_NO_PROXY) || '127.0.0.1,localhost' }}
 
       - name: Set up Python (GitHub-hosted)
         if: ${{ runner.environment == 'github-hosted' }}

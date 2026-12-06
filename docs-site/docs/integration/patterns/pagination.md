@@ -15,7 +15,7 @@ Ragvia 列表接口采用 offset/limit 分页模式，部分接口可能支持 c
 | `limit` | int | `20` | 每页返回数量 |
 
 :::info
-参数名以 [Redoc](https://skygazer42.github.io/MimirQ/) 中各接口的实际定义为准，部分接口使用 `skip`，部分使用 `offset`。
+参数名以 [Redoc](https://skygazer42.github.io/ragvia/) 中各接口的实际定义为准，部分接口使用 `skip`，部分使用 `offset`。
 :::
 
 ## Offset/Limit 分页
@@ -89,5 +89,5 @@ while True:
 
 ## 相关链接
 
-- [Redoc — API 完整参考](https://skygazer42.github.io/MimirQ/)
+- [Redoc — API 完整参考](https://skygazer42.github.io/ragvia/)
 - [错误码与响应体](./errors-4xx-5xx.md) — 分页参数错误时的 422 响应
