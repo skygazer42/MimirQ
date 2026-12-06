@@ -5,10 +5,11 @@ Embedding utility functions.
 import hashlib
 import logging
 import os
-from typing import Annotated, NotRequired, TypedDict
+from typing import Annotated
 from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import AliasChoices, ConfigDict, Field, FiniteFloat, TypeAdapter
+from typing_extensions import NotRequired, TypedDict
 
 from app.infrastructure.model_policy import EmbeddingProviders
 
