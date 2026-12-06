@@ -1,14 +1,15 @@
 import logging
+import math
+import re
 from collections import Counter
 from typing import Any, TypedDict
 
 import numpy as np
-from sklearn.decomposition import TruncatedSVD
-from sklearn.feature_extraction.text import TfidfVectorizer
 
 from app.infrastructure.runtime.dependencies import optional_import
 
 _SCHEMA = "mimirq.dataset_analysis.umap_scatter.v1"
+_TOKEN_RE = re.compile(r"(?u)\b\w\w+\b")
 logger = logging.getLogger(__name__)
 
 
@@ -81,24 +82,68 @@ def _query_records(rows: list[dict[str, Any]], *, limit: int) -> list[_ScatterRe
     return out
 
 
+def _build_tfidf_matrix(texts: list[str]) -> np.ndarray:
+    tokenized: list[list[str]] = []
+    for text in texts:
+        tokens = _TOKEN_RE.findall(text.lower())
+        if not tokens:
+            tokens = [ch for ch in text.lower() if not ch.isspace()]
+        tokenized.append(tokens)
+
+    vocab = sorted({token for tokens in tokenized for token in tokens})
+    if not vocab:
+        return np.zeros((len(texts), 0), dtype=float)
+
+    index = {token: idx for idx, token in enumerate(vocab)}
+    n_docs = len(texts)
+    tf = np.zeros((n_docs, len(vocab)), dtype=float)
+    df = np.zeros(len(vocab), dtype=float)
+    for row_idx, tokens in enumerate(tokenized):
+        counts = Counter(tokens)
+        for token, count in counts.items():
+            col_idx = index[token]
+            tf[row_idx, col_idx] = float(count)
+            df[col_idx] += 1.0
+
+    idf = np.array([math.log((1.0 + n_docs) / (1.0 + freq)) + 1.0 for freq in df], dtype=float)
+    matrix = tf * idf
+    norms = np.linalg.norm(matrix, axis=1, keepdims=True)
+    nonzero = norms[:, 0] > 0.0
+    matrix[nonzero] /= norms[nonzero]
+    return matrix
+
+
+def _svd_project_2d(dense: np.ndarray) -> np.ndarray:
+    u, singular_values, _ = np.linalg.svd(dense, full_matrices=False)
+    coords = np.zeros((dense.shape[0], 2), dtype=float)
+    components = min(2, singular_values.size)
+    if components > 0:
+        projected = u[:, :components] * singular_values[:components]
+        for col_idx in range(components):
+            col = projected[:, col_idx]
+            max_idx = int(np.argmax(np.abs(col)))
+            if col[max_idx] < 0.0:
+                col = -col
+            coords[:, col_idx] = col
+    return coords
+
+
 def _project_points(texts: list[str]) -> tuple[np.ndarray, str]:
     if len(texts) <= 1:
         return np.array([[0.0, 0.0]], dtype=float), "fixed_layout"
     if len(texts) == 2:
         return np.array([[0.0, 0.0], [1.0, 0.0]], dtype=float), "fixed_layout"
-    matrix = TfidfVectorizer(min_df=1).fit_transform(texts)
+    dense = _build_tfidf_matrix(texts)
     umap = optional_import("umap.umap_", feature="dataset_analysis_umap", pip_name="umap-learn")
     umap_projector = getattr(umap, "UMAP", None)
     if umap_projector is None:
         logger.debug("UMAP is unavailable; using the declared SVD projection")
-        dense = np.asarray(matrix.toarray(), dtype=float)
         if dense.shape[1] <= 1:
             zeros = np.zeros((dense.shape[0], 2), dtype=float)
             if dense.shape[1] == 1:
                 zeros[:, 0] = dense[:, 0]
             return zeros, "single_feature"
-        projector = TruncatedSVD(n_components=2, random_state=42)
-        return np.asarray(projector.fit_transform(matrix), dtype=float), "svd"
+        return _svd_project_2d(dense), "svd"
     projector = umap_projector(
         n_components=2,
         n_neighbors=max(2, min(10, len(texts) - 1)),
@@ -107,7 +152,7 @@ def _project_points(texts: list[str]) -> tuple[np.ndarray, str]:
         random_state=42,
         transform_seed=42,
     )
-    return np.asarray(projector.fit_transform(matrix), dtype=float), "umap"
+    return np.asarray(projector.fit_transform(dense), dtype=float), "umap"
 
 
 def build_umap_scatter(

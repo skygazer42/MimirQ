@@ -72,6 +72,7 @@ readability-lxml==0.8.4.1
 jieba==0.42.1
 
 # Authentication
+bcrypt==5.0.0
 PyJWT[crypto]==2.13.0
 signxml==4.4.0
 
