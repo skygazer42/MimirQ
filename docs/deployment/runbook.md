@@ -4,6 +4,14 @@
 
 > 原则：**默认 PII-safe**。诊断优先使用计数/哈希/指标，避免直接打印用户 query / 文档原文。
 
+## GitHub 检查与文档发布
+
+CI、Lint、Security 和文档构建均使用 GitHub 托管的 `ubuntu-latest`，不需要本机常开或登记自托管执行器。作业显式安装 Python 3.11、Node 20、项目固定的 pnpm 及浏览器依赖；不再使用旧机器的代理和解释器配置。测试、安全审计、Docker 构建、检索门禁与浏览器验证保持启用。
+
+工作流收到 `main` 与 `feat/ragvia-ui` 的推送后运行，只有 `main` 发布 GitHub Pages。手册地址为 <https://skygazer42.github.io/ragvia/handbook/>，API 文档为 <https://skygazer42.github.io/ragvia/>。排队表示尚未执行，不能当作通过；在 Actions 的作业详情核对执行器和具体失败步骤。
+
+本机 Docker 可以运行相同的 Compose 校验和隔离测试，不能代替 GitHub 检查结果。不需要重新添加旧的 `mimirq-main-01` 执行器。
+
 <a id="rb-health"></a>
 ## 1) 健康检查
 

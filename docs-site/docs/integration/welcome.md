@@ -105,7 +105,7 @@ Ragvia 支持三种认证方式，按优先级选择：
 
 | 类型 | 链接 |
 | --- | --- |
-| Redoc | [skygazer42.github.io/MimirQ](https://skygazer42.github.io/ragvia/) |
+| Redoc | [skygazer42.github.io/ragvia](https://skygazer42.github.io/ragvia/) |
 | 场景化 API 顺序 | [workflows.md](https://github.com/skygazer42/ragvia/blob/main/docs/api/workflows.md) |
 | 契约与排障 | [API_CONTRACT](https://github.com/skygazer42/ragvia/blob/main/docs/integration/API_CONTRACT.md) | [FE_BE_DEBUG](https://github.com/skygazer42/ragvia/blob/main/docs/integration/FE_BE_DEBUG.md) |
 | 后端手册 | [后端总览](../backend/welcome) |

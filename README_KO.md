@@ -366,7 +366,7 @@ cd web && pnpm lint && pnpm test
 
 ```bash
 # 포크 후 클론
-git clone --branch feat/ragvia-ui https://github.com/<your-username>/MimirQ.git
+git clone --branch feat/ragvia-ui https://github.com/<your-username>/ragvia.git
 cd ragvia
 make init
 

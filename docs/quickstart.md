@@ -4,7 +4,7 @@
 
 ### 1. 克隆项目
 ```bash
-git clone --depth 1 --single-branch --branch feat/ragvia-ui https://github.com/skygazer42/MimirQ.git
+git clone --depth 1 --single-branch --branch feat/ragvia-ui https://github.com/skygazer42/ragvia.git
 cd MimirQ
 ```
 
@@ -572,7 +572,7 @@ mineru:
 1. 查看 [README.md](./README.md) 完整文档
 2. 查看后端日志: `docker compose logs -f mimirq-api`
 3. 访问 API 文档: http://localhost:8000/docs
-4. 提交 Issue: [GitHub Issues](https://github.com/skygazer42/MimirQ/issues)
+4. 提交 Issue: [GitHub Issues](https://github.com/skygazer42/ragvia/issues)
 
 ---
 

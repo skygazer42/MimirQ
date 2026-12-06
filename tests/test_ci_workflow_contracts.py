@@ -18,38 +18,66 @@ def test_active_development_and_historical_branches_receive_push_checks() -> Non
         assert "pull_request" in events
 
 
-def _assert_uses_self_hosted_bootstrap(workflow: str, command: str, *, count: int) -> None:
-    assert workflow.count(command) == count
-    assert "python3.11/python3 not found on self-hosted runner" not in workflow
-    assert 'if [ -d "$PY_BIN" ]; then' not in workflow
-    assert 'echo "PIP_CACHE_DIR=$PIP_CACHE_DIR_VALUE"' not in workflow
+def test_all_workflows_use_hosted_runners() -> None:
+    import yaml
+
+    for path in (REPO_ROOT / ".github/workflows").glob("*.yml"):
+        workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+        for job_name, job in workflow["jobs"].items():
+            assert job["runs-on"] == "ubuntu-latest", (path.name, job_name)
 
 
-def test_self_hosted_ci_bootstrap_script_contract() -> None:
-    script = _read("scripts/prepare_self_hosted_ci.sh")
+def test_hosted_workflows_do_not_use_retired_machine_configuration() -> None:
+    import yaml
 
-    assert script.startswith("#!/usr/bin/env bash\nset -euo pipefail\n")
-    assert "--include-torch-wheel-dir" not in script
-    assert 'PY_BIN="$(command -v python3.11 || true)"' in script
-    assert 'CACHE_ROOT="${RUNNER_TOOL_CACHE:-$RUNNER_TEMP}/mimirq"' in script
-    assert 'VENV_DIR="${SELF_HOSTED_VENV_DIR:-$CACHE_ROOT/python-3.11}"' in script
-    assert 'PIP_CACHE_DIR_VALUE="${PIP_CACHE_DIR:-$CACHE_ROOT/pip}"' in script
-    assert 'echo "$VENV_DIR/bin" >> "$GITHUB_PATH"' in script
-    assert 'echo "PIP_INDEX_URL=${PIP_INDEX_URL:-https://pypi.org/simple}"' in script
-    assert 'echo "PIP_CACHE_DIR=$PIP_CACHE_DIR_VALUE"' in script
-    assert 'echo "NO_PROXY=$NO_PROXY_VALUE"' in script
-    assert 'HTTP_PROXY_VALUE="${SELF_HOSTED_HTTP_PROXY:-${HTTP_PROXY:-${http_proxy:-}}}"' in script
-    assert 'HTTPS_PROXY_VALUE="${SELF_HOSTED_HTTPS_PROXY:-${HTTPS_PROXY:-${https_proxy:-}}}"' in script
-    assert 'ALL_PROXY_VALUE="${ALL_PROXY:-${all_proxy:-}}"' in script
-    assert 'PY_BIN="$(uv python find 3.11 2>/dev/null || true)"' in script
-    assert 'if [ "$PY_VERSION" != "3.11" ]; then' in script
-    assert "command -v python3 || true" not in script
-    assert "/home/user/.local/share/uv" not in script
-    assert "/data/actions-runner" not in script
-    assert "127.0.0.1:35983" not in script
+    for name in ("ci", "lint-fast", "security", "api-docs"):
+        source = _read(f".github/workflows/{name}.yml")
+        workflow = yaml.safe_load(source)
+        assert workflow["env"]["PIP_INDEX_URL"] == "https://pypi.org/simple"
+        assert workflow["env"]["PIP_CACHE_DIR"] == "/home/runner/.cache/pip"
+        names = list(workflow["env"])
+        assert len({name.casefold() for name in names}) == len(names)
+        assert "SELF_HOSTED" not in source
+        assert "vars.CI_" not in source
+        assert "prepare_self_hosted_ci.sh" not in source
 
 
-def test_self_hosted_python_jobs_allow_a_cold_cache_fill() -> None:
+def test_ci_installs_toolchains_on_fresh_hosted_machines() -> None:
+    import yaml
+
+    jobs = yaml.safe_load(_read(".github/workflows/ci.yml"))["jobs"]
+    python_jobs = {
+        "public-pr-verify",
+        "test-and-verify",
+        "docker-build",
+        "retrieval-only-bounded-gate",
+        "retrieval-regression-gate",
+        "kg-search-regression-gate",
+    }
+    node_jobs = {
+        "public-pr-verify",
+        "test-and-verify",
+        "web-test-and-verify",
+        "docker-build",
+        "retrieval-regression-gate",
+    }
+    for name in python_jobs:
+        steps = jobs[name]["steps"]
+        setup = next(step for step in steps if step.get("uses", "").startswith("actions/setup-python@"))
+        assert setup["with"]["python-version"] == "3.11"
+        assert "if" not in setup
+        assert any("libgl1" in step.get("run", "") and "unixodbc" in step["run"] for step in steps)
+    for name in node_jobs:
+        steps = jobs[name]["steps"]
+        setup = next(step for step in steps if step.get("uses", "").startswith("actions/setup-node@"))
+        assert setup["with"]["node-version"] == "20"
+        assert "if" not in setup
+        pnpm = next(step for step in steps if step.get("uses", "").startswith("pnpm/action-setup@"))
+        assert pnpm["with"]["package_json_file"] == "web/package.json"
+        assert sum(step.get("uses", "").startswith("pnpm/action-setup@") for step in steps) == 1
+
+
+def test_python_jobs_allow_a_cold_cache_fill() -> None:
     workflow = _read(".github/workflows/ci.yml")
 
     expected_timeouts = {
@@ -224,9 +252,9 @@ def test_main_ci_runs_all_browser_smoke_specs_and_critical_coverage() -> None:
     assert "pnpm run test:coverage:critical" in web_job
     assert "make test-web" in web_job
     assert "pnpm install --frozen-lockfile" in web_job
-    assert "pnpm exec playwright install chromium" in web_job
+    assert "pnpm exec playwright install --with-deps chromium" in web_job
     assert "clean: true" in web_job
-    assert "runs-on: [self-hosted, Linux, X64, mimirq]" in web_job
+    assert "runs-on: ubuntu-latest" in web_job
     assert "PLAYWRIGHT_LIVE_STACK" not in web_job
     # The web job is intentionally frontend-only: no Python dep install, no needs
     # chain, so it runs in parallel with the backend test-and-verify job.
@@ -334,28 +362,10 @@ def test_main_ci_uploads_the_generated_test_inventory() -> None:
 def test_main_ci_routes_public_prs_to_hosted_smoke_checks() -> None:
     workflow = _read(".github/workflows/ci.yml")
     public_pr_job = workflow.split("\n  test-and-verify:\n", 1)[0]
-    checkout_proxy = (
-        "        env:\n"
-        "          http_proxy: ${{ vars.CI_HTTP_PROXY || '' }}\n"
-        "          https_proxy: ${{ vars.CI_HTTPS_PROXY || '' }}\n"
-        "          no_proxy: ${{ vars.CI_NO_PROXY != '' && "
-        "format('127.0.0.1,localhost,{0}', vars.CI_NO_PROXY) || "
-        "'127.0.0.1,localhost' }}\n"
-    )
 
     assert "permissions:\n  contents: read" in workflow
-    assert "SELF_HOSTED_PYTHON_BIN: ${{ vars.CI_SELF_HOSTED_PYTHON_BIN || '' }}" in workflow
-    assert "SELF_HOSTED_VENV_DIR: ${{ vars.CI_SELF_HOSTED_VENV_DIR || '' }}" in workflow
-    assert "PIP_INDEX_URL: ${{ vars.CI_PIP_INDEX_URL || 'https://pypi.org/simple' }}" in workflow
-    assert "PIP_CACHE_DIR: ${{ vars.CI_PIP_CACHE_DIR || '' }}" in workflow
-    assert "SELF_HOSTED_HTTP_PROXY: ${{ vars.CI_HTTP_PROXY || '' }}" in workflow
-    assert "SELF_HOSTED_HTTPS_PROXY: ${{ vars.CI_HTTPS_PROXY || '' }}" in workflow
-    assert "SELF_HOSTED_NO_PROXY: ${{ vars.CI_NO_PROXY || '' }}" in workflow
-    _assert_uses_self_hosted_bootstrap(
-        workflow,
-        "bash scripts/prepare_self_hosted_ci.sh",
-        count=4,
-    )
+    assert "PIP_INDEX_URL: https://pypi.org/simple" in workflow
+    assert "PIP_CACHE_DIR: /home/runner/.cache/pip" in workflow
     assert "runner.name == 'mimirq-main-01'" not in workflow
     assert "/home/user/.local/share/uv" not in workflow
     assert "/data/actions-runner" not in workflow
@@ -366,18 +376,14 @@ def test_main_ci_routes_public_prs_to_hosted_smoke_checks() -> None:
         assert f"-t mimirq-{image} -f {dockerfile}" in build_step
     assert "docker/setup-buildx-action" not in workflow
     assert "docker/build-push-action" not in workflow
-    assert "Prepare Docker build proxy" in workflow
-    assert '"${SELF_HOSTED_HTTP_PROXY:-${HTTP_PROXY:-}}"' in workflow
-    assert '"${SELF_HOSTED_HTTPS_PROXY:-${HTTPS_PROXY:-}}"' in workflow
-    assert "printf 'DOCKER_BUILD_NETWORK=host\\n'" in workflow
-    assert workflow.count(checkout_proxy) == 6
+    assert "Allocate isolated Docker network" in workflow
     assert "http_proxy: ${{ vars.CI_HTTP_PROXY || '' }}" not in public_pr_job
     assert "https_proxy: ${{ vars.CI_HTTPS_PROXY || '' }}" not in public_pr_job
     assert "public-pr-verify:" in workflow
     assert "if: github.event_name == 'pull_request'" in workflow
     assert "runs-on: ubuntu-latest" in workflow
     assert "redis:\n        image: redis:7-alpine" in public_pr_job
-    # Hosted PR job caching: stable cache paths + pip/pnpm/torch-wheel/Playwright caches.
+    # Hosted jobs cache dependencies and browsers without relying on a previous machine.
     assert "PIP_CACHE_DIR: /home/runner/.cache/pip" in public_pr_job
     assert "${{ runner.temp }}/pip-cache" not in workflow
     assert "${{ runner.temp }}/torch-wheels" not in workflow
@@ -392,8 +398,7 @@ def test_main_ci_routes_public_prs_to_hosted_smoke_checks() -> None:
     assert "path: /home/runner/.cache/ms-playwright" in public_pr_job
     assert "key: playwright-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml') }}" in public_pr_job
     assert "download_verified_wheels.py" not in workflow
-    assert "command -v rg" in workflow
-    assert "rg --version | head -n 1" in workflow
+    assert "tesseract-ocr ripgrep" in workflow
     assert "make openapi-check" in workflow
     assert "cp .env.example .env" in workflow
     assert "docker compose --env-file .env -f docker/docker-compose.yml config --quiet" in workflow
@@ -456,7 +461,7 @@ def test_ci_backend_full_suite_runs_pytest_xdist_in_parallel() -> None:
     assert "$(PY) -m pytest -q -n auto $(PYTEST_ARGS)" in makefile
     assert "pytest-xdist==3.8.0" in requirements_dev
     # Both jobs install development tools and the runtime without bypassing pip metadata.
-    assert workflow.count("python -m pip install --retries 10 --timeout 120 -r requirements-dev.txt") == 2
+    assert workflow.count("python -m pip install --retries 10 --timeout 120 -r requirements-dev.txt") == 5
     assert "filter_cpu_ci_requirements.py" not in workflow
     assert "--no-deps xgboost" not in workflow
     assert workflow.count("run: make test\n") == 2
@@ -495,52 +500,27 @@ def test_host_setup_uses_project_venv_and_complete_cpu_dependencies() -> None:
     )
 
 
-def test_pull_request_lint_and_security_jobs_use_hosted_runners() -> None:
-    runner_policy = "runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'mimirq' }}"
-    expected_counts = {
-        ".github/workflows/lint-fast.yml": 1,
-        ".github/workflows/security.yml": 2,
-    }
+def test_lint_and_security_jobs_use_hosted_toolchains() -> None:
+    import yaml
 
-    for workflow_path, expected_count in expected_counts.items():
-        workflow = _read(workflow_path)
-        assert "pull_request:" in workflow
-        assert workflow.count(runner_policy) == expected_count
-        assert "runs-on: [self-hosted" not in workflow
-        assert "contents: read" in workflow
-        assert "github.event_name != 'pull_request' && vars.CI_HTTP_PROXY" in workflow
-        assert "github.event_name != 'pull_request' && vars.CI_HTTPS_PROXY" in workflow
-        assert "if: ${{ runner.environment == 'github-hosted' }}" in workflow
-        assert "if: ${{ runner.environment == 'self-hosted' }}" in workflow
-        assert "run: bash scripts/prepare_self_hosted_ci.sh" in workflow
-        assert "Prepare self-hosted Node" in workflow
+    for name in ("lint-fast", "security"):
+        workflow = yaml.safe_load(_read(f".github/workflows/{name}.yml"))
+        for job_name, job in workflow["jobs"].items():
+            assert job["runs-on"] == "ubuntu-latest"
+            if job_name == "secret-scan":
+                continue
+            actions = [step.get("uses", "") for step in job["steps"]]
+            assert any(action.startswith("actions/setup-python@") for action in actions)
+            assert any(action.startswith("actions/setup-node@") for action in actions)
+            assert any(action.startswith("pnpm/action-setup@") for action in actions)
 
 
 def test_api_docs_workflow_actually_deploys_pages() -> None:
     workflow = _read(".github/workflows/api-docs.yml")
-    hosted_build = workflow.split("\n  deploy:\n", 1)[0]
-    checkout_proxy = (
-        "        env:\n"
-        "          http_proxy: ${{ runner.environment == 'self-hosted' && vars.CI_HTTP_PROXY || '' }}\n"
-        "          https_proxy: ${{ runner.environment == 'self-hosted' && vars.CI_HTTPS_PROXY || '' }}\n"
-        "          no_proxy: ${{ runner.environment == 'self-hosted' && vars.CI_NO_PROXY != '' && "
-        "format('127.0.0.1,localhost,{0}', vars.CI_NO_PROXY) || "
-        "'127.0.0.1,localhost' }}\n"
-    )
 
     assert "pull_request:" in workflow
-    assert "SELF_HOSTED_PYTHON_BIN: ${{ vars.CI_SELF_HOSTED_PYTHON_BIN || '' }}" in workflow
-    assert "SELF_HOSTED_VENV_DIR: ${{ vars.CI_SELF_HOSTED_VENV_DIR || '' }}" in workflow
-    assert "PIP_INDEX_URL: ${{ vars.CI_PIP_INDEX_URL || 'https://pypi.org/simple' }}" in workflow
-    assert "PIP_CACHE_DIR: ${{ vars.CI_PIP_CACHE_DIR || '' }}" in workflow
-    assert "SELF_HOSTED_HTTP_PROXY: ${{ vars.CI_HTTP_PROXY || '' }}" in workflow
-    assert "SELF_HOSTED_HTTPS_PROXY: ${{ vars.CI_HTTPS_PROXY || '' }}" in workflow
-    assert "SELF_HOSTED_NO_PROXY: ${{ vars.CI_NO_PROXY || '' }}" in workflow
-    _assert_uses_self_hosted_bootstrap(
-        workflow,
-        "bash scripts/prepare_self_hosted_ci.sh",
-        count=1,
-    )
+    assert "PIP_INDEX_URL: https://pypi.org/simple" in workflow
+    assert "PIP_CACHE_DIR: /home/runner/.cache/pip" in workflow
     assert "runner.name == 'mimirq-main-01'" not in workflow
     assert "/home/user/.local/share/uv" not in workflow
     assert "/data/actions-runner" not in workflow
@@ -555,8 +535,6 @@ def test_api_docs_workflow_actually_deploys_pages() -> None:
     assert "actions/upload-artifact@" in workflow
     assert "actions/download-artifact@" in workflow
     assert "name: api-docs-site" in workflow
-    assert workflow.count(checkout_proxy) == 1
-    assert "http_proxy: ${{ vars.CI_HTTP_PROXY || '' }}" not in hosted_build
     assert "actions/configure-pages@" in workflow
     assert "actions/upload-pages-artifact@" in workflow
     assert "actions/deploy-pages@" in workflow
@@ -634,12 +612,11 @@ def test_docker_ci_supports_cold_web_builds() -> None:
     assert 'if [ "$attempt" = "3" ]; then exit 1; fi' in backend_dockerfile
     assert "PNPM_REGISTRY: ${PNPM_REGISTRY:-https://registry.npmmirror.com}" in web_compose
     assert 'python scripts/select_free_docker_subnet.py --seed "$GITHUB_RUN_ID"' in docker_job
-    assert "printf 'DOCKER_BUILD_NETWORK=host\\n'" in docker_job
     assert "Set up Docker Buildx" not in docker_job
     assert docker_job.count("docker build --network host") == 2
     assert "requirements-chroma.txt" not in docker_job
     assert docker_job.count("MIMIRQ_BACKEND_IMAGE: mimirq-backend") == 5
-    assert "--build-arg HTTP_PROXY --build-arg HTTPS_PROXY --build-arg NO_PROXY" in docker_job
+    assert "--build-arg HTTP_PROXY" not in docker_job
     assert "--build-arg NEXT_PUBLIC_API_URL=/" in docker_job
     assert "README docker quickstart smoke" in docker_job
     assert 'API_HEALTHCHECK_START_PERIOD: "420s"' in docker_job
@@ -735,12 +712,11 @@ def test_built_web_jwt_browser_smoke_is_explicitly_wired() -> None:
     assert "PLAYWRIGHT_EXTERNAL_SERVER" in playwright_config
     assert re.search(r"webServer:\s*useExternalServer\s*\?\s*undefined", playwright_config)
     assert "Install JWT browser smoke dependencies" in docker_job
-    assert "Prepare self-hosted Node" in docker_job
-    assert "node -v" in docker_job
-    assert "npm -v" in docker_job
-    assert "pnpm -v" in docker_job
+    assert "actions/setup-node@" in docker_job
+    assert "pnpm/action-setup@" in docker_job
+    assert "actions/setup-python@" in docker_job
     assert "pnpm install --frozen-lockfile" in docker_job
-    assert "pnpm exec playwright install chromium" in docker_job
+    assert "pnpm exec playwright install --with-deps chromium" in docker_job
     assert "-p 127.0.0.1::3000" in docker_job
     assert "JWT built-web browser smoke" in docker_job
     assert "bash scripts/run_ci_jwt_browser_smoke.sh" in docker_job

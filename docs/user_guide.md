@@ -35,7 +35,7 @@ flowchart LR
 Docker 一键启动需要 Git、Docker Engine 或 Docker Desktop、Docker Compose v2；推荐安装 GNU Make。源码开发还需要 Python 3.11+ 和 pnpm。Windows、macOS 与 Linux 的详细差异见[快速入门](./quickstart.md)。
 
 ```bash
-git clone --depth 1 --single-branch --branch feat/ragvia-ui https://github.com/skygazer42/MimirQ.git
+git clone --depth 1 --single-branch --branch feat/ragvia-ui https://github.com/skygazer42/ragvia.git
 cd MimirQ
 make init
 ```

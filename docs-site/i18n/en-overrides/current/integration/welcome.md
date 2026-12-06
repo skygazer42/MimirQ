@@ -105,7 +105,7 @@ Articles on this site focus on **navigation and synthesis**; in-depth long-form 
 
 | Type | Link |
 | --- | --- |
-| Redoc | [skygazer42.github.io/MimirQ](https://skygazer42.github.io/ragvia/) |
+| Redoc | [skygazer42.github.io/ragvia](https://skygazer42.github.io/ragvia/) |
 | Scenario-based API Sequences | [workflows.md](https://github.com/skygazer42/ragvia/blob/main/docs/api/workflows.md) |
 | Contracts & Debugging | [API_CONTRACT](https://github.com/skygazer42/ragvia/blob/main/docs/integration/API_CONTRACT.md) | [FE_BE_DEBUG](https://github.com/skygazer42/ragvia/blob/main/docs/integration/FE_BE_DEBUG.md) |
 | Backend Handbook | [Backend Overview](../backend/welcome) |
