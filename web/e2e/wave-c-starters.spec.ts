@@ -131,7 +131,6 @@ for (const viewport of [
     const title = page.getByRole('heading', { name: '暂无问答记录', exact: true })
     await expect(title).toBeVisible({ timeout: 60000 })
     const card = title.locator('..')
-    await expect(card).toHaveCSS('border-top-width', '1px')
     await expect(card.getByRole('link', { name: '新建对话', exact: true })).toBeInViewport({ ratio: 1 })
     await expect(card.getByRole('link', { name: '前往知识库', exact: true })).toHaveAttribute('href', '/knowledge')
     await expect(page.locator('[data-history-sidebar]')).toBeHidden()

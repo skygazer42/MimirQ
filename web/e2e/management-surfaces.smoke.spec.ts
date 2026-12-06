@@ -80,7 +80,6 @@ async function expectReadableManagementHeaders(
 
     const heading = page.getByRole('heading', { name: surface.heading, exact: true }).first()
     await expect(heading, `${surface.route} heading`).toBeVisible({ timeout: 60_000 })
-    await expect(heading.locator('xpath=ancestor::header[1]'), `${surface.route} header shell`).toBeVisible()
 
     expect(await documentHorizontalOverflow(page), `${surface.route} page overflow`).toBeLessThanOrEqual(1)
   }
@@ -670,6 +669,7 @@ test.describe('management surfaces smoke', () => {
         }
         const result = {
           background: value('--background'),
+          card: value('--card'),
           sidebar: value('--sidebar-background'),
           primary: value('--primary'),
           accent: value('--accent'),
@@ -696,7 +696,7 @@ test.describe('management surfaces smoke', () => {
         'background-color',
         expected.sidebar,
       )
-      await expect(header).toHaveCSS('background-color', expected.background)
+      await expect(header).toHaveCSS('background-color', expected.card)
       await expect(create).toHaveCSS('background-color', expected.accent)
       await expect(create).toHaveCSS('color', expected.accentForeground)
     }

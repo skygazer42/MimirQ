@@ -12,7 +12,7 @@ for (const variant of [
     await batchTwoFixture(page, variant.theme)
     await page.setViewportSize({ width: variant.width, height: variant.height })
     for (const [name, route, title] of [
-      ['execution-monitor', `/knowledge/ingestion?mode=execution-monitor&datasetId=${policyDatasetId}`, '入库执行监控'],
+      ['execution-monitor', `/knowledge/ingestion?mode=execution-monitor&datasetId=${policyDatasetId}`, '入库管理'],
       ['common-lines', '/data-governance/common-lines', '重复内容规则'],
       ['industry-rules', '/governance/industry-rules', '行业规则'],
     ]) {

@@ -236,7 +236,7 @@ for (const viewport of [
     await expect
       .poll(async () => (await readParsingLibrary(page, storageKey)).files[0].governanceStatus)
       .toBe('submitted')
-    await expect(page).toHaveURL(/\/data-governance$/)
+    await expect(page).toHaveURL(new RegExp(`/data-governance\\?document_id=${file.id}$`))
     await page.getByRole('button', { name: '选择文档', exact: true }).click()
     await page.locator(`[data-governance-file="${file.id}"]`).click()
     await expect(page.locator('[data-governance-document]')).toContainText('Edited processed document')
@@ -285,7 +285,7 @@ test('retains cross-folder selections, clears a changed dataset scope and retrie
   await expect(directory.getByText(/2 \/ 2 个待治理文件已选/)).toContainText('其中 1 个在其他文件夹')
   await page.keyboard.press('Escape')
   await page.getByLabel('数据范围', { exact: true }).click()
-  await page.getByRole('option', { name: 'Dataset A · 0', exact: true }).click()
+  await page.getByRole('option', { name: 'Dataset A', exact: true }).click()
   await page.getByLabel('数据范围', { exact: true }).click()
   await page.getByRole('option', { name: '全部来源', exact: true }).click()
   await page.getByLabel('选择文档', { exact: true }).click()
@@ -324,7 +324,7 @@ test('retains cross-folder selections, clears a changed dataset scope and retrie
   }
   await directory.getByRole('button', { name: '提交所选文件', exact: true }).focus()
   await page.keyboard.press('Enter')
-  await page.waitForURL(/\/data-governance$/)
+  await page.waitForURL(new RegExp(`/data-governance\\?document_id=${second.id}$`))
   const saved = await readParsingLibrary(page, storageKey)
   expect(saved.files.every((file) => file.governanceStatus === 'submitted')).toBe(true)
   expect(saved.bodies.map((record) => record.originalMarkdownContent).sort()).toEqual(

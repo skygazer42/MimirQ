@@ -351,7 +351,7 @@ for (const view of [
     })
     try {
       await sync.click()
-      await expect(card.getByRole('button', { name: '同步中', exact: true })).toBeDisabled()
+      await expect(sync).toBeDisabled()
       await expect(card.getByRole('button', { name: '创建模板', exact: true })).toBeDisabled()
       await expect.poll(() => state.writes.length).toBe(1)
       state.items = builtins

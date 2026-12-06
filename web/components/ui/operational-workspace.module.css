@@ -831,6 +831,11 @@
 .wideDialog {
   max-width: 1120px;
 }
+@media (width < 640px) {
+  .dialog {
+    max-height: calc(100dvh - 80px);
+  }
+}
 .dialogHeader {
   flex-shrink: 0;
   padding: 22px 24px 18px;

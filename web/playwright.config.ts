@@ -28,13 +28,13 @@ ensureLocalNoProxy('no_proxy')
 
 export default defineConfig({
   testDir: './e2e',
-  testIgnore: runLiveStack ? undefined : /live-stack\.smoke\.spec\.ts/,
+  testIgnore: runLiveStack ? undefined : /(?:live-stack\.smoke|remaining-batch-(?:one|two)-live)\.spec\.ts/,
   outputDir: './test-results/playwright',
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
   timeout: 120_000,
-  workers: 1,
+  workers: process.env.CI ? 2 : 1,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list']],
   use: {
     baseURL,

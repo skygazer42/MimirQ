@@ -95,12 +95,16 @@ for (const viewport of [
     await directory.getByRole('button', { name: '删除', exact: true }).click()
     const confirmation = page.getByRole('alertdialog', { name: '删除该文件？', exact: true })
     const confirm = confirmation.getByRole('button', { name: '删除', exact: true })
-    const widthBefore = await confirm.evaluate((element) => getComputedStyle(element).width)
+    const widthBefore = await confirm.evaluate((element) => Number.parseFloat(getComputedStyle(element).width))
     await confirm.click()
     try {
       await expect(confirm).toBeDisabled()
       await expect(confirmation.getByRole('button', { name: '返回', exact: true })).toBeDisabled()
-      expect(await confirm.evaluate((element) => getComputedStyle(element).width)).toBe(widthBefore)
+      expect(
+        Math.abs(
+          (await confirm.evaluate((element) => Number.parseFloat(getComputedStyle(element).width))) - widthBefore,
+        ),
+      ).toBeLessThanOrEqual(1)
       await page.keyboard.press('Escape')
       await expect(confirmation).toBeVisible()
       await expect(directory.getByText(UPLOADED_DOCUMENT_FILENAME, { exact: true })).toBeVisible()

@@ -14,7 +14,10 @@ test('a new policy application clears old success feedback while retaining the f
   await dialog.getByRole('button', { name: '应用到数据集', exact: true }).click()
   const oldSuccess = page.getByText('已应用入库策略，共 4 条规则', { exact: true })
   await expect(oldSuccess).toBeVisible()
-  await dialog.getByRole('button', { name: '关闭', exact: true }).click()
+  await dialog
+    .getByRole('button', { name: '关闭', exact: true })
+    .and(dialog.getByText('关闭', { exact: true }))
+    .click()
   await page.getByRole('button', { name: '生成策略', exact: true }).click()
   await expect(oldSuccess).toHaveCount(0, { timeout: 2000 })
   await dialog.getByLabel('覆盖已有入库策略', { exact: true }).check()

@@ -207,7 +207,10 @@ test('role help and isolated identity tools are on demand, with honest failures 
   expect(file.suggestedFilename()).toBe('saml-metadata.xml')
   fs.mkdirSync(memberEvidence, { recursive: true })
   await file.saveAs(`${memberEvidence}/fixture-saml-metadata.xml`)
-  await dialog.getByRole('button', { name: '关闭', exact: true }).click()
+  await dialog
+    .getByRole('button', { name: '关闭', exact: true })
+    .and(dialog.getByText('关闭', { exact: true }))
+    .click()
   await expect(page.getByRole('button', { name: '身份接入', exact: true })).toBeFocused()
   await page.getByRole('button', { name: '身份接入', exact: true }).click()
   await expect(page.getByLabel('SCIM Token', { exact: true })).toHaveValue('')

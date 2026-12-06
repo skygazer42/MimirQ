@@ -222,7 +222,10 @@ test('policy application retains its choice on failure and phone dialogs stay in
   state.failApply = ''
   await dialog.getByRole('button', { name: '应用到数据集', exact: true }).click()
   await expect(page.getByText('已应用入库策略，共 4 条规则', { exact: true })).toBeVisible()
-  await dialog.getByRole('button', { name: '关闭', exact: true }).click()
+  await dialog
+    .getByRole('button', { name: '关闭', exact: true })
+    .and(dialog.getByText('关闭', { exact: true }))
+    .click()
   await page.getByRole('button', { name: '新建预检', exact: true }).click()
   await dialog.getByRole('tab', { name: '高级选项', exact: true }).click()
   await precheckShot(page, 'config-phone-dark')

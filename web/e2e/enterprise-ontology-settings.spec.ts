@@ -442,7 +442,14 @@ test('a published version supplies evidence and templates independently of the c
           ],
         })
       case `GET ${base}/datasets/${datasetId}/active`:
-        return route.fulfill({ json: { dataset_id: datasetId, version_id: activated ? firstVersion : null } })
+        return route.fulfill({
+          json: {
+            dataset_id: datasetId,
+            version_id: activated ? firstVersion : null,
+            published_document_count: 1,
+            prepared_document_count: documentPrepared ? 1 : 0,
+          },
+        })
       case `POST ${versionPath}/documents`:
         expect(request.postDataJSON()).toEqual({ document_id: documentId })
         documentPrepared = true
@@ -483,12 +490,21 @@ test('a published version supplies evidence and templates independently of the c
       case 'GET ' + versionPath + '/documents/' + documentId + '/evidence':
         expect(new URL(request.url()).searchParams.get('pipeline_hash')).toBe('parsed-v1')
         return route.fulfill({ json: [{ chunk_id: 'chunk-a', page: 3 }] })
-      case `PUT ${versionPath}/datasets/${datasetId}`:
+      case `POST ${versionPath}/datasets/${datasetId}/bind`:
         if (!documentPrepared) {
           return route.fulfill({ status: 409, json: { error: 'CONFLICT', message: activationConflict } })
         }
         activated = true
-        return route.fulfill({ json: { dataset_id: datasetId, version_id: firstVersion } })
+        return route.fulfill({
+          json: {
+            dataset_id: datasetId,
+            version_id: firstVersion,
+            published_document_count: 1,
+            prepared_document_count: 1,
+            newly_prepared_count: 0,
+            already_prepared_count: 1,
+          },
+        })
       case `POST ${versionPath}/ask/knowledge`:
         expect(request.headers()['x-edo-authorization']).toBe('fixture-edo-session')
         expect(request.postDataJSON()).toEqual({ question, dataset_ids: [datasetId] })
@@ -598,9 +614,9 @@ test('a published version supplies evidence and templates independently of the c
   await dialog.getByRole('tab', { name: '运行应用', exact: true }).click({ timeout: 10000 })
   await chooseOption(page, dialog.getByRole('combobox', { name: '运行版本' }), '版本 1')
   await dialog.getByLabel('EDO 登录凭证').fill('fixture-edo-session')
-  await chooseSelectOption(page, dialog.getByRole('combobox', { name: '准备与激活知识库' }), '维修制度库')
+  await chooseSelectOption(page, dialog.getByRole('combobox', { name: '选择要绑定的知识库' }), '维修制度库')
   await expect(dialog.getByText('尚未绑定本体版本')).toBeVisible()
-  await dialog.getByRole('button', { name: '激活所选版本' }).click()
+  await dialog.getByRole('button', { name: '一键准备并绑定' }).click()
   await expect(dialog.getByRole('alert')).toHaveText(activationConflict)
   await expect(dialog.getByText('尚未绑定本体版本')).toBeVisible()
   await chooseSelectOption(page, dialog.getByRole('combobox', { name: '待准备文档' }), documentName)
@@ -620,8 +636,8 @@ test('a published version supplies evidence and templates independently of the c
   await issuer.getByLabel('终点字符（不含）').fill('3')
   await issuer.getByRole('button', { name: '确认原文区间' }).click()
   await expect(issuer.getByText('已确认', { exact: true })).toBeVisible()
-  await dialog.getByRole('button', { name: '激活所选版本' }).click()
-  await expect(dialog.getByText('当前生效 · 版本 1')).toBeVisible()
+  await dialog.getByRole('button', { name: '一键准备并绑定' }).click()
+  await expect(dialog.getByText('已绑定当前版本 · 版本 1')).toBeVisible()
 
   await dialog.getByRole('tab', { name: '本体＋知识库问答', exact: true }).click()
   await chooseSelectOption(page, dialog.getByRole('combobox', { name: '添加问答知识库' }), '维修制度库')

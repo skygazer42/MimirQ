@@ -106,7 +106,7 @@ test('keeps saved complete content when the document viewer receives a truncated
   await page.goto(`/?doc=${encodeURIComponent(file.id)}`)
   await expect(page.getByRole('heading', { name: file.filename, exact: true })).toBeVisible()
   await page.getByRole('tab', { name: '文本定位', exact: true }).click()
-  await expect(page.getByText(/文本已截断显示/)).toBeVisible()
+  await expect(page.getByText(/文本已按上限.*截断显示/)).toBeVisible()
   expect((await readParsingLibrary(page, storageKey)).bodies).toContainEqual(
     expect.objectContaining({
       markdownContent: file.markdownContent,
@@ -115,7 +115,7 @@ test('keeps saved complete content when the document viewer receives a truncated
   )
   await page.reload()
   await expect(page.getByRole('heading', { name: file.filename, exact: true })).toBeVisible()
-  await expect(page.getByText(/文本已截断显示/)).toBeVisible()
+  await expect(page.getByText(/文本已按上限.*截断显示/)).toBeVisible()
   expect((await readParsingLibrary(page, storageKey)).bodies).toContainEqual(
     expect.objectContaining({
       markdownContent: file.markdownContent,
@@ -187,6 +187,7 @@ test('reports malformed cached text without a remote fallback and retries the re
   )
   const storageKey = await seedTextParsingLibrary(page, [file])
   await page.goto('/__parsing-library-fixture')
+  contentRequests = 0
   await writeCachedRecord(page, {
     storageKey,
     storeName: 'doc_contents',
@@ -260,7 +261,7 @@ test('reports a malformed source and restores a newly associated native File aft
 test('governance and parsing expose an initial cache read failure and recover through retry', async ({ page }) => {
   await installCommonApiMocks(page, { uploaded: false, parsingDocuments: [] })
   await page.goto('/data-governance')
-  await expect(page.getByText('当前范围没有文档', { exact: true })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('heading', { name: '暂无待治理文档', exact: true })).toBeVisible({ timeout: 60_000 })
   const storageKey = await page.evaluate(() => {
     const key = Object.keys(localStorage).find((key) => key.startsWith('mimirq_parsed_files:'))
     if (key === undefined) throw new Error('Expected the document index to be persisted before corruption')
@@ -272,7 +273,7 @@ test('governance and parsing expose an initial cache read failure and recover th
   const loadErrorAlert = page.getByRole('alert').filter({ hasText: '本地文档记录读取失败' })
   await expect(loadErrorAlert).toBeVisible()
   await expect(page.getByText('正在加载文档…', { exact: true })).toHaveCount(0)
-  await expect(page.getByText('当前范围没有文档', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: '暂无待治理文档', exact: true })).toHaveCount(0)
   expect(await page.evaluate((key) => localStorage.getItem(key), storageKey)).toBe('{invalid document index')
 
   await page.getByRole('link', { name: '文档解析', exact: true }).click()
@@ -291,7 +292,7 @@ test('governance and parsing expose an initial cache read failure and recover th
 
   await page.getByRole('link', { name: '数据治理', exact: true }).click()
   await page.waitForURL(/\/data-governance$/)
-  await expect(page.getByText('当前范围没有文档', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '暂无待治理文档', exact: true })).toBeVisible()
 })
 
 test('governance saves edited content and keeps its original text in native IndexedDB after reload', async ({

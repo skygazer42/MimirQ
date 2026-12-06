@@ -128,7 +128,13 @@ for (const viewport of [
       await body.evaluate((element) => {
         element.scrollTop = element.scrollHeight
       })
-      await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
+      await expect
+        .poll(() =>
+          body.evaluate((element) =>
+            Math.abs(element.scrollTop - Math.max(0, element.scrollHeight - element.clientHeight)),
+          ),
+        )
+        .toBeLessThanOrEqual(1)
       expect((await header.boundingBox())!.y).toBeCloseTo(headerBounds.y, 0)
       expect((await footer.boundingBox())!.y).toBeCloseTo(footerBounds.y, 0)
       await expect(action).toBeInViewport({ ratio: 1 })

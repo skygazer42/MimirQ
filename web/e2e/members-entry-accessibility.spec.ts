@@ -17,6 +17,9 @@ test('phone header entries retain their names and return keyboard focus', async 
   const dialog = page.getByRole('dialog', { name: '身份接入', exact: true })
   await expect(dialog).toBeVisible()
   await memberShot(page, 'final-phone-identity')
-  await dialog.getByRole('button', { name: '关闭', exact: true }).click()
+  await dialog
+    .getByRole('button', { name: '关闭', exact: true })
+    .and(dialog.getByText('关闭', { exact: true }))
+    .click()
   await expect(identity).toBeFocused()
 })

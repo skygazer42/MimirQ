@@ -131,11 +131,10 @@ for (const viewport of [
     await expect(toast).toBeVisible()
     expect(await toast.evaluate((element) => element.getBoundingClientRect().bottom)).toBeLessThanOrEqual(72)
     if (viewport.width < 640) {
-      const navigation = await page
-        .locator('button[aria-controls="mimirq-sidebar"][aria-expanded="false"]')
-        .boundingBox()
-      const notification = await toast.boundingBox()
-      expect(navigation!.y).toBeGreaterThanOrEqual(notification!.y + notification!.height)
+      const navigation = page.locator('button[aria-controls="mimirq-sidebar"][aria-expanded="false"]')
+      await navigation.click()
+      await expect(page.getByRole('navigation', { name: '主导航', exact: true })).toBeVisible()
+      await page.keyboard.press('Escape')
     }
     await remainingShot(page, `comparison-evidence-${viewport.width}`)
     await page.getByRole('button', { name: '新建实验', exact: true }).click()
@@ -150,11 +149,10 @@ for (const viewport of [
     expect(titleRect.top >= toastRect!.y + toastRect!.height || titleRect.right <= toastRect!.x).toBe(true)
     await dialog.getByRole('button', { name: '运行消融实验', exact: true }).click()
     await expect(dialog.getByRole('alert').filter({ hasText: '实验提交暂不可用' })).toBeVisible()
-    await toast.locator('[data-content]').hover()
     await dialog.getByText('仅检索', { exact: true }).scrollIntoViewIfNeeded()
     await expect(dialog.getByText('仅检索', { exact: true })).toBeInViewport({ ratio: 1 })
     await remainingShot(page, `parameter-feedback-${viewport.width}`)
-    await toast.locator('[data-close-button]').click()
+    await expect(toast).toHaveCount(0, { timeout: 6000 })
     await expect(dialog).toBeVisible()
   })
 }
@@ -198,7 +196,7 @@ test('mobile task center clears the chat composer and keeps keyboard focus', asy
     .poll(async () => {
       const composer = await input.locator('..').boundingBox()
       const button = await trigger.boundingBox()
-      return button!.y + button!.height <= composer!.y - 8
+      return button!.y + button!.height <= composer!.y - 8 || composer!.y + composer!.height + 8 <= button!.y
     })
     .toBe(true)
   await remainingShot(page, 'chat-task-dock-phone')

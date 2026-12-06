@@ -180,6 +180,8 @@ test('conversation workspace keeps scope, retrieval and stream actions usable', 
   await expect(page.getByRole('textbox', { name: '筛选数据集名称或编号', exact: true })).toBeVisible()
   await shot(page, 'chat-dataset-picker')
   await page.getByRole('button', { name: /企业协作与交接流程/ }).click()
+  await expect(page.getByRole('dialog', { name: '数据集', exact: true })).toBeHidden()
+  await expect(page.getByRole('button', { name: '企业协作与交接流程', exact: true })).toBeFocused()
   await page.getByRole('button', { name: '检索设置', exact: true }).click()
   await shot(page, 'chat-retrieval')
   await page.getByText('高级选项', { exact: true }).click()

@@ -107,10 +107,9 @@ test('empty table assets retain the dataset ingestion scope without illustrative
     'href',
     `/knowledge/ingestion?datasetId=${policyDatasetId}`,
   )
-  await expect(page.getByRole('link', { name: '入库策略', exact: true })).toHaveAttribute(
-    'href',
-    `/datasets/${policyDatasetId}/ingestion`,
-  )
+  await expect(
+    page.getByLabel('表格资产空状态', { exact: true }).getByRole('link', { name: '入库策略', exact: true }),
+  ).toHaveAttribute('href', `/datasets/${policyDatasetId}/ingestion`)
   await expect(page.getByRole('link', { name: '配置入库策略', exact: true })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
   await page.screenshot({ path: test.info().outputPath('tables-empty-phone.png'), animations: 'disabled' })

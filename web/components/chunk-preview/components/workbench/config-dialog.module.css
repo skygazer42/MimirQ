@@ -527,8 +527,8 @@
 @media (max-width: 960px) {
   .dialog {
     width: calc(100vw - 24px);
-    height: calc(100dvh - 24px);
-    max-height: calc(100dvh - 24px);
+    height: calc(100dvh - 80px);
+    max-height: calc(100dvh - 80px);
   }
   .header {
     gap: 10px;

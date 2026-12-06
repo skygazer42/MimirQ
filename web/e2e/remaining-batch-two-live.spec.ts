@@ -49,7 +49,7 @@ test('monitor and industry rules can read real APIs without external models', as
   const documents = page.waitForResponse(
     (response) => new URL(response.url()).pathname.replace(/\/$/, '') === '/api/v1/documents' && response.ok(),
   )
-  await openRemaining(page, `/knowledge/ingestion?mode=execution-monitor&datasetId=${state.dataset_id}`, '入库执行监控')
+  await openRemaining(page, `/knowledge/ingestion?mode=execution-monitor&datasetId=${state.dataset_id}`, '入库管理')
   await documents
   await expect(page.getByRole('heading', { name: '当前范围暂无执行任务', exact: true })).toBeVisible()
   await remainingShot(page, 'after-execution-monitor-real')

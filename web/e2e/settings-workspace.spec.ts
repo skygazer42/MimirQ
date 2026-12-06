@@ -257,7 +257,18 @@ async function shot(page: Page, name: string) {
     .poll(() =>
       page.evaluate(() =>
         Array.from(document.images)
-          .filter((image) => image.getClientRects().length > 0 && (!image.complete || image.naturalWidth === 0))
+          .filter((image) => {
+            const rect = image.getBoundingClientRect()
+            return (
+              rect.width > 0 &&
+              rect.height > 0 &&
+              rect.top < innerHeight &&
+              rect.bottom > 0 &&
+              rect.left < innerWidth &&
+              rect.right > 0 &&
+              (!image.complete || image.naturalWidth === 0)
+            )
+          })
           .map((image) => image.getAttribute('src')),
       ),
     )

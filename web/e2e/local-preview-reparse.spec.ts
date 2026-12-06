@@ -212,7 +212,7 @@ for (const viewport of [
     } finally {
       releaseFailure()
     }
-    await expect(page.getByLabel('重试解析', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: '重试解析', exact: true })).toBeVisible()
     await expect.poll(() => deletions).toBe(1)
     await expect(result).toContainText('Local saved draft')
     expect((await readLocalDocuments(page)).ids).toEqual(['local-preview'])
@@ -222,7 +222,7 @@ for (const viewport of [
     await page.screenshot({
       path: `../.frontend-structure/20261112-full-frontend-guidelines/parsing-actions/local-reparse-failure-${viewport.width}.png`,
     })
-    await page.getByLabel('重试解析', { exact: true }).focus()
+    await page.getByRole('button', { name: '重试解析', exact: true }).focus()
     await page.keyboard.press('Enter')
     await expect(result).toContainText('Full parsed result')
     await expect.poll(async () => (await readLocalDocuments(page)).ids).toEqual(['server-2'])

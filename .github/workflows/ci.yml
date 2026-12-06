@@ -395,6 +395,17 @@ jobs:
         run: |
           cp .env.example .env
           printf '\nLOCAL_ACCOUNT_REGISTRATION_ENABLED=true\nLLM_MOCK_ENABLED=true\nEMBEDDING_PROVIDER=deterministic_test\nEMBEDDING_MODEL=mimirq-deterministic-test-v1\n' >> .env
+          python - <<'PY'
+          import os
+          import secrets
+
+          password = secrets.token_urlsafe(24)
+          print(f"::add-mask::{password}")
+          with open(".env", "a", encoding="utf-8") as stream:
+              stream.write(f"\nINITIAL_ADMIN_EMAIL=ci-owner@example.com\nINITIAL_ADMIN_USERNAME=ci-owner\nINITIAL_ADMIN_PASSWORD={password}\n")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as stream:
+              stream.write(f"MIMIRQ_SMOKE_IDENTIFIER=ci-owner\nMIMIRQ_SMOKE_PASSWORD={password}\n")
+          PY
 
       - name: Allocate isolated Docker network
         run: python scripts/select_free_docker_subnet.py --seed "$GITHUB_RUN_ID" >> "$GITHUB_ENV"
@@ -442,7 +453,6 @@ jobs:
           [[ "$api_port" =~ ^[0-9]+$ ]]
           make core-e2e \
             CORE_E2E_BASE_URL=http://127.0.0.1:$api_port \
-            CORE_E2E_BOOTSTRAP_REGISTER=1 \
             CORE_E2E_OUT=artifacts/core-e2e.readme-docker.json
 
       - name: Diagnose README docker quickstart failure
@@ -489,7 +499,6 @@ jobs:
           done
           make core-e2e \
             CORE_E2E_BASE_URL=http://127.0.0.1:$api_port \
-            CORE_E2E_BOOTSTRAP_REGISTER=1 \
             CORE_E2E_OUT=artifacts/core-e2e.readme-lite.json
 
       - name: Clean up README lite quickstart stack
@@ -1387,10 +1396,14 @@ jobs:
           PLAYWRIGHT_LIVE_STACK: "1"
           PLAYWRIGHT_USE_PROD_SERVER: "1"
         run: |
+          DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/mimirq" \
+          ENV=ci AUTH_MODE=header \
+            python ../scripts/seed_ci_retrieval_regression.py --membership-only \
+              --tenant-id 00000000-0000-0000-0000-000000000000 --account-id playwright-ragvia
           NEXT_PUBLIC_API_URL="/" \
           API_INTERNAL_URL="http://127.0.0.1:${MIMIRQ_RETRIEVAL_API_PORT}" \
           PLAYWRIGHT_PORT="$MIMIRQ_RETRIEVAL_WEB_PORT" \
-            pnpm exec playwright test e2e/live-stack.smoke.spec.ts
+            pnpm exec playwright test e2e/live-stack.smoke.spec.ts e2e/remaining-batch-one-live.spec.ts e2e/remaining-batch-two-live.spec.ts
 
       - name: README host quickstart smoke
         env:

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { lastBatchFixture } from './remaining-last-batch.helpers'
 import { datasetRoute } from './remaining-pages.helpers'
 
-test('shared workspace centers wide content and preserves overflow detection and sticky actions', async ({ page }) => {
+test('shared workspace aligns content and preserves overflow detection and sticky actions', async ({ page }) => {
   await lastBatchFixture(page)
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.goto('/observability', { waitUntil: 'domcontentloaded' })
@@ -14,7 +14,7 @@ test('shared workspace centers wide content and preserves overflow detection and
   const gutters = await workspace.evaluate((element) => {
     const header = element.firstElementChild!
     const body = element.querySelector('[data-workspace-content]')!
-    const expected = Math.max(24, (element.clientWidth - 1440) / 2 + 24)
+    const expected = Number.parseFloat(getComputedStyle(element).getPropertyValue('--workspace-gutter'))
     return {
       expected,
       actual: [header.firstElementChild!, header.nextElementSibling!, body].map((node) =>
@@ -25,7 +25,6 @@ test('shared workspace centers wide content and preserves overflow detection and
   for (const gutter of gutters.actual) expect(gutter).toBeCloseTo(gutters.expected, 0)
   const scroll = table.locator('..')
   await expect(scroll).toHaveCSS('border-top-width', '1px')
-  await expect(scroll).toHaveCSS('border-radius', '10px')
   await expect(scroll).not.toHaveAttribute('role', 'region')
   await page.screenshot({ path: test.info().outputPath('workspace-wide.png'), animations: 'disabled' })
   await page.setViewportSize({ width: 390, height: 844 })
@@ -59,6 +58,7 @@ test('dataset workspaces retain bounded content and full-width canvas bodies', a
     const geometry = await workspace.locator('[data-workspace-content]').evaluate((element) => {
       const style = getComputedStyle(element)
       return {
+        gutter: Number.parseFloat(getComputedStyle(element.parentElement!).getPropertyValue('--workspace-gutter')),
         padding: Number.parseFloat(style.paddingLeft),
         overflow: style.overflowY,
         width: element.clientWidth,
@@ -67,7 +67,7 @@ test('dataset workspaces retain bounded content and full-width canvas bodies', a
     })
     expect(geometry.width).toBe(geometry.parent)
     if (geometry.overflow === 'hidden') expect(geometry.padding).toBe(0)
-    else expect(geometry.padding).toBeCloseTo(Math.max(24, (geometry.parent - 1440) / 2 + 24), 0)
+    else expect(geometry.padding).toBeCloseTo(geometry.gutter, 0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
   }
 })

@@ -98,8 +98,7 @@ export async function remainingFixture(page: Page, theme: 'light' | 'dark' = 'li
   await page.route('**/api/v1/**', async (route) => {
     const url = new URL(route.request().url()),
       p = url.pathname.replace(/\/$/, '')
-    if (p === '/api/v1/dataset-categories' && route.request().method() === 'GET')
-      return json(route, { items: [] })
+    if (p === '/api/v1/dataset-categories' && route.request().method() === 'GET') return json(route, { items: [] })
     if (p === `/api/v1/datasets/${policyDatasetId}/profile/summary`)
       return state.failProfile ? json(route, { detail: '画像读取暂不可用' }, 503) : json(route, state.profile)
     if (p === `/api/v1/datasets/${policyDatasetId}/profile/scan-runs`)
@@ -198,7 +197,7 @@ export async function realDatasetFixture(page: Page) {
   expect((await meta.json()).features.auth_mode).toBe('header')
 
   const userId = 'playwright-ragvia'
-  const headers = { 'X-User-ID': userId }
+  const headers = { 'X-User-ID': userId, 'X-Tenant-ID': '00000000-0000-0000-0000-000000000000' }
   await expect(await page.request.get(api('/datasets/'), { headers })).toBeOK()
   const suffix = randomUUID().slice(0, 8)
   const dataset = await page.request.post(api('/datasets/'), {

@@ -386,7 +386,7 @@ for (const viewport of [
     expect((await table.boundingBox())!.width).toBeCloseTo(await scroll.evaluate((element) => element.clientWidth), 0)
     await expect(table.locator('tbody tr').first()).toHaveCSS('height', viewport.width < 768 ? '64px' : '48px')
     await expect(page.getByRole('button', { name: '查看 资料 1 详情', exact: true })).toHaveCSS('font-size', '13px')
-    await expect(page.getByRole('button', { name: '查看 资料 1 详情', exact: true })).toHaveCSS('font-weight', '400')
+    await expect(page.getByRole('button', { name: '查看 资料 1 详情', exact: true })).toHaveCSS('font-weight', '500')
     await page.screenshot({ path: test.info().outputPath('datasets-dense-catalog.png'), animations: 'disabled' })
   })
 }

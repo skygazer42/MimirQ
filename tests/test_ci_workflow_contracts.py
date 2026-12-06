@@ -796,11 +796,14 @@ def test_playwright_prod_server_can_reuse_an_existing_build_artifact() -> None:
 
 
 def test_generic_browser_suite_does_not_probe_an_ambient_live_backend() -> None:
+    workflow = _read(".github/workflows/ci.yml")
     playwright_config = _read("web/playwright.config.ts")
     live_config = _read("web/playwright.live.config.ts")
 
     assert "const runLiveStack = process.env.PLAYWRIGHT_LIVE_STACK === '1'" in playwright_config
-    assert "testIgnore: runLiveStack ? undefined : /live-stack\\.smoke\\.spec\\.ts/" in playwright_config
+    assert "testIgnore: runLiveStack ? undefined" in playwright_config
+    assert "remaining-batch-(?:one|two)-live" in playwright_config
+    assert "e2e/remaining-batch-one-live.spec.ts e2e/remaining-batch-two-live.spec.ts" in workflow
     assert "testMatch: /live-stack\\.smoke\\.spec\\.ts/" in live_config
 
 
