@@ -21,11 +21,12 @@ export const LoadingButton = React.forwardRef<HTMLButtonElement, LoadingButtonPr
     React.useLayoutEffect(() => {
       const button = buttonRef.current
       if (button === null) return
+      // Press and dialog transforms must not change the measured layout width.
       const fromWidth =
-        widthAnimation.current === undefined ? previousWidth.current : button.getBoundingClientRect().width
+        widthAnimation.current === undefined ? previousWidth.current : Number.parseFloat(getComputedStyle(button).width)
       widthAnimation.current?.cancel()
       widthAnimation.current = undefined
-      const toWidth = button.getBoundingClientRect().width
+      const toWidth = Number.parseFloat(getComputedStyle(button).width)
       previousWidth.current = toWidth
       if (
         fromWidth !== undefined &&

@@ -143,13 +143,13 @@ test('batch submission preserves the saved body while its preview is still loadi
   await page.getByRole('button', { name: '切块', exact: true }).click()
   await expect(page.locator('[data-governance-reader] footer')).toContainText('正在保存…')
   await page.screenshot({
-    path: 'E:/MimirQ/.frontend-structure/20261112-full-frontend-guidelines/durable-save/batch-loading.png',
+    path: test.info().outputPath('batch-loading.png'),
   })
   await page.evaluate(() => {
     const testWindow = window as typeof window & { releaseGovernanceReads: () => void }
     testWindow.releaseGovernanceReads()
   })
-  await page.waitForURL(/\/chunk-preview$/)
+  await page.waitForURL(new RegExp(`/chunk-preview\\?document_id=${UPLOADED_DOCUMENT_ID}$`))
   const records = await page.evaluate(
     () =>
       new Promise<unknown[]>((resolve, reject) => {

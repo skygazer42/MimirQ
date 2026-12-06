@@ -1403,7 +1403,7 @@ jobs:
           NEXT_PUBLIC_API_URL="/" \
           API_INTERNAL_URL="http://127.0.0.1:${MIMIRQ_RETRIEVAL_API_PORT}" \
           PLAYWRIGHT_PORT="$MIMIRQ_RETRIEVAL_WEB_PORT" \
-            pnpm exec playwright test e2e/live-stack.smoke.spec.ts e2e/remaining-batch-one-live.spec.ts e2e/remaining-batch-two-live.spec.ts
+            pnpm exec playwright test e2e/live-stack.smoke.spec.ts e2e/remaining-batch-one-live.spec.ts e2e/remaining-batch-two-live.spec.ts --workers=1
 
       - name: README host quickstart smoke
         env:

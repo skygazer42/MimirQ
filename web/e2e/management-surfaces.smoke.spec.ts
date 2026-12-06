@@ -853,6 +853,7 @@ test.describe('management surfaces smoke', () => {
       await expect(page.getByRole('heading', { name: '隔离队列', exact: true })).toBeVisible({
         timeout: 60_000,
       })
+      await expect(page.getByRole('heading', { name: '当前没有待复核文档', exact: true })).toBeVisible()
 
       const metrics = await scrollContainerMetrics(
         page,

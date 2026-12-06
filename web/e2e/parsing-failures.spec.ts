@@ -268,7 +268,7 @@ test('keeps a new folder draft when the index refuses writes and saves it on ret
   const storageKey = await seedTextParsingLibrary(page, [])
   await page.getByLabel('选择文档', { exact: true }).click()
   const directory = page.getByRole('dialog', { name: '文件目录', exact: true })
-  await directory.getByRole('button', { name: 'Upload to root folder', exact: true }).click()
+  await directory.getByRole('button', { name: '上传或新建文件夹', exact: true }).click()
   await page.getByRole('menuitem', { name: '新建文件夹', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '新建文件夹', exact: true })
   await dialog.getByRole('textbox').fill('Retained folder')
