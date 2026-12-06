@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const roots: string[] = []
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.useRealTimers()
   for (const root of roots.splice(0)) {
     const resolved = fs.realpathSync(root)
@@ -95,6 +96,7 @@ describe('development manifest publication', () => {
   })
 
   it('retries a Windows sharing lock while the previous chunk remains readable', async () => {
+    vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ragvia-manifest-'))
     roots.push(root)
     const target = path.join(root, 'layout.js')
@@ -123,6 +125,7 @@ describe('development manifest publication', () => {
   })
 
   it('reports a persistent sharing lock instead of emitting success', async () => {
+    vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
     const lock = Object.assign(new Error('persistent sharing violation'), { code: 'EPERM' })
     const rename = vi.fn((_source: unknown, _target: unknown, callback: (error: Error) => void) => callback(lock))
     const adapter = Object.assign(Object.create(fs), {

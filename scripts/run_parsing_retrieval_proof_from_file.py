@@ -80,9 +80,9 @@ def run_parsing_retrieval_proof_from_file(
     if {fixture_output_path, report_output_path} & {input_file, queries_path}:
         raise ValueError("proof output paths must be distinct from source inputs")
 
-    from app.rag.ingestion.parsing.enrich.image_ocr import add_image_ocr_blocks
     from app.rag.ingestion.parsing.factory import parser_factory
     from scripts.build_parsing_retrieval_fixture import _read_json, build_retrieval_fixture
+    from scripts.build_parsing_retrieval_fixture_from_file import enrich_parsed_images
     from scripts.run_sample_retrieval_benchmark import run_benchmark
 
     queries = _read_json(queries_path)
@@ -90,17 +90,12 @@ def run_parsing_retrieval_proof_from_file(
         input_file,
         parser_backend=str(parser_backend or "basic").strip().lower() or "basic",
     )
+    enrich_parsed_images(documents, origin_path=input_file)
     for item in documents:
-        page_content = item.page_content
-        try:
-            next_content, _added, _audit = add_image_ocr_blocks(page_content, origin_path=input_file)
-        except Exception:
-            next_content = page_content
-        next_content = _apply_governance_cleaning(
-            text=next_content,
+        item.page_content = _apply_governance_cleaning(
+            text=item.page_content,
             governance_rule_packs=governance_rule_packs,
         )
-        item.page_content = next_content
     top_k = int(top_k or 1)
     retrieval_mode = str(retrieval_mode or "keyword")
     fixture = build_retrieval_fixture(

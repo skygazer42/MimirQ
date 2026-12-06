@@ -1,4 +1,38 @@
+import json
+from pathlib import Path
+
+import pytest
+
 from scripts.build_parsing_retrieval_fixture import build_retrieval_fixture
+
+
+@pytest.mark.parametrize("case,code", [("qr_image", "HELLO-QR"), ("barcode_image", "5901234123457")])
+def test_file_fixture_indexes_decoded_image_content(tmp_path: Path, case: str, code: str) -> None:
+    from scripts.build_parsing_retrieval_fixture_from_file import main
+
+    root = Path(__file__).resolve().parents[1]
+    queries = tmp_path / "queries.json"
+    queries.write_text(json.dumps([{"question": code, "expected_chunk_indexes": [0]}]), encoding="utf-8")
+    output = tmp_path / "fixture.json"
+
+    assert (
+        main(
+            [
+                "--input-file",
+                str(root / "tests/fixtures/parsing_golden_broader" / case / "input/sample.png"),
+                "--queries-json",
+                str(queries),
+                "--out",
+                str(output),
+                "--parser-backend",
+                "image",
+            ]
+        )
+        == 0
+    )
+
+    fixture = json.loads(output.read_text(encoding="utf-8"))
+    assert code in fixture["documents"][0]["text"]
 
 
 def test_query_normalization_prefers_explicit_ids_and_preserves_first_occurrence() -> None:

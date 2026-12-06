@@ -21,12 +21,14 @@ make api-ping
 
 说明：
 
-- `up-retrieval-dev` 只启 postgres + redis + api，默认 `LLM_MOCK_ENABLED=true`。
+- `up-retrieval-dev` 启动 PostgreSQL、Redis、Milvus 及 API，默认 `LLM_MOCK_ENABLED=true`。
 - 这样可以把问题范围收敛到“检索与排序逻辑”，避免外部模型依赖噪音。
 
 ---
 
-## 1) 先跑一个稳定基线（5 秒内）
+## 1) 先跑一个稳定基线
+
+样例基准需要本机可访问的 Milvus 2.6，可复用现有服务，或通过 infra Compose 启动。基准创建并清理自己的全文与向量集合；使用离线词面嵌入验证存储、召回和排序，不代表语义模型的准确率。
 
 ```bash
 python scripts/run_sample_retrieval_benchmark.py --out runs/sample_bench.json

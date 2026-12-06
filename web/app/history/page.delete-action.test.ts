@@ -1,4 +1,4 @@
-// @vitest-environment happy-dom
+// @vitest-environment jsdom
 
 import React, { act } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -37,6 +37,7 @@ import { queryKeys } from '@/lib/query-keys'
 
 beforeEach(() => {
   ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  HTMLElement.prototype.scrollIntoView = vi.fn()
   navigationMock.search = ''
   chatApiMock.deleteConversation.mockResolvedValue(undefined)
   chatApiMock.getMessages.mockImplementation(async (conversationId: string) => ({

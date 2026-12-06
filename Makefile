@@ -514,10 +514,8 @@ audit-web:
 	cd web && pnpm audit --prod --audit-level high --registry https://registry.npmjs.org/
 	cd web && pnpm audit --audit-level high --registry https://registry.npmjs.org/
 
-# image-size has no patched release; the policy permits only its exact Docusaurus
-# build-time path and rejects every unrelated high/critical advisory.
 audit-docs:
-	(cd docs-site && npm audit --audit-level=high --json --registry https://registry.npmjs.org/) | $(PY) scripts/check_npm_audit.py
+	cd docs-site && npm audit --audit-level=high --registry https://registry.npmjs.org/
 
 audit:
 	@$(MAKE) audit-py

@@ -1,40 +1,56 @@
-import json
-from pathlib import Path
+from unittest.mock import MagicMock
+from uuid import uuid4
 
-from scripts.run_sample_retrieval_benchmark import run_benchmark
+import pytest
+from langchain_core.documents import Document
+
+from scripts import run_sample_retrieval_benchmark as benchmark
 
 
-def test_sample_benchmark_disables_external_reranking(monkeypatch, tmp_path: Path) -> None:  # noqa: ANN001
-    from app.rag.retrieval.recall import retriever as retriever_module
+@pytest.mark.parametrize("fail_write", [False, True])
+def test_fixture_indexes_seed_and_clean_only_owned_collections(monkeypatch, fail_write: bool) -> None:
+    from app.infrastructure.config import settings
+    from app.rag.retrieval.corpus import CorpusIndex
+    from app.services.datasets import embedding_config
+    from app.storage.vector import milvus
 
-    class _Retriever:
-        def __init__(self, **kwargs) -> None:  # noqa: ANN003
-            assert kwargs["enable_reranker"] is False
+    client = MagicMock()
+    client.has_collection.return_value = True
+    monkeypatch.setattr("pymilvus.MilvusClient", lambda **_kwargs: client)
+    upsert = MagicMock()
+    monkeypatch.setattr(CorpusIndex, "upsert", upsert)
+    adapter = MagicMock()
+    monkeypatch.setattr(milvus, "get_milvus_adapter", lambda _name: adapter)
+    embeddings = MagicMock()
+    embeddings.embed_documents.return_value = [[1.0, 0.0]]
+    monkeypatch.setattr(embedding_config, "create_embeddings_for_runtime", lambda _runtime: embeddings)
+    monkeypatch.setattr(settings, "EMBEDDING_PROVIDER", "deterministic_test")
+    monkeypatch.setattr(settings, "EMBEDDING_MODEL", "mimirq-deterministic-test-v1")
+    documents = [Document(id="sample-chunk", page_content="sample", metadata={"document_id": "sample-doc"})]
+    tenant_id = uuid4()
+    if fail_write:
+        adapter.add_vectors.side_effect = RuntimeError("vector write failed")
 
-        def upsert_bm25_documents(self, *_args, **_kwargs) -> None:  # noqa: ANN002,ANN003
-            pass
+    def run() -> None:
+        with benchmark._fixture_indexes(documents=documents, tenant_id=tenant_id) as (corpus, runtime):
+            assert isinstance(corpus, CorpusIndex)
+            assert runtime.provider == "deterministic_test"
+            assert runtime.dataset_scoped is True
+            assert runtime.collection_name.startswith("ragvia_sample_")
+            upsert.assert_called_once_with(None, tenant_id=tenant_id, documents=documents)
+            adapter.add_vectors.assert_called_once_with(
+                [{"id": "sample-chunk", "content": "sample", "metadata": {"document_id": "sample-doc"}}],
+                embeddings=[[1.0, 0.0]],
+            )
 
-        def _hybrid_search(self, **_kwargs) -> list[dict[str, object]]:  # noqa: ANN003
-            return [{"chunk_id": "chunk-1"}]
+    if fail_write:
+        with pytest.raises(RuntimeError, match="vector write failed"):
+            run()
+    else:
+        run()
 
-    monkeypatch.setattr(retriever_module, "HybridRetriever", _Retriever)
-    fixture = tmp_path / "fixture.json"
-    fixture.write_text(
-        json.dumps(
-            {
-                "schema": "mimirq.sample_retrieval_fixture.v1",
-                "documents": [{"chunk_id": "chunk-1", "text": "sample"}],
-                "queries": [{"question": "sample?", "expected_chunk_ids": ["chunk-1"]}],
-            }
-        ),
-        encoding="utf-8",
-    )
-
-    report = run_benchmark(
-        fixture_path=fixture,
-        output_path=tmp_path / "report.json",
-        top_k=1,
-        retrieval_mode="keyword",
-    )
-
-    assert report["summary"]["hit_at_k"] == 1.0
+    dropped = [call.kwargs["collection_name"] for call in client.drop_collection.call_args_list]
+    assert len(dropped) == 2
+    assert len(set(dropped)) == 2
+    assert all(name.startswith("ragvia_sample_") for name in dropped)
+    client.close.assert_called_once()

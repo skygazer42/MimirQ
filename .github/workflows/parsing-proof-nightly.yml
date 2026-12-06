@@ -34,6 +34,12 @@ jobs:
           python -m pip install --retries 10 --timeout 120 \
             -r requirements.txt
 
+      - name: Start fixture Milvus
+        run: >-
+          docker compose --project-name ragvia-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
+          --env-file .env.example -f docker/docker-compose.infra.yml
+          up -d --wait --wait-timeout 240 mimirq-milvus
+
       - name: Run sample broader parsing proof sweep
         run: |
           mkdir -p artifacts/parsing_proof_broader_nightly
@@ -46,6 +52,12 @@ jobs:
             --input artifacts/parsing_proof_broader_nightly/summary.json \
             --thresholds ci/parsing_retrieval_proof_thresholds.v1.json \
             --out artifacts/parsing_proof_broader_nightly/gate.json
+
+      - name: Stop fixture Milvus
+        if: always()
+        run: >-
+          docker compose --project-name ragvia-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
+          --env-file .env.example -f docker/docker-compose.infra.yml down -v --remove-orphans
 
       - name: Upload nightly parsing proof artifacts
         if: always()

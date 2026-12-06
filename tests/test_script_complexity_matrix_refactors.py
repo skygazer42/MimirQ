@@ -757,18 +757,15 @@ def test_sample_validate_fixture_rejects_unknown_chunk_ids() -> None:
 
 
 def test_sample_evaluate_query_preserves_family_metrics() -> None:
-    class _Retriever:
-        def _hybrid_search(self, **_kwargs: object) -> list[dict[str, object]]:
-            return [{"chunk_id": "chunk-1"}, {"chunk_id": "chunk-2"}, {"chunk_id": "chunk-3"}]
+    def search(_query: str) -> list[dict[str, object]]:
+        return [{"chunk_id": "chunk-1"}, {"chunk_id": "chunk-2"}, {"chunk_id": "chunk-3"}]
 
     result = sample_mod._evaluate_query(
-        retriever=_Retriever(),
-        tenant_id=sample_mod._uuid_from_seed("tenant"),
+        search=search,
         question="sample?",
         expected_chunk_ids=["chunk-2"],
         expected_family_keys=["family-b"],
         top_k=3,
-        retrieval_mode="keyword",
         chunk_doc_ids={"chunk-1": "doc-a", "chunk-2": "doc-a", "chunk-3": "doc-b"},
         chunk_family_keys={"chunk-1": "family-a", "chunk-2": "family-a", "chunk-3": "family-b"},
     )

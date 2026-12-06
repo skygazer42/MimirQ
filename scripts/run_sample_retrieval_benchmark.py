@@ -6,8 +6,12 @@ import statistics
 import sys
 import time
 import uuid
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import replace
+from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from langchain_core.documents import Document
 
@@ -16,6 +20,11 @@ from langchain_core.documents import Document
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
+
+if TYPE_CHECKING:
+    from app.rag.retrieval.corpus import CorpusIndex
+    from app.rag.retrieval.recall.retriever import HybridRetriever
+    from app.services.datasets.embedding_config import DatasetEmbeddingRuntimeConfig
 
 _FIXTURE_SCHEMA = "mimirq.sample_retrieval_fixture.v1"
 _REPORT_SCHEMA = "mimirq.sample_retrieval_benchmark.v1"
@@ -52,7 +61,7 @@ def _family_key(meta: dict[str, Any], *, chunk_id: str) -> str:
     """
     Best-effort hierarchy family key extractor.
 
-    This benchmark is intended to be dependency-free and deterministic, so we
+    This benchmark uses deterministic fixture identities, so we
     treat a missing family key as "self family" (chunk_id).
     """
     for key in ("family_collapse_key", "hierarchy_family_key", "parent_id", "parent_node_id"):
@@ -221,26 +230,16 @@ def _top_share(values: list[str]) -> float:
 
 def _evaluate_query(
     *,
-    retriever: Any,
-    tenant_id: uuid.UUID,
+    search: Callable[[str], list[dict[str, Any]]],
     question: str,
     expected_chunk_ids: list[str],
     expected_family_keys: list[str] | None,
     top_k: int,
-    retrieval_mode: str,
     chunk_doc_ids: dict[str, str] | None = None,
     chunk_family_keys: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     t0 = time.perf_counter()
-    rows = retriever._hybrid_search(  # noqa: SLF001 - benchmark harness intentionally uses retriever internals.
-        query=question,
-        top_k=top_k,
-        score_threshold=0.0,
-        document_ids=None,
-        tenant_id=tenant_id,
-        retrieval_mode=retrieval_mode,
-        metadata_filter=None,
-    )
+    rows = search(question)
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
     ranked, ranked_docs, ranked_families = _ranked_retrieval_lists(
@@ -286,6 +285,74 @@ def _evaluate_query(
     }
 
 
+@contextmanager
+def _fixture_indexes(
+    *, documents: list[Document], tenant_id: uuid.UUID
+) -> Iterator[tuple["CorpusIndex", "DatasetEmbeddingRuntimeConfig"]]:
+    from pymilvus import MilvusClient
+
+    from app.infrastructure.config import settings
+    from app.rag.retrieval.corpus import CorpusIndex
+    from app.rag.retrieval.recall.runtime_scope import default_embedding_runtime
+    from app.services.datasets.embedding_config import create_embeddings_for_runtime
+    from app.storage.bm25.milvus import MilvusBM25Store
+    from app.storage.vector.milvus import get_milvus_adapter
+
+    prefix = f"ragvia_sample_{uuid.uuid4().hex}"
+    runtime = replace(default_embedding_runtime(), collection_name=f"{prefix}_vector", dataset_scoped=True)
+    bm25_collection = f"{prefix}_bm25"
+    client = MilvusClient(
+        uri=f"http://{settings.MILVUS_HOST}:{settings.MILVUS_PORT}",
+        user=settings.MILVUS_USER,
+        password=settings.MILVUS_PASSWORD,
+        timeout=settings.MILVUS_BM25_TIMEOUT_SEC,
+    )
+    try:
+        corpus = CorpusIndex(bm25_store=MilvusBM25Store(client=client, collection_name=bm25_collection))
+        corpus.upsert(None, tenant_id=tenant_id, documents=documents)
+        vectors = create_embeddings_for_runtime(runtime).embed_documents([doc.page_content for doc in documents])
+        get_milvus_adapter(runtime.collection_name).add_vectors(
+            [{"id": doc.id, "content": doc.page_content, "metadata": doc.metadata} for doc in documents],
+            embeddings=vectors,
+        )
+        yield corpus, runtime
+    finally:
+        try:
+            for collection in (runtime.collection_name, bm25_collection):
+                if client.has_collection(collection_name=collection):
+                    client.drop_collection(collection_name=collection)
+        finally:
+            client.close()
+
+
+def _search_fixture(
+    query: str,
+    *,
+    retriever: "HybridRetriever",
+    corpus: "CorpusIndex",
+    runtime: "DatasetEmbeddingRuntimeConfig",
+    tenant_id: uuid.UUID,
+    top_k: int,
+    retrieval_mode: str,
+) -> list[dict[str, Any]]:
+    from app.rag.retrieval.configuration.options import HybridSearchOptions
+    from app.rag.retrieval.ranking.candidates import rank_candidates
+    from app.rag.retrieval.recall.channel_collection import ChannelRequest, collect_channels
+    from app.rag.retrieval.recall.runtime_scope import ResolvedRetrievalScope, RetrievalScope
+
+    # Fixture ranking has no DB-backed dataset/ACL state; recall and ranking remain production code.
+    scope = ResolvedRetrievalScope(RetrievalScope(tenant_id, None), (), (), runtime, None, None, None, True)
+    options = HybridSearchOptions(top_k=top_k, score_threshold=0.0, retrieval_mode=retrieval_mode)
+    request = ChannelRequest(query, options, scope)
+    collection = collect_channels(request, policy=retriever._hybrid_channel_policy(), corpus_index=corpus)
+    if collection.vector.failure is not None:
+        raise collection.vector.failure
+    if collection.keyword.bm25_failure is not None:
+        raise collection.keyword.bm25_failure
+    ranking = rank_candidates(request, collection, policy=retriever._hybrid_ranking_policy(), corpus_index=corpus)
+    return ranking.records[:top_k]
+
+
 def run_benchmark(
     *,
     fixture_path: Path,
@@ -298,7 +365,6 @@ def run_benchmark(
 
     from app.infrastructure.config import settings as app_settings
     from app.infrastructure.hashing import stable_hash
-    from app.rag.retrieval.corpus import get_corpus_index
     from app.rag.retrieval.recall.retriever import HybridRetriever
 
     fixture_raw = fixture_path.read_text(encoding="utf-8")
@@ -312,11 +378,14 @@ def run_benchmark(
     default_mode = str(defaults.get("retrieval_mode") or "keyword").strip().lower() or "keyword"
     effective_top_k = max(1, int(top_k if top_k is not None else default_top_k))
     effective_mode = str(retrieval_mode or default_mode).strip().lower() or "keyword"
-    # Deterministic local profile for OSS/dev reproducibility.
+    # Native Milvus indexes with local test embeddings; no model API calls.
     overrides = {
-        "VECTOR_BACKEND": "memory",
+        "VECTOR_BACKEND": "milvus",
         "BM25_INDEX_ENABLED": True,
         "LEXICAL_DB_ENABLED": False,
+        "EMBEDDING_PROVIDER": "deterministic_test",
+        "EMBEDDING_MODEL": "mimirq-deterministic-test-v1",
+        "EMBEDDING_CACHE_ENABLED": False,
         "ENABLE_QUERY_REWRITE": False,
         "ENABLE_MULTI_QUERY": False,
         "ENABLE_HYDE": False,
@@ -347,30 +416,35 @@ def run_benchmark(
         retriever = HybridRetriever(
             tenant_id=tenant_id,
             enable_reranker=False,
+            metadata_exact_db_fallback_enabled=False,
         )
-        get_corpus_index().upsert(None, tenant_id=tenant_id, documents=docs)
 
         cases: list[dict[str, Any]] = []
-        q_rows = fixture_obj.get("queries") or []
-        for i, row in enumerate(q_rows):
-            item = row if isinstance(row, dict) else {}
-            qid = str(item.get("id") or f"q-{i + 1}").strip()
-            question = str(item.get("question") or "").strip()
-            expected = _normalize_expected_ids(item.get("expected_chunk_ids"))
-            expected_families = _normalize_expected_ids([chunk_family_keys.get(cid) or cid for cid in expected])
-            result = _evaluate_query(
+        with _fixture_indexes(documents=docs, tenant_id=tenant_id) as (corpus, runtime):
+            search = partial(
+                _search_fixture,
                 retriever=retriever,
+                corpus=corpus,
+                runtime=runtime,
                 tenant_id=tenant_id,
-                question=question,
-                expected_chunk_ids=expected,
-                expected_family_keys=expected_families,
                 top_k=effective_top_k,
                 retrieval_mode=effective_mode,
-                chunk_doc_ids=chunk_doc_ids,
-                chunk_family_keys=chunk_family_keys,
             )
-            result["id"] = qid
-            cases.append(result)
+            for i, item in enumerate(fixture_obj["queries"]):
+                expected = _normalize_expected_ids(item["expected_chunk_ids"])
+                result = _evaluate_query(
+                    search=search,
+                    question=item["question"],
+                    expected_chunk_ids=expected,
+                    expected_family_keys=_normalize_expected_ids(
+                        [chunk_family_keys.get(cid) or cid for cid in expected]
+                    ),
+                    top_k=effective_top_k,
+                    chunk_doc_ids=chunk_doc_ids,
+                    chunk_family_keys=chunk_family_keys,
+                )
+                result["id"] = str(item.get("id") or f"q-{i + 1}").strip()
+                cases.append(result)
     finally:
         for key, value in previous.items():
             setattr(app_settings, key, value)
@@ -400,6 +474,9 @@ def run_benchmark(
         "llm_mock": llm_mock,
         "llm_mock_env": llm_mock_env,
         "retrieval_mode": effective_mode,
+        "retrieval_backend": "milvus",
+        "embedding_provider": "deterministic_test",
+        "reranker_enabled": False,
         "top_k": effective_top_k,
         "summary": {
             "cases_total": len(cases),

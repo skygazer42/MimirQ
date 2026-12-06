@@ -42,7 +42,7 @@ if (-not $SkipWeb) {
 
 if (-not $SkipDocs) {
   Write-Host "[audit] Handbook (npm audit)"
-  npm --prefix docs-site audit --audit-level=high --json | python scripts/check_npm_audit.py
+  npm --prefix docs-site audit --audit-level=high --registry https://registry.npmjs.org/
   Assert-AuditSucceeded "Handbook complete dependency tree"
 } else {
   Write-Host "[audit] Skip: handbook"

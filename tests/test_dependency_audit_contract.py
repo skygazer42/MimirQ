@@ -33,7 +33,19 @@ def test_audit_remediation_pins_known_fixed_versions() -> None:
         "unstructured",
         "tencentcloud-sdk-python",
     }.isdisjoint(versions)
-    assert versions["nltk"] == "3.10.2"
+    assert versions["nltk"] == "3.10.4"
+    assert versions["pypdf"] == "6.21.4"
+    assert versions["pillow"] == "13.0.0"
+    assert versions["pyjwt"] == "2.15.1"
+    for package in ("opentelemetry-api", "opentelemetry-sdk", "opentelemetry-exporter-otlp-proto-grpc"):
+        assert versions[package] == "1.45.2"
+    for package in (
+        "opentelemetry-instrumentation",
+        "opentelemetry-instrumentation-fastapi",
+        "opentelemetry-instrumentation-httpx",
+        "opentelemetry-semantic-conventions",
+    ):
+        assert versions[package] == "0.66b2"
     assert not ROOT.joinpath("requirements-local-models.txt").exists()
     assert not ROOT.joinpath("requirements-chroma.txt").exists()
     assert not ROOT.joinpath("requirements-faiss.txt").exists()

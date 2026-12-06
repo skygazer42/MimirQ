@@ -3,6 +3,9 @@ import json
 from pathlib import Path
 from typing import Any
 
+from langchain_core.documents import Document
+
+from app.rag.ingestion.parsing.enrich.image_code import add_image_code_blocks
 from app.rag.ingestion.parsing.enrich.image_ocr import add_image_ocr_blocks
 from scripts.build_parsing_retrieval_fixture import build_retrieval_fixture
 
@@ -25,6 +28,13 @@ def _serialize_documents(items: list[Any] | None) -> list[dict[str, Any]]:
     return out
 
 
+def enrich_parsed_images(documents: list[Document], *, origin_path: Path) -> None:
+    for document in documents:
+        content, _added, _audit = add_image_ocr_blocks(document.page_content, origin_path=origin_path)
+        content, _added, _audit = add_image_code_blocks(content, origin_path=origin_path)
+        document.page_content = content
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Build a deterministic retrieval fixture directly from a parser-readable input file."
@@ -45,13 +55,7 @@ def main(argv: list[str] | None = None) -> int:
         input_path,
         parser_backend=(args.parser_backend or "basic").strip().lower() or "basic",
     )
-    for item in documents or []:
-        page_content = str(getattr(item, "page_content", "") or "")
-        try:
-            next_content, _added, _audit = add_image_ocr_blocks(page_content, origin_path=input_path)
-        except Exception:
-            next_content = page_content
-        item.page_content = next_content
+    enrich_parsed_images(documents, origin_path=input_path)
     fixture = build_retrieval_fixture(
         documents=_serialize_documents(documents),
         queries=queries if isinstance(queries, list) else [],

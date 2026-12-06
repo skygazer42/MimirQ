@@ -70,11 +70,57 @@ def test_ci_installs_toolchains_on_fresh_hosted_machines() -> None:
     for name in node_jobs:
         steps = jobs[name]["steps"]
         setup = next(step for step in steps if step.get("uses", "").startswith("actions/setup-node@"))
-        assert setup["with"]["node-version"] == "20"
+        assert setup["with"]["node-version"] == "24"
         assert "if" not in setup
         pnpm = next(step for step in steps if step.get("uses", "").startswith("pnpm/action-setup@"))
         assert pnpm["with"]["package_json_file"] == "web/package.json"
         assert sum(step.get("uses", "").startswith("pnpm/action-setup@") for step in steps) == 1
+
+
+def test_browser_dependencies_are_ready_before_frontend_tests() -> None:
+    import yaml
+
+    jobs = yaml.safe_load(_read(".github/workflows/ci.yml"))["jobs"]
+    for name in ("public-pr-verify", "web-test-and-verify"):
+        steps = jobs[name]["steps"]
+        browser = next(
+            i for i, step in enumerate(steps) if "playwright install --with-deps chromium" in step.get("run", "")
+        )
+        frontend = next(i for i, step in enumerate(steps) if step.get("name") == "Frontend tests")
+        assert browser < frontend, name
+
+
+def test_fixture_benchmarks_have_native_milvus_and_cleanup() -> None:
+    import yaml
+
+    checked = []
+    for name in ("ci", "parsing-proof-sample", "parsing-proof-nightly"):
+        jobs = yaml.safe_load(_read(f".github/workflows/{name}.yml"))["jobs"]
+        for job_name, job in jobs.items():
+            steps = job["steps"]
+            benchmarks = [
+                i
+                for i, step in enumerate(steps)
+                if re.search(
+                    r"scripts/run_sample_(?:retrieval_benchmark|parsing_retrieval_proof)\.py", step.get("run", "")
+                )
+            ]
+            if not benchmarks:
+                continue
+            start = next(i for i, step in enumerate(steps) if step.get("name") == "Start fixture Milvus")
+            stop = next(i for i, step in enumerate(steps) if step.get("name") == "Stop fixture Milvus")
+            assert start < min(benchmarks) < max(benchmarks) + 1 <= stop
+            assert "--wait" in steps[start]["run"]
+            assert "docker-compose.infra.yml" in steps[start]["run"]
+            assert steps[stop]["if"] == "always()"
+            assert "--project-name ragvia-benchmark-" in steps[stop]["run"]
+            checked.append(job_name)
+    assert set(checked) == {
+        "public-pr-verify",
+        "retrieval-only-bounded-gate",
+        "parsing-proof-sample",
+        "parsing-proof-nightly",
+    }
 
 
 def test_python_jobs_allow_a_cold_cache_fill() -> None:
@@ -231,16 +277,14 @@ def test_dependency_audit_covers_web_and_handbook_with_shared_policy() -> None:
     assert "pnpm --dir web audit" not in makefile
     assert "scripts/check_pnpm_audit.py" not in makefile
     assert "--ignore-registry-errors" not in makefile
-    assert "npm audit --audit-level=high --json" in makefile
-    assert "scripts/check_npm_audit.py" in makefile
+    assert "cd docs-site && npm audit --audit-level=high --registry https://registry.npmjs.org/" in makefile
+    assert "scripts/check_npm_audit.py" not in makefile
     assert "npm audit --omit=dev" not in makefile
     assert "$(MAKE) audit-web" in makefile
     assert "$(MAKE) audit-docs" in makefile
     assert "run: make audit-web" in security_workflow
     assert "run: make audit-docs" in security_workflow
-    assert (
-        "npm --prefix docs-site audit --audit-level=high --json | python scripts/check_npm_audit.py" in powershell_audit
-    )
+    assert "npm --prefix docs-site audit --audit-level=high --registry https://registry.npmjs.org/" in powershell_audit
     assert powershell_audit.count("Assert-AuditSucceeded") == 5
 
 
@@ -388,13 +432,13 @@ def test_main_ci_routes_public_prs_to_hosted_smoke_checks() -> None:
     assert "${{ runner.temp }}/pip-cache" not in workflow
     assert "${{ runner.temp }}/torch-wheels" not in workflow
     assert "corepack enable" not in public_pr_job
-    assert "uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0" in public_pr_job
+    assert re.search(r"uses: pnpm/action-setup@[a-f0-9]{40}\b", public_pr_job)
     assert "package_json_file: web/package.json" in public_pr_job
     assert "cache: pip" in public_pr_job
     assert "cache-dependency-path: |\n            requirements.txt\n            requirements-dev.txt" in public_pr_job
     assert "cache: pnpm" in public_pr_job
     assert "cache-dependency-path: web/pnpm-lock.yaml" in public_pr_job
-    assert public_pr_job.count("uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0") == 1
+    assert len(re.findall(r"uses: actions/cache@[a-f0-9]{40}\b", public_pr_job)) == 1
     assert "path: /home/runner/.cache/ms-playwright" in public_pr_job
     assert "key: playwright-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml') }}" in public_pr_job
     assert "download_verified_wheels.py" not in workflow

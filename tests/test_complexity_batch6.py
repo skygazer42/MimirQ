@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
@@ -365,6 +366,8 @@ def test_index_manual_document_chunks_characterizes_metadata_merging_and_image_t
     monkeypatch.setattr(manual_ingestion.settings, "MINIO_ENABLED", True, raising=False)
     monkeypatch.setattr(manual_ingestion.settings, "UPLOAD_DIR", str(tmp_path), raising=False)
     monkeypatch.setattr(manual_ingestion, "Indexer", _FakeIndexer)
+    prepare_bound = AsyncMock(return_value=None)
+    monkeypatch.setattr(manual_ingestion, "prepare_bound_document", prepare_bound)
 
     monkeypatch.setattr(
         manual_ingestion, "resolve_pipeline_effective", lambda **_kwargs: SimpleNamespace(kg_enabled=False)
@@ -394,6 +397,8 @@ def test_index_manual_document_chunks_characterizes_metadata_merging_and_image_t
     )
     db_document = SimpleNamespace(
         id=document_id,
+        tenant_id=tenant_id,
+        dataset_id=dataset_id,
         doc_metadata={
             "pipeline_hash": "pipe-123",
             "active_pipeline_hash": "old-pipe",
@@ -442,6 +447,9 @@ def test_index_manual_document_chunks_characterizes_metadata_merging_and_image_t
     assert db_document.doc_metadata["active_pipeline_ready"] is True
     assert db_document.doc_metadata["img_ids"] == ["existing", "uploaded-1", "uploaded-2", "uploaded-3"]
     assert db_document.doc_metadata["image_count"] == 4
+    prepare_bound.assert_awaited_once()
+    assert prepare_bound.call_args.kwargs["document"] is db_document
+    assert prepare_bound.call_args.kwargs["chunks"] == ["db-chunk-1", "db-chunk-2"]
 
 
 def test_normalize_extracted_artifacts_characterizes_copy_fallback_and_ref_rewriting(

@@ -17,7 +17,7 @@ Use this checklist for PRs that change retrieval, ranking, or recall-critical be
 ## Required Commands
 
 ```bash
-# deterministic sample baseline
+# Requires a reachable Milvus 2.6; no model API calls.
 python scripts/run_sample_retrieval_benchmark.py \
   --fixture data/sample/retrieval_fixture_v1.json \
   --out runs/sample_bench.json

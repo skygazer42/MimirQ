@@ -72,7 +72,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "20"
+          node-version: "24"
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
 
@@ -125,6 +125,12 @@ jobs:
           OPENAI_API_KEY: "sk-test"
         run: make test
 
+      - name: Start fixture Milvus
+        run: >-
+          docker compose --project-name ragvia-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
+          --env-file .env.example -f docker/docker-compose.infra.yml
+          up -d --wait --wait-timeout 240 mimirq-milvus
+
       - name: PR deterministic retrieval-ranking proxy gate
         env:
           LLM_MOCK_ENABLED: "true"
@@ -140,6 +146,12 @@ jobs:
             --summary-out artifacts/retrieval_ranking_proxy.summary.json \
             --report-out artifacts/retrieval_ranking_proxy_gate.report.json
           python -m pytest -q tests/rag/evaluation/test_rag_quality_gate.py
+
+      - name: Stop fixture Milvus
+        if: always()
+        run: >-
+          docker compose --project-name ragvia-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
+          --env-file .env.example -f docker/docker-compose.infra.yml down -v --remove-orphans
 
       - name: Database migrations and integration tests
         env:
@@ -175,6 +187,10 @@ jobs:
             artifacts/live-core-secondary.log
           if-no-files-found: error
 
+      - name: Install Playwright browsers for PR browser smoke
+        working-directory: web
+        run: pnpm exec playwright install --with-deps chromium
+
       - name: Frontend verify
         run: make verify
 
@@ -184,10 +200,6 @@ jobs:
       - name: Frontend build
         working-directory: web
         run: pnpm run build
-
-      - name: Install Playwright browsers for PR browser smoke
-        working-directory: web
-        run: pnpm exec playwright install --with-deps chromium
 
       - name: PR hosted browser smoke
         working-directory: web
@@ -236,7 +248,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "20"
+          node-version: "24"
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
 
@@ -317,7 +329,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "20"
+          node-version: "24"
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
 
@@ -325,16 +337,16 @@ jobs:
         working-directory: web
         run: pnpm install --frozen-lockfile
 
+      - name: Install Playwright browsers
+        working-directory: web
+        run: pnpm exec playwright install --with-deps chromium
+
       - name: Frontend tests
         run: make test-web
 
       - name: Critical frontend coverage
         working-directory: web
         run: pnpm run test:coverage:critical
-
-      - name: Install Playwright browsers
-        working-directory: web
-        run: pnpm exec playwright install --with-deps chromium
 
       - name: Browser smoke suite
         run: make test-web-e2e
@@ -366,7 +378,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "20"
+          node-version: "24"
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
 
@@ -377,6 +389,9 @@ jobs:
 
       - name: Install host smoke client
         run: python -m pip install "httpx[http2]==0.28.1"
+
+      - name: Prepare CI env file
+        run: cp .env.example .env
 
       - name: Allocate isolated Docker network
         run: python scripts/select_free_docker_subnet.py --seed "$GITHUB_RUN_ID" >> "$GITHUB_ENV"
@@ -641,6 +656,12 @@ jobs:
           python scripts/validate_queryset_health_policy.py \
             --policy ci/queryset_health_policy.v1.json \
             --out artifacts/queryset_health_policy.normalized.json
+
+      - name: Start fixture Milvus
+        run: >-
+          docker compose --project-name ragvia-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
+          --env-file .env.example -f docker/docker-compose.infra.yml
+          up -d --wait --wait-timeout 240 mimirq-milvus
 
       - name: Run deterministic sample retrieval benchmark
         env:
@@ -1170,6 +1191,12 @@ jobs:
             ci/queryset_health_policy.v1.json
             ci/retrieval_thresholds.v2.json
 
+      - name: Stop fixture Milvus
+        if: always()
+        run: >-
+          docker compose --project-name ragvia-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
+          --env-file .env.example -f docker/docker-compose.infra.yml down -v --remove-orphans
+
   retrieval-regression-gate:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -1223,7 +1250,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "20"
+          node-version: "24"
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
 
