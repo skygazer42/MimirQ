@@ -23,7 +23,7 @@ env:
 jobs:
   public-pr-verify:
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       PIP_INDEX_URL: https://pypi.org/simple
@@ -209,7 +209,7 @@ jobs:
 
   test-and-verify:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     services:
       postgres:
@@ -313,7 +313,7 @@ jobs:
 
   web-test-and-verify:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -353,7 +353,7 @@ jobs:
 
   docker-build:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - name: Checkout
@@ -619,7 +619,7 @@ jobs:
         run: docker compose -f docker/docker-compose.retrieval-dev.yml down -v --remove-orphans
 
   retrieval-only-bounded-gate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       ENV: ci
@@ -1198,7 +1198,7 @@ jobs:
           --env-file .env.example -f docker/docker-compose.infra.yml down -v --remove-orphans
 
   retrieval-regression-gate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     needs:
       - retrieval-only-bounded-gate
@@ -1493,7 +1493,7 @@ jobs:
 
   kg-search-regression-gate:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     services:
       postgres:

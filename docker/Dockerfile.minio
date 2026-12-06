@@ -1,0 +1,18 @@
+# Rebuild the existing release: upstream no longer distributes the public image or binaries.
+FROM public.ecr.aws/docker/library/golang:1.24-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191 AS builder
+WORKDIR /src
+ADD https://codeload.github.com/minio/minio/tar.gz/05444a0f6af8389b9bb85280fc31337c556d4300 /tmp/minio.tar.gz
+RUN tar -xzf /tmp/minio.tar.gz --strip-components=1 -C /src
+ENV CGO_ENABLED=0
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    go build -mod=readonly -trimpath \
+    -ldflags="-s -w -X github.com/minio/minio/cmd.Version=2023-03-20T20:16:18Z -X github.com/minio/minio/cmd.ReleaseTag=RELEASE.2023-03-20T20-16-18Z -X github.com/minio/minio/cmd.CommitID=05444a0f6af8389b9bb85280fc31337c556d4300" \
+    -o /out/minio .
+
+FROM public.ecr.aws/docker/library/python:3.11-slim@sha256:e031123e3d85762b141ad1cbc56452ba69c6e722ebf2f042cc0dc86c47c0d8b3
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY --from=builder /out/minio /usr/bin/minio
+COPY --from=builder /src/LICENSE /usr/share/licenses/minio/LICENSE
+LABEL org.opencontainers.image.source="https://github.com/minio/minio/tree/05444a0f6af8389b9bb85280fc31337c556d4300"
+EXPOSE 9000 9001
+CMD ["minio", "server", "/data", "--console-address", ":9001"]

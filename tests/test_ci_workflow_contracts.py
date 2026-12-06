@@ -24,7 +24,7 @@ def test_all_workflows_use_hosted_runners() -> None:
     for path in (REPO_ROOT / ".github/workflows").glob("*.yml"):
         workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
         for job_name, job in workflow["jobs"].items():
-            assert job["runs-on"] == "ubuntu-latest", (path.name, job_name)
+            assert job["runs-on"] == "ubuntu-24.04", (path.name, job_name)
 
 
 def test_hosted_workflows_do_not_use_retired_machine_configuration() -> None:
@@ -298,7 +298,7 @@ def test_main_ci_runs_all_browser_smoke_specs_and_critical_coverage() -> None:
     assert "pnpm install --frozen-lockfile" in web_job
     assert "pnpm exec playwright install --with-deps chromium" in web_job
     assert "clean: true" in web_job
-    assert "runs-on: ubuntu-latest" in web_job
+    assert "runs-on: ubuntu-24.04" in web_job
     assert "PLAYWRIGHT_LIVE_STACK" not in web_job
     # The web job is intentionally frontend-only: no Python dep install, no needs
     # chain, so it runs in parallel with the backend test-and-verify job.
@@ -425,7 +425,7 @@ def test_main_ci_routes_public_prs_to_hosted_smoke_checks() -> None:
     assert "https_proxy: ${{ vars.CI_HTTPS_PROXY || '' }}" not in public_pr_job
     assert "public-pr-verify:" in workflow
     assert "if: github.event_name == 'pull_request'" in workflow
-    assert "runs-on: ubuntu-latest" in workflow
+    assert "runs-on: ubuntu-24.04" in workflow
     assert "redis:\n        image: redis:7-alpine" in public_pr_job
     # Hosted jobs cache dependencies and browsers without relying on a previous machine.
     assert "PIP_CACHE_DIR: /home/runner/.cache/pip" in public_pr_job
@@ -550,7 +550,7 @@ def test_lint_and_security_jobs_use_hosted_toolchains() -> None:
     for name in ("lint-fast", "security"):
         workflow = yaml.safe_load(_read(f".github/workflows/{name}.yml"))
         for job_name, job in workflow["jobs"].items():
-            assert job["runs-on"] == "ubuntu-latest"
+            assert job["runs-on"] == "ubuntu-24.04"
             if job_name == "secret-scan":
                 continue
             actions = [step.get("uses", "") for step in job["steps"]]
@@ -570,7 +570,7 @@ def test_api_docs_workflow_actually_deploys_pages() -> None:
     assert "/data/actions-runner" not in workflow
     assert "127.0.0.1:35983" not in workflow
     assert "\n  build:\n" in workflow
-    assert "runs-on: ubuntu-latest" in workflow
+    assert "runs-on: ubuntu-24.04" in workflow
     assert workflow.count("make api-docs-build") == 2
     assert "download_verified_wheels.py" not in workflow
     assert "TORCH_WHEEL_DIR" not in workflow

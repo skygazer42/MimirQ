@@ -6,7 +6,9 @@
 
 ## GitHub 检查与文档发布
 
-CI、Lint、Security 和文档构建均使用 GitHub 托管的 `ubuntu-latest`，不需要本机常开或登记自托管执行器。作业显式安装 Python 3.11、Node 24、项目固定的 pnpm 及浏览器依赖；不再使用旧机器的代理和解释器配置。测试、安全审计、Docker 构建、检索门禁与浏览器验证保持启用。
+CI、Lint、Security 和文档构建均使用 GitHub 托管的 `ubuntu-24.04`，不需要本机常开或登记自托管执行器。作业显式安装 Python 3.11、Node 24、项目固定的 pnpm 及浏览器依赖；不再使用旧机器的代理和解释器配置。测试、安全审计、Docker 构建、检索门禁与浏览器验证保持启用。
+
+固定 Ubuntu 版本是因为当前 Playwright 不支持 `ubuntu-latest` 对应的 Ubuntu 26.04。MinIO 的原公开镜像及官方二进制下载已下线；Compose 使用 `docker/Dockerfile.minio` 从固定的官方提交构建同一版本，不迁移数据卷。首次构建需要下载 Go 依赖。
 
 工作流收到 `main` 与 `feat/ragvia-ui` 的推送后运行，只有 `main` 发布 GitHub Pages。手册地址为 <https://skygazer42.github.io/ragvia/handbook/>，API 文档为 <https://skygazer42.github.io/ragvia/>。排队表示尚未执行，不能当作通过；在 Actions 的作业详情核对执行器和具体失败步骤。
 

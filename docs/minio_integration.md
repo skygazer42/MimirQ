@@ -52,14 +52,17 @@ curl -fsS http://localhost:8000/api/v1/health/ready
 如果你需要单独启动 MinIO（不用项目 compose），也可以直接运行：
 
 ```bash
+docker build -t ragvia-minio:RELEASE.2023-03-20T20-16-18Z -f docker/Dockerfile.minio .
 docker run -d \
   --name mimirq-minio \
   -p 9000:9000 \
   -p 9001:9001 \
   -e "MINIO_ROOT_USER=minioadmin" \
   -e "MINIO_ROOT_PASSWORD=minioadmin" \
-  minio/minio server /data --console-address ":9001"
+  ragvia-minio:RELEASE.2023-03-20T20-16-18Z minio server /data --console-address ":9001"
 ```
+
+上游已停止分发公开镜像和二进制；Compose 从固定的官方源码提交构建原有版本，首次构建需要下载 Go 依赖。本次保持存储版本与卷挂载路径，现有数据卷不需要迁移。
 
 ### 3. 安装依赖
 
