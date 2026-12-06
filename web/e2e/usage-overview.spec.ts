@@ -250,6 +250,11 @@ test('phone and laptop keep the table inside its scroll region and follow dark a
       }
       await page.getByRole('tab', { name: '用量归因', exact: true }).click()
     }
+    await expect(page.getByRole('tab', { name: '用量归因', exact: true })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('region', { name: '数据集用量归因', exact: true })).toHaveAttribute(
+      'aria-busy',
+      'false',
+    )
     const scroll = page.getByRole('region', { name: '数据集用量表，可横向滚动', exact: true })
     await scroll.scrollIntoViewIfNeeded()
     const first = scroll.locator('tbody th').first()

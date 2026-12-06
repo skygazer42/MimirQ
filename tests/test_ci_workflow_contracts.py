@@ -699,9 +699,14 @@ def test_docker_ci_supports_cold_web_builds() -> None:
     assert "--web-base-url http://mimirq-web-smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}:3000" in docker_job
     assert "--secondary-base-url http://$api2_name:8000" in docker_job
     assert "artifacts/core-e2e.web-dual-api.json" in docker_job
+    assert "--out /data/uploads/core-e2e.web-dual-api.json || smoke_exit=$?" in docker_job
+    assert 'exit "$smoke_exit"' in docker_job
     assert '--name "$api2_name" --no-deps mimirq-api' in docker_job
     assert "Docker live core release gate" in docker_job
     assert "python scripts/live_core_release_gate.py" in docker_job
+    assert "--out /data/uploads/live-core-release-gate.docker.json || gate_exit=$?" in docker_job
+    assert "mimirq-api:/data/uploads/live-core-release-gate.docker.json artifacts/" in docker_job
+    assert 'exit "$gate_exit"' in docker_job
     assert "python scripts/seed_ci_retrieval_regression.py" in docker_job
     assert "--membership-only" in docker_job
     assert "--account-id ci-live-gate" in docker_job
@@ -786,13 +791,14 @@ def test_playwright_prod_server_can_reuse_an_existing_build_artifact() -> None:
 
     assert "const reuseBuildOutput = process.env.PLAYWRIGHT_REUSE_BUILD === '1'" in playwright_config
     assert re.search(
-        r"\? reuseBuildOutput\s+\? 'pnpm start'\s+: 'pnpm exec next build --webpack && pnpm start'",
+        r"\? reuseBuildOutput\s+\? 'pnpm start'\s+: 'pnpm run build && pnpm start'",
         playwright_config,
     )
     assert "env: useProdServer" in playwright_config
     assert "MARKDOWN_IMAGE_PROXY_SECRET: markdownImageProxySecret" in playwright_config
     assert "HOST: '127.0.0.1'" in playwright_config
     assert "PORT: String(PORT)" in playwright_config
+    assert "node scripts/sync-monaco-assets.mjs && pnpm exec next dev" in playwright_config
 
 
 def test_generic_browser_suite_does_not_probe_an_ambient_live_backend() -> None:

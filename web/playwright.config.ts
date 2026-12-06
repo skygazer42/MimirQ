@@ -50,8 +50,8 @@ export default defineConfig({
         command: useProdServer
           ? reuseBuildOutput
             ? 'pnpm start'
-            : 'pnpm exec next build --webpack && pnpm start'
-          : `pnpm exec next dev --webpack -H 127.0.0.1 -p ${PORT}`,
+            : 'pnpm run build && pnpm start'
+          : `node scripts/sync-monaco-assets.mjs && pnpm exec next dev --webpack -H 127.0.0.1 -p ${PORT}`,
         env: useProdServer
           ? { MARKDOWN_IMAGE_PROXY_SECRET: markdownImageProxySecret, HOST: '127.0.0.1', PORT: String(PORT) }
           : undefined,
