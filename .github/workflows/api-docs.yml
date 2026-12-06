@@ -46,6 +46,12 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Install system libraries (GitHub-hosted)
+        if: ${{ runner.environment == 'github-hosted' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libmagic1 unixodbc
+
       - name: Install Python dependencies
         run: |
           mkdir -p "$PIP_CACHE_DIR"
@@ -123,6 +129,12 @@ jobs:
               exit 1
               ;;
           esac
+
+      - name: Install system libraries (GitHub-hosted)
+        if: ${{ steps.pages.outputs.enabled == 'true' && runner.environment == 'github-hosted' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libmagic1 unixodbc
 
       - name: Install Python dependencies
         if: steps.pages.outputs.enabled == 'true'
