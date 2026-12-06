@@ -2,10 +2,8 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./web/public/brand/ragvia/logo-inverse.svg"/>
-  <img src="./web/public/brand/ragvia/logo.svg" alt="Ragvia" width="230"/>
+  <img src="./web/public/brand/ragvia/logo.svg" alt="Ragvia" width="248"/>
 </picture>
-
-<h1>Ragvia</h1>
 
 <p><b>フルスタックでオープンソース、中国語ファーストのエンタープライズ RAG ナレッジベース</b><br/>パース、ガバナンス、チャンク分割、検索、リランク、引用を、検査・差し替え・回帰検証できるナレッジパイプラインにします。</p>
 

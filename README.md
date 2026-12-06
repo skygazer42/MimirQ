@@ -2,10 +2,8 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./web/public/brand/ragvia/logo-inverse.svg"/>
-  <img src="./web/public/brand/ragvia/logo.svg" alt="Ragvia" width="236"/>
+  <img src="./web/public/brand/ragvia/logo.svg" alt="Ragvia" width="248"/>
 </picture>
-
-<h1>Ragvia</h1>
 
 <p><strong>可观察、可替换、可回归的企业级 RAG 与语义知识基础设施</strong><br/><sub>中文优先 · 从文档解析、清洗治理、企业本体到混合检索与回归门禁，每一步都可检查输入、输出与版本</sub></p>
 
