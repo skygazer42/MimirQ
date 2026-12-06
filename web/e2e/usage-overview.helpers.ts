@@ -22,7 +22,7 @@ type DesignRow = {
   visibility: string
 }
 const design = JSON.parse(
-  fs.readFileSync(path.resolve(__dirname, '../public/brand/explorations/usage-layouts-v1/facts.json'), 'utf8'),
+  fs.readFileSync(path.resolve(__dirname, './fixtures/usage-facts.json'), 'utf8'),
 ) as { rows: DesignRow[] }
 const windowEnd = '2026-10-25T10:00:00Z'
 const windowStart = (days: number) => new Date(new Date(windowEnd).getTime() - days * 86_400_000).toISOString()

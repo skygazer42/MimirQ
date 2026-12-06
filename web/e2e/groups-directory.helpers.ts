@@ -8,7 +8,7 @@ import type { TenantMember } from '../lib/api/access'
 type GroupFact = { id: string; name: string; external_id: string | null; created_at: string; updated_at: string }
 type PersonFact = { user_id: string; username: string; email: string; created_at: string }
 const facts = JSON.parse(
-  fs.readFileSync(path.resolve(__dirname, '../public/brand/explorations/groups-layouts-v1/facts.json'), 'utf8'),
+  fs.readFileSync(path.resolve(__dirname, './fixtures/groups-facts.json'), 'utf8'),
 ) as { groups: GroupFact[]; selected_group_members: PersonFact[] }
 const iso = (value: string) => value.replace(' ', 'T') + ':00+08:00'
 export const evidence = path.resolve(__dirname, '../../artifacts/rebrand/groups-directory-v1/tests')

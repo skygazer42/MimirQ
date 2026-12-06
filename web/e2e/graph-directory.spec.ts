@@ -6,7 +6,7 @@ import type { EnterpriseOntologyDocumentGraph, EnterpriseOntologyGraphEdit } fro
 import { installCommonApiMocks, installDeterministicRandom } from './enterprise-quality-telemetry.helpers'
 
 const facts = JSON.parse(
-  fs.readFileSync(path.resolve(__dirname, '../public/brand/explorations/graph-layouts-v1/facts.json'), 'utf8'),
+  fs.readFileSync(path.resolve(__dirname, './fixtures/graph-facts.json'), 'utf8'),
 ) as {
   nodes: Array<{ id: string; label: string; type: string }>
   edges: Array<{ source: string; target: string; label: string }>

@@ -9,7 +9,7 @@ import { installCommonApiMocks } from './enterprise-quality-telemetry.helpers'
 export const auditEvidence = path.resolve(__dirname, '../../artifacts/rebrand/audit-table-v1/tests')
 fs.mkdirSync(auditEvidence, { recursive: true })
 const facts = JSON.parse(
-  fs.readFileSync(path.resolve(__dirname, '../public/brand/explorations/audit-layouts-v1/facts.json'), 'utf8'),
+  fs.readFileSync(path.resolve(__dirname, './fixtures/audit-facts.json'), 'utf8'),
 ) as { rows: AuditLogItem[] }
 export const seedAuditRows = facts.rows.map((row) => ({
   id: row.id,

@@ -2,7 +2,7 @@
 
 欢迎来到项目文档中心。本页是 `docs/` 的**完整索引**：按主题分类，覆盖全部指南与运维文档。新增文档请放入合适的子目录，并同步在本页登记一行。
 
-本文档随 `main` 主分支维护，产品名为 **Ragvia**（当前稳定版本 **`v2.0.0`**）。仓库及 Pages 地址仍使用 `MimirQ`；历史发布与评测记录保留原始名称和来源。
+本文档随 `main` 主分支维护，产品与仓库名为 **Ragvia**（`skygazer42/ragvia`，当前稳定版本 **`v2.0.0`**）；历史发布与评测记录保留原始名称和来源。
 
 ## 快速上手
 
@@ -20,8 +20,8 @@
 - [api/reference/_index.md](./api/reference/_index.md)：长篇 API 叙述的分片索引（由脚本从 `api/source/legacy-api-narrative.md` 切分）。
 - [examples/retrieval_api_examples.md](./examples/retrieval_api_examples.md)：检索 API 示例（profiles / explain / config-hash + 回归/消融 CLI）。
 - [api-notes.md](./api-notes.md)：API 约定补充笔记。
-- 在线交互文档（GitHub Pages）：`https://skygazer42.github.io/MimirQ/`（fork 请改为 `https://<owner>.github.io/<repo>/`）。
-- **全栈手册（Docusaurus，可搜索）**：`https://skygazer42.github.io/MimirQ/handbook/`（与 Redoc 同域；源码在仓库 `docs-site/`）。
+- 在线交互文档（GitHub Pages）：`https://skygazer42.github.io/ragvia/`（fork 请改为 `https://<owner>.github.io/<repo>/`）。
+- **全栈手册（Docusaurus，可搜索）**：`https://skygazer42.github.io/ragvia/handbook/`（与 Redoc 同域；源码在仓库 `docs-site/`）。
 
 ## 前后端集成与契约
 

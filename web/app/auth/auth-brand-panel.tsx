@@ -69,11 +69,11 @@ export function AuthBrandPanel() {
       <picture>
         <source
           media="(max-width: 620px) and (max-height: 700px)"
-          srcSet="/brand/explorations/ragvia/auth-background-mobile-short.svg"
+          srcSet="/brand/ragvia/auth-background-mobile-short.svg"
         />
-        <source media="(max-width: 620px)" srcSet="/brand/explorations/ragvia/auth-background-mobile.svg" />
+        <source media="(max-width: 620px)" srcSet="/brand/ragvia/auth-background-mobile.svg" />
         <Image
-          src="/brand/explorations/ragvia/auth-background.svg"
+          src="/brand/ragvia/auth-background.svg"
           alt=""
           width={1280}
           height={800}

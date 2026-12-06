@@ -81,8 +81,8 @@ def main() -> None:
     index_lines.append("")
     index_lines.append("## 全栈手册")
     index_lines.append("")
-    index_lines.append("- [Docusaurus 手册（GitHub Pages）](https://skygazer42.github.io/MimirQ/handbook/)")
-    index_lines.append("- [OpenAPI / Redoc](https://skygazer42.github.io/MimirQ/)")
+    index_lines.append("- [Docusaurus 手册（GitHub Pages）](https://skygazer42.github.io/ragvia/handbook/)")
+    index_lines.append("- [OpenAPI / Redoc](https://skygazer42.github.io/ragvia/)")
     index_lines.append("")
 
     (OUT_DIR / "_index.md").write_text("\n".join(index_lines), encoding="utf-8")

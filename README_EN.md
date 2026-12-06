@@ -33,7 +33,7 @@
 
 </div>
 
-**Ragvia v2.0.0** is now the stable release on [`main`](https://github.com/skygazer42/MimirQ/tree/main) (the GitHub repository address remains `skygazer42/MimirQ`). See [v2.0.0 Release Notes](./docs/releases/v2.0.0.md) and the [Release Index](./docs/releases/README.md).
+**Ragvia v2.0.0** is now the stable release on [`main`](https://github.com/skygazer42/ragvia/tree/main). See [v2.0.0 Release Notes](./docs/releases/v2.0.0.md) and the [Release Index](./docs/releases/README.md).
 
 ---
 
@@ -127,8 +127,8 @@ Captured directly from **Ragvia v2.0.0** using public industrial maintenance & c
 ### Initialize
 
 ```bash
-git clone --depth 1 --single-branch --branch main https://github.com/skygazer42/MimirQ.git
-cd MimirQ
+git clone --depth 1 --single-branch --branch main https://github.com/skygazer42/ragvia.git
+cd ragvia
 make init
 ```
 
@@ -142,7 +142,7 @@ make init
 
 See [Model Services and Initial Administrator Configuration](./docs/guides/model_services.md) for values, separate-service examples, and bootstrap rules.
 
-For the full path from dataset creation and ingestion through retrieval, cited answers, governance, evaluation, Dify, and operations, use the [online operation guide](https://skygazer42.github.io/MimirQ/handbook/en/docs/guide/welcome).
+For the full path from dataset creation and ingestion through retrieval, cited answers, governance, evaluation, Dify, and operations, use the [online operation guide](https://skygazer42.github.io/ragvia/handbook/en/docs/guide/welcome).
 
 | Startup mode | Best for | Where the app runs |
 |:---|:---|:---|
@@ -383,7 +383,7 @@ Delivered capabilities are in the comparison table above. Near-term plans:
 - [ ] Cross-language retrieval
 - [ ] Unified LLM-as-Judge (G-Eval + Self-Consistency)
 
-> The roadmap, feature requests, and voting are managed through [GitHub Issues](https://github.com/skygazer42/MimirQ/issues).
+> The roadmap, feature requests, and voting are managed through [GitHub Issues](https://github.com/skygazer42/ragvia/issues).
 
 ---
 
@@ -394,7 +394,7 @@ Before contributing code, reporting an issue, or proposing a feature, read [CONT
 ```bash
 # Fork and clone
 git clone --branch feat/ragvia-ui https://github.com/<your-username>/MimirQ.git
-cd MimirQ
+cd ragvia
 make init
 
 # Local development
@@ -427,6 +427,6 @@ Ragvia is built on the shoulders of outstanding open-source projects:
 
 <div align="center">
 
-[![Star History Chart](https://api.star-history.com/svg?repos=skygazer42/MimirQ&type=Date)](https://star-history.com/#skygazer42/MimirQ&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=skygazer42/ragvia&type=Date)](https://star-history.com/#skygazer42/ragvia&Date)
 
 </div>

@@ -31,7 +31,7 @@
 
 </div>
 
-현재 최신 안정 버전은 **`main` 브랜치의 Ragvia v2.0.0**입니다(GitHub 저장소 주소는 계속 `skygazer42/MimirQ` 사용). 자세한 변경 사항은 [v2.0.0 릴리스 노트](./docs/releases/v2.0.0.md)를 참고하세요.
+현재 최신 안정 버전은 **`main` 브랜치의 Ragvia v2.0.0**입니다. 자세한 변경 사항은 [v2.0.0 릴리스 노트](./docs/releases/v2.0.0.md)를 참고하세요.
 
 ---
 
@@ -123,8 +123,8 @@ Ragvia는 모든 플랫폼을 대체하려 하지 않습니다.
 ### 초기화
 
 ```bash
-git clone --depth 1 --single-branch --branch main https://github.com/skygazer42/MimirQ.git
-cd MimirQ
+git clone --depth 1 --single-branch --branch main https://github.com/skygazer42/ragvia.git
+cd ragvia
 make init
 ```
 
@@ -356,7 +356,7 @@ cd web && pnpm lint && pnpm test
 - [ ] 언어 간 검색
 - [ ] 통합 LLM-as-Judge(G-Eval + Self-Consistency)
 
-> 로드맵, 기능 요청, 투표는 [GitHub Issues](https://github.com/skygazer42/MimirQ/issues)에서 관리합니다.
+> 로드맵, 기능 요청, 투표는 [GitHub Issues](https://github.com/skygazer42/ragvia/issues)에서 관리합니다.
 
 ---
 
@@ -367,7 +367,7 @@ cd web && pnpm lint && pnpm test
 ```bash
 # 포크 후 클론
 git clone --branch feat/ragvia-ui https://github.com/<your-username>/MimirQ.git
-cd MimirQ
+cd ragvia
 make init
 
 # 로컬 개발
@@ -400,6 +400,6 @@ Ragvia는 뛰어난 오픈소스 생태계 위에 구축되었습니다. 다음 
 
 <div align="center">
 
-[![Star History Chart](https://api.star-history.com/svg?repos=skygazer42/MimirQ&type=Date)](https://star-history.com/#skygazer42/MimirQ&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=skygazer42/ragvia&type=Date)](https://star-history.com/#skygazer42/ragvia&Date)
 
 </div>

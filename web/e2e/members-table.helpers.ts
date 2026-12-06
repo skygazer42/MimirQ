@@ -5,7 +5,7 @@ import { installCommonApiMocks } from './enterprise-quality-telemetry.helpers'
 import type { TenantMember } from '../lib/api/access'
 
 const facts = JSON.parse(
-  fs.readFileSync(path.resolve(__dirname, '../public/brand/explorations/members-layouts-v1/facts.json'), 'utf8'),
+  fs.readFileSync(path.resolve(__dirname, './fixtures/members-facts.json'), 'utf8'),
 ) as { members: TenantMember[] }
 export const memberEvidence = path.resolve(__dirname, '../../artifacts/rebrand/members-table-v1/tests')
 export function fixtureMembers(): TenantMember[] {

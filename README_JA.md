@@ -31,7 +31,7 @@
 
 </div>
 
-現在の最新安定版は **`main` ブランチの Ragvia v2.0.0** です（GitHub リポジトリは引き続き `skygazer42/MimirQ`）。詳細は [v2.0.0 リリースノート](./docs/releases/v2.0.0.md) を参照してください。
+現在の最新安定版は **`main` ブランチの Ragvia v2.0.0** です。詳細は [v2.0.0 リリースノート](./docs/releases/v2.0.0.md) を参照してください。
 
 ---
 
@@ -123,8 +123,8 @@ Ragvia は、すべてのプラットフォームを置き換えようとはし�
 ### 初期化
 
 ```bash
-git clone --depth 1 --single-branch --branch main https://github.com/skygazer42/MimirQ.git
-cd MimirQ
+git clone --depth 1 --single-branch --branch main https://github.com/skygazer42/ragvia.git
+cd ragvia
 make init
 ```
 
@@ -356,7 +356,7 @@ cd web && pnpm lint && pnpm test
 - [ ] 言語横断検索
 - [ ] 統一 LLM-as-Judge（G-Eval + Self-Consistency）
 
-> ロードマップ、機能要望、投票は [GitHub Issues](https://github.com/skygazer42/MimirQ/issues) で管理します。
+> ロードマップ、機能要望、投票は [GitHub Issues](https://github.com/skygazer42/ragvia/issues) で管理します。
 
 ---
 
@@ -367,7 +367,7 @@ cd web && pnpm lint && pnpm test
 ```bash
 # フォークしてクローン
 git clone --branch feat/ragvia-ui https://github.com/<your-username>/MimirQ.git
-cd MimirQ
+cd ragvia
 make init
 
 # ローカル開発
@@ -400,6 +400,6 @@ Ragvia は優れたオープンソースエコシステムの上に構築され�
 
 <div align="center">
 
-[![Star History Chart](https://api.star-history.com/svg?repos=skygazer42/MimirQ&type=Date)](https://star-history.com/#skygazer42/MimirQ&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=skygazer42/ragvia&type=Date)](https://star-history.com/#skygazer42/ragvia&Date)
 
 </div>

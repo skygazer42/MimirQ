@@ -31,3 +31,8 @@ Makefile text eol=lf
 *.gif binary
 *.pdf binary
 *.onnx filter=lfs diff=lfs merge=lfs -text
+
+# GitHub Linguist classification (keep repo language bars accurate)
+docs/** linguist-documentation
+docs-site/** linguist-documentation
+*.html linguist-generated=true

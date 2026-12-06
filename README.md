@@ -18,8 +18,8 @@
 </p>
 
 <p>
-  <a href="https://github.com/skygazer42/MimirQ/actions/workflows/ci.yml"><img src="https://github.com/skygazer42/MimirQ/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"/></a>
-  <a href="https://github.com/skygazer42/MimirQ/actions/workflows/security.yml"><img src="https://github.com/skygazer42/MimirQ/actions/workflows/security.yml/badge.svg?branch=main" alt="Security status"/></a>
+  <a href="https://github.com/skygazer42/ragvia/actions/workflows/ci.yml"><img src="https://github.com/skygazer42/ragvia/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"/></a>
+  <a href="https://github.com/skygazer42/ragvia/actions/workflows/security.yml"><img src="https://github.com/skygazer42/ragvia/actions/workflows/security.yml/badge.svg?branch=main" alt="Security status"/></a>
   <a href="./docs/releases/v2.0.0.md"><img src="https://img.shields.io/badge/release-v2.0.0-D95829.svg" alt="Release v2.0.0"/></a>
   <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://img.shields.io/badge/License-Apache_2.0-475569.svg" alt="License: Apache 2.0"/></a>
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.11+-475569.svg" alt="Python 3.11+"/></a>
@@ -31,7 +31,7 @@
 
 ---
 
-> **v2.0.0 正式发布（主分支 `main`）**：Ragvia 品牌与暖纸感企业工作台、企业本体（建模 / 固定版本运行 / 问数与生成 Skill 包）、知识库 ↔ 本体双向绑定闭环已全部合入 `main`（GitHub 仓库仍为 `skygazer42/MimirQ`）。详见 [v2.0.0 发布说明](./docs/releases/v2.0.0.md) 与 [发布索引](./docs/releases/README.md)。
+> **v2.0.0 正式发布（主分支 `main`）**：Ragvia 品牌与暖纸感企业工作台、企业本体（建模 / 固定版本运行 / 问数与生成 Skill 包）、知识库 ↔ 本体双向绑定闭环已全部合入 `main`。详见 [v2.0.0 发布说明](./docs/releases/v2.0.0.md) 与 [发布索引](./docs/releases/README.md)。
 
 ## 为什么做 Ragvia
 
@@ -129,8 +129,8 @@ Ragvia 起源于真实的政务与工业知识库交付。回答出错时，团�
 ### 初始化
 
 ```bash
-git clone --depth 1 --single-branch --branch main https://github.com/skygazer42/MimirQ.git
-cd MimirQ
+git clone --depth 1 --single-branch --branch main https://github.com/skygazer42/ragvia.git
+cd ragvia
 make init
 ```
 
@@ -311,7 +311,7 @@ make core-e2e
 - [ ] 更多数据源连接器（Confluence / S3 / Notion）
 - [ ] 跨语言检索与统一 LLM-as-Judge（G-Eval + Self-Consistency）
 
-> 功能请求与讨论见 [GitHub Issues](https://github.com/skygazer42/MimirQ/issues)。
+> 功能请求与讨论见 [GitHub Issues](https://github.com/skygazer42/ragvia/issues)。
 
 ## 参与贡献与许可证
 

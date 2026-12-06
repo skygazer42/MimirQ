@@ -8,10 +8,10 @@ const config: Config = {
   favicon: 'favicon.svg',
 
   url: 'https://skygazer42.github.io',
-  baseUrl: '/MimirQ/handbook/',
+  baseUrl: '/ragvia/handbook/',
 
   organizationName: 'skygazer42',
-  projectName: 'MimirQ',
+  projectName: 'ragvia',
 
   trailingSlash: false,
 
@@ -53,7 +53,7 @@ const config: Config = {
           path: 'docs',
           routeBasePath: 'docs',
           sidebarPath: './sidebars.ts',
-          editUrl: 'https://github.com/skygazer42/MimirQ/tree/feat/ragvia-ui/docs-site/',
+          editUrl: 'https://github.com/skygazer42/ragvia/tree/main/docs-site/',
         },
         blog: false,
         theme: {
@@ -104,12 +104,12 @@ const config: Config = {
           position: 'right',
         },
         {
-          href: 'https://skygazer42.github.io/MimirQ/',
+          href: 'https://skygazer42.github.io/ragvia/',
           label: 'API',
           position: 'right',
         },
         {
-          href: 'https://github.com/skygazer42/MimirQ/tree/feat/ragvia-ui',
+          href: 'https://github.com/skygazer42/ragvia',
           label: 'GitHub',
           position: 'right',
         },
