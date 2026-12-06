@@ -114,6 +114,10 @@ def test_fixture_benchmarks_have_native_milvus_and_cleanup() -> None:
             assert "docker-compose.infra.yml" in steps[start]["run"]
             assert steps[stop]["if"] == "always()"
             assert "--project-name ragvia-benchmark-" in steps[stop]["run"]
+            snapshot = "data/sample/retrieval_embeddings.v1.json.gz"
+            for i in benchmarks:
+                environment = {**job.get("env", {}), **steps[i].get("env", {})}
+                assert environment["RAGVIA_SAMPLE_EMBEDDING_SNAPSHOT"] == snapshot
             checked.append(job_name)
     assert set(checked) == {
         "public-pr-verify",

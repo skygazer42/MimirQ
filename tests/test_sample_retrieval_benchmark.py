@@ -32,10 +32,11 @@ def test_fixture_indexes_seed_and_clean_only_owned_collections(monkeypatch, fail
         adapter.add_vectors.side_effect = RuntimeError("vector write failed")
 
     def run() -> None:
-        with benchmark._fixture_indexes(documents=documents, tenant_id=tenant_id) as (corpus, runtime):
+        with benchmark._fixture_indexes(documents=documents, tenant_id=tenant_id) as (corpus, runtime, store):
             assert isinstance(corpus, CorpusIndex)
             assert runtime.provider == "deterministic_test"
-            assert runtime.dataset_scoped is True
+            assert runtime.dataset_scoped is False
+            assert store.adapter is adapter
             assert runtime.collection_name.startswith("ragvia_sample_")
             upsert.assert_called_once_with(None, tenant_id=tenant_id, documents=documents)
             adapter.add_vectors.assert_called_once_with(

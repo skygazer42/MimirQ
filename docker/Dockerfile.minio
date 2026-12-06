@@ -1,7 +1,7 @@
 # Rebuild the existing release: upstream no longer distributes the public image or binaries.
 FROM public.ecr.aws/docker/library/golang:1.24-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191 AS builder
 WORKDIR /src
-ADD https://codeload.github.com/minio/minio/tar.gz/05444a0f6af8389b9bb85280fc31337c556d4300 /tmp/minio.tar.gz
+ADD --checksum=sha256:7b9e127c420bac936af017661667ebc3224abe13afa1699b104ffa7df9e51ad6 https://codeload.github.com/minio/minio/tar.gz/05444a0f6af8389b9bb85280fc31337c556d4300 /tmp/minio.tar.gz
 RUN tar -xzf /tmp/minio.tar.gz --strip-components=1 -C /src
 ENV CGO_ENABLED=0
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \

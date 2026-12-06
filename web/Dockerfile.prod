@@ -28,6 +28,7 @@ COPY instrumentation-client.ts ./instrumentation-client.ts
 COPY proxy.ts ./proxy.ts
 COPY scripts ./scripts
 COPY store ./store
+COPY test ./test
 COPY types ./types
 COPY workers ./workers
 ARG NEXT_PUBLIC_API_URL=http://localhost:8000

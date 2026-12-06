@@ -134,6 +134,7 @@ jobs:
       - name: PR deterministic retrieval-ranking proxy gate
         env:
           LLM_MOCK_ENABLED: "true"
+          RAGVIA_SAMPLE_EMBEDDING_SNAPSHOT: data/sample/retrieval_embeddings.v1.json.gz
         run: |
           mkdir -p artifacts
           python scripts/run_sample_retrieval_benchmark.py \
@@ -624,6 +625,7 @@ jobs:
     env:
       ENV: ci
       AUTH_MODE: header
+      RAGVIA_SAMPLE_EMBEDDING_SNAPSHOT: data/sample/retrieval_embeddings.v1.json.gz
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

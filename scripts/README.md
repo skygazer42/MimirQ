@@ -140,6 +140,7 @@ The Makefile is the source of truth for common workflows; these scripts are the 
 - `eval_retrieval_fusion_offline.py`: compare fusion strategy variants offline via Evidence API (retrieval-only)
 - `run_sample_retrieval_benchmark.py`: run a deterministic local sample benchmark from `data/sample/retrieval_fixture_v1.json`
   - Requires Milvus 2.6; uses isolated native BM25/vector collections, deletes only those collections on exit, and uses offline `deterministic_test` embeddings. This is a storage/ranking check, not a semantic-model evaluation.
+  - CI sets `RAGVIA_SAMPLE_EMBEDDING_SNAPSHOT=data/sample/retrieval_embeddings.v1.json.gz` to replay real BGE-M3 vectors without live model calls. See [snapshot provenance](../data/sample/retrieval_embeddings.v1.md).
   - Outputs: `runs/sample_bench.json` (schema: `mimirq.sample_retrieval_benchmark.v1`)
   - Example: `python scripts/run_sample_retrieval_benchmark.py --out runs/sample_bench.json`
 - `build_parsing_retrieval_fixture.py`: convert parser-like document rows plus query specs into a deterministic retrieval fixture

@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from app.rag.retrieval.corpus import CorpusIndex
     from app.rag.retrieval.recall.retriever import HybridRetriever
     from app.services.datasets.embedding_config import DatasetEmbeddingRuntimeConfig
+    from scripts.sample_embedding_snapshot import SampleVectorStore
 
 _FIXTURE_SCHEMA = "mimirq.sample_retrieval_fixture.v1"
 _REPORT_SCHEMA = "mimirq.sample_retrieval_benchmark.v1"
@@ -288,7 +289,7 @@ def _evaluate_query(
 @contextmanager
 def _fixture_indexes(
     *, documents: list[Document], tenant_id: uuid.UUID
-) -> Iterator[tuple["CorpusIndex", "DatasetEmbeddingRuntimeConfig"]]:
+) -> Iterator[tuple["CorpusIndex", "DatasetEmbeddingRuntimeConfig", "SampleVectorStore"]]:
     from pymilvus import MilvusClient
 
     from app.infrastructure.config import settings
@@ -297,9 +298,19 @@ def _fixture_indexes(
     from app.services.datasets.embedding_config import create_embeddings_for_runtime
     from app.storage.bm25.milvus import MilvusBM25Store
     from app.storage.vector.milvus import get_milvus_adapter
+    from scripts.sample_embedding_snapshot import RecordedEmbedding, SampleVectorStore
 
     prefix = f"ragvia_sample_{uuid.uuid4().hex}"
-    runtime = replace(default_embedding_runtime(), collection_name=f"{prefix}_vector", dataset_scoped=True)
+    runtime = replace(default_embedding_runtime(), collection_name=f"{prefix}_vector")
+    snapshot = os.getenv("RAGVIA_SAMPLE_EMBEDDING_SNAPSHOT")
+    if snapshot:
+        from app.rag.embedding.adapter import LangChainEmbeddingsAdapter
+
+        model = RecordedEmbedding(Path(snapshot))
+        embeddings = LangChainEmbeddingsAdapter(model, use_cache=False)
+        runtime = replace(runtime, provider="recorded", model=model.model, embedding_space_hash=model.snapshot_hash)
+    else:
+        embeddings = create_embeddings_for_runtime(runtime)
     bm25_collection = f"{prefix}_bm25"
     client = MilvusClient(
         uri=f"http://{settings.MILVUS_HOST}:{settings.MILVUS_PORT}",
@@ -310,12 +321,13 @@ def _fixture_indexes(
     try:
         corpus = CorpusIndex(bm25_store=MilvusBM25Store(client=client, collection_name=bm25_collection))
         corpus.upsert(None, tenant_id=tenant_id, documents=documents)
-        vectors = create_embeddings_for_runtime(runtime).embed_documents([doc.page_content for doc in documents])
-        get_milvus_adapter(runtime.collection_name).add_vectors(
+        vectors = embeddings.embed_documents([doc.page_content for doc in documents])
+        adapter = get_milvus_adapter(runtime.collection_name)
+        adapter.add_vectors(
             [{"id": doc.id, "content": doc.page_content, "metadata": doc.metadata} for doc in documents],
             embeddings=vectors,
         )
-        yield corpus, runtime
+        yield corpus, runtime, SampleVectorStore(adapter, embeddings)
     finally:
         try:
             for collection in (runtime.collection_name, bm25_collection):
@@ -331,6 +343,7 @@ def _search_fixture(
     retriever: "HybridRetriever",
     corpus: "CorpusIndex",
     runtime: "DatasetEmbeddingRuntimeConfig",
+    vector_store: "SampleVectorStore",
     tenant_id: uuid.UUID,
     top_k: int,
     retrieval_mode: str,
@@ -344,7 +357,9 @@ def _search_fixture(
     scope = ResolvedRetrievalScope(RetrievalScope(tenant_id, None), (), (), runtime, None, None, None, True)
     options = HybridSearchOptions(top_k=top_k, score_threshold=0.0, retrieval_mode=retrieval_mode)
     request = ChannelRequest(query, options, scope)
-    collection = collect_channels(request, policy=retriever._hybrid_channel_policy(), corpus_index=corpus)
+    collection = collect_channels(
+        request, policy=retriever._hybrid_channel_policy(), corpus_index=corpus, vector_store=vector_store
+    )
     if collection.vector.failure is not None:
         raise collection.vector.failure
     if collection.keyword.bm25_failure is not None:
@@ -420,12 +435,13 @@ def run_benchmark(
         )
 
         cases: list[dict[str, Any]] = []
-        with _fixture_indexes(documents=docs, tenant_id=tenant_id) as (corpus, runtime):
+        with _fixture_indexes(documents=docs, tenant_id=tenant_id) as (corpus, runtime, vector_store):
             search = partial(
                 _search_fixture,
                 retriever=retriever,
                 corpus=corpus,
                 runtime=runtime,
+                vector_store=vector_store,
                 tenant_id=tenant_id,
                 top_k=effective_top_k,
                 retrieval_mode=effective_mode,
@@ -475,7 +491,9 @@ def run_benchmark(
         "llm_mock_env": llm_mock_env,
         "retrieval_mode": effective_mode,
         "retrieval_backend": "milvus",
-        "embedding_provider": "deterministic_test",
+        "embedding_provider": runtime.provider,
+        "embedding_model": runtime.model,
+        "embedding_snapshot_hash": runtime.embedding_space_hash if runtime.provider == "recorded" else None,
         "reranker_enabled": False,
         "top_k": effective_top_k,
         "summary": {
